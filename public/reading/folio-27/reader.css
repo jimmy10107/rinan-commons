@@ -233,3 +233,20 @@ footer button { color: #f9e2ad; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+/* Keep the invitation details on complete lines on narrow phones. */
+#menu-toggle { gap: .35em; }
+@media (max-width: 760px) {
+  .route-cover .route-intro { order: -1; }
+}
+@media (max-width: 470px) {
+  .facts { grid-template-columns: 1fr; gap: 0; padding-block: .65rem; }
+  .facts > *, .facts > :first-child {
+    grid-template-columns: 5rem minmax(0,1fr);
+    align-items: baseline;
+    gap: .4rem;
+    padding: .28rem 0;
+    border: 0;
+  }
+  .facts small { margin: 0; }
+}
