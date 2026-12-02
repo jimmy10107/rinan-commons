@@ -1,0 +1,12 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS members(id TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS books(id TEXT PRIMARY KEY,title TEXT NOT NULL,author TEXT DEFAULT '',isbn TEXT DEFAULT '',cover TEXT DEFAULT '',copies INTEGER NOT NULL CHECK(copies>=0),active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS loans(id TEXT PRIMARY KEY,member_id TEXT NOT NULL REFERENCES members(id),book_id TEXT NOT NULL REFERENCES books(id),borrowed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,due_at TEXT NOT NULL,returned_at TEXT);
+CREATE INDEX IF NOT EXISTS loans_book ON loans(book_id,returned_at);
+CREATE INDEX IF NOT EXISTS loans_member ON loans(member_id,returned_at);
+CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,loan_id TEXT NOT NULL REFERENCES loans(id),actor TEXT NOT NULL,action TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TRIGGER IF NOT EXISTS stock_guard BEFORE INSERT ON loans BEGIN
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM books WHERE id=NEW.book_id AND active=1 AND copies>(SELECT count(*) FROM loans WHERE book_id=NEW.book_id AND returned_at IS NULL)) THEN RAISE(ABORT,'unavailable') END;
+END;
+CREATE TRIGGER IF NOT EXISTS borrow_event AFTER INSERT ON loans BEGIN INSERT INTO events(loan_id,actor,action) VALUES(NEW.id,NEW.member_id,'borrow'); END;
+CREATE TRIGGER IF NOT EXISTS return_event AFTER UPDATE OF returned_at ON loans WHEN OLD.returned_at IS NULL AND NEW.returned_at IS NOT NULL BEGIN INSERT INTO events(loan_id,actor,action) VALUES(NEW.id,NEW.member_id,'return'); END;
