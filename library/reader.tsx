@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useEffect, useState } from "react";
 import styles from "./reader.module.css";
 
-const libraryApi = process.env.NEXT_PUBLIC_LIBRARY_API?.trim();
+const libraryApi = process.env.NEXT_PUBLIC_LIBRARY_API?.trim() || "https://rinan-library.jimmy10107-tw.workers.dev";
 const liffId = "2012936362-g8hruTYz";
 const configured = Boolean(libraryApi);
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
