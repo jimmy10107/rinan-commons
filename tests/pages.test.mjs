@@ -47,13 +47,13 @@ test('passport preview stays private while the production passport is indexable 
 });
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
-  assert.equal(htmlFiles.length, 23);
+  assert.equal(htmlFiles.length, 19);
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);
     assert.match(html, /id="content"/);
     // 預覽頁不被搜尋引擎收錄，其餘公開頁維持可收錄
-    if (file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || file.includes(`${path.sep}booking${path.sep}admin${path.sep}`) || file.includes(`${path.sep}booking${path.sep}review${path.sep}`)) assert.match(html, /name="robots" content="noindex, nofollow"/);
+    if (file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html')) assert.match(html, /name="robots" content="noindex, nofollow"/);
     else assert.match(html, /name="robots" content="index, follow"/);
     assert.doesNotMatch(html, /從一粒米出發/);
     assert.doesNotMatch(html, /中山路二段\s*1\s*號對面/, file);
@@ -233,7 +233,7 @@ test('passport leads both navigation systems and the annual event lives under th
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
   assert.equal(links(desktop)[0], '/rinan-commons/passport/');
   assert.deepEqual(links(desktop).slice(-2), ['/rinan-commons/books/index.html', '/rinan-commons/']);
-  assert.deepEqual(links(mobile), ['/rinan-commons/passport/', '/rinan-commons/about/', '/rinan-commons/visit/', '/rinan-commons/booking/', '/rinan-commons/stories/', '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/', '/rinan-commons/books/index.html', '/rinan-commons/']);
+  assert.deepEqual(links(mobile), ['/rinan-commons/passport/', '/rinan-commons/about/', '/rinan-commons/visit/', '/rinan-commons/stories/', '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/', '/rinan-commons/books/index.html', '/rinan-commons/']);
   assert.match(desktop, /href="\/rinan-commons\/">首頁<\/a>\s*$/);
   assert.match(mobile, /href="\/rinan-commons\/">首頁<span[^>]*>↗<\/span><\/a>\s*$/);
   assert.doesNotMatch(desktop, /href="\/rinan-commons\/motion2026\/"/);

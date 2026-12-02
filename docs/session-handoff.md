@@ -173,3 +173,4 @@ Next actions: 正式資訊補入 seed.sql；如需雲端 CMS，另取得獨立�
 - 資料庫：Supabase `oikecalsogotyqtbivhw` 私有 schema `rinan_booking`（migration `rinan_booking_v1`、`rinan_booking_pg_net_schema`）；Edge Function `rinan-booking` 寄 Gmail、審核連結與 iCal 訂閱。
 - 待使用者：設定 `GMAIL_APP_PASSWORD`；確認規則文字；需要時為 rinancommons@gmail.com 建立 Supabase Auth 帳號。
 - 詳細架構、規則與驗證：docs/booking-system-2026-12-02.md。
+- 2026-12-02 稍後：使用者決定預約系統先不上架主網站。修改前備份 `backup/pre-withdraw-booking-2026-12-02` 指向 `9306fdc`。main 移除 `app/booking/`、`tests/booking-nl.test.mjs`、選單／頁尾／到訪頁／sitemap 入口與 `test:booking`；程式碼保留在 `claude/booking-system` 分支。保留 `supabase/booking/`、`supabase/functions/rinan-booking/` 原始碼與 pages 測試對 `/reading/` 的排除。

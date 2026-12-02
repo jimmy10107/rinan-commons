@@ -1,5 +1,7 @@
 # 場地預約系統｜2026-12-02
 
+> **2026-12-02 狀態：暫不上架主網站。** 依使用者決定，`/booking/` 頁面與主選單、頁尾、到訪頁、sitemap 入口已從 main 移除；完整程式碼保留在 `claude/booking-system` 分支（commit `ecc360d`），要上架時再合併回 main。Supabase 資料庫 schema `rinan_booking` 與 Edge Function `rinan-booking` 仍在專案 `oikecalsogotyqtbivhw`，沒有刪除。以下為原始設計紀錄。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構
