@@ -47,13 +47,13 @@ test('passport preview stays private while the production passport is indexable 
 });
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
-  assert.equal(htmlFiles.length, 19);
+  assert.equal(htmlFiles.length, 23);
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);
     assert.match(html, /id="content"/);
     // 預覽頁不被搜尋引擎收錄，其餘公開頁維持可收錄
-    if (file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html')) assert.match(html, /name="robots" content="noindex, nofollow"/);
+    if (file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || file.includes(`${path.sep}booking${path.sep}test${path.sep}`)) assert.match(html, /name="robots" content="noindex, nofollow"/);
     else assert.match(html, /name="robots" content="index, follow"/);
     assert.doesNotMatch(html, /從一粒米出發/);
     assert.doesNotMatch(html, /中山路二段\s*1\s*號對面/, file);
@@ -314,5 +314,19 @@ test('standalone reading room ships all 132 books and appears immediately before
   assert.match(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /https:\/\/www\.rinancommons\.com\/books\/index\.html/);
   for (const asset of ['app.js', 'data.js', 'styles.css', 'planted.css', 'covers.js', 'covers-20261112.js', 'assets/covers/001.webp', 'assets/covers/132.webp']) {
     assert.ok(existsSync(path.join(root, 'books', asset)), asset);
+  }
+});
+
+test('booking system is deployed only at the unlisted /booking/test/ path', () => {
+  // 場地預約系統測試版：只部署在 /booking/test/，不出現在選單、頁尾、sitemap，也不被搜尋引擎收錄
+  for (const page of ['booking/test', 'booking/test/sop', 'booking/test/admin', 'booking/test/review']) {
+    const html = readFileSync(path.join(root, page, 'index.html'), 'utf8');
+    assert.match(html, /name="robots" content="noindex, nofollow"/, page);
+    assert.doesNotMatch(html, /rel="canonical"/, page);
+  }
+  assert.ok(!existsSync(path.join(root, 'booking/index.html')), '/booking/ itself must not exist');
+  assert.doesNotMatch(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /\/booking/);
+  for (const file of walk(root).filter(f => f.endsWith('.html') && !f.includes(`${path.sep}booking${path.sep}`))) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /href="[^"]*\/booking\//, file);
   }
 });

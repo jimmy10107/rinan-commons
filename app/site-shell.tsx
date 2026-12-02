@@ -2,7 +2,7 @@ import { MobileMenu } from './mobile-menu';
 import Link from 'next/link';
 import { sitePath } from './site-path';
 import { site } from './content';
-export type SiteSection = 'home' | 'passport' | 'about' | 'stories' | 'walk' | 'market' | 'exhibition' | 'visit' | 'explore' | 'plants' | 'books' | 'copyright';
+export type SiteSection = 'home' | 'passport' | 'about' | 'stories' | 'walk' | 'market' | 'exhibition' | 'visit' | 'explore' | 'plants' | 'books' | 'booking' | 'copyright';
 const desktopNavigation = [
   ['passport','走傱護照','/passport/'], ['about','關於稻站','/about/'], ['stories','地方筆記','/stories/'],
   ['exhibition','往返策展','/exhibition/to-and-from/'], ['explore','九里互動地圖','/explore/'], ['plants','日南植物形態室','/plants/'],

@@ -2,6 +2,7 @@
 // 1. type=notify：資料庫（pg_net）新增通知時呼叫，透過 Gmail SMTP 寄信。
 // 2. type=review_get / review_decide：Gmail 信中的「審核這筆預約」連結，用簽章 token 檢視與核准／婉拒。
 // 3. GET ?feed=<token>：已核准預約的 iCal 行事曆，可在 Google 日曆「透過網址新增」訂閱。
+// 信件連結以 rinan_booking.config 的 site_url 為「預約頁面網址」：測試版 https://www.rinancommons.com/booking/test，正式上架改成 /booking。
 // 部署時 verify_jwt=false：notify 只會寄出尚未寄出的佇列信件，review 需要伺服器簽發的 token，feed 需要私密金鑰。
 import nodemailer from "npm:nodemailer@6.9.16";
 
@@ -153,8 +154,8 @@ async function compose(kind: string, b: Booking, ctx: { notifyTo: string; siteUr
   const site = ctx.siteUrl.replace(/\/$/, "");
   const first = b.slots[0] ? slotLines([b.slots[0]])[0].split("｜")[0] : "";
   if (kind === "admin_new") {
-    const review = `${site}/booking/review/?t=${encodeURIComponent(await makeToken(b.id))}`;
-    const admin = `${site}/booking/admin/`;
+    const review = `${site}/review/?t=${encodeURIComponent(await makeToken(b.id))}`;
+    const admin = `${site}/admin/`;
     const gcal = googleCalendarLink(b, ctx.location, true);
     return {
       to: ctx.notifyTo,
@@ -177,14 +178,14 @@ async function compose(kind: string, b: Booking, ctx: { notifyTo: string; siteUr
       html: layout(
         "申請人取消了一筆預約",
         `這些時段已自動釋出，其他人可以重新預約。${b.cancel_reason ? `<br>取消原因：${esc(b.cancel_reason)}` : ""}`,
-        detailTable(b, true) + `<div style="margin-top:16px">${button(`${site}/booking/admin/`, "打開管理後台", false)}</div>`,
+        detailTable(b, true) + `<div style="margin-top:16px">${button(`${site}/admin/`, "打開管理後台", false)}</div>`,
       ),
       text: `申請人取消了預約\n\n${plain(b)}\n${b.cancel_reason ? `原因：${b.cancel_reason}` : ""}`,
     };
   }
   if (kind === "applicant_decision") {
     if (!b.email) return null;
-    const lookup = `${site}/booking/#lookup`;
+    const lookup = `${site}/#lookup`;
     const note = b.decision_note ? `<p style="margin:14px 0 0;padding:12px 14px;border-left:4px solid #e3bb68;background:#f7f8f4;color:#28493f;font-size:14px;line-height:1.8">${esc(b.decision_note).replace(/\n/g, "<br>")}</p>` : "";
     const textNote = b.decision_note ? `\n稻站留言：${b.decision_note}\n` : "";
     if (b.status === "approved") {
@@ -204,8 +205,8 @@ async function compose(kind: string, b: Booking, ctx: { notifyTo: string; siteUr
         to: b.email, replyTo: ctx.notifyTo,
         subject: `【預約${b.status === "rejected" ? "未能安排" : "已取消"}】${first}｜${b.title}｜日南稻站`,
         html: layout(`你的預約${verb}`, `${esc(b.contact_name)} 你好，謝謝你想在日南稻站辦活動。這次的時段${verb}，原本保留的時段已釋出。歡迎回覆這封信，和我們討論其他時間。`,
-          detailTable(b, false) + note + `<div style="margin-top:16px">${button(`${site}/booking/`, "看看其他時段")}</div>`),
-        text: `你的預約${verb}\n\n${plain(b)}\n${textNote}\n重新預約：${site}/booking/`,
+          detailTable(b, false) + note + `<div style="margin-top:16px">${button(`${site}/`, "看看其他時段")}</div>`),
+        text: `你的預約${verb}\n\n${plain(b)}\n${textNote}\n重新預約：${site}/`,
       };
     }
   }
@@ -223,7 +224,7 @@ async function notify(id: unknown) {
   if (typeof id !== "number" && typeof id !== "string") return json({ ok: false, error: "缺少 notification_id" }, 400);
   const job = await rpc<{ notification: { id: number; kind: string }; request: Booking; notify_to: string; site_url: string; location: string } | null>("booking_srv_claim", { p_notification: Number(id) });
   if (!job) return json({ ok: true, skipped: true });
-  const ctx = { notifyTo: job.notify_to || GMAIL_USER, siteUrl: job.site_url || "https://www.rinancommons.com", location: job.location || "日南稻站" };
+  const ctx = { notifyTo: job.notify_to || GMAIL_USER, siteUrl: job.site_url || "https://www.rinancommons.com/booking/test", location: job.location || "日南稻站" };
   let recipient = "";
   try {
     const mail = await compose(job.notification.kind, job.request, ctx);
