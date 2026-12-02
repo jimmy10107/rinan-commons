@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   enroll:
+    if: github.repository == 'jimmy10107/rinan-commons' && github.ref == 'refs/heads/ops/library-admin-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
