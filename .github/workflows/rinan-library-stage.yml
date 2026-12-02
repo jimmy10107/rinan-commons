@@ -5,6 +5,7 @@ on:
     branches: [feature/liff-library]
     paths:
       - .github/workflows/rinan-library-stage.yml
+      - library/backend/stage.mjs
 
 permissions:
   contents: read

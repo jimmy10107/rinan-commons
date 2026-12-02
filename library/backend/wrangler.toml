@@ -10,4 +10,4 @@ LOAN_DAYS = "14"
 [[d1_databases]]
 binding = "DB"
 database_name = "rinan-library"
-database_id = "REPLACE_ME"
+database_id = "7e1794a9-a5da-47ff-84a1-5466463b5cbd"

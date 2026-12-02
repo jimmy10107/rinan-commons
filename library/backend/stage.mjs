@@ -80,11 +80,23 @@ async function smokeTest(preview) {
 
   const check = async (path, status, { method = 'GET', headers } = {}) => {
     const response = await fetch(preview + path, { method, headers, signal: AbortSignal.timeout(10000) });
-    if (response.status !== status) throw Error(method + ' ' + path + ' returned ' + response.status + ', expected ' + status + '.');
+    if (response.status !== status) {
+      const type = response.headers.get('content-type');
+      const isWorkerError = type?.includes('application/json') && (await response.json().catch(() => null))?.error === 'not found';
+      const detail = isWorkerError ? ' The Worker did not recognize the path.' : '';
+      throw Error(method + ' ' + path + ' returned ' + response.status + ', expected ' + status + ' (' + type + ').' + detail);
+    }
     return response;
   };
 
-  const preflight = await check('/api/borrow', 204, { method: 'OPTIONS', headers: { Origin: origin } });
+  const preflight = await check('/api/borrow', 204, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: origin,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'authorization,content-type',
+    },
+  });
   if (preflight.headers.get('access-control-allow-origin') !== origin) throw Error('Unexpected browser origin.');
   await check('/api/books', 403, { headers: { Origin: 'https://unrelated.example' } });
   for (const path of ['/api/books', '/api/me/loans', '/api/admin/loans', '/api/admin/events']) {
@@ -100,7 +112,7 @@ try {
   const content = readFileSync(join(backend, 'wrangler.toml'), 'utf8')
     .replace('main = "worker.js"', 'main = "../worker.js"')
     .replace('preview_urls = false', 'preview_urls = true')
-    .replace('database_id = "REPLACE_ME"', 'database_id = "' + databaseId + '"');
+    .replace(/^database_id = ".*"$/m, 'database_id = "' + databaseId + '"');
   writeFileSync(config, content);
   const catalogFile = join(temp, 'catalog.sql');
   writeFileSync(catalogFile, catalogSql(shelf, { preserveStock: true }));
@@ -119,11 +131,20 @@ try {
   if (!settings.bindings?.some(binding => binding.type === 'd1' && binding.name === 'DB' && binding.id === databaseId)) {
     throw Error('The deployed Worker is missing the dedicated DB binding.');
   }
+  for (const [name, text] of Object.entries({
+    APP_ORIGIN: origin, LINE_CHANNEL_ID: '2012936362', LOAN_DAYS: '14',
+  })) {
+    if (!settings.bindings.some(binding => binding.name === name && binding.text === text)) {
+      throw Error('The deployed Worker is missing the expected ' + name + ' setting.');
+    }
+  }
   if (!version || (await cloudflare(script + '/subdomain')).enabled) {
     throw Error('The staged version could not be verified as separate from the live URL.');
   }
   const workerUrl = 'https://' + name + '.' + subdomain + '.workers.dev';
   const preview = 'https://' + version.slice(0, 8) + '-' + name + '.' + subdomain + '.workers.dev';
+  console.log('Staged worker version: ' + preview);
+  console.log('Reserved worker URL: ' + workerUrl);
   await smokeTest(preview);
   const report = [
     '## Library staging verification',
