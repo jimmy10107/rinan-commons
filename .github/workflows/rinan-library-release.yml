@@ -1,0 +1,28 @@
+name: Release library API in Cloudflare
+on:
+  push:
+    branches: [feature/liff-library]
+    paths: [library/backend/release.mjs, .github/workflows/rinan-library-release.yml]
+permissions:
+  contents: read
+concurrency:
+  group: rinan-library-staging
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --test library/backend/worker.test.mjs
+      - name: Activate verified library Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node library/backend/release.mjs

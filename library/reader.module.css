@@ -1,0 +1,89 @@
+.container {
+  box-sizing: border-box;
+  width: min(100%, 720px);
+  margin-inline: auto;
+  padding: 20px 16px 64px;
+  color: #28392d;
+  overflow-wrap: anywhere;
+}
+.header {
+  padding: 24px;
+  color: #fff;
+  background: #344e41;
+  border-radius: 16px;
+}
+.header a {
+  color: inherit;
+  font-size: .9rem;
+}
+.header h1 {
+  margin-block: 10px 0;
+  color: inherit;
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+}
+.header p {
+  margin-block: 10px 0;
+}
+.privacy {
+  margin-block: 16px;
+  font-size: .95rem;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-block: 16px;
+}
+.container button,
+.search {
+  font: inherit;
+  padding: 10px 13px;
+  min-height: 44px;
+  border: 1px solid #a5b4a5;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+}
+.container button {
+  cursor: pointer;
+}
+.container button[aria-pressed="true"],
+.container .submit {
+  background: #344e41;
+  color: #fff;
+}
+.container button:disabled {
+  cursor: default;
+  opacity: .55;
+}
+.search,
+.submit {
+  display: block;
+  width: 100%;
+}
+.submit {
+  margin-top: 12px;
+}
+.record {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-block: 10px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #e3e9e1;
+  border-radius: 10px;
+}
+.record input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.record img {
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.record small {
+  display: block;
+  color: #4f5d51;
+}
