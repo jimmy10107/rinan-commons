@@ -1,0 +1,44 @@
+name: Deploy borrowing Worker and due reminders
+on:
+  push:
+    branches: [main]
+    paths:
+      - library/backend/worker.js
+      - library/backend/account.mjs
+      - library/backend/contacts.mjs
+      - library/backend/reminders.mjs
+      - library/backend/schema.sql
+      - library/backend/deploy-production.mjs
+      - .github/workflows/rinan-library-production.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rinan-library-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'jimmy10107/rinan-commons' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test library/backend/*.test.mjs
+      - name: Bundle Worker
+        run: node_modules/.bin/wrangler deploy --config library/backend/wrangler.toml --dry-run --outfile "$RUNNER_TEMP/borrowing-worker.mjs"
+      - name: Migrate D1, publish Worker and verify the production endpoints
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIBRARY_LINE_OFFICIAL_ACCOUNT_ID: ${{ vars.LIBRARY_LINE_OFFICIAL_ACCOUNT_ID }}
+          LIBRARY_LINE_PROVIDER_CONFIRMED: ${{ vars.LIBRARY_LINE_PROVIDER_CONFIRMED }}
+          LIBRARY_LINE_MESSAGING_ACCESS_TOKEN: ${{ secrets.LIBRARY_LINE_MESSAGING_ACCESS_TOKEN }}
+        run: node library/backend/deploy-production.mjs "$RUNNER_TEMP/borrowing-worker.mjs"

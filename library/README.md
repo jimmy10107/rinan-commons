@@ -34,4 +34,17 @@ node --test library/backend/worker.test.mjs
 npm run build:pages
 ```
 
-本機測試使用 Workers 執行環境與本機 D1，LINE 以測試身分驗證。正式開放前還需用實際 LINE 帳戶登入，確認手機進站、找書、借閱、自己查詢與歸還。
+本機測試使用 Workers 執行環境與本機 D1，LINE 以測試身分驗證。實際 LINE 帳戶的驗收涵蓋手機進站、找書、借閱、本人查詢與歸還。
+
+## 管理登入與還書聯絡
+
+管理員以獲授權的 LINE 帳戶開啟 [借閱管理](https://www.rinancommons.com/library/admin/)。頁面會向 Worker 查詢登入帳戶的權限。若登入了其他帳戶，可以重新登入、改用外部瀏覽器，或私下核對頁面顯示的本人借閱識別碼。正式管理權限由 Worker 的 `ADMIN_IDS` Secret 決定。
+
+讀者可在借書完成後或「我的借閱」開啟稻站官方帳號 `@914zikih` 的聊天室。訊息草稿含書名、還書日及借閱碼，由讀者自行送出。管理員可用借閱碼對照借閱紀錄。讀者也可在「還書提醒與聯絡方式」勾選 LINE 到期提醒、選填手機或電子郵件，隨時修改或清除。備用聯絡方式僅顯示於管理員的未歸還借閱紀錄。
+
+### 啟用 LINE 到期通知
+
+1. 在 LINE Developers 核對借閱 LINE Login channel `2012936362` 與官方帳號 `@914zikih` 的 Messaging API channel 隸屬同一個 Provider，並將該官方帳號連結至借閱登入。讀者需加入好友才能持續收到通知。
+2. 將該官方帳號的 Messaging API **Channel access token** 存入此專案的 GitHub Actions Secret `LIBRARY_LINE_MESSAGING_ACCESS_TOKEN`。核對 Provider 後，將 Actions Variable `LIBRARY_LINE_PROVIDER_CONFIRMED` 設為 `true`。
+3. 在 GitHub Actions 執行 **Deploy borrowing Worker and due reminders**（main）。流程會向 LINE 驗證權杖對應的官方帳號、更新 Worker，並回報自動提醒是否啟用。只設定公開帳號 ID 時即可使用手動聊天。
+4. 以已加好友的測試帳戶同意還書提醒並核對實際收件。排程在臺灣時間每日 10:00–19:45 每 15 分鐘檢查，到期日前一天起處理已同意、尚未歸還的借閱。資料庫記錄 LINE 是否接受請求，收件狀態仍以讀者的聊天室為準。

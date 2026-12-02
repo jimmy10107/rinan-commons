@@ -11,3 +11,17 @@ CREATE TRIGGER IF NOT EXISTS stock_guard BEFORE INSERT ON loans BEGIN
 END;
 CREATE TRIGGER IF NOT EXISTS borrow_event AFTER INSERT ON loans BEGIN INSERT INTO events(loan_id,actor,action) VALUES(NEW.id,NEW.member_id,'borrow'); END;
 CREATE TRIGGER IF NOT EXISTS return_event AFTER UPDATE OF returned_at ON loans WHEN OLD.returned_at IS NULL AND NEW.returned_at IS NOT NULL BEGIN INSERT INTO events(loan_id,actor,action) VALUES(NEW.id,NEW.member_id,'return'); END;
+CREATE TABLE IF NOT EXISTS member_contacts (
+  member_id TEXT PRIMARY KEY REFERENCES members(id),
+  line_reminder INTEGER NOT NULL DEFAULT 0 CHECK(line_reminder IN (0,1)),
+  phone TEXT,
+  email TEXT
+);
+CREATE TABLE IF NOT EXISTS loan_reminders (
+  loan_id TEXT PRIMARY KEY REFERENCES loans(id),
+  retry_key TEXT NOT NULL UNIQUE,
+  first_attempt_at INTEGER NOT NULL,
+  next_attempt_at INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending','accepted','failed'))
+);
+CREATE INDEX IF NOT EXISTS loans_open_due ON loans(due_at) WHERE returned_at IS NULL;

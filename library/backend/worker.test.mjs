@@ -73,6 +73,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal(denied.status, 403);
     assert.equal(denied.headers.get('access-control-allow-origin'), null);
     for (const [path, method] of [
+      ['/api/me/account', 'GET'], ['/api/me/contact', 'GET'], ['/api/me/contact', 'PUT'],
       ['/api/books', 'GET'], ['/api/me/loans', 'GET'], ['/api/admin/loans', 'GET'],
       ['/api/admin/events', 'GET'], ['/api/borrow', 'POST'], ['/api/return', 'POST'],
     ]) assert.equal((await api(path, null, { method })).status, 401);
@@ -125,6 +126,55 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal((await api('/api/borrow', 'test-b', { ids: ['book-002'] })).status, 200);
     assert.equal((await api('/api/borrow', 'test-b', { ids: ['book-002'] })).status, 409);
     assert.equal((await api('/api/borrow', 'test-a', { ids: ['book-002'] })).status, 200);
+  });
+
+  await t.test('account status comes only from the verified LINE identity', async () => {
+    for (const member of ['test-admin', 'test-b']) {
+      const response = await api('/api/me/account?member=test-admin', member);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(await response.json(), { memberId: member, isAdmin: member === 'test-admin' });
+    }
+  });
+
+  await t.test('readers manage their own optional contacts; staff only see open loans', async () => {
+    const endpoint = '/api/me/contact';
+    const baseline = { lineReminder: false, phone: '', email: '', officialAccountId: null, pushConfigured: false };
+    const prefs = { lineReminder: true, phone: '0900-000-001', email: 'reader@example.org' };
+    const save = (value, token = 'test-b') => api(endpoint, token, { method: 'PUT', body: JSON.stringify(value) });
+    const preflight = await api(endpoint, null, { method: 'OPTIONS' });
+    assert.equal(preflight.status, 204);
+    assert.match(preflight.headers.get('access-control-allow-methods'), /PUT/);
+    assert.deepEqual(await (await api(endpoint, 'test-b')).json(), baseline);
+    const response = await save(prefs);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ...baseline, ...prefs });
+    assert.deepEqual(await (await api(endpoint + '?memberId=test-b','test-a')).json(), baseline);
+    assert.equal((await save({ ...prefs, memberId: 'test-a' })).status, 400);
+    assert.equal((await save({ ...prefs, lineReminder: 'yes' })).status, 400);
+    assert.equal((await save({ ...prefs, phone: '123xxx' })).status, 400);
+    assert.equal((await save({ ...prefs, email: 'invalid' })).status, 400);
+
+    const borrow = await api('/api/borrow','test-b',{ids:['book-003']});
+    assert.equal(borrow.status, 200);
+    const receipt = (await borrow.json()).loans[0];
+    assert.match(receipt.contact_code, /^[0-9A-F]{8}$/);
+    assert.equal(receipt.book_id, 'book-003');
+    const loans = await (await api('/api/me/loans','test-b')).json();
+    const mine = loans.find(row => row.book_id === receipt.book_id);
+    assert.equal(mine.contact_code, receipt.contact_code);
+    assert.equal(mine.contact_phone, undefined);
+    const staff = async () => (await (await api('/api/admin/loans','test-admin')).json()).find(row => row.id === mine.id);
+    const visible = await staff();
+    assert.equal(visible.contact_code, receipt.contact_code);
+    assert.equal(visible.contact_phone, prefs.phone);
+    assert.equal(visible.contact_email, prefs.email);
+    assert.equal((await api('/api/return','test-b',{ids:[mine.id]})).status, 200);
+    const closed = await staff();
+    assert.equal(closed.contact_email, null);
+    assert.equal(closed.contact_phone, null);
+    assert.deepEqual(await (await save({ lineReminder: false, phone: '', email: '' })).json(), baseline);
+    assert.equal(await db.prepare('SELECT 1 FROM member_contacts WHERE member_id=?').bind('test-b').first(), null);
   });
 
   await t.test('both staff endpoints require the configured administrator and bypass caches', async () => {

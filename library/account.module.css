@@ -1,0 +1,33 @@
+.account {
+  margin-block: 16px;
+  border: 1px solid #d3dbd1;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  color: #293d30;
+}
+.account p { margin: 0 0 .6rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #809783;
+  border-radius: 8px;
+  color: #294835;
+  text-decoration: none;
+}
+.account details { margin-block: 12px; }
+.account summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.account input {
+  display: block;
+  width: 100%;
+  max-width: 36ch;
+  box-sizing: border-box;
+  margin-block: .5rem;
+  padding: .5rem;
+  font: .9rem/1.5 monospace;
+  color: inherit;
+}

@@ -1,11 +1,17 @@
+import { isLibraryAdmin, libraryAccount } from './account.mjs';
+import { parseContactPreferences, readContactPreferences, saveContactPreferences } from './contacts.mjs';
+import { lineOfficialAccountId, lineRemindersEnabled, sendDueReminders } from './reminders.mjs';
+
 const routes = new Map([
-  ['/api/health', 'GET'],
-  ['/api/books', 'GET'],
-  ['/api/me/loans', 'GET'],
-  ['/api/borrow', 'POST'],
-  ['/api/return', 'POST'],
-  ['/api/admin/loans', 'GET'],
-  ['/api/admin/events', 'GET'],
+  ['/api/health', ['GET']],
+  ['/api/books', ['GET']],
+  ['/api/me/loans', ['GET']],
+  ['/api/me/account', ['GET']],
+  ['/api/me/contact', ['GET', 'PUT']],
+  ['/api/borrow', ['POST']],
+  ['/api/return', ['POST']],
+  ['/api/admin/loans', ['GET']],
+  ['/api/admin/events', ['GET']],
 ]);
 
 async function verifiedMember(request, channelId) {
@@ -38,6 +44,9 @@ async function selectedIds(request) {
 }
 
 export default {
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(sendDueReminders(env));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin');
@@ -50,15 +59,15 @@ export default {
     if (origin === env.APP_ORIGIN) {
       headers['Access-Control-Allow-Origin'] = origin;
       headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
-      headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+      headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, OPTIONS';
     }
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
 
     if (origin && origin !== env.APP_ORIGIN) return json({ error: 'origin denied' }, 403);
-    const method = routes.get(url.pathname);
-    if (!method) return json({ error: 'not found' }, 404);
+    const methods = routes.get(url.pathname);
+    if (!methods) return json({ error: 'not found' }, 404);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-    if (request.method !== method) return json({ error: 'method not allowed' }, 405);
+    if (!methods.includes(request.method)) return json({ error: 'method not allowed' }, 405);
 
     const db = env.DB;
     try {
@@ -69,12 +78,25 @@ export default {
 
       const member = await verifiedMember(request, env.LINE_CHANNEL_ID);
       if (!member) return json({ error: '請重新登入 LINE' }, 401);
-      if (url.pathname.startsWith('/api/admin/')) {
-        const admins = (env.ADMIN_IDS ?? '').split(',').map(id => id.trim());
-        if (!admins.includes(member)) return json({ error: '需要管理員權限' }, 403);
+      if (url.pathname.startsWith('/api/admin/') && !isLibraryAdmin(member, env)) {
+        return json({ error: '需要管理員權限' }, 403);
       }
 
       switch (url.pathname) {
+        case '/api/me/account':
+          return json(libraryAccount(member, env));
+        case '/api/me/contact': {
+          if (request.method === 'PUT') {
+            const input = parseContactPreferences(await request.json().catch(() => null));
+            if (input.error) return json({ error: input.error }, 400);
+            await saveContactPreferences(db, member, input);
+          }
+          return json({
+            ...await readContactPreferences(db, member),
+            officialAccountId: lineOfficialAccountId(env) || null,
+            pushConfigured: lineRemindersEnabled(env),
+          });
+        }
         case '/api/books': {
           const escapedQuery = (url.searchParams.get('q') ?? '').trim().slice(0, 100)
             .replace(/[!%_]/g, char => '!' + char);
@@ -91,7 +113,7 @@ export default {
         }
         case '/api/me/loans': {
           const { results } = await db.prepare(`
-            SELECT l.id, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
+            SELECT l.id, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
             FROM loans l JOIN books b ON b.id = l.book_id
             WHERE l.member_id = ? ORDER BY l.borrowed_at DESC, l.id
           `).bind(member).all();
@@ -111,16 +133,20 @@ export default {
           const addLoan = db.prepare(`
             INSERT INTO loans(id, member_id, book_id, borrowed_at, due_at) VALUES (?, ?, ?, ?, ?)
           `);
+          const loans = ids.map(bookId => ({ bookId, loanId: crypto.randomUUID() }));
           try {
-            await db.batch([addMember, ...ids.map(id =>
-              addLoan.bind(crypto.randomUUID(), member, id, borrowed, due))]);
+            await db.batch([addMember, ...loans.map(({ bookId, loanId }) =>
+              addLoan.bind(loanId, member, bookId, borrowed, due))]);
           } catch (error) {
             if (/unavailable|UNIQUE constraint failed: loans\.member_id, loans\.book_id/.test(String(error))) {
               return json({ error: '館藏不足，或你已借閱這本書。請重新確認書單。' }, 409);
             }
             throw error;
           }
-          return json({ ok: true, due });
+          return json({
+            ok: true, due,
+            loans: loans.map(({ bookId, loanId }) => ({ book_id: bookId, contact_code: loanId.slice(0, 8).toUpperCase() })),
+          });
         }
         case '/api/return': {
           const ids = await selectedIds(request);
@@ -135,7 +161,10 @@ export default {
         }
         case '/api/admin/loans': {
           const { results } = await db.prepare(`
-            SELECT l.*, b.title FROM loans l JOIN books b ON b.id = l.book_id
+            SELECT l.*, upper(substr(l.id,1,8)) AS contact_code, b.title,
+                   c.phone AS contact_phone, c.email AS contact_email
+            FROM loans l JOIN books b ON b.id = l.book_id
+            LEFT JOIN member_contacts c ON c.member_id = l.member_id AND l.returned_at IS NULL
             ORDER BY l.borrowed_at DESC, l.id LIMIT 1000
           `).all();
           return json(results);
@@ -146,7 +175,7 @@ export default {
         }
       }
     } catch {
-      console.error('Library request failed', method, url.pathname);
+      console.error('Library request failed', request.method, url.pathname);
       return json({ error: '借閱服務暫時無法使用，請稍後再試。' }, 500);
     }
   },
