@@ -1,3 +1,4 @@
+import {createHmac} from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,8 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
     assert.equal(mail.length, count);
   }
   const channel = "channel-test";
-  let isFriend = true;
+  let reply;
+  const recipient="U"+"a".repeat(32);
   const runtime = new Miniflare({
     modules: true,
     scriptPath: fileURLToPath(new URL("./worker.js", import.meta.url)),
@@ -24,7 +26,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
       APP_ORIGIN: "https://www.rinancommons.com",
       LINE_CHANNEL_ID: channel,
       LIBRARY_MAIL_KEY: "test-only-mail-key-with-more-than-32-characters",
-      LIBRARY_FRIEND_CHANNEL_LINKED: "true",
+      LINE_MESSAGING_CHANNEL_SECRET:"test-secret", LINE_MESSAGING_ACCESS_TOKEN:"test-token",
     },
     outboundService: async (req) => {
       if (req.url.endsWith("/rinan-library-mail")) {
@@ -37,17 +39,8 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
           ? Response.json({ aud: channel, sub: "line-reader" })
           : Response.json({}, { status: 400 });
       }
-      if (req.url.includes("/verify?access_token="))
-        return Response.json({ client_id: channel });
-      if (req.url.endsWith("/v2/profile"))
-        return Response.json({
-          userId:
-            req.headers.get("Authorization") === "Bearer friend-token"
-              ? "line-reader"
-              : "other",
-        });
-      if (req.url.endsWith("/friendship/v1/status"))
-        return Response.json({ friendFlag: isFriend });
+      if (req.url.endsWith("/linkToken")) return Response.json({linkToken:"ticket1"});
+      if (req.url.endsWith("/message/reply")) {reply=await req.json(); return Response.json({});}
       throw Error("Unexpected request");
     },
   });
@@ -151,24 +144,25 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
     (await (await api("me/profile", "line-test")).json()).profile.name,
     "小禾",
   );
-  const headers = { "X-Library-Friend": "1", "X-Line-Access": "friend-token" };
-  assert.equal(
-    (
-      await api(
-        "borrow",
-        token,
-        { ids: ["friend"] },
-        { ...headers, "X-Line-Access": "other-token" },
-      )
-    ).status,
-    409,
-  );
-  isFriend = false;
-  assert.equal(
-    (await api("borrow", token, { ids: ["friend"] }, headers)).status,
-    409,
-  );
-  isFriend = true;
+  const headers={"X-Library-Friend":"1"};
+  const webhook=async (event,secret="test-secret")=>{
+    const body=JSON.stringify({events:[{source:{type:"user",userId:recipient},timestamp:Date.now(),...event}]});
+    return runtime.dispatchFetch("https://test.invalid/api/line/webhook",{method:"POST",body,headers:{"x-line-signature":createHmac("sha256",secret).update(body).digest("base64")}});
+  };
+  const message={type:"message",message:{type:"text",text:"綁定借閱"},replyToken:"test"};
+  assert.equal((await api("borrow",token,{ids:["friend"]},headers)).status,409);
+  assert.equal((await webhook(message,"wrong")).status,403);
+  assert.equal((await webhook(message)).status,200);
+  assert.match(reply.messages[0].text,/#chat=ticket1/);
+  const startLink=await api("me/chat",token,{ticket:"ticket1"});
+  const nonce=new URL((await startLink.json()).url).searchParams.get("nonce");
+  assert.equal((await api("me/chat",token,{ticket:"ticket1"})).status,409);
+  const success={type:"accountLink",link:{result:"ok",nonce}};
+  await webhook({...success,source:{type:"user",userId:"U"+"b".repeat(32)}});
+  assert.equal((await api("borrow",token,{ids:["friend"]},headers)).status,409);
+  assert.equal((await webhook(success)).status,200);
+  assert.equal((await webhook(success)).status,200);
+  assert.equal((await (await api("me/profile",token)).json()).chat,true);
   const borrow = await api(
     "borrow",
     token,
@@ -179,6 +173,8 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
   const { due } = await borrow.json(),
     dueMs = Date.parse(due);
   assert.ok(Math.abs(dueMs - Date.now() - 18 * 86400000) < 5000);
+  await webhook({type:"unfollow"});
+  assert.equal((await (await api("me/profile",token)).json()).chat,false);
   const loans = async () => (await api("me/loans", token)).json();
   const returned = (await loans()).find((r) => r.book_id === "returned");
   assert.equal(

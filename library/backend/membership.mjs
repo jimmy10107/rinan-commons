@@ -231,29 +231,6 @@ export async function linkLine(db, member, line) {
     throw e;
   }
 }
-export async function friendAtCheckout(env, line, access) {
-  if (!line || !access || env.LIBRARY_FRIEND_CHANNEL_LINKED !== "true")
-    return false;
-  const options = {
-    headers: { Authorization: "Bearer " + access },
-    redirect: "manual",
-    signal: AbortSignal.timeout(5000),
-  };
-  const check = await fetch(
-    "https://api.line.me/oauth2/v2.1/verify?access_token=" +
-      encodeURIComponent(access),
-    { redirect: "manual", signal: AbortSignal.timeout(5000) },
-  );
-  if (!check.ok || (await check.json()).client_id !== env.LINE_CHANNEL_ID)
-    return false;
-  const profile = await fetch("https://api.line.me/v2/profile", options);
-  if (!profile.ok || (await profile.json()).userId !== line) return false;
-  const state = await fetch(
-    "https://api.line.me/friendship/v1/status",
-    options,
-  );
-  return state.ok && (await state.json()).friendFlag === true;
-}
 export async function renewAndClean(db, now = Date.now()) {
   await db.batch([
     db
@@ -261,7 +238,7 @@ export async function renewAndClean(db, now = Date.now()) {
         "UPDATE library_friend_loans SET renewed=1 WHERE renewed=0 AND original_due<=? AND EXISTS (SELECT 1 FROM loans l WHERE l.id=loan_id AND l.returned_at IS NULL AND l.due_at=original_due)",
       )
       .bind(new Date(now).toISOString()),
-    ...["library_sessions", "library_rate_limits", "library_email_codes"].map(
+    ...["library_chat_requests", "library_sessions", "library_rate_limits", "library_email_codes"].map(
       (table) =>
         db.prepare("DELETE FROM " + table + " WHERE expires<=?").bind(now),
     ),

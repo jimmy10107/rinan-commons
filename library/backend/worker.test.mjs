@@ -159,6 +159,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
   });
 
   await t.test('readers manage their own optional contacts; staff only see open loans', async () => {
+    await db.prepare("INSERT INTO library_chat_links VALUES ('test-b','bot-reader',0)").run();
     const endpoint = '/api/me/contact';
     const baseline = { lineReminder: false, phone: '', email: '', officialAccountId: null, pushConfigured: false };
     const prefs = { lineReminder: true, phone: '0900-000-001', email: 'reader@example.org' };

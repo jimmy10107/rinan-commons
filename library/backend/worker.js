@@ -1,9 +1,12 @@
-import { emailAuth, sessionMember, endSession, memberForLine, linkLine, friendAtCheckout, renewAndClean } from './membership.mjs';
+import { emailAuth, sessionMember, endSession, memberForLine, linkLine, renewAndClean } from './membership.mjs';
 import { isLibraryAdmin, libraryAccount } from './account.mjs';
 import { parseContactPreferences, readContactPreferences, saveContactPreferences } from './contacts.mjs';
 import { lineOfficialAccountId, lineRemindersEnabled, sendDueReminders } from './reminders.mjs';
 
+import {chatWebhook, beginChatLink} from './chat.mjs';
+
 const routes = new Map([
+  ['/api/line/webhook',['POST']], ['/api/me/chat',['POST']],
   ['/api/auth/start',['POST']], ['/api/auth/verify',['POST']], ['/api/auth/logout',['POST']],
   ['/api/me/profile',['GET']], ['/api/me/line',['POST']],
   ['/api/health', ['GET']],
@@ -80,6 +83,7 @@ export default {
       }
 
       const path = url.pathname;
+      if (path === '/api/line/webhook') return await chatWebhook(request,env,json);
       if (path === '/api/auth/start' || path === '/api/auth/verify') return await emailAuth(request,env,ctx,path.endsWith('/verify'),json);
       const token = request.headers.get('Authorization')?.replace(/^Bearer /,'') ?? '';
       const phoneSession = token.startsWith('lib.');
@@ -91,6 +95,9 @@ export default {
       }
 
       switch (url.pathname) {
+        case '/api/me/chat':
+          if (!phoneSession) return json({error:'請先用手機和信箱驗證登入。'},403);
+          return await beginChatLink(request,env,member,json);
         case '/api/me/account':
           return json(line ? await libraryAccount(line, env) : {memberId:member,isAdmin:false});
         case '/api/auth/logout':
@@ -99,7 +106,8 @@ export default {
         case '/api/me/profile': {
           const profile=await db.prepare('SELECT name,phone,email FROM library_profiles WHERE member_id=?').bind(member).first();
           const linked=await db.prepare('SELECT 1 FROM library_line_links WHERE member_id=?').bind(member).first();
-          return json({profile,linked:Boolean(linked)});
+          const chat=await db.prepare('SELECT 1 FROM library_chat_links WHERE member_id=?').bind(member).first();
+          return json({profile,linked:Boolean(linked),chat:Boolean(chat)});
         }
         case '/api/me/line': {
           if (!phoneSession) return json({error:'請先以手機和信箱驗證碼登入。'},403);
@@ -113,7 +121,7 @@ export default {
           if (request.method === 'PUT') {
             const input = parseContactPreferences(await request.json().catch(() => null));
             if (input.error) return json({ error: input.error }, 400);
-            if (input.lineReminder && phoneSession && !await db.prepare('SELECT 1 FROM library_line_links WHERE member_id=?').bind(member).first()) return json({error:'請先連結 LINE 帳戶。'},409);
+            if (input.lineReminder && !await db.prepare('SELECT 1 FROM library_chat_links WHERE member_id=?').bind(member).first()) return json({error:'請先在稻站聊天室完成綁定。'},409);
             await saveContactPreferences(db, member, input);
           }
           return json({
@@ -150,9 +158,8 @@ export default {
           if (!await db.prepare('SELECT 1 FROM library_profiles WHERE member_id=?').bind(member).first()) return json({error:'首次借書請先完成會員註冊。'},403);
           const claimFriend = request.headers.get('X-Library-Friend') === '1';
           if (claimFriend) {
-            const linked=await db.prepare('SELECT line_id FROM library_line_links WHERE member_id=?').bind(member).first();
-            const eligible=await friendAtCheckout(env,linked?.line_id,request.headers.get('X-Line-Access'));
-            if (!eligible) return json({error:'尚未確認好友資格。請確認已加入稻站好友並重新登入 LINE，或選擇一般借閱 14 天。'},409);
+            const eligible=await db.prepare('SELECT 1 FROM library_chat_links WHERE member_id=?').bind(member).first();
+            if (!eligible) return json({error:'請先到稻站聊天室傳送「綁定借閱」，或選擇一般借閱 14 天。'},409);
           }
           const days = claimFriend ? 18 : 14;
           if (!Number.isInteger(days) || days < 1 || days > 365) {

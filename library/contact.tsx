@@ -6,18 +6,18 @@ import style from "./contact.module.css";
 type Choices = { lineReminder: boolean; phone: string; email: string };
 type Preferences = Choices & { officialAccountId: string | null; pushConfigured: boolean };
 type ContactApi<S> = <T>(sdk: S, path: string, options?: { method?: "PUT"; body?: unknown; signal?: AbortSignal }) => Promise<T>;
-type FriendSdk = { getFriendship?(): Promise<{ friendFlag: boolean }> };
+
 
 export type LoanContactFields = { contact_code?: string; contact_name?:string; contact_phone?: string | null; contact_email?: string | null };
 export type BorrowedBook = { title: string; contact_code?: string };
 
 const endpoint = "/api/me/contact";
 
-export function useReaderContact<S extends FriendSdk>(sdk: S, api: ContactApi<S>, enabled: boolean) {
+export function useReaderContact<S>(sdk: S, api: ContactApi<S>, enabled: boolean) {
   const [preferences, setPreferences] = useState<Preferences | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-  const [friend, setFriend] = useState<boolean | null>(null);
+
 
   useEffect(() => {
     if (!enabled) return;
@@ -27,11 +27,7 @@ export function useReaderContact<S extends FriendSdk>(sdk: S, api: ContactApi<S>
         if (controller.signal.aborted) return;
         setPreferences(data);
         setError("");
-        if (data.officialAccountId && sdk.getFriendship) {
-          void sdk.getFriendship().then(({ friendFlag }) => {
-            if (!controller.signal.aborted) setFriend(friendFlag);
-          }).catch(() => { /* Joining remains accessible when friendship status is unavailable. */ });
-        }
+
       })
       .catch(reason => {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "暫時無法讀取聯絡設定。");
@@ -45,7 +41,7 @@ export function useReaderContact<S extends FriendSdk>(sdk: S, api: ContactApi<S>
     return result;
   }
 
-  return { preferences, friend, error, retry: () => setRevision(n => n + 1), save };
+  return { preferences, error, retry: () => setRevision(n => n + 1), save };
 }
 
 type ContactState = ReturnType<typeof useReaderContact>;
@@ -63,12 +59,12 @@ export function ContactSettings({ state }: { state: ContactState }) {
     {!preferences && (error
       ? <div role="status"><p>{error}</p><button type="button" onClick={retry}>重試</button></div>
       : <p role="status">正在讀取設定…</p>)}
-    {preferences && <ContactForm preferences={preferences} friend={state.friend} save={state.save} />}
+    {preferences && <ContactForm preferences={preferences} save={state.save} />}
   </details>;
 }
 
-function ContactForm({ preferences, friend, save }: {
-  preferences: Preferences; friend: boolean | null; save: ContactState["save"];
+function ContactForm({ preferences, save }: {
+  preferences: Preferences; save: ContactState["save"];
 }) {
   const [draft, setDraft] = useState<Choices>({ lineReminder: preferences.lineReminder, phone: preferences.phone, email: preferences.email });
   const [saving, setSaving] = useState(false);
@@ -106,7 +102,7 @@ function ContactForm({ preferences, friend, save }: {
       <p>{preferences.pushConfigured
         ? "稻站預計在還書日前一天透過 LINE 官方帳號傳送提醒。請先加入稻站好友。"
         : "自動提醒尚未開通。你可以先登記意願並加入稻站好友。開通後，稻站預計在還書日前一天透過官方帳號傳送提醒。"}</p>
-      {account && <a className={style.link} href={account}>{friend ? "開啟稻站 LINE 聊天" : "開啟稻站 LINE 並加入好友"} ↗</a>}
+      {account && <a className={style.link} href={account}>開啟稻站 LINE 聊天 ↗</a>}
     </fieldset>
 
     <div className={style.actions}>

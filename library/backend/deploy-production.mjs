@@ -85,10 +85,10 @@ async function lineBindings(existing) {
     }
     bindings.push({name:'LINE_MESSAGING_ACCESS_TOKEN', type:'secret_text', text:candidate});
   }
-  if (process.env.LIBRARY_LINE_PROVIDER_CONFIRMED === 'true' &&
+  if (process.env.LIBRARY_LINE_PUSH_ENABLED === 'true' &&
       (candidate || existing.some(b => b.name === 'LINE_MESSAGING_ACCESS_TOKEN' && b.type === 'secret_text'))) {
     bindings.push({name:'LINE_REMINDERS_ENABLED', type:'plain_text', text:'true'});
-  } else if (accountId !== currentId || process.env.LIBRARY_LINE_PROVIDER_CONFIRMED === 'false') {
+  } else if (accountId !== currentId || process.env.LIBRARY_LINE_PUSH_ENABLED === 'false') {
     bindings.push({name:'LINE_REMINDERS_ENABLED', type:'plain_text', text:'false'});
   }
   return bindings;
@@ -137,7 +137,7 @@ if (process.env.LIBRARY_MAIL_KEY) {
   overrides.push({name:'LIBRARY_MAIL_KEY',type:'secret_text',text:process.env.LIBRARY_MAIL_KEY});
 }
 if (!overrides.some(b=>b.name==='LIBRARY_MAIL_KEY') && !settings.bindings.some(b=>b.name==='LIBRARY_MAIL_KEY')) throw Error('Configure the library email verification relay before deploying membership');
-if (['true','false'].includes(process.env.LIBRARY_FRIEND_CHANNEL_LINKED)) overrides.push({name:'LIBRARY_FRIEND_CHANNEL_LINKED',type:'plain_text',text:process.env.LIBRARY_FRIEND_CHANNEL_LINKED});
+if (process.env.LIBRARY_LINE_CHANNEL_SECRET) overrides.push({name:'LINE_MESSAGING_CHANNEL_SECRET',type:'secret_text',text:process.env.LIBRARY_LINE_CHANNEL_SECRET});
 await applySchema();
 
 const metadata = {

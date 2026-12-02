@@ -50,3 +50,16 @@ WHEN OLD.renewed=0 AND NEW.renewed=1 BEGIN
  UPDATE loans SET due_at=strftime('%Y-%m-%dT%H:%M:%fZ',NEW.original_due,'+18 days') WHERE id=NEW.loan_id AND returned_at IS NULL;
  INSERT INTO events(loan_id,actor,action) SELECT id,member_id,'renew' FROM loans WHERE id=NEW.loan_id AND returned_at IS NULL;
 END;
+
+CREATE TABLE IF NOT EXISTS library_chat_links (
+  member_id TEXT PRIMARY KEY REFERENCES library_profiles(member_id),
+  recipient TEXT NOT NULL UNIQUE,
+  linked_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS library_chat_requests (
+  ticket TEXT PRIMARY KEY,
+  recipient TEXT NOT NULL,
+  nonce TEXT UNIQUE,
+  member_id TEXT REFERENCES library_profiles(member_id),
+  expires INTEGER NOT NULL
+);
