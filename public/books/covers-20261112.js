@@ -4,3 +4,4 @@ Object.assign(COVERS,{"117":{"page":"https://www.books.com.tw/products/001077081
 Object.assign(COVERS,{"126":{"page":"https://books.cw.com.tw/book/834","sourceTitle":"男孩、鼴鼠、狐狸與馬：動畫故事繪本"},"127":{"page":"https://hkpolyu.ebook.hyread.com.tw/bookDetail.jsp?id=182891","sourceTitle":"大數據預測行銷"},"128":{"page":"https://www.sanmin.com.tw/product/index/007757594","sourceTitle":"文案是…我不知道．你不知道的東西"},"129":{"page":"https://www.eslite.com/product/1001251972724582","sourceTitle":"如何在LINE、FB寫出爆款文案"},"130":{"page":"https://books.cw.com.tw/book/155","sourceTitle":"行銷4.0"},"131":{"page":"https://www.kingstone.com.tw/basic/2014970054046/","sourceTitle":"破解行銷原點"}});
 
 Object.assign(COVERS,{"132":{"page":"https://www.cite.com.tw/book?id=84275","sourceTitle":"攀向沒有頂點的山：三條魚的追尋"}});
+COVERS["133"] = {page:"https://www.eslite.com/product/1001116172269148",sourceTitle:"流浪者之歌",coverSource:"https://s.eslite.com/upload/product/o/2680813001005/ec749907.jpg"};

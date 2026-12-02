@@ -1,0 +1,37 @@
+name: Sync library catalogue to Cloudflare D1
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - public/books/data.js
+      - public/books/covers*.js
+      - library/backend/sync-books.mjs
+      - library/backend/sync-live-catalog.mjs
+      - .github/workflows/rinan-library-catalog.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rinan-library-catalog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'jimmy10107/rinan-commons' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync and verify the borrowing catalogue
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node library/backend/sync-live-catalog.mjs
