@@ -98,14 +98,17 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
 
   await t.test('two readers compete for the last copy, with private records and a 14-day due date', async () => {
     const users = ['test-a', 'test-b'];
-    const results = await Promise.all(users.map(user => api('/api/borrow', user, { ids: ['book-001'] })));
+    const results = await Promise.all(users.map(async user => {
+      const response = await api('/api/borrow', user, { ids: ['book-001'] });
+      return { status: response.status, ok: response.ok, body: await response.json() };
+    }));
     assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
     const winner = results.findIndex(res => res.ok);
     const borrower = users[winner];
     const other = users[1 - winner];
 
     const [loan] = await (await api('/api/me/loans', borrower)).json();
-    const { due } = await results[winner].json();
+    const { due } = results[winner].body;
     assert.equal(Date.parse(due) - Date.parse(loan.borrowed_at), 14 * 86400000);
     assert.equal(loan.member_id, undefined);
     assert.deepEqual(await (await api('/api/me/loans', other)).json(), []);

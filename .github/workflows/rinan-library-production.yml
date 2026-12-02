@@ -8,6 +8,7 @@ on:
       - library/backend/contacts.mjs
       - library/backend/reminders.mjs
       - library/backend/schema.sql
+      - library/backend/*.test.mjs
       - library/backend/deploy-production.mjs
       - .github/workflows/rinan-library-production.yml
   workflow_dispatch:
