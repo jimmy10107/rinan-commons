@@ -166,3 +166,10 @@ Next actions: 正式資訊補入 seed.sql；如需雲端 CMS，另取得獨立�
 - 原拍攝 JPEG 沒有放進公開 repo；只釋出六個允許清單中的壓縮 WebP 展示檔。公開網頁顯示的展示檔本質上仍可被訪客取得，不等於私人相簿。圖說只辨識稻站內外，不另列外部照片來源。
 - 圖像生成校正曾測試，但生成結果可能改寫紀實場景細節，因此沒有將生成影像用於正式站；使用原照與 CSS 輕微水平修正。首頁、關於頁視覺確認實景。浮窗移至右下避免遮住首頁建築主體。
 - 地方筆記總覽分類與文章、首頁預覽均將三篇人物故事排在前面，仍保留其餘文章與原網址。實作提交 `179e839`、浮窗修正 `5f68562`、排序 `d6d032a`；本機 Pages 建置與頁面、植物、內容、媒體服務測試通過。正式站／Pages 的後續部署與實機手機測試待確認。
+
+## 2026-12-02 場地預約系統
+
+- 新增 `/booking/`、`/booking/sop/`、`/booking/admin/`（noindex）、`/booking/review/`（noindex）；主選單、手機選單、頁尾、到訪頁與 sitemap 加入入口。
+- 資料庫：Supabase `oikecalsogotyqtbivhw` 私有 schema `rinan_booking`（migration `rinan_booking_v1`、`rinan_booking_pg_net_schema`）；Edge Function `rinan-booking` 寄 Gmail、審核連結與 iCal 訂閱。
+- 待使用者：設定 `GMAIL_APP_PASSWORD`；確認規則文字；需要時為 rinancommons@gmail.com 建立 Supabase Auth 帳號。
+- 詳細架構、規則與驗證：docs/booking-system-2026-12-02.md。

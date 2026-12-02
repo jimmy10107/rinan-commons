@@ -1,0 +1,38 @@
+# 場地預約系統｜2026-12-02
+
+主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
+
+## 架構
+
+| 層 | 內容 | 位置 |
+|---|---|---|
+| 靜態頁面 | Next.js 頁面，Vercel（www.rinancommons.com）與 GitHub Pages 靜態匯出都能運作 | `app/booking/**` |
+| 瀏覽器 | 一句話解析（純規則，不送資料）；月曆、時段格、表單 | `app/booking/lib/nl-parse.ts`、`booking-app.tsx` |
+| 資料庫 | Supabase 專案 `oikecalsogotyqtbivhw`，私有 schema `rinan_booking`；網站只能呼叫 `public.booking_*` 函式 | `supabase/booking/001_booking_schema.sql` |
+| 寄信 | Edge Function `rinan-booking`（verify_jwt=false），pg_net 在交易提交後呼叫；Gmail SMTP 465 | `supabase/functions/rinan-booking/index.ts` |
+| 審核 | Gmail 信內簽章連結（21 天）或管理後台；核准／婉拒自動寄信給申請人 | `app/booking/review/`、`app/booking/admin/` |
+| 行事曆訂閱 | Edge Function `GET ?feed=<私密金鑰>` 輸出 iCal，可在 Google 日曆以網址訂閱 | 後台「通知與訂閱」 |
+
+### 資料規則
+- `slots` 以 `exclude using gist (space_id with =, tstzrange with &&) where (active)` 防止同一空間重疊；審核中與已核准都會佔住時段，婉拒／取消即釋出。
+- 公開行事曆 `booking_calendar` 只回傳空間、時間、狀態；活動名稱需申請人同意且已核准才顯示。
+- 線上申請：開放時間內、整點、48 小時前、120 天內、單筆最多 8 段；同一 Email／電話 24 小時內最多 3 筆待審；honeypot 與 2.5 秒最短填寫時間。
+- 管理者（`rinan_booking.admins` 內的 Supabase Auth 帳號）建立的活動直接核准、不受開放時間限制、不寄審核信。
+- 預設空間：室內空間 30 人、戶外休憩區 60 人；可預約時間每天 09:00–22:00。皆可在資料表直接修改，前端即時套用。
+
+## 上線前需要使用者完成
+1. **Gmail 應用程式密碼**：rinancommons@gmail.com 開啟兩步驟驗證 → 建立應用程式密碼 → Supabase Edge Functions Secrets 設定 `GMAIL_APP_PASSWORD`。未設定前，通知信會在後台顯示「寄送失敗」，設定後按「重寄」即可。
+2. **管理者帳號**：目前 `rinancommons@rinancommons.com`（既有叫號系統帳號）與 `rinancommons@gmail.com` 在管理名單；後者需在 Supabase Auth 建立帳號才能登入。
+3. **確認規則文字**：開放時間、48 小時、容量、取消方式、個資說明為系統預設，請依營運決定調整。
+
+## 驗證紀錄
+- SQL（以 anon／authenticated 角色模擬）：私有資料表與管理／服務函式對 anon 皆拒絕；送出、撞期阻擋、查詢、核准、管理者直接建立、非管理者拒絕、申請人取消並釋出時段皆通過（交易回滾）。
+- Edge Function：健康檢查 200、未知通知略過、偽造審核 token 拒絕、錯誤訂閱金鑰 404。
+- 端到端：實際送出一筆測試預約 → pg_net 觸發函式 → 產生寄給 rinancommons@gmail.com 的信件 → 因尚未設定 Gmail 密碼記錄為失敗（預期）；測試資料已刪除。
+- 前端：`npm run test:booking`（9 項一句話解析）、`build:pages` + `test:pages`（14 項）、`test:content`、`test:plants`、`next build` 通過。
+- 瀏覽器（Playwright，Supabase 以模擬回應）：一句話帶入、撞期時只選可用時段、表單驗證、送出成功、查詢、SOP 互動流程、後台待審／行事曆／新增衝突提示、審核頁；1440／390／375 寬度無水平溢出、無主控台錯誤。
+- 未做：實體手機觸控測試；真實 Gmail 寄送（待密碼）。
+
+## 其他
+- `tests/pages.test.mjs` 排除獨立的 `/reading/` 頁（與 `/books/`、`/maps/` 相同處理）；此頁自 a12f3f2 起讓 GitHub Pages 工作流失敗。
+- 頁面路由數 19 → 23；主選單與手機選單在「交通資訊」後加入「場地預約」。

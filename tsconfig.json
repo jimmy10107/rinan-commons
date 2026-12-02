@@ -37,6 +37,7 @@
     "examples",
     "worker",
     "drizzle.config.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "supabase"
   ]
 }
