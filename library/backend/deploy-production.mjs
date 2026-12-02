@@ -22,8 +22,15 @@ async function cloudflare(path, method = 'GET', body) {
   });
   const data = await response.json();
   if (!response.ok || !data.success) {
-    const codes = (data.errors ?? []).map(e => e.code).join(',');
-    throw Error(method + ' ' + path + ' returned HTTP ' + response.status + ' (' + codes + ')');
+    const failures = (data.errors ?? []).map(({code, message = ''}) => {
+      // Only log error classes/locations, never request data or remote error excerpts.
+      const category = /syntaxerror|syntax error|unexpected token/i.test(message) ? 'JavaScript syntax' :
+        /no such module|not found.*module/i.test(message) ? 'unresolved module' :
+        /binding/i.test(message) ? 'Worker binding' : 'Cloudflare validation';
+      const location = String(message).match(/worker\.mjs:\d+(?::\d+)?/i)?.[0] || '';
+      return [code, category, location].filter(Boolean).join(' ');
+    });
+    throw Error(method + ' ' + path + ' returned HTTP ' + response.status + ' (' + failures.join(', ') + ')');
   }
   return data.result;
 }

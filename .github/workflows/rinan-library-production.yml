@@ -33,8 +33,23 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node --test library/backend/*.test.mjs
-      - name: Bundle Worker
-        run: node_modules/.bin/wrangler deploy --config library/backend/wrangler.toml --dry-run --outfile "$RUNNER_TEMP/borrowing-worker.mjs"
+      - name: Bundle and load the exact upload module in workerd
+        run: |
+          node_modules/.bin/wrangler deploy --config library/backend/wrangler.toml --dry-run --outdir "$RUNNER_TEMP/borrowing-worker"
+          node --input-type=module - "$RUNNER_TEMP/borrowing-worker/worker.js" <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { Miniflare } from 'miniflare';
+          const runtime = new Miniflare({
+            modules: true, compatibilityDate: '2026-05-01',
+            script: readFileSync(process.argv[2], 'utf8'),
+          });
+          try {
+            const response = await runtime.dispatchFetch('https://borrowing.test/api/me/contact');
+            if (response.status !== 401) throw Error('The contact endpoint did not require authentication');
+          } finally {
+            await runtime.dispose();
+          }
+          JS
       - name: Migrate D1, publish Worker and verify the production endpoints
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -42,4 +57,4 @@ jobs:
           LIBRARY_LINE_OFFICIAL_ACCOUNT_ID: ${{ vars.LIBRARY_LINE_OFFICIAL_ACCOUNT_ID }}
           LIBRARY_LINE_PROVIDER_CONFIRMED: ${{ vars.LIBRARY_LINE_PROVIDER_CONFIRMED }}
           LIBRARY_LINE_MESSAGING_ACCESS_TOKEN: ${{ secrets.LIBRARY_LINE_MESSAGING_ACCESS_TOKEN }}
-        run: node library/backend/deploy-production.mjs "$RUNNER_TEMP/borrowing-worker.mjs"
+        run: node library/backend/deploy-production.mjs "$RUNNER_TEMP/borrowing-worker/worker.js"
