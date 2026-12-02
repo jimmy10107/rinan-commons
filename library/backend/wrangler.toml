@@ -1,0 +1,11 @@
+name = "rinan-library"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+[vars]
+APP_ORIGIN = "https://www.rinancommons.com"
+LINE_CHANNEL_ID = "REPLACE_ME"
+LOAN_DAYS = "14"
+[[d1_databases]]
+binding = "DB"
+database_name = "rinan-library"
+database_id = "REPLACE_ME"
