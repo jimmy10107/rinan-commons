@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import { Miniflare, Response } from "miniflare";
+import { renewAndClean } from "./membership.mjs";
+
+test("registered phone member, verified LINE friend and one renewal", async (t) => {
+  const mail = [];
+  async function waitForMail(count) {
+    for (let i = 0; i < 100 && mail.length < count; i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(mail.length, count);
+  }
+  const channel = "channel-test";
+  let isFriend = true;
+  const runtime = new Miniflare({
+    modules: true,
+    scriptPath: fileURLToPath(new URL("./worker.js", import.meta.url)),
+    compatibilityDate: "2026-05-01",
+    d1Databases: ["DB"],
+    bindings: {
+      APP_ORIGIN: "https://www.rinancommons.com",
+      LINE_CHANNEL_ID: channel,
+      LIBRARY_MAIL_KEY: "test-only-mail-key-with-more-than-32-characters",
+      LIBRARY_FRIEND_CHANNEL_LINKED: "true",
+    },
+    outboundService: async (req) => {
+      if (req.url.endsWith("/rinan-library-mail")) {
+        mail.push(await req.json());
+        return new Response(null, { status: 204 });
+      }
+      if (req.url.endsWith("/oauth2/v2.1/verify")) {
+        const id = new URLSearchParams(await req.text()).get("id_token");
+        return id === "line-test"
+          ? Response.json({ aud: channel, sub: "line-reader" })
+          : Response.json({}, { status: 400 });
+      }
+      if (req.url.includes("/verify?access_token="))
+        return Response.json({ client_id: channel });
+      if (req.url.endsWith("/v2/profile"))
+        return Response.json({
+          userId:
+            req.headers.get("Authorization") === "Bearer friend-token"
+              ? "line-reader"
+              : "other",
+        });
+      if (req.url.endsWith("/friendship/v1/status"))
+        return Response.json({ friendFlag: isFriend });
+      throw Error("Unexpected request");
+    },
+  });
+  t.after(() => runtime.dispose());
+  const db = await runtime.getD1Database("DB");
+  const parser = new DatabaseSync(":memory:");
+  for (
+    let rest = readFileSync(
+      new URL("./schema.sql", import.meta.url),
+      "utf8",
+    ).trim();
+    rest;
+
+  ) {
+    const st = parser.prepare(rest);
+    st.run();
+    await db.prepare(st.sourceSQL).run();
+    rest = rest.slice(st.sourceSQL.length).trim();
+  }
+  parser.close();
+  async function api(path, token, body, extra = {}) {
+    return runtime.dispatchFetch("https://test.invalid/api/" + path, {
+      method: body ? "POST" : "GET",
+      headers: {
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        "Content-Type": "application/json",
+        ...extra,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  }
+  const phone = "0912345678",
+    email = "fiction@example.org";
+  assert.equal(
+    (await api("auth/start", null, { mode: "register", phone, email })).status,
+    400,
+  );
+  const start = await api("auth/start", null, {
+    mode: "register",
+    phone: "+886 912345678",
+    email,
+    name: "小禾",
+  });
+  assert.equal(start.status, 202);
+  const { id } = await start.json();
+  await waitForMail(1);
+  assert.equal(mail[0].email, email);
+  const verify = () => api("auth/verify", null, { id, code: mail[0].code });
+  assert.equal((await api("me/profile")).status, 401);
+  const session = await verify();
+  assert.equal(session.status, 200);
+  const token = (await session.json()).token;
+  assert.equal((await verify()).status, 400);
+  assert.deepEqual((await (await api("me/profile", token)).json()).profile, {
+    phone,
+    email,
+    name: "小禾",
+  });
+  assert.equal((await api("admin/loans", token)).status, 403);
+  await db.prepare("DELETE FROM library_rate_limits").run();
+  const unknown = await (
+    await api("auth/start", null, { mode: "login", phone: "0900000000" })
+  ).json();
+  const known = await (
+    await api("auth/start", null, { mode: "login", phone })
+  ).json();
+  assert.deepEqual(Object.keys(unknown), Object.keys(known));
+  await waitForMail(2);
+  assert.equal(mail[1].email, email);
+  for (let i = 0; i < 5; i++)
+    assert.equal(
+      (
+        await api("auth/verify", null, {
+          id: known.id,
+          code: mail[1].code === "000000" ? "000001" : "000000",
+        })
+      ).status,
+      400,
+    );
+  assert.equal(
+    (await api("auth/verify", null, { id: known.id, code: mail[1].code }))
+      .status,
+    400,
+  );
+  for (const book of ["general", "friend", "returned"])
+    await db
+      .prepare("INSERT INTO books(id,title,copies) VALUES (?,?,1)")
+      .bind(book, book)
+      .run();
+  const general = await (
+    await api("borrow", token, { ids: ["general"] })
+  ).json();
+  assert.ok(
+    Math.abs(Date.parse(general.due) - Date.now() - 14 * 86400000) < 5000,
+  );
+  assert.equal(
+    (await api("me/line", token, {}, { "X-Library-Line": "line-test" })).status,
+    200,
+  );
+  assert.equal(
+    (await (await api("me/profile", "line-test")).json()).profile.name,
+    "小禾",
+  );
+  const headers = { "X-Library-Friend": "1", "X-Line-Access": "friend-token" };
+  assert.equal(
+    (
+      await api(
+        "borrow",
+        token,
+        { ids: ["friend"] },
+        { ...headers, "X-Line-Access": "other-token" },
+      )
+    ).status,
+    409,
+  );
+  isFriend = false;
+  assert.equal(
+    (await api("borrow", token, { ids: ["friend"] }, headers)).status,
+    409,
+  );
+  isFriend = true;
+  const borrow = await api(
+    "borrow",
+    token,
+    { ids: ["friend", "returned"] },
+    headers,
+  );
+  assert.equal(borrow.status, 200);
+  const { due } = await borrow.json(),
+    dueMs = Date.parse(due);
+  assert.ok(Math.abs(dueMs - Date.now() - 18 * 86400000) < 5000);
+  const loans = async () => (await api("me/loans", token)).json();
+  const returned = (await loans()).find((r) => r.book_id === "returned");
+  assert.equal(
+    (await api("return", token, { ids: [returned.id] })).status,
+    200,
+  );
+  await renewAndClean(db, dueMs - 1);
+  const status = () =>
+    db
+      .prepare(
+        "SELECT l.book_id,l.due_at,f.renewed FROM loans l LEFT JOIN library_friend_loans f ON f.loan_id=l.id",
+      )
+      .all();
+  assert.equal(
+    (await status()).results.find((r) => r.book_id === "friend").renewed,
+    0,
+  );
+  await Promise.all([renewAndClean(db, dueMs), renewAndClean(db, dueMs)]);
+  await renewAndClean(db, dueMs + 19 * 86400000);
+  const results = (await status()).results;
+  assert.equal(
+    Date.parse(results.find((r) => r.book_id === "friend").due_at),
+    dueMs + 18 * 86400000,
+  );
+  assert.equal(results.find((r) => r.book_id === "returned").renewed, 0);
+  assert.equal(
+    results.find((r) => r.book_id === "general").due_at,
+    general.due,
+  );
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT COUNT(*) AS n FROM events WHERE action='renew'")
+        .first()
+    ).n,
+    1,
+  );
+  assert.equal((await api("me/profile", token)).status, 401);
+});

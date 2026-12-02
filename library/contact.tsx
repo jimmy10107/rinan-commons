@@ -8,7 +8,7 @@ type Preferences = Choices & { officialAccountId: string | null; pushConfigured:
 type ContactApi<S> = <T>(sdk: S, path: string, options?: { method?: "PUT"; body?: unknown; signal?: AbortSignal }) => Promise<T>;
 type FriendSdk = { getFriendship?(): Promise<{ friendFlag: boolean }> };
 
-export type LoanContactFields = { contact_code?: string; contact_phone?: string | null; contact_email?: string | null };
+export type LoanContactFields = { contact_code?: string; contact_name?:string; contact_phone?: string | null; contact_email?: string | null };
 export type BorrowedBook = { title: string; contact_code?: string };
 
 const endpoint = "/api/me/contact";
@@ -108,14 +108,7 @@ function ContactForm({ preferences, friend, save }: {
         : "自動提醒尚未開通。你可以先登記意願並加入稻站好友。開通後，稻站預計在還書日前一天透過官方帳號傳送提醒。"}</p>
       {account && <a className={style.link} href={account}>{friend ? "開啟稻站 LINE 聊天" : "開啟稻站 LINE 並加入好友"} ↗</a>}
     </fieldset>
-    <fieldset disabled={saving}>
-      <legend>備用聯絡方式</legend>
-      <p>兩欄皆可留白。填寫即同意稻站管理員在你有書未還時，以這些方式聯絡你。清空後儲存即可移除。</p>
-      <div className={style.fields}>
-        <label>手機（選填）<input type="tel" autoComplete="tel" inputMode="tel" maxLength={30} value={draft.phone} onChange={e => change({ phone: e.target.value })} /></label>
-        <label>電子郵件（選填）<input type="email" autoComplete="email" maxLength={254} value={draft.email} onChange={e => change({ email: e.target.value })} /></label>
-      </div>
-    </fieldset>
+
     <div className={style.actions}>
       <button type="submit" disabled={saving}>{saving ? "儲存中…" : "儲存設定"}</button>
       <span role="status" aria-live="polite">{notice}</span>
@@ -123,11 +116,11 @@ function ContactForm({ preferences, friend, save }: {
   </form>;
 }
 
-export function BorrowerChat({ books, date, accountId, receipt = false }: {
-  books: BorrowedBook[]; date: string; accountId?: string | null; receipt?: boolean;
+export function BorrowerChat({ books, date, accountId, receipt = false, autoRenew=false }: {
+  books: BorrowedBook[]; date: string; accountId?: string | null; receipt?: boolean; autoRenew?:boolean;
 }) {
   const [feedback, setFeedback] = useState<"idle" | "copied" | "select">("idle");
-  const text = "我在日南稻站借了" + books.map(book => "《" + book.title + "》" + (book.contact_code ? "（借閱碼 " + book.contact_code + "）" : "")).join("、") + "，預計 " + date + " 前歸還。";
+  const text = "我在日南稻站借了" + books.map(book => "《" + book.title + "》" + (book.contact_code ? "（借閱碼 " + book.contact_code + "）" : "")).join("、") + (autoRenew ? "，首期借到 " + date + "，到期仍未歸還會免費續借一次。" : "，預計 " + date + " 前歸還。");
   const prefilled = oaChatUrl(accountId, text);
   const url = prefilled && prefilled.length <= 2000 ? prefilled : oaChatUrl(accountId);
   async function copy() {
@@ -155,6 +148,7 @@ export function BorrowerChat({ books, date, accountId, receipt = false }: {
 
 export function StaffContact({ loan }: { loan: LoanContactFields & { returned_at: string | null } }) {
   return <>
+    {!loan.returned_at && loan.contact_name && <small>借閱人　{loan.contact_name}</small>}
     {loan.contact_code && <small>借閱碼 {loan.contact_code}</small>}
     {!loan.returned_at && loan.contact_phone && <small>手機　<a href={"tel:" + loan.contact_phone.replace(/[^+\d]/g, "")}>{loan.contact_phone}</a></small>}
     {!loan.returned_at && loan.contact_email && <small>電子郵件　<a href={"mailto:" + encodeURIComponent(loan.contact_email).replace("%40", "@")}>{loan.contact_email}</a></small>}

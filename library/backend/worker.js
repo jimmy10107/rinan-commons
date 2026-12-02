@@ -1,8 +1,11 @@
+import { emailAuth, sessionMember, endSession, memberForLine, linkLine, friendAtCheckout, renewAndClean } from './membership.mjs';
 import { isLibraryAdmin, libraryAccount } from './account.mjs';
 import { parseContactPreferences, readContactPreferences, saveContactPreferences } from './contacts.mjs';
 import { lineOfficialAccountId, lineRemindersEnabled, sendDueReminders } from './reminders.mjs';
 
 const routes = new Map([
+  ['/api/auth/start',['POST']], ['/api/auth/verify',['POST']], ['/api/auth/logout',['POST']],
+  ['/api/me/profile',['GET']], ['/api/me/line',['POST']],
   ['/api/health', ['GET']],
   ['/api/books', ['GET']],
   ['/api/me/loans', ['GET']],
@@ -45,9 +48,9 @@ async function selectedIds(request) {
 
 export default {
   scheduled(_controller, env, ctx) {
-    ctx.waitUntil(sendDueReminders(env));
+    ctx.waitUntil(renewAndClean(env.DB).then(()=>sendDueReminders(env)));
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin');
     const headers = {
@@ -58,7 +61,7 @@ export default {
     };
     if (origin === env.APP_ORIGIN) {
       headers['Access-Control-Allow-Origin'] = origin;
-      headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
+      headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, X-Library-Line, X-Line-Access, X-Library-Friend';
       headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, OPTIONS';
     }
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -76,19 +79,41 @@ export default {
         return json({ ok: row.ready === 1 }, row.ready === 1 ? 200 : 503);
       }
 
-      const member = await verifiedMember(request, env.LINE_CHANNEL_ID);
-      if (!member) return json({ error: '請重新登入 LINE' }, 401);
-      if (url.pathname.startsWith('/api/admin/') && !(await isLibraryAdmin(member, env))) {
+      const path = url.pathname;
+      if (path === '/api/auth/start' || path === '/api/auth/verify') return await emailAuth(request,env,ctx,path.endsWith('/verify'),json);
+      const token = request.headers.get('Authorization')?.replace(/^Bearer /,'') ?? '';
+      const phoneSession = token.startsWith('lib.');
+      const line = phoneSession ? null : await verifiedMember(request,env.LINE_CHANNEL_ID);
+      const member = phoneSession ? await sessionMember(env,token) : line && await memberForLine(db,line);
+      if (!member) return json({error:'請重新登入。'},401);
+      if (url.pathname.startsWith('/api/admin/') && !(line && await isLibraryAdmin(line, env))) {
         return json({ error: '需要管理員權限' }, 403);
       }
 
       switch (url.pathname) {
         case '/api/me/account':
-          return json(await libraryAccount(member, env));
+          return json(line ? await libraryAccount(line, env) : {memberId:member,isAdmin:false});
+        case '/api/auth/logout':
+          if (phoneSession) await endSession(env,token);
+          return json({ok:true});
+        case '/api/me/profile': {
+          const profile=await db.prepare('SELECT name,phone,email FROM library_profiles WHERE member_id=?').bind(member).first();
+          const linked=await db.prepare('SELECT 1 FROM library_line_links WHERE member_id=?').bind(member).first();
+          return json({profile,linked:Boolean(linked)});
+        }
+        case '/api/me/line': {
+          if (!phoneSession) return json({error:'請先以手機和信箱驗證碼登入。'},403);
+          const lineToken=request.headers.get('X-Library-Line') || '';
+          const verified=await verifiedMember(new Request(request.url,{headers:{Authorization:'Bearer '+lineToken}}),env.LINE_CHANNEL_ID);
+          if (!verified) return json({error:'請先登入要連結的 LINE 帳戶。'},401);
+          if (!await linkLine(db,member,verified)) return json({error:'帳戶已連結或有重複的未還書籍，請洽稻站核對。'},409);
+          return json({ok:true});
+        }
         case '/api/me/contact': {
           if (request.method === 'PUT') {
             const input = parseContactPreferences(await request.json().catch(() => null));
             if (input.error) return json({ error: input.error }, 400);
+            if (input.lineReminder && phoneSession && !await db.prepare('SELECT 1 FROM library_line_links WHERE member_id=?').bind(member).first()) return json({error:'請先連結 LINE 帳戶。'},409);
             await saveContactPreferences(db, member, input);
           }
           return json({
@@ -113,8 +138,8 @@ export default {
         }
         case '/api/me/loans': {
           const { results } = await db.prepare(`
-            SELECT l.id, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
-            FROM loans l JOIN books b ON b.id = l.book_id
+            SELECT l.id, f.renewed, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
+            FROM loans l JOIN books b ON b.id = l.book_id LEFT JOIN library_friend_loans f ON f.loan_id=l.id
             WHERE l.member_id = ? ORDER BY l.borrowed_at DESC, l.id
           `).bind(member).all();
           return json(results);
@@ -122,7 +147,14 @@ export default {
         case '/api/borrow': {
           const ids = await selectedIds(request);
           if (!ids) return json({ error: '請選擇 1 至 20 本書' }, 400);
-          const days = Number(env.LOAN_DAYS ?? 14);
+          if (!await db.prepare('SELECT 1 FROM library_profiles WHERE member_id=?').bind(member).first()) return json({error:'首次借書請先完成會員註冊。'},403);
+          const claimFriend = request.headers.get('X-Library-Friend') === '1';
+          if (claimFriend) {
+            const linked=await db.prepare('SELECT line_id FROM library_line_links WHERE member_id=?').bind(member).first();
+            const eligible=await friendAtCheckout(env,linked?.line_id,request.headers.get('X-Line-Access'));
+            if (!eligible) return json({error:'尚未確認好友資格。請確認已加入稻站好友並重新登入 LINE，或選擇一般借閱 14 天。'},409);
+          }
+          const days = claimFriend ? 18 : 14;
           if (!Number.isInteger(days) || days < 1 || days > 365) {
             return json({ error: '借閱天數設定錯誤' }, 500);
           }
@@ -136,7 +168,7 @@ export default {
           const loans = ids.map(bookId => ({ bookId, loanId: crypto.randomUUID() }));
           try {
             await db.batch([addMember, ...loans.map(({ bookId, loanId }) =>
-              addLoan.bind(loanId, member, bookId, borrowed, due))]);
+              addLoan.bind(loanId, member, bookId, borrowed, due)), ...(claimFriend ? loans.map(({loanId})=>db.prepare('INSERT INTO library_friend_loans(loan_id,original_due) VALUES (?,?)').bind(loanId,due)) : [])]);
           } catch (error) {
             if (/unavailable|UNIQUE constraint failed: loans\.member_id, loans\.book_id/.test(String(error))) {
               return json({ error: '館藏不足，或你已借閱這本書。請重新確認書單。' }, 409);
@@ -162,9 +194,10 @@ export default {
         case '/api/admin/loans': {
           const { results } = await db.prepare(`
             SELECT l.*, upper(substr(l.id,1,8)) AS contact_code, b.title,
-                   c.phone AS contact_phone, c.email AS contact_email
+                   COALESCE(p.phone,c.phone) AS contact_phone, COALESCE(p.email,c.email) AS contact_email, p.name AS contact_name
             FROM loans l JOIN books b ON b.id = l.book_id
             LEFT JOIN member_contacts c ON c.member_id = l.member_id AND l.returned_at IS NULL
+            LEFT JOIN library_profiles p ON p.member_id=l.member_id AND l.returned_at IS NULL
             ORDER BY l.borrowed_at DESC, l.id LIMIT 1000
           `).all();
           return json(results);

@@ -25,3 +25,28 @@ CREATE TABLE IF NOT EXISTS loan_reminders (
   status TEXT NOT NULL CHECK(status IN ('pending','accepted','failed'))
 );
 CREATE INDEX IF NOT EXISTS loans_open_due ON loans(due_at) WHERE returned_at IS NULL;
+CREATE TABLE IF NOT EXISTS library_profiles (
+ member_id TEXT PRIMARY KEY REFERENCES members(id),
+ phone TEXT NOT NULL UNIQUE, email TEXT NOT NULL, name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS library_line_links (
+ line_id TEXT PRIMARY KEY, member_id TEXT NOT NULL UNIQUE REFERENCES library_profiles(member_id)
+);
+CREATE TABLE IF NOT EXISTS library_email_codes (
+ id TEXT PRIMARY KEY, phone TEXT NOT NULL, name TEXT, email TEXT NOT NULL,
+ digest TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS library_rate_limits (
+ bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS library_sessions (
+ digest TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES library_profiles(member_id), expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS library_friend_loans (
+ loan_id TEXT PRIMARY KEY REFERENCES loans(id), original_due TEXT NOT NULL, renewed INTEGER NOT NULL DEFAULT 0
+);
+CREATE TRIGGER IF NOT EXISTS library_renew_friend AFTER UPDATE OF renewed ON library_friend_loans
+WHEN OLD.renewed=0 AND NEW.renewed=1 BEGIN
+ UPDATE loans SET due_at=strftime('%Y-%m-%dT%H:%M:%fZ',NEW.original_due,'+18 days') WHERE id=NEW.loan_id AND returned_at IS NULL;
+ INSERT INTO events(loan_id,actor,action) SELECT id,member_id,'renew' FROM loans WHERE id=NEW.loan_id AND returned_at IS NULL;
+END;
