@@ -78,13 +78,13 @@ export default {
 
       const member = await verifiedMember(request, env.LINE_CHANNEL_ID);
       if (!member) return json({ error: '請重新登入 LINE' }, 401);
-      if (url.pathname.startsWith('/api/admin/') && !isLibraryAdmin(member, env)) {
+      if (url.pathname.startsWith('/api/admin/') && !(await isLibraryAdmin(member, env))) {
         return json({ error: '需要管理員權限' }, 403);
       }
 
       switch (url.pathname) {
         case '/api/me/account':
-          return json(libraryAccount(member, env));
+          return json(await libraryAccount(member, env));
         case '/api/me/contact': {
           if (request.method === 'PUT') {
             const input = parseContactPreferences(await request.json().catch(() => null));

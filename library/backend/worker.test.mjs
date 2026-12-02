@@ -24,6 +24,16 @@ function sqlStatements(source, parser) {
 }
 
 test('borrowing and authorization against a local Workers D1 binding', async t => {
+  // Operators can check real grants locally without committing or printing LINE subjects.
+  const enrolledSubjects = (process.env.LIBRARY_TEST_ADMIN_SUBJECTS ?? '').split(',')
+    .map(subject => subject.trim()).filter(Boolean);
+  const identities = new Map(['test-a', 'test-b', 'test-admin'].map(token => [token, token]));
+  const adminTokens = ['test-admin'];
+  for (const [index, subject] of enrolledSubjects.entries()) {
+    const token = 'enrolled-test-' + index;
+    identities.set(token, subject);
+    adminTokens.push(token);
+  }
   const runtime = new Miniflare({
     modules: true,
     scriptPath: fileURLToPath(new URL('./worker.js', import.meta.url)),
@@ -36,9 +46,9 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
       const params = new URLSearchParams(await request.text());
       assert.equal(params.get('client_id'), channelId);
       const token = params.get('id_token');
-      if (token === 'wrong-channel') return Response.json({ sub: 'test-other', aud: '0000000000' });
-      if (!['test-a', 'test-b', 'test-admin'].includes(token)) return Response.json({}, { status: 400 });
-      return Response.json({ sub: token, aud: channelId });
+      if (token === 'wrong-channel') return Response.json({ sub: 'test-admin', aud: '0000000000' });
+      if (!identities.has(token)) return Response.json({}, { status: 400 });
+      return Response.json({ sub: identities.get(token), aud: channelId });
     },
   });
   t.after(() => runtime.dispose());
@@ -132,11 +142,13 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
   });
 
   await t.test('account status comes only from the verified LINE identity', async () => {
-    for (const member of ['test-admin', 'test-b']) {
-      const response = await api('/api/me/account?member=test-admin', member);
+    for (const token of [...adminTokens, 'test-b']) {
+      const response = await api('/api/me/account?member=test-admin', token);
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('cache-control'), 'no-store');
-      assert.deepEqual(await response.json(), { memberId: member, isAdmin: member === 'test-admin' });
+      const account = await response.json();
+      assert.ok(account.memberId === identities.get(token));
+      assert.equal(account.isAdmin, adminTokens.includes(token));
     }
   });
 
@@ -180,13 +192,16 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal(await db.prepare('SELECT 1 FROM member_contacts WHERE member_id=?').bind('test-b').first(), null);
   });
 
-  await t.test('both staff endpoints require the configured administrator and bypass caches', async () => {
+  await t.test('both staff endpoints require a verified administrator and bypass caches', async () => {
     for (const path of ['/api/admin/loans', '/api/admin/events']) {
+      assert.equal((await api(path, 'wrong-channel')).status, 401);
       assert.equal((await api(path, 'test-a')).status, 403);
-      const response = await api(path, 'test-admin');
-      assert.equal(response.status, 200);
-      assert.equal(response.headers.get('cache-control'), 'no-store');
-      assert.ok((await response.json()).length > 0);
+      for (const token of adminTokens) {
+        const response = await api(path, token);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.ok((await response.json()).length > 0);
+      }
     }
   });
 });
