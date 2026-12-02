@@ -1,31 +1,153 @@
-export default {async fetch(req,env){
- const u=new URL(req.url), origin=req.headers.get('Origin'), allowed=env.APP_ORIGIN;
- const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',...(origin===allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}:{})};
- const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(origin&&origin!==allowed)return out({error:'origin denied'},403);
- if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
- try{
- const token=req.headers.get('Authorization')?.replace(/^Bearer /,'');
- if(!token)return out({error:'login required'},401);
- const verify=await fetch('https://api.line.me/oauth2/v2.1/verify',{method:'POST',body:new URLSearchParams({id_token:token,client_id:env.LINE_CHANNEL_ID})});
- if(!verify.ok)return out({error:'invalid login'},401);
- const {sub}=await verify.json(); if(!sub)return out({error:'invalid identity'},401);
- const db=env.DB; await db.prepare('INSERT OR IGNORE INTO members(id) VALUES(?)').bind(sub).run();
- const admin=(env.ADMIN_IDS||'').split(',').includes(sub);
- if(req.method==='GET'&&u.pathname==='/api/books'){
- const q='%'+(u.searchParams.get('q')||'').slice(0,100)+'%';
- return out((await db.prepare('SELECT b.*,copies-(SELECT count(*) FROM loans l WHERE l.book_id=b.id AND l.returned_at IS NULL) AS available FROM books b WHERE active=1 AND (title LIKE ? OR author LIKE ? OR isbn LIKE ?) ORDER BY title LIMIT 200').bind(q,q,q).all()).results);}
- if(req.method==='GET'&&u.pathname==='/api/me/loans')return out((await db.prepare('SELECT l.*,b.title FROM loans l JOIN books b ON b.id=l.book_id WHERE member_id=? ORDER BY borrowed_at DESC').bind(sub).all()).results);
- if(req.method==='POST'&&u.pathname==='/api/borrow'){
- const {ids}=await req.json(); if(!Array.isArray(ids)||!ids.length||ids.length>20||ids.some(x=>typeof x!=='string')||new Set(ids).size!==ids.length)return out({error:'invalid selection'},400);
- const days=Number(env.LOAN_DAYS||14); if(!Number.isInteger(days)||days<1||days>365)return out({error:'invalid configuration'},500);
- const due=new Date(Date.now()+days*86400000).toISOString();
- try{await db.batch(ids.map(id=>db.prepare('INSERT INTO loans(id,member_id,book_id,due_at) VALUES(?,?,?,?)').bind(crypto.randomUUID(),sub,id,due)));}catch{return out({error:'借閱失敗，請重新確認館藏'},409);}return out({ok:true,due});}
- if(req.method==='POST'&&u.pathname==='/api/return'){
- const {ids}=await req.json(); if(!Array.isArray(ids)||!ids.length||ids.length>20||ids.some(x=>typeof x!=='string'))return out({error:'invalid selection'},400);
- const r=await db.batch([...new Set(ids)].map(id=>db.prepare('UPDATE loans SET returned_at=CURRENT_TIMESTAMP WHERE id=? AND member_id=? AND returned_at IS NULL').bind(id,sub)));return out({ok:true,changed:r.reduce((n,x)=>n+(x.meta.changes||0),0)});}
- if(req.method==='GET'&&u.pathname==='/api/admin/loans'&&admin)return out((await db.prepare('SELECT l.*,b.title FROM loans l JOIN books b ON b.id=l.book_id ORDER BY borrowed_at DESC LIMIT 1000').all()).results);
- if(req.method==='GET'&&u.pathname==='/api/admin/events'&&admin)return out((await db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT 1000').all()).results);
- return out({error:'not found or forbidden'},404);
- }catch(e){console.error(e);return out({error:'server error'},500);}
-}};
+const routes = new Map([
+  ['/api/health', 'GET'],
+  ['/api/books', 'GET'],
+  ['/api/me/loans', 'GET'],
+  ['/api/borrow', 'POST'],
+  ['/api/return', 'POST'],
+  ['/api/admin/loans', 'GET'],
+  ['/api/admin/events', 'GET'],
+]);
+
+async function verifiedMember(request, channelId) {
+  const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return null;
+
+  const response = await fetch('https://api.line.me/oauth2/v2.1/verify', {
+    method: 'POST',
+    body: new URLSearchParams({ id_token: token, client_id: channelId }),
+    redirect: 'manual',
+    signal: AbortSignal.timeout(5000),
+  });
+  if (response.status >= 500 || response.status === 429) {
+    throw new Error('LINE verification unavailable');
+  }
+  if (!response.ok) return null;
+
+  const { sub, aud } = await response.json();
+  return typeof sub === 'string' && sub.length > 0 && String(aud) === channelId ? sub : null;
+}
+
+async function selectedIds(request) {
+  const body = await request.json().catch(() => null);
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 20 ||
+      ids.some(id => typeof id !== 'string' || !id.trim() || id.length > 128)) {
+    return null;
+  }
+  return [...new Set(ids)];
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get('Origin');
+    const headers = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Origin',
+    };
+    if (origin === env.APP_ORIGIN) {
+      headers['Access-Control-Allow-Origin'] = origin;
+      headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
+      headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    }
+    const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
+
+    if (origin && origin !== env.APP_ORIGIN) return json({ error: 'origin denied' }, 403);
+    const method = routes.get(url.pathname);
+    if (!method) return json({ error: 'not found' }, 404);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (request.method !== method) return json({ error: 'method not allowed' }, 405);
+
+    const db = env.DB;
+    try {
+      if (url.pathname === '/api/health') {
+        const row = await db.prepare('SELECT EXISTS(SELECT 1 FROM books WHERE active = 1) AS ready').first();
+        return json({ ok: row.ready === 1 }, row.ready === 1 ? 200 : 503);
+      }
+
+      const member = await verifiedMember(request, env.LINE_CHANNEL_ID);
+      if (!member) return json({ error: '請重新登入 LINE' }, 401);
+      if (url.pathname.startsWith('/api/admin/')) {
+        const admins = (env.ADMIN_IDS ?? '').split(',').map(id => id.trim());
+        if (!admins.includes(member)) return json({ error: '需要管理員權限' }, 403);
+      }
+
+      switch (url.pathname) {
+        case '/api/books': {
+          const escapedQuery = (url.searchParams.get('q') ?? '').trim().slice(0, 100)
+            .replace(/[!%_]/g, char => '!' + char);
+          const query = '%' + escapedQuery + '%';
+          const { results } = await db.prepare(`
+            SELECT b.id, b.title, b.author, b.isbn, b.cover, MAX(0, b.copies -
+              (SELECT COUNT(*) FROM loans l WHERE l.book_id = b.id AND l.returned_at IS NULL)
+            ) AS available
+            FROM books b
+            WHERE active = 1 AND (title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!' OR isbn LIKE ? ESCAPE '!')
+            ORDER BY title, b.id LIMIT 200
+          `).bind(query, query, query).all();
+          return json(results);
+        }
+        case '/api/me/loans': {
+          const { results } = await db.prepare(`
+            SELECT l.id, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
+            FROM loans l JOIN books b ON b.id = l.book_id
+            WHERE l.member_id = ? ORDER BY l.borrowed_at DESC, l.id
+          `).bind(member).all();
+          return json(results);
+        }
+        case '/api/borrow': {
+          const ids = await selectedIds(request);
+          if (!ids) return json({ error: '請選擇 1 至 20 本書' }, 400);
+          const days = Number(env.LOAN_DAYS ?? 14);
+          if (!Number.isInteger(days) || days < 1 || days > 365) {
+            return json({ error: '借閱天數設定錯誤' }, 500);
+          }
+          const now = Date.now();
+          const due = new Date(now + days * 86400000).toISOString();
+          const borrowed = new Date(now).toISOString();
+          const addMember = db.prepare('INSERT OR IGNORE INTO members(id) VALUES (?)').bind(member);
+          const addLoan = db.prepare(`
+            INSERT INTO loans(id, member_id, book_id, borrowed_at, due_at) VALUES (?, ?, ?, ?, ?)
+          `);
+          try {
+            await db.batch([addMember, ...ids.map(id =>
+              addLoan.bind(crypto.randomUUID(), member, id, borrowed, due))]);
+          } catch (error) {
+            if (/unavailable|UNIQUE constraint failed: loans\.member_id, loans\.book_id/.test(String(error))) {
+              return json({ error: '館藏不足，或你已借閱這本書。請重新確認書單。' }, 409);
+            }
+            throw error;
+          }
+          return json({ ok: true, due });
+        }
+        case '/api/return': {
+          const ids = await selectedIds(request);
+          if (!ids) return json({ error: '請選擇 1 至 20 筆借閱紀錄' }, 400);
+          const returnLoan = db.prepare(`
+            UPDATE loans SET returned_at = ? WHERE id = ? AND member_id = ? AND returned_at IS NULL
+            RETURNING id
+          `);
+          const returned = new Date().toISOString();
+          const results = await db.batch(ids.map(id => returnLoan.bind(returned, id, member)));
+          return json({ ok: true, changed: results.reduce((sum, row) => sum + row.results.length, 0) });
+        }
+        case '/api/admin/loans': {
+          const { results } = await db.prepare(`
+            SELECT l.*, b.title FROM loans l JOIN books b ON b.id = l.book_id
+            ORDER BY l.borrowed_at DESC, l.id LIMIT 1000
+          `).all();
+          return json(results);
+        }
+        case '/api/admin/events': {
+          const { results } = await db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT 1000').all();
+          return json(results);
+        }
+      }
+    } catch {
+      console.error('Library request failed', method, url.pathname);
+      return json({ error: '借閱服務暫時無法使用，請稍後再試。' }, 500);
+    }
+  },
+};

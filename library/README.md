@@ -1,15 +1,35 @@
-# 稻站書架 LIFF 借閱模組
+# 稻站書架 LIFF 借閱
 
-未部署的開發版本。全場一張 QR，無 LINE OA。不要在未驗收前公開。
+LINE 借閱入口為 https://liff.line.me/2012936362-g8hruTYz，LINE Developers 的 Endpoint URL 為 https://www.rinancommons.com/library/，權限勾選 `openid`。管理入口位於官網 `/library/admin`，由 Worker 驗證登入及管理員名單。
 
-## 安裝
-1. 建立 LINE Login Channel 和 LIFF app，scope 包含 openid；endpoint 設定正式 /library/ 網址。管理介面必須驗證 LIFF redirect 路徑是否支援。
-2. 建立 Cloudflare D1，填寫 backend/wrangler.toml 的 database_id、LINE_CHANNEL_ID 與 APP_ORIGIN。
-3. 在 backend 執行 npx wrangler d1 execute rinan-library --remote --file=schema.sql。
-4. 將逗號分隔的 LINE 管理員 sub 以 wrangler secret put ADMIN_IDS 設定。
-5. npx wrangler deploy，將 Worker HTTPS URL 與 LIFF ID 填入 config.js。
-6. 書目同步：先找到既有 BOOK 真正來源，轉換為穩定 id/title/author/isbn/cover/copies 陣列；node sync-books.mjs catalog.json > catalog.sql，再以 wrangler d1 execute rinan-library --remote --file=catalog.sql 匯入。不得以書名當 id。來源映射與排程尚未實作。
-7. 測試 LINE 登入、多人競爭最後一冊、重複送出、批次交易失敗回滾、自助還書、非管理員存取、手機版、跨裝置紀錄後才合併。QR 使用 https://liff.line.me/實際LIFF_ID。
+## 書目
 
-## 尚未完成
-實際 BOOK 資料來源、定期同步、原書架顯示庫存、正式 D1/Worker/LIFF、整合測試、管理員人工覆核與更正、自助歸還實物驗證、借閱上限、借閱政策與個資告知。14 天為暫定預設。ISBN 搜尋可手動輸入，未實作相機條碼辨識。同步不自動刪除缺漏館藏，避免誤刪。管理員後台目前為唯讀。搜尋上限 200 筆，管理清單 1000 筆，尚無分頁。
+官網 `public/books/data.js` 是書目來源。每筆的第一欄是固定館藏編號，對應原有書架封面、公開分享連結與 D1 的 `book-NNN`。新增書籍時給新編號。D1 的書目同步更新書名、作者和封面，首次建立以每筆一冊匯入。既有冊數、停借狀態、人工補登的 ISBN 與借閱紀錄沿用 D1 的資料。
+
+從版本庫根目錄產生書目匯入檔。
+
+```sh
+node library/backend/sync-books.mjs > /tmp/rinan-library-catalog.sql
+```
+
+## 部署與驗收
+
+`library/backend/stage.mjs` 使用帳戶的 Workers 與 D1 部署權限。它建立或續用同名專屬資料庫、匯入 `schema.sql` 和官網書目，再部署 `worker.js`。版本預覽測試會驗證資料庫、正式站的跨來源授權，以及匿名與無效 LINE 憑證都無法存取借閱資料。正式 Worker 網址留待驗收完成時啟用。
+
+| Worker 設定 | 值 |
+| --- | --- |
+| D1 binding | `DB` |
+| `APP_ORIGIN` | `https://www.rinancommons.com` |
+| `LINE_CHANNEL_ID` | `2012936362` |
+| `LOAN_DAYS` | `14` |
+| `ADMIN_IDS` | 獲授權管理員的 LINE 識別碼，使用 Worker Secret |
+
+官網建置時，`NEXT_PUBLIC_LIBRARY_API` 需指向已驗收的 Worker HTTPS 網址。借閱頁以 LINE ID Token 驗證身分，只能看自己的借閱紀錄。管理介面的資料由獲授權的管理員查看，API 回應禁止快取。
+
+```sh
+npm ci
+node --test library/backend/worker.test.mjs
+npm run build:pages
+```
+
+本機測試使用 Workers 執行環境與本機 D1，LINE 以測試身分驗證。正式開放前還需用實際 LINE 帳戶登入，確認手機進站、找書、借閱、自己查詢與歸還。

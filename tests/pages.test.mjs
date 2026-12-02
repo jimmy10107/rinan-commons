@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`));
 test('passport preview stays private while the production passport is indexable and verified', () => {
   const preview = readFileSync(path.join(root, 'passport-preview/index.html'), 'utf8');
   const passport = readFileSync(path.join(root, 'passport/index.html'), 'utf8');
@@ -329,4 +329,18 @@ test('booking system is deployed only at the unlisted /booking/test/ path', () =
   for (const file of walk(root).filter(f => f.endsWith('.html') && !f.includes(`${path.sep}booking${path.sep}`))) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /href="[^"]*\/booking\//, file);
   }
+});
+
+test('library member and staff routes opt out of indexing', () => {
+  for (const route of ['library', 'library/admin']) {
+    const html = readFileSync(path.join(root, route, 'index.html'), 'utf8');
+    assert.match(html, /name="robots" content="noindex, nofollow"/);
+    assert.match(html, /<main[^>]*id="content"/);
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+    assert.match(html, /href="\/rinan-commons\/books\/index\.html"/);
+  }
+  const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(sitemap, /\/library\//);
+  const shelf = readFileSync(path.join(root, 'books', 'index.html'), 'utf8');
+  assert.match(shelf, /https:\/\/liff\.line\.me\/2012936362-g8hruTYz/);
 });
