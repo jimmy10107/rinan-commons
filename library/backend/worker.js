@@ -7,9 +7,11 @@ import {chatWebhook, beginChatLink} from './chat.mjs';
 
 const roomOnly = new Set(['book-117','book-118','book-119','book-120','book-121','book-122','book-123','book-124','book-125','book-132']);
 
+const policyColumn = '(SELECT room_only FROM library_policy_log WHERE book_id=b.id ORDER BY id DESC LIMIT 1) AS override';
+function isRoomOnly(book){ return book.override == null ? roomOnly.has(book.id) : Boolean(book.override); }
 function circulation(book) {
   if (book.borrowed > 0 && book.borrowed >= book.copies) return '已出借';
-  if (roomOnly.has(book.id)) return '限館內閱讀';
+  if (isRoomOnly(book)) return '限館內閱讀';
   return book.active && book.copies > book.borrowed ? '可借閱' : '暫停借閱';
 }
 
@@ -27,6 +29,7 @@ const routes = new Map([
   ['/api/admin/return', ['POST']],
   ['/api/return', ['POST']],
   ['/api/admin/loans', ['GET']],
+  ['/api/admin/catalog',['GET','POST']], ['/api/admin/followup',['POST']],
   ['/api/admin/events', ['GET']],
 ]);
 
@@ -61,7 +64,7 @@ async function selectedIds(request) {
 
 export default {
   scheduled(_controller, env, ctx) {
-    ctx.waitUntil(renewAndClean(env.DB).then(()=>sendDueReminders(env)));
+    ctx.waitUntil(renewAndClean(env.DB).then(async()=>{await sendDueReminders(env); await sendDueReminders(env,Date.now(),fetch,true);}));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -95,7 +98,7 @@ export default {
       const path = url.pathname;
       if (path === '/api/shelf-status') {
         const { results } = await db.prepare(`
-          SELECT b.id,b.active,b.copies,COUNT(l.id) AS borrowed FROM books b
+          SELECT b.id,b.active,b.copies,${policyColumn},COUNT(l.id) AS borrowed FROM books b
           LEFT JOIN loans l ON l.book_id=b.id AND l.returned_at IS NULL GROUP BY b.id
         `).all();
         return json(results.map(book => ({ id: book.id, status: circulation(book) })));
@@ -152,7 +155,7 @@ export default {
             .replace(/[!%_]/g, char => '!' + char);
           const query = '%' + escapedQuery + '%';
           const { results } = await db.prepare(`
-            SELECT b.id, b.title, b.author, b.isbn, b.cover, b.active, b.copies,
+            SELECT b.id, b.title, b.author, b.isbn, b.cover, b.active, b.copies,${policyColumn},
               (SELECT COUNT(*) FROM loans l WHERE l.book_id = b.id AND l.returned_at IS NULL) AS borrowed
             FROM books b
             WHERE active = 1 AND (title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!' OR isbn LIKE ? ESCAPE '!')
@@ -160,7 +163,7 @@ export default {
           `).bind(query, query, query).all();
           return json(results.map(book => {
             const status = circulation(book);
-            const {active, copies, borrowed, ...fields} = book;
+            const {active, copies, borrowed, override, ...fields} = book;
             return {...fields, status, available: status === '可借閱' ? copies - borrowed : 0};
           }));
         }
@@ -177,7 +180,7 @@ export default {
           const ids = await selectedIds(request);
           if (!ids) return json({ error: '請選擇 1 至 20 本書' }, 400);
           if (!await db.prepare('SELECT 1 FROM library_profiles WHERE member_id=?').bind(member).first()) return json({error:'首次借書請先完成會員註冊。'},403);
-          if (ids.some(id => roomOnly.has(id))) return json({error:'所選書籍限館內閱讀。'},409);
+
           const claimFriend = request.headers.get('X-Library-Friend') === '1';
           if (claimFriend) {
             const eligible=await db.prepare('SELECT 1 FROM library_chat_links WHERE member_id=?').bind(member).first();
@@ -199,6 +202,7 @@ export default {
             await db.batch([addMember, ...loans.map(({ bookId, loanId }) =>
               addLoan.bind(loanId, member, bookId, borrowed, due)), ...(claimFriend ? loans.map(({loanId})=>db.prepare('INSERT INTO library_friend_loans(loan_id,original_due) VALUES (?,?)').bind(loanId,due)) : [])]);
           } catch (error) {
+            if (String(error).includes('room_only')) return json({error:'所選書籍限館內閱讀。'},409);
             if (String(error).includes('overdue_member')) return json({error:'你有逾期未還的書，請先到稻站面交歸還，再借下一本。'},409);
             if (/unavailable|UNIQUE constraint failed: loans\.member_id, loans\.book_id/.test(String(error))) {
               return json({ error: '館藏不足，或你已借閱這本書。請重新確認書單。' }, 409);
@@ -226,7 +230,8 @@ export default {
         }
         case '/api/admin/loans': {
           const { results } = await db.prepare(`
-            SELECT l.*, f.renewed, (l.returned_at IS NULL AND
+            SELECT l.*, f.renewed, b.isbn,
+              (SELECT group_concat(entry,char(10)) FROM (SELECT created || ' UTC · ' || staff || ' · ' || note AS entry FROM library_followups WHERE loan_id=l.id ORDER BY id DESC)) AS followups, (l.returned_at IS NULL AND
               date(l.due_at,CASE WHEN f.renewed=0 THEN '+18 days' ELSE '+0 days' END,'+8 hours') < date('now','+8 hours')) AS overdue, upper(substr(l.id,1,8)) AS contact_code, b.title,
                    COALESCE(p.phone,c.phone) AS contact_phone, COALESCE(p.email,c.email) AS contact_email, p.name AS contact_name
             FROM loans l JOIN books b ON b.id = l.book_id LEFT JOIN library_friend_loans f ON f.loan_id=l.id
@@ -235,6 +240,23 @@ export default {
             ORDER BY (l.returned_at IS NULL) DESC, l.due_at, l.id
           `).all();
           return json(results);
+        }
+        case '/api/admin/catalog': {
+          if (request.method==='GET'){
+            const {results}=await db.prepare(`SELECT b.id,b.title,${policyColumn} FROM books b ORDER BY b.id`).all();
+            return json(results.map(b=>({id:b.id,title:b.title,roomOnly:isRoomOnly(b)})));
+          }
+          const body=await request.json().catch(()=>null);
+          if(typeof body?.roomOnly!=='boolean'||!Array.isArray(body.ids)||!body.ids.length||body.ids.length>200||body.ids.some(id=>typeof id!=='string'||!/^book-[0-9]+$/.test(id))) return json({error:'請選擇館藏。'},400);
+          await db.prepare('INSERT INTO library_policy_log(book_id,room_only,staff) SELECT DISTINCT value,?,? FROM json_each(?)').bind(Number(body.roomOnly),line,JSON.stringify(body.ids)).run();
+          return json({ok:true});
+        }
+        case '/api/admin/followup': {
+          const body=await request.json().catch(()=>null);
+          const note=typeof body?.note==='string'?body.note.trim():'';
+          if(!note||note.length>300||typeof body.id!=='string') return json({error:'請填寫聯絡結果（最多 300 字）。'},400);
+          const saved=await db.prepare('INSERT INTO library_followups(loan_id,staff,note) SELECT id,?,? FROM loans WHERE id=? AND returned_at IS NULL RETURNING id').bind(line,note,body.id).first();
+          return saved?json({ok:true}):json({error:'此書已結案。'},409);
         }
         case '/api/admin/events': {
           const { results } = await db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT 1000').all();

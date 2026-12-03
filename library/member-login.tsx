@@ -23,6 +23,12 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
   const [challenge, setChallenge] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [saved,setSaved]=useState<Record<string,string>>({});
+  async function resend(){
+    setBusy(true);setError("");
+    try{const r=await post("/api/auth/start",{...saved,mode:register?"register":"login"});setChallenge(r.id);setError("已重新申請，請使用最新一封驗證信。");}
+    catch(e){setError(e instanceof Error?e.message:"請稍後重試。");}finally{setBusy(false)}
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -37,6 +43,7 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
         });
         onLogin(response.token);
       } else {
+        setSaved(Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,String(v)])));
         const response = await post("/api/auth/start", {
           ...fields,
           mode: register ? "register" : "login",
@@ -56,13 +63,14 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
           ? "確認註冊信箱"
           : register
             ? "首次借書・加入會員"
-            : "手機會員登入"}
+            : "登入稻站會員"}
       </h2>
+      <p>用手機號碼找帳號，驗證碼會寄到你的 Email。</p>
       <form onSubmit={submit} className={style.form}>
         <fieldset disabled={busy} className={style.fields}>
           {challenge ? (
             <>
-              <p>請查看註冊信箱，輸入 6 位數驗證碼。驗證碼 10 分鐘內有效。</p>
+              <p>請查看{register && saved.email ? saved.email.slice(0,1)+"＊＊＊@"+saved.email.split("@")[1] : "註冊信箱"}，輸入 6 位數驗證碼。驗證碼 10 分鐘內有效。</p>
               <label>
                 信箱驗證碼
                 <input
@@ -80,7 +88,7 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
               <label>
                 手機號碼
                 <input
-                  name="phone"
+                  name="phone" defaultValue={saved.phone}
                   type="tel"
                   required
                   autoComplete="tel"
@@ -92,7 +100,7 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
                   <label>
                     姓名或綽號
                     <input
-                      name="name"
+                      name="name" defaultValue={saved.name}
                       required
                       maxLength={60}
                       autoComplete="nickname"
@@ -101,7 +109,7 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
                   <label>
                     電子郵件
                     <input
-                      name="email"
+                      name="email" defaultValue={saved.email}
                       type="email"
                       required
                       autoComplete="email"
@@ -119,6 +127,7 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
           <button type="submit" disabled={busy}>
             {busy ? "處理中…" : challenge ? "驗證並登入" : "寄出信箱驗證碼"}
           </button>
+          {challenge && <button type="button" disabled={busy} onClick={resend}>重寄驗證碼</button>}
           <button
             type="button"
             disabled={busy}
@@ -129,7 +138,7 @@ export function MemberLogin({ onLogin }: { onLogin: (token: string) => void }) {
             }}
           >
             {challenge
-              ? "返回／重新寄送"
+              ? register ? "修改信箱或手機" : "修改手機號碼"
               : register
                 ? "已有會員，手機登入"
                 : "第一次借書，註冊會員"}

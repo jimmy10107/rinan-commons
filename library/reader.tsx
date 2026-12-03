@@ -1,5 +1,6 @@
 "use client";
 
+import { ScanBook, CatalogPolicies, Metrics } from "./desk-tools";
 import Script from "next/script";
 import { MemberLogin, libraryApi, type Profile } from "./member-login";
 import { useEffect, useMemo, useState } from "react";
@@ -35,6 +36,8 @@ type Loan = {
   book_id?: string;
   stamp?: number;
   overdue?: number;
+  isbn?: string;
+  followups?: string;
   renewed?: number | null;
 };
 type AuditEvent = { id: number; actor: string; action: string; created_at: string };
@@ -207,6 +210,8 @@ function AccountSession({ sdk, admin, liffUrl }: { sdk: Liff; admin: boolean; li
 function PhoneReader({ line }: { line: Liff | null }) {
   const [token, setToken] = useState("");
   const [ready, setReady] = useState(false);
+  const [view,setView]=useState<"home"|"current"|"login">("home");
+  const [wanted,setWanted]=useState("");
   const [ticket,setTicket] = useState("");
   const [hideLine, setHideLine] = useState(false);
   const [state, setState] = useState<{
@@ -220,6 +225,9 @@ function PhoneReader({ line }: { line: Liff | null }) {
   useEffect(() => {
     setToken(sessionStorage.getItem("library-member-session") || "");
     setTicket(new URLSearchParams(window.location.hash.slice(1)).get("chat") || "");
+    const book=new URLSearchParams(location.search).get("book")||"";
+    if(/^book-\d{3,}$/.test(book)){setWanted(book);setView("login");}
+    if(location.hash.includes("chat="))setView("login");
     setReady(true);
   }, []);
   const phoneSdk = useMemo<Liff | null>(
@@ -300,31 +308,37 @@ function PhoneReader({ line }: { line: Liff | null }) {
     setToken("");
     setHideLine(true);
     setState(null);
-    setNotice("已登出手機會員。");
+    setNotice("已登出會員。");
   }
   if (!ready) return <p>載入會員登入…</p>;
   return (
     <>
-      {!state?.profile && (
+      <nav className={styles.tabs} aria-label="讀者入口"><a href={basePath+"/books/index.html#collection"}>找書</a>
+        <button onClick={()=>{setWanted("");history.replaceState(null,"",location.pathname+location.hash);setView("current")}}>我的借閱</button>
+        <button onClick={()=>setView("login")}>{state?.profile?"會員設定":"登入"}</button></nav>
+      {wanted && !state?.profile && <p>你選了館藏 {wanted.slice(5)}。登入後即可確認書名與到期日。</p>}
+      {view!=="home" && !state?.profile && (
         <a href={"https://liff.line.me/" + liffId}>
           以 LINE 開啟，查看原有借閱
         </a>
       )}
-      {(!state?.profile || (ticket && !phoneSdk)) && (
+      {view!=="home" && (!state?.profile || (ticket && !phoneSdk)) && (
         <MemberLogin
           onLogin={(t) => {
             sessionStorage.setItem("library-member-session", t);
             setToken(t);
+            if(!ticket)setView("current");
             setNotice("");
           }}
         />
       )}
-      {state?.profile && (
+      {state?.profile && view!=="home" && (
         <section className={accountStyles.account}>
           <strong>{state.profile.name}</strong>
           <p>
             {state.profile.phone} · {state.profile.email}
           </p>
+          <details open={Boolean(ticket)||undefined}><summary>連結 LINE 與借閱提醒</summary><p>加入 @914zikih，傳「綁定借閱」，再開啟聊天室回覆的連結確認。綁定後，下次可借 18 天，到期自動續借一次。</p>
           {phoneSdk && !state.linked && (
             <button disabled={busy} onClick={connect}>
               連結原有 LINE 借閱紀錄
@@ -340,8 +354,9 @@ function PhoneReader({ line }: { line: Liff | null }) {
             } finally { setBusy(false); }
           }}>確認綁定這個會員並接收 LINE 還書提醒</button> : state.chat ? <p>已綁定稻站聊天室</p> :
             <a href="https://line.me/R/oaMessage/%40914zikih/?%E7%B6%81%E5%AE%9A%E5%80%9F%E9%96%B1">加入稻站好友並傳送「綁定借閱」</a>}
+          </details>
           {phoneSdk ? (
-            <button onClick={logout}>登出手機會員</button>
+            <button onClick={logout}>登出會員</button>
           ) : (
             <button
               onClick={() => {
@@ -349,15 +364,16 @@ function PhoneReader({ line }: { line: Liff | null }) {
                 setState(null);
               }}
             >
-              切換手機會員
+              用手機號碼登入
             </button>
           )}
         </section>
       )}
       {notice && <p role="status">{notice}</p>}
-      {auth && state && (
+      {auth && state && view!=="home" && (
         <LibraryRecords
-          key={state.profile?.phone || "existing"}
+          key={(state.profile?.phone || "existing")+wanted+view}
+          wanted={wanted}
           sdk={auth}
           admin={false}
           registered={Boolean(state.profile)}
@@ -404,14 +420,15 @@ export function LibraryReader({ admin = false }: { admin?: boolean }) {
   );
 }
 
-function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Liff; admin: boolean; registered?:boolean; linked?:boolean }) {
+function LibraryRecords({ sdk, admin, registered=true, linked=false, wanted="" }: { wanted?:string; sdk: Liff; admin: boolean; registered?:boolean; linked?:boolean }) {
   const [tier,setTier]=useState<"general"|"friend"|null>(null);
   type ContactLoan = Loan & LoanContactFields;
   const contact = useReaderContact(sdk, callApi, !admin);
   const term = linked ? (tier ?? "friend") : "general";
   const [receipt, setReceipt] = useState<{ books: BorrowedBook[]; date: string; autoRenew:boolean } | null>(null);
-  const [tab, setTab] = useState<Tab>(admin ? "staff-loans" : "books");
+  const [tab, setTab] = useState<Tab>(admin ? "staff-loans" : wanted ? "books" : "current");
   const [onlyOverdue,setOnlyOverdue] = useState(false);
+  const [noteFor,setNoteFor]=useState(""),[note,setNote]=useState("");
   const [deskSearch,setDeskSearch] = useState("");
   const [query, setQuery] = useState("");
   const [revision, setRevision] = useState(0);
@@ -433,6 +450,10 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
           : "/api/me/loans";
         const data = await callApi<(Book | ContactLoan | AuditEvent)[]>(sdk, path, { signal: controller.signal });
         if (controller.signal.aborted) return;
+        if(wanted && tab==="books" && !query && revision===0){
+          const book=data.find(row=>row.id===wanted && "available" in row) as Book|undefined;
+          if(book){setRows([book]);setSelected({tab,query,ids:new Set(book.available?[book.id]:[])});return;}
+        }
         setRows(tab === "current" ? (data as ContactLoan[]).filter(loan => !loan.returned_at) : data);
       } catch (e) {
         if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "讀取失敗。");
@@ -446,7 +467,7 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [sdk, tab, query, revision]);
+  }, [sdk, tab, query, revision, wanted]);
 
   function refresh() {
     setRows([]);
@@ -520,8 +541,14 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
           }}
         />
       )}
-      {tab === "current" && <p>請在開館時把實體書交給日南稻站工作人員。工作人員逐本點收後，書會移到「借閱紀錄」。</p>}
-      {admin && tab === "staff-loans" && <><p>收到實體書後，請核對書名與借閱人，勾選手上已收到的書再點收。</p>
+      {tab==="books" && !!ids.size && <p>本次借閱：{rows.filter(row=>"title" in row && ids.has(row.id)).map(row=>("title" in row?row.title:"")).join("、")}。預計到期日 <strong>{taipeiDate(new Date(Date.now()+(term==="friend"?18:14)*86400000).toISOString())}</strong>。</p>}
+      {!admin && <p>還書請面交日南稻站工作人員，點收後可在借閱紀錄查看。<a href={basePath+"/visit"}>查看位置與開館時間</a></p>}
+
+      {admin && tab==="staff-loans" && <>
+        <CatalogPolicies load={()=>callApi(sdk,"/api/admin/catalog")} save={(ids,roomOnly)=>callApi(sdk,"/api/admin/catalog",{body:{ids,roomOnly}})}/>
+        {!loading && !error && <Metrics loans={rows.filter((r):r is ContactLoan=>"borrowed_at" in r)}/>}
+        <ScanBook onCode={code=>{setDeskSearch(code);setOnlyOverdue(false);setSelected({tab,query,ids:new Set()});setMessage("請核對未還紀錄與手上的實體書，再勾選點收。")}}/>
+        <p>收到實體書後，請核對書名與借閱人，勾選手上已收到的書再點收。</p>
         <label><input type="checkbox" checked={onlyOverdue} onChange={e=>{setOnlyOverdue(e.target.checked);setSelected({tab,query,ids:new Set()});}} />只看逾期未還</label>
         <input type="search" className={styles.search} aria-label="查找面交書籍" placeholder="書名、館藏編號、借閱碼或會員" value={deskSearch} onChange={e=>{setDeskSearch(e.target.value);setSelected({tab,query,ids:new Set()});}} /></>}
       {tab === "history" && !loading && !error && <p>準時還書章：{rows.filter(row=>"stamp" in row && row.stamp).length} 枚</p>}
@@ -576,6 +603,10 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
                 {loan?.stamp === 1 && <small>準時還書章 ＋1</small>}
                 {loan && !admin && !loan.returned_at && <small>面交借閱碼 {loan.contact_code}</small>}
                 {loan?.member_id && admin && <small>會員 {loan.member_id}</small>}
+                {loan && admin && loan.followups && <details><summary>聯絡紀錄</summary><p style={{whiteSpace:"pre-line"}}>{loan.followups}</p></details>}
+                {loan && admin && !!loan.overdue && <div>{noteFor===loan.id ? <><label>聯絡結果 <input value={note} maxLength={300} onChange={e=>setNote(e.target.value)}/></label>
+                <button disabled={busy||!note.trim()} onClick={async()=>{setBusy(true);try{await callApi(sdk,"/api/admin/followup",{body:{id:loan.id,note}});setNoteFor("");setNote("");refresh();setRevision(v=>v+1)}catch(e){setMessage(e instanceof Error?e.message:"寫入失敗")}finally{setBusy(false)}}}>儲存聯絡紀錄</button></>:
+                <button onClick={()=>{setNoteFor(loan.id);setNote("")}}>登記已聯絡</button>}</div>}
                 {loan && admin && <StaffContact loan={loan} />}
                 {loan && !admin && tab === "current" && <BorrowerChat books={[loan]} date={taipeiDate(loan.due_at)} autoRenew={loan.renewed===0} accountId={contact.preferences?.officialAccountId} />}
               </div>

@@ -36,7 +36,7 @@ test('opt-in LINE reminders against local D1 and a simulated LINE service', asyn
     ]);
   }
   async function reset() {
-    await db.batch(['loan_reminders','events','loans','member_contacts','library_chat_links','library_profiles','members','books'].map(table => db.prepare('DELETE FROM ' + table)));
+    await db.batch(['library_late_notices','loan_reminders','events','loans','member_contacts','library_chat_links','library_profiles','members','books'].map(table => db.prepare('DELETE FROM ' + table)));
   }
   const authorizedBot = () => Response.json({ basicId: '@12345', premiumId: '@rinan' });
   function mock(push, info = authorizedBot) {
@@ -75,6 +75,17 @@ test('opt-in LINE reminders against local D1 and a simulated LINE service', asyn
     await sendDueReminders(env, now+quarter, line);
     assert.deepEqual(recipients, ['chat-dueTomorrow']);
     assert.equal((await db.prepare('SELECT status FROM loan_reminders').first()).status, 'accepted');
+  });
+  await t.test('one overdue reminder after the final Taipei due date for opted-in open loans', async()=>{
+    await reset();
+    await seed('late','2026-12-02T15:50:00Z');
+    await seed('silent','2026-12-02T15:50:00Z',0);
+    await seed('today','2026-12-03T01:00:00Z');
+    const recipients=[];
+    const line=mock(body=>{recipients.push(body.to);assert.match(body.messages[0].text,/逾期.*實體書/);return Response.json({})});
+    await sendDueReminders(env,now,line,true);
+    await sendDueReminders(env,now+quarter,line,true);
+    assert.deepEqual(recipients,['chat-late']);
   });
   await t.test('consent and returns are checked again immediately before sending', async () => {
     await reset();

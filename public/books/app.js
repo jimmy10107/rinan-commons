@@ -13,7 +13,7 @@ function bookCard(b){const n=b.number;const meta=[b.author,b.pub].filter(Boolean
 function topicButtons(){ $('topics').innerHTML=['',...categories].map(cat=>`<button type="button" class="chip" data-topic="${esc(cat)}" aria-pressed="${topic===cat}">${cat||'全部主題'}<small>${cat?BASE.filter(b=>b.cat===cat).length:BASE.length}</small></button>`).join(''); }
 function render(){const q=$('search').value.trim().normalize('NFKC').toLocaleLowerCase();const list=BASE.filter(b=>(!topic||b.cat===topic)&&(!q||[b.title,b.sub,b.author,b.pub,b.cat].join(' ').normalize('NFKC').toLocaleLowerCase().includes(q)));$('books').innerHTML=list.map(bookCard).join('');$('empty').hidden=list.length>0;$('result').textContent=`${topic||'全部藏書'}・${list.length} 本`;topicButtons();}
 function reset(){topic='';$('search').value='';render();}
-function openBook(n){const b=BASE.find(book=>book.number===n);if(!b)return;lastFocus=document.activeElement;const code=String(n).padStart(3,'0');const meta=[b.author&&`作者｜${esc(b.author)}`,b.pub&&`出版社｜${esc(b.pub)}`].filter(Boolean).join('<br>');$('detail-body').innerHTML=`<div class="detail-grid"><div class="detail-cover">${coverImage(n,b)}<span>RINAN READING ROOM</span></div><div class="detail-text"><p class="eyebrow">NO. ${code} / ${esc(b.cat)} / ${esc(plantedLabel(b))}</p><h2 id="detail-title">${esc(b.title)}</h2>${b.sub?`<p class="subtitle">${esc(b.sub)}</p>`:''}${meta?`<p class="meta">${meta}</p>`:''}${b.sum?`<p class="detail-summary">${esc(b.sum)}</p>`:''}<p><strong data-status="${n}">${esc(circulationLabel(b))}</strong></p><div class="detail-links"><a href="${esc(COVERS[String(n)]?.page||'https://search.books.com.tw/search/query/key/'+encodeURIComponent(b.title)+'/cat/BKA')}" target="_blank" rel="noopener noreferrer">查看書籍資料 ↗</a><button class="share" type="button" data-share="${n}">複製這本書的連結 ↗</button></div><p class="share-status" id="share-status" role="status"></p><p class="detail-note">簡介為短介紹，非出版社文案原文。封面供選書辨識，可能與現場藏書的再版設計不同。</p></div></div>`;history.replaceState(null,'',`#book-${code}`);if(!$('detail').open)$('detail').showModal();document.body.style.overflow='hidden';}
+function openBook(n){const b=BASE.find(book=>book.number===n);if(!b)return;lastFocus=document.activeElement;const code=String(n).padStart(3,'0');const meta=[b.author&&`作者｜${esc(b.author)}`,b.pub&&`出版社｜${esc(b.pub)}`].filter(Boolean).join('<br>');$('detail-body').innerHTML=`<div class="detail-grid"><div class="detail-cover">${coverImage(n,b)}<span>RINAN READING ROOM</span></div><div class="detail-text"><p class="eyebrow">NO. ${code} / ${esc(b.cat)} / ${esc(plantedLabel(b))}</p><h2 id="detail-title">${esc(b.title)}</h2>${b.sub?`<p class="subtitle">${esc(b.sub)}</p>`:''}${meta?`<p class="meta">${meta}</p>`:''}${b.sum?`<p class="detail-summary">${esc(b.sum)}</p>`:''}<p><strong data-status="${n}">${esc(circulationLabel(b))}</strong></p><div class="detail-links"><a data-borrow="${n}" href="../library/?book=book-${code}" ${circulationLabel(b)==="可借閱"?"":"hidden"}>借這本書</a><a href="${esc(COVERS[String(n)]?.page||'https://search.books.com.tw/search/query/key/'+encodeURIComponent(b.title)+'/cat/BKA')}" target="_blank" rel="noopener noreferrer">查看書籍資料 ↗</a><button class="share" type="button" data-share="${n}">複製這本書的連結 ↗</button></div><p class="share-status" id="share-status" role="status"></p><p class="detail-note">簡介為短介紹，非出版社文案原文。封面供選書辨識，可能與現場藏書的再版設計不同。</p></div></div>`;history.replaceState(null,'',`#book-${code}`);if(!$('detail').open)$('detail').showModal();document.body.style.overflow='hidden';}
 function closeBook(){if($('detail').open)$('detail').close();}
 $('detail').addEventListener('close',()=>{document.body.style.overflow='';if(location.hash.startsWith('#book-'))history.replaceState(null,'',location.pathname+location.search);if(lastFocus instanceof HTMLElement&&lastFocus.isConnected)lastFocus.focus();});
 $('detail').querySelector('.close').addEventListener('click',closeBook);
@@ -27,17 +27,23 @@ function readHash(){const m=location.hash.match(/^#book-(\d+)$/);if(m)openBook(N
 window.addEventListener('hashchange',readHash);render();readHash();
 
 async function refreshShelfStatus(){
+  if(refreshing)return;
+  refreshing=true;
   try {
     const response = await fetch('https://rinan-library.jimmy10107-tw.workers.dev/api/shelf-status',{cache:'no-store'});
     if (!response.ok) return;
     const rows = await response.json();
     shelfStatuses.clear();
     for (const row of rows) shelfStatuses.set(row.id,row.status);
+    for(const link of document.querySelectorAll("[data-borrow]"))link.hidden=shelfStatuses.get("book-"+link.dataset.borrow.padStart(3,"0"))!=="可借閱";
     for (const label of document.querySelectorAll('[data-status]')){
       const book=BASE.find(b=>b.number===Number(label.dataset.status));
       if (book) label.textContent=circulationLabel(book);
     }
-  } catch { /* Keep the catalog readable offline. */ }
+  } catch { /* Retry when connectivity returns. */ } finally {refreshing=false;}
 }
+let refreshing=false;
 refreshShelfStatus();
+setInterval(()=>{if(!document.hidden)refreshShelfStatus();},10000);
+window.addEventListener("online",refreshShelfStatus);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) refreshShelfStatus();});

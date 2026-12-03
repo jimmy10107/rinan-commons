@@ -167,6 +167,21 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal((await api('/api/borrow', 'test-a', { ids: ['book-002'] })).status, 200);
   });
 
+  await t.test('only staff can update lending policy and log follow-ups',async()=>{
+    const path='/api/admin/catalog';
+    const save=(token,ids,roomOnly)=>api(path,token,{method:'POST',body:JSON.stringify({ids,roomOnly})});
+    assert.equal((await save('test-a',['book-005'],true)).status,403);
+    assert.equal((await save(adminTokens[0],['book-005','book-006'],true)).status,200);
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-005']})).status,409);
+    assert.equal((await save(adminTokens[0],['book-005'],false)).status,200);
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-005']})).status,200);
+    const loan=await db.prepare("SELECT id FROM loans WHERE book_id='book-005'").first();
+    const opts={method:'POST',body:JSON.stringify({id:loan.id,note:'已約定面交'})};
+    assert.equal((await api('/api/admin/followup','test-a',opts)).status,403);
+    assert.equal((await api('/api/admin/followup',adminTokens[0],opts)).status,200);
+    const staff=await (await api('/api/admin/loans',adminTokens[0])).json();
+    assert.match(staff.find(r=>r.id===loan.id).followups,/已約定面交/);
+  });
   await t.test('account status comes only from the verified LINE identity', async () => {
     for (const token of [...adminTokens, 'test-b']) {
       const response = await api('/api/me/account?member=test-admin', token);

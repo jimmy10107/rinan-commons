@@ -79,3 +79,18 @@ CREATE TRIGGER IF NOT EXISTS library_overdue_guard BEFORE INSERT ON loans BEGIN
    AND date(l.due_at,CASE WHEN f.renewed=0 THEN '+18 days' ELSE '+0 days' END,'+8 hours') < date(NEW.borrowed_at,'+8 hours')
  ) THEN RAISE(ABORT,'overdue_member') END;
 END;
+CREATE TABLE IF NOT EXISTS library_policy_log (
+ id INTEGER PRIMARY KEY, book_id TEXT NOT NULL REFERENCES books(id), room_only INTEGER NOT NULL CHECK(room_only IN(0,1)), staff TEXT NOT NULL, changed TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS policy_latest ON library_policy_log(book_id,id DESC);
+CREATE TRIGGER IF NOT EXISTS library_policy_guard BEFORE INSERT ON loans BEGIN
+ SELECT CASE WHEN COALESCE((SELECT room_only FROM library_policy_log WHERE book_id=NEW.book_id ORDER BY id DESC LIMIT 1),
+ NEW.book_id IN ('book-117','book-118','book-119','book-120','book-121','book-122','book-123','book-124','book-125','book-132')) THEN RAISE(ABORT,'room_only') END;
+END;
+CREATE TABLE IF NOT EXISTS library_followups (
+ id INTEGER PRIMARY KEY, loan_id TEXT NOT NULL REFERENCES loans(id), staff TEXT NOT NULL, note TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS followup_by_loan ON library_followups(loan_id,id DESC);
+CREATE TABLE IF NOT EXISTS library_late_notices (
+ loan_id TEXT PRIMARY KEY REFERENCES loans(id), retry_key TEXT NOT NULL UNIQUE, first_attempt_at INTEGER NOT NULL, next_attempt_at INTEGER NOT NULL, status TEXT NOT NULL
+);
