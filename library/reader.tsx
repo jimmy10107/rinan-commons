@@ -24,7 +24,7 @@ type Liff = {
   getAccessToken?(): string | null;
 };
 
-type Book = { id: string; title: string; author: string; cover: string; available: number };
+type Book = { id: string; title: string; author: string; cover: string; status?: string; available: number };
 type Loan = {
   id: string;
   title: string;
@@ -554,7 +554,7 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
                 <img src={basePath + book.cover} width={48} height={64} loading="lazy" alt="" />}
               <div>
                 <strong>{row.title}</strong>
-                {book && <small>{[book.author, "可借 " + book.available + " 本"].filter(Boolean).join(" · ")}</small>}
+                {book && <small>{[book.author, book.status ?? (book.available ? "可借閱" : "暫無可借館藏")].filter(Boolean).join(" · ")}</small>}
                 {loan && <small>
                   借閱 {taipeiDate(loan.borrowed_at)}｜{loan.returned_at
                     ? "已還 " + taipeiDate(loan.returned_at)

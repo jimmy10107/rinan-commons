@@ -5,11 +5,20 @@ import { lineOfficialAccountId, lineRemindersEnabled, sendDueReminders } from '.
 
 import {chatWebhook, beginChatLink} from './chat.mjs';
 
+const roomOnly = new Set(['book-117','book-118','book-119','book-120','book-121','book-122','book-123','book-124','book-125','book-132']);
+
+function circulation(book) {
+  if (book.borrowed > 0 && book.borrowed >= book.copies) return '已出借';
+  if (roomOnly.has(book.id)) return '限館內閱讀';
+  return book.active && book.copies > book.borrowed ? '可借閱' : '暫停借閱';
+}
+
 const routes = new Map([
   ['/api/line/webhook',['POST']], ['/api/me/chat',['POST']],
   ['/api/auth/start',['POST']], ['/api/auth/verify',['POST']], ['/api/auth/logout',['POST']],
   ['/api/me/profile',['GET']], ['/api/me/line',['POST']],
   ['/api/health', ['GET']],
+  ['/api/shelf-status', ['GET']],
   ['/api/books', ['GET']],
   ['/api/me/loans', ['GET']],
   ['/api/me/account', ['GET']],
@@ -83,6 +92,13 @@ export default {
       }
 
       const path = url.pathname;
+      if (path === '/api/shelf-status') {
+        const { results } = await db.prepare(`
+          SELECT b.id,b.active,b.copies,COUNT(l.id) AS borrowed FROM books b
+          LEFT JOIN loans l ON l.book_id=b.id AND l.returned_at IS NULL GROUP BY b.id
+        `).all();
+        return json(results.map(book => ({ id: book.id, status: circulation(book) })));
+      }
       if (path === '/api/line/webhook') return await chatWebhook(request,env,json);
       if (path === '/api/auth/start' || path === '/api/auth/verify') return await emailAuth(request,env,ctx,path.endsWith('/verify'),json);
       const token = request.headers.get('Authorization')?.replace(/^Bearer /,'') ?? '';
@@ -135,14 +151,17 @@ export default {
             .replace(/[!%_]/g, char => '!' + char);
           const query = '%' + escapedQuery + '%';
           const { results } = await db.prepare(`
-            SELECT b.id, b.title, b.author, b.isbn, b.cover, MAX(0, b.copies -
-              (SELECT COUNT(*) FROM loans l WHERE l.book_id = b.id AND l.returned_at IS NULL)
-            ) AS available
+            SELECT b.id, b.title, b.author, b.isbn, b.cover, b.active, b.copies,
+              (SELECT COUNT(*) FROM loans l WHERE l.book_id = b.id AND l.returned_at IS NULL) AS borrowed
             FROM books b
             WHERE active = 1 AND (title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!' OR isbn LIKE ? ESCAPE '!')
             ORDER BY title, b.id LIMIT 200
           `).bind(query, query, query).all();
-          return json(results);
+          return json(results.map(book => {
+            const status = circulation(book);
+            const {active, copies, borrowed, ...fields} = book;
+            return {...fields, status, available: status === '可借閱' ? copies - borrowed : 0};
+          }));
         }
         case '/api/me/loans': {
           const { results } = await db.prepare(`
@@ -156,6 +175,7 @@ export default {
           const ids = await selectedIds(request);
           if (!ids) return json({ error: '請選擇 1 至 20 本書' }, 400);
           if (!await db.prepare('SELECT 1 FROM library_profiles WHERE member_id=?').bind(member).first()) return json({error:'首次借書請先完成會員註冊。'},403);
+          if (ids.some(id => roomOnly.has(id))) return json({error:'所選書籍限館內閱讀。'},409);
           const claimFriend = request.headers.get('X-Library-Friend') === '1';
           if (claimFriend) {
             const eligible=await db.prepare('SELECT 1 FROM library_chat_links WHERE member_id=?').bind(member).first();

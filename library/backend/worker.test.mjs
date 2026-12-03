@@ -102,7 +102,11 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     const titleSearch = encodeURIComponent('攀向沒有頂點的山');
     const latest = await (await api('/api/books?q=' + titleSearch, 'test-a')).json();
     assert.equal(latest[0].id, 'book-132');
-    assert.equal(latest[0].available, 1);
+    assert.equal(latest[0].available, 0);
+    assert.equal(latest[0].status, '限館內閱讀');
+    const shelf = await (await api('/api/shelf-status')).json();
+    assert.equal(shelf.filter(book => book.status === '限館內閱讀').length, 10);
+    assert.ok(shelf.every(book => Object.keys(book).sort().join(',') === 'id,status'));
     assert.deepEqual(await (await api('/api/books?q=%25_', 'test-a')).json(), []);
   });
 
@@ -114,11 +118,14 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
       db.prepare('INSERT INTO library_profiles VALUES (?,?,?,?)').bind(id,'090000000'+i,id+'@example.org',id),
       db.prepare('INSERT INTO library_line_links VALUES (?,?)').bind(id,id),
     ]);
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-001','book-117']})).status,409);
     const results = await Promise.all(users.map(async user => {
       const response = await api('/api/borrow', user, { ids: ['book-001'] });
       return { status: response.status, ok: response.ok, body: await response.json() };
     }));
     assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
+    const shelf = await (await api('/api/shelf-status')).json();
+    assert.equal(shelf.find(book => book.id === 'book-001').status, '已出借');
     const winner = results.findIndex(res => res.ok);
     const borrower = users[winner];
     const other = users[1 - winner];
