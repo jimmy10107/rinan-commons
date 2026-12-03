@@ -108,6 +108,12 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
 
   await t.test('two readers compete for the last copy, with private records and a 14-day due date', async () => {
     const users = ['test-a', 'test-b'];
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-001']})).status,403);
+    for (const [i,id] of users.entries()) await db.batch([
+      db.prepare('INSERT OR IGNORE INTO members(id) VALUES (?)').bind(id),
+      db.prepare('INSERT INTO library_profiles VALUES (?,?,?,?)').bind(id,'090000000'+i,id+'@example.org',id),
+      db.prepare('INSERT INTO library_line_links VALUES (?,?)').bind(id,id),
+    ]);
     const results = await Promise.all(users.map(async user => {
       const response = await api('/api/borrow', user, { ids: ['book-001'] });
       return { status: response.status, ok: response.ok, body: await response.json() };
@@ -153,6 +159,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
   });
 
   await t.test('readers manage their own optional contacts; staff only see open loans', async () => {
+    await db.prepare("INSERT INTO library_chat_links VALUES ('test-b','bot-reader',0)").run();
     const endpoint = '/api/me/contact';
     const baseline = { lineReminder: false, phone: '', email: '', officialAccountId: null, pushConfigured: false };
     const prefs = { lineReminder: true, phone: '0900-000-001', email: 'reader@example.org' };
@@ -182,8 +189,8 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     const staff = async () => (await (await api('/api/admin/loans','test-admin')).json()).find(row => row.id === mine.id);
     const visible = await staff();
     assert.equal(visible.contact_code, receipt.contact_code);
-    assert.equal(visible.contact_phone, prefs.phone);
-    assert.equal(visible.contact_email, prefs.email);
+    assert.equal(visible.contact_phone, "0900000001");
+    assert.equal(visible.contact_email, "test-b@example.org");
     assert.equal((await api('/api/return','test-b',{ids:[mine.id]})).status, 200);
     const closed = await staff();
     assert.equal(closed.contact_email, null);

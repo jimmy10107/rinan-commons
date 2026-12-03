@@ -1,12 +1,13 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useState } from "react";
+import { MemberLogin, libraryApi, type Profile } from "./member-login";
+import { useEffect, useMemo, useState } from "react";
 import styles from "./reader.module.css";
 import accountStyles from "./account.module.css";
 import { BorrowerChat, ContactSettings, StaffContact, useReaderContact, type BorrowedBook, type LoanContactFields } from "./contact";
 
-const libraryApi = process.env.NEXT_PUBLIC_LIBRARY_API?.trim() || "https://rinan-library.jimmy10107-tw.workers.dev";
+
 const liffId = "2012936362-g8hruTYz";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -20,6 +21,7 @@ type Liff = {
   getFriendship?(): Promise<{ friendFlag: boolean }>;
   login(options: { redirectUri: string }): void;
   getIDToken(): string | null;
+  getAccessToken?(): string | null;
 };
 
 type Book = { id: string; title: string; author: string; cover: string; available: number };
@@ -30,6 +32,7 @@ type Loan = {
   borrowed_at: string;
   due_at: string;
   returned_at: string | null;
+  renewed?: number | null;
 };
 type AuditEvent = { id: number; actor: string; action: string; created_at: string };
 type Tab = "books" | "current" | "history" | "staff-loans" | "staff-events";
@@ -48,6 +51,7 @@ type ApiOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  extraHeaders?: Record<string,string>;
 };
 
 class LibraryApiError extends Error {
@@ -62,6 +66,7 @@ async function callApi<T>(sdk: Liff, path: string, options: ApiOptions = {}): Pr
     method: options.method ?? (body === undefined ? "GET" : "POST"),
     headers: {
       Authorization: "Bearer " + token,
+      ...options.extraHeaders,
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -196,6 +201,170 @@ function AccountSession({ sdk, admin, liffUrl }: { sdk: Liff; admin: boolean; li
   </>;
 }
 
+function PhoneReader({ line }: { line: Liff | null }) {
+  const [token, setToken] = useState("");
+  const [ready, setReady] = useState(false);
+  const [ticket,setTicket] = useState("");
+  const [hideLine, setHideLine] = useState(false);
+  const [state, setState] = useState<{
+    profile: Profile | null;
+    linked: boolean;
+    chat: boolean;
+  } | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setToken(sessionStorage.getItem("library-member-session") || "");
+    setTicket(new URLSearchParams(window.location.hash.slice(1)).get("chat") || "");
+    setReady(true);
+  }, []);
+  const phoneSdk = useMemo<Liff | null>(
+    () =>
+      token
+        ? {
+            init: async () => {},
+            isLoggedIn: () => true,
+            isInClient: () => false,
+            logout: () => {},
+            openWindow: () => {},
+            login: () => {},
+            getIDToken: () => token,
+
+          }
+        : null,
+    [token, line],
+  );
+  const auth = phoneSdk || (!hideLine && line?.isLoggedIn() ? line : null);
+  useEffect(() => {
+    if (!auth) {
+      setState(null);
+      return;
+    }
+    const abort = new AbortController();
+    setState(null);
+    callApi<{ profile: Profile | null; linked: boolean; chat: boolean }>(
+      auth,
+      "/api/me/profile",
+      { signal: abort.signal },
+    )
+      .then((r) => {
+        if (!abort.signal.aborted) setState(r);
+      })
+      .catch((e) => {
+        if (abort.signal.aborted) return;
+        if (e instanceof LibraryApiError && e.status === 401 && phoneSdk) {
+          sessionStorage.removeItem("library-member-session");
+          setToken("");
+        }
+        setNotice(e.message);
+      });
+    return () => abort.abort();
+  }, [auth, revision, phoneSdk]);
+  async function connect() {
+    if (!phoneSdk || busy) return;
+    if (!line?.isLoggedIn()) {
+      if (line)
+        line.login({
+          redirectUri: new URL(window.location.pathname, window.location.origin)
+            .href,
+        });
+      else window.location.assign("https://liff.line.me/" + liffId);
+      return;
+    }
+    setBusy(true);
+    try {
+      await callApi(phoneSdk, "/api/me/line", {
+        method: "POST",
+        extraHeaders: { "X-Library-Line": line.getIDToken() || "" },
+      });
+      setNotice("已連結 LINE。");
+      setRevision((n) => n + 1);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "連結失敗。");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function logout() {
+    if (!phoneSdk) return;
+    try {
+      await callApi(phoneSdk, "/api/auth/logout", { method: "POST" });
+    } catch {
+      /* Clear this browser even when offline. */
+    }
+    sessionStorage.removeItem("library-member-session");
+    setToken("");
+    setHideLine(true);
+    setState(null);
+    setNotice("已登出手機會員。");
+  }
+  if (!ready) return <p>載入會員登入…</p>;
+  return (
+    <>
+      {!state?.profile && (
+        <a href={"https://liff.line.me/" + liffId}>
+          以 LINE 開啟，查看原有借閱
+        </a>
+      )}
+      {(!state?.profile || (ticket && !phoneSdk)) && (
+        <MemberLogin
+          onLogin={(t) => {
+            sessionStorage.setItem("library-member-session", t);
+            setToken(t);
+            setNotice("");
+          }}
+        />
+      )}
+      {state?.profile && (
+        <section className={accountStyles.account}>
+          <strong>{state.profile.name}</strong>
+          <p>
+            {state.profile.phone} · {state.profile.email}
+          </p>
+          {phoneSdk && !state.linked && (
+            <button disabled={busy} onClick={connect}>
+              連結原有 LINE 借閱紀錄
+            </button>
+          )}
+          {ticket && phoneSdk ? <button disabled={busy} onClick={async () => {
+            setBusy(true);
+            try {
+              const result=await callApi<{url:string}>(phoneSdk,"/api/me/chat",{body:{ticket}});
+              window.location.assign(result.url);
+            } catch(e) {
+              setNotice(e instanceof Error ? e.message : "請重新開啟聊天室連結。");
+            } finally { setBusy(false); }
+          }}>確認綁定這個會員並接收 LINE 還書提醒</button> : state.chat ? <p>已綁定稻站聊天室</p> :
+            <a href="https://line.me/R/oaMessage/%40914zikih/?%E7%B6%81%E5%AE%9A%E5%80%9F%E9%96%B1">加入稻站好友並傳送「綁定借閱」</a>}
+          {phoneSdk ? (
+            <button onClick={logout}>登出手機會員</button>
+          ) : (
+            <button
+              onClick={() => {
+                setHideLine(true);
+                setState(null);
+              }}
+            >
+              切換手機會員
+            </button>
+          )}
+        </section>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      {auth && state && (
+        <LibraryRecords
+          key={state.profile?.phone || "existing"}
+          sdk={auth}
+          admin={false}
+          registered={Boolean(state.profile)}
+          linked={state.chat}
+        />
+      )}
+    </>
+  );
+}
+
 export function LibraryReader({ admin = false }: { admin?: boolean }) {
   const [sdk, setSdk] = useState<Liff | null>(null);
   const [loginError, setLoginError] = useState("");
@@ -209,7 +378,7 @@ export function LibraryReader({ admin = false }: { admin?: boolean }) {
       </header>
       {!admin && (
         <p className={styles.privacy}>
-          借期 14 天。稻站保存 LINE 識別碼與借還紀錄。你可以選擇接收還書提醒，或提供備用聯絡方式，供稻站借閱服務使用。
+          一般會員借期 14 天。加入稻站 LINE 好友並確認資格後，可借 18 天。到期仍未歸還，系統會免費續借一次，再加 18 天。LINE 還書提醒可自行選擇。
         </p>
       )}
       <Script
@@ -219,22 +388,25 @@ export function LibraryReader({ admin = false }: { admin?: boolean }) {
         }}
         onError={() => setLoginError("LINE 登入元件載入失敗。")}
       />
-      {!sdk && <section className={accountStyles.account} aria-label="LINE 登入帳戶">
+      {!admin && <PhoneReader line={sdk}/>}
+      {!sdk && admin && <section className={accountStyles.account} aria-label="LINE 登入帳戶">
         <p role="status">{loginError || "正在連線至 LINE…"}</p>
         <div className={accountStyles.actions}>
           <a href={liffUrl}>{admin ? "以 LINE 開啟管理後台" : "以 LINE 開啟借閱頁"}</a>
           {loginError && <button type="button" onClick={() => window.location.reload()}>重新載入</button>}
         </div>
       </section>}
-      {sdk && <AccountSession sdk={sdk} admin={admin} liffUrl={liffUrl} />}
+      {sdk && admin && <AccountSession sdk={sdk} admin={admin} liffUrl={liffUrl} />}
     </main>
   );
 }
 
-function LibraryRecords({ sdk, admin }: { sdk: Liff; admin: boolean }) {
+function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Liff; admin: boolean; registered?:boolean; linked?:boolean }) {
+  const [tier,setTier]=useState<"general"|"friend"|null>(null);
   type ContactLoan = Loan & LoanContactFields;
   const contact = useReaderContact(sdk, callApi, !admin);
-  const [receipt, setReceipt] = useState<{ books: BorrowedBook[]; date: string } | null>(null);
+  const term = linked ? (tier ?? "friend") : "general";
+  const [receipt, setReceipt] = useState<{ books: BorrowedBook[]; date: string; autoRenew:boolean } | null>(null);
   const [tab, setTab] = useState<Tab>(admin ? "staff-loans" : "books");
   const [query, setQuery] = useState("");
   const [revision, setRevision] = useState(0);
@@ -285,13 +457,13 @@ function LibraryRecords({ sdk, admin }: { sdk: Liff; admin: boolean }) {
     setReceipt(null);
     try {
       if (tab === "books") {
-        const result = await callApi<{ due: string; loans?: { book_id: string; contact_code: string }[] }>(sdk, "/api/borrow", { ids: [...ids] });
+        const result = await callApi<{ due: string; loans?: { book_id: string; contact_code: string }[] }>(sdk, "/api/borrow", { ids: [...ids], extraHeaders:term==="friend"?{"X-Library-Friend":"1"}:{} });
         const date = taipeiDate(result.due);
         const books = rows.filter((row): row is Book => "available" in row && ids.has(row.id)).map(book => ({
           title: book.title, contact_code: result.loans?.find(loan => loan.book_id === book.id)?.contact_code,
         }));
-        setReceipt({ books, date });
-        setMessage("借閱成功。請於 " + date + " 前歸還。");
+        setReceipt({ books, date, autoRenew:term==="friend" });
+        setMessage(term==="friend" ? "借閱成功。首期到 " + date + "，屆時仍未歸還會自動免費續借 18 天。" : "借閱成功。請於 " + date + " 前歸還。");
       } else {
         const { changed } = await callApi<{ changed: number }>(sdk, "/api/return", { ids: [...ids] });
         setMessage(changed ? "已登記歸還 " + changed + " 本書。" : "這些紀錄已更新，請確認目前的借閱清單。");
@@ -309,7 +481,11 @@ function LibraryRecords({ sdk, admin }: { sdk: Liff; admin: boolean }) {
 
   return (
     <>
-      {!admin && <ContactSettings state={contact} />}
+      {!admin && linked && <ContactSettings state={contact} />}
+      {!admin && registered && tab==="books" && <fieldset><legend>這次借期</legend>
+        <label><input type="radio" name="term" checked={term==="general"} onChange={()=>setTier("general")}/>一般借閱 14 天</label>
+        <label><input type="radio" name="term" checked={term==="friend"} disabled={!linked} onChange={()=>setTier("friend")}/>LINE 好友 18 天，到期免費自動續借一次</label>
+        <p><a href="https://line.me/R/ti/p/%40914zikih">加入稻站 LINE 好友</a></p></fieldset>}
       <nav aria-label="借閱功能" className={styles.tabs}>
         {(admin ? ["staff-loans", "staff-events"] as const : ["books", "current", "history"] as const).map(name => (
           <button type="button" key={name} aria-pressed={tab === name} disabled={busy} onClick={() => {
@@ -341,19 +517,19 @@ function LibraryRecords({ sdk, admin }: { sdk: Liff; admin: boolean }) {
       )}
       {tab === "current" && <p>請先把書交回稻站，再確認歸還。</p>}
       {canSelect && !loading && !error && rows.length > 0 && (
-        <button type="button" disabled={busy || !ids.size} className={styles.submit} onClick={submit}>
+        <button type="button" disabled={busy || !ids.size || (tab==="books" && (!registered || !term))} className={styles.submit} onClick={submit}>
           {tab === "books" ? "確認借閱" : "確認歸還"}{ids.size > 0 && " " + ids.size + " 本"}
         </button>
       )}
       <p role="status" aria-live="polite">
         {message || error || (loading ? "讀取中…" : rows.length === 0 ? "目前沒有符合的紀錄。" : "")}
       </p>
-      {receipt && <BorrowerChat receipt books={receipt.books} date={receipt.date} accountId={contact.preferences?.officialAccountId} />}
+      {receipt && <BorrowerChat receipt books={receipt.books} date={receipt.date} autoRenew={receipt.autoRenew} accountId={contact.preferences?.officialAccountId} />}
       <section aria-label={tabs[tab]}>
         {rows.map(row => {
           if (!("title" in row)) {
             return <article className={styles.record} key={row.id}>
-              {row.action === "borrow" ? "借閱" : "歸還"}｜{taipeiDate(row.created_at)}｜{row.actor}
+              {row.action === "renew" ? "自動續借" : row.action === "borrow" ? "借閱" : "歸還"}｜{taipeiDate(row.created_at)}｜{row.actor}
             </article>;
           }
           const book = "available" in row ? row : undefined;
@@ -384,9 +560,10 @@ function LibraryRecords({ sdk, admin }: { sdk: Liff; admin: boolean }) {
                     ? "已還 " + taipeiDate(loan.returned_at)
                     : "到期 " + taipeiDate(loan.due_at)}
                 </small>}
+                {loan && !loan.returned_at && loan.renewed!=null && <small>{loan.renewed ? "已自動續借 1 次" : "到期自動續借 18 天"}</small>}
                 {loan?.member_id && admin && <small>會員 {loan.member_id}</small>}
                 {loan && admin && <StaffContact loan={loan} />}
-                {loan && !admin && tab === "current" && <BorrowerChat books={[loan]} date={taipeiDate(loan.due_at)} accountId={contact.preferences?.officialAccountId} />}
+                {loan && !admin && tab === "current" && <BorrowerChat books={[loan]} date={taipeiDate(loan.due_at)} autoRenew={loan.renewed===0} accountId={contact.preferences?.officialAccountId} />}
               </div>
             </article>
           );

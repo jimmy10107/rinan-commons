@@ -16,7 +16,7 @@ export function lineRemindersEnabled(env) {
 // These predicates are repeated at claim time because a return or an opt-out
 // can arrive after the initial scan. Taipei is UTC+8 throughout the year.
 const eligibleLoan = `
-  l.returned_at IS NULL AND c.line_reminder = 1
+  EXISTS(SELECT 1 FROM library_chat_links WHERE member_id=l.member_id) AND l.returned_at IS NULL AND c.line_reminder = 1 AND NOT EXISTS (SELECT 1 FROM library_friend_loans f WHERE f.loan_id=l.id AND f.renewed=0)
     AND julianday(l.due_at) > julianday(?) AND julianday(l.due_at) < julianday(?)`;
 
 export async function sendDueReminders(env, now = Date.now(), fetchImpl = fetch) {
@@ -30,7 +30,7 @@ export async function sendDueReminders(env, now = Date.now(), fetchImpl = fetch)
   // submit the key beyond that horizon, even if a previous write to D1 failed.
   const oldest = now - 23 * hour;
   const { results: loans } = await env.DB.prepare(`
-    SELECT l.id, l.member_id, date(l.due_at, '+8 hours') AS due_date, b.title
+    SELECT l.id, (SELECT recipient FROM library_chat_links WHERE member_id=l.member_id) AS member_id, date(l.due_at, '+8 hours') AS due_date, b.title
     FROM loans l JOIN books b ON b.id = l.book_id JOIN member_contacts c ON c.member_id = l.member_id
       LEFT JOIN loan_reminders r ON r.loan_id = l.id
     WHERE ${eligibleLoan}
@@ -40,7 +40,7 @@ export async function sendDueReminders(env, now = Date.now(), fetchImpl = fetch)
   if (!loans.length) return result;
 
   const headers = { Authorization: 'Bearer ' + env.LINE_MESSAGING_ACCESS_TOKEN.trim() };
-  const info = await fetchImpl(lineApi + '/info', { headers, redirect: 'error', signal: AbortSignal.timeout(8000) });
+  const info = await fetchImpl(lineApi + '/info', { headers, redirect: 'manual', signal: AbortSignal.timeout(8000) });
   if (!info.ok) throw Error('LINE official account lookup failed: ' + info.status);
   const { basicId, premiumId } = await info.json();
   if (![basicId, premiumId].includes(lineOfficialAccountId(env))) throw Error('LINE official account mismatch');
@@ -48,19 +48,19 @@ export async function sendDueReminders(env, now = Date.now(), fetchImpl = fetch)
   const claim = env.DB.prepare(`
     INSERT INTO loan_reminders (loan_id, retry_key, first_attempt_at, next_attempt_at, status)
     SELECT l.id, ?, ?, ?, 'pending' FROM loans l JOIN member_contacts c ON c.member_id = l.member_id
-      WHERE ${eligibleLoan} AND l.id = ?
+      WHERE ${eligibleLoan} AND l.id = ? AND EXISTS(SELECT 1 FROM library_chat_links WHERE member_id=l.member_id AND recipient=?)
     ON CONFLICT(loan_id) DO UPDATE SET next_attempt_at = excluded.next_attempt_at
       WHERE status = 'pending' AND next_attempt_at <= ? AND first_attempt_at > ?
     RETURNING retry_key`);
   const finish = env.DB.prepare('UPDATE loan_reminders SET status = ? WHERE loan_id = ? AND retry_key = ?');
 
   for (const loan of loans) {
-    const row = await claim.bind(crypto.randomUUID(), now, now + hour / 4, from, through, loan.id, now, oldest).first();
+    const row = await claim.bind(crypto.randomUUID(), now, now + hour / 4, from, through, loan.id, loan.member_id, now, oldest).first();
     if (!row) continue;
     let response;
     try {
       response = await fetchImpl(lineApi + '/message/push', {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
         headers: { ...headers, 'Content-Type': 'application/json', 'X-Line-Retry-Key': row.retry_key },
         body: JSON.stringify({ to: loan.member_id, messages: [{ type: 'text',
           text: `稻站書架還書提醒\n你借的《${loan.title}》將於 ${loan.due_date.replaceAll('-', '/')} 到期。請將書交回稻站，再到「我的借閱」登記歸還。\n${bookPage}`,

@@ -28,13 +28,15 @@ test('opt-in LINE reminders against local D1 and a simulated LINE service', asyn
   async function seed(name, dueAt = due, enabled = 1) {
     await db.batch([
       db.prepare('INSERT INTO members(id) VALUES (?)').bind(name),
+      db.prepare('INSERT INTO library_profiles VALUES (?,?,?,?)').bind(name,name,name,name),
+      db.prepare('INSERT INTO library_chat_links VALUES (?,?,0)').bind(name,'chat-'+name),
       db.prepare('INSERT INTO books(id,title,copies) VALUES (?,?,1)').bind(name, '日南選書'),
       db.prepare('INSERT INTO loans(id,member_id,book_id,due_at) VALUES (?,?,?,?)').bind(name, name, name, dueAt),
       db.prepare('INSERT INTO member_contacts(member_id,line_reminder) VALUES (?,?)').bind(name, enabled),
     ]);
   }
   async function reset() {
-    await db.batch(['loan_reminders','events','loans','member_contacts','members','books'].map(table => db.prepare('DELETE FROM ' + table)));
+    await db.batch(['loan_reminders','events','loans','member_contacts','library_chat_links','library_profiles','members','books'].map(table => db.prepare('DELETE FROM ' + table)));
   }
   const authorizedBot = () => Response.json({ basicId: '@12345', premiumId: '@rinan' });
   function mock(push, info = authorizedBot) {
@@ -71,7 +73,7 @@ test('opt-in LINE reminders against local D1 and a simulated LINE service', asyn
     });
     await Promise.all([sendDueReminders(env, now, line), sendDueReminders(env, now, line)]);
     await sendDueReminders(env, now+quarter, line);
-    assert.deepEqual(recipients, ['dueTomorrow']);
+    assert.deepEqual(recipients, ['chat-dueTomorrow']);
     assert.equal((await db.prepare('SELECT status FROM loan_reminders').first()).status, 'accepted');
   });
   await t.test('consent and returns are checked again immediately before sending', async () => {

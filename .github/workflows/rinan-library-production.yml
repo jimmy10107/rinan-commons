@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - library/backend/worker.js
+      - library/backend/chat.mjs
+      - library/backend/membership.mjs
       - library/backend/account.mjs
       - library/backend/contacts.mjs
       - library/backend/reminders.mjs
@@ -54,7 +56,9 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LIBRARY_MAIL_KEY: ${{ secrets.LIBRARY_MAIL_KEY }}
+          LIBRARY_LINE_CHANNEL_SECRET: ${{ secrets.LIBRARY_LINE_CHANNEL_SECRET }}
           LIBRARY_LINE_OFFICIAL_ACCOUNT_ID: ${{ vars.LIBRARY_LINE_OFFICIAL_ACCOUNT_ID }}
-          LIBRARY_LINE_PROVIDER_CONFIRMED: ${{ vars.LIBRARY_LINE_PROVIDER_CONFIRMED }}
+          LIBRARY_LINE_PUSH_ENABLED: ${{ vars.LIBRARY_LINE_PUSH_ENABLED }}
           LIBRARY_LINE_MESSAGING_ACCESS_TOKEN: ${{ secrets.LIBRARY_LINE_MESSAGING_ACCESS_TOKEN }}
         run: node library/backend/deploy-production.mjs "$RUNNER_TEMP/borrowing-worker/worker.js"

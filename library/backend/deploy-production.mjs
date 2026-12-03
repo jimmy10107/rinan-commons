@@ -9,7 +9,7 @@ const worker = '/workers/scripts/rinan-library';
 const databaseId = '7e1794a9-a5da-47ff-84a1-5466463b5cbd';
 const origin = 'https://www.rinancommons.com';
 const production = 'https://rinan-library.jimmy10107-tw.workers.dev';
-const reminderCron = '*/15 2-11 * * *';
+const reminderCron = '*/15 * * * *';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function cloudflare(path, method = 'GET', body) {
@@ -85,10 +85,10 @@ async function lineBindings(existing) {
     }
     bindings.push({name:'LINE_MESSAGING_ACCESS_TOKEN', type:'secret_text', text:candidate});
   }
-  if (process.env.LIBRARY_LINE_PROVIDER_CONFIRMED === 'true' &&
+  if (process.env.LIBRARY_LINE_PUSH_ENABLED === 'true' &&
       (candidate || existing.some(b => b.name === 'LINE_MESSAGING_ACCESS_TOKEN' && b.type === 'secret_text'))) {
     bindings.push({name:'LINE_REMINDERS_ENABLED', type:'plain_text', text:'true'});
-  } else if (accountId !== currentId || process.env.LIBRARY_LINE_PROVIDER_CONFIRMED === 'false') {
+  } else if (accountId !== currentId || process.env.LIBRARY_LINE_PUSH_ENABLED === 'false') {
     bindings.push({name:'LINE_REMINDERS_ENABLED', type:'plain_text', text:'false'});
   }
   return bindings;
@@ -128,6 +128,16 @@ validateWorker(settings.bindings);
 const subdomain = await cloudflare(worker + '/subdomain');
 if (!subdomain.enabled || (await cloudflare('/workers/subdomain')).subdomain !== 'jimmy10107-tw') throw Error('Unexpected Worker URL');
 const overrides = await lineBindings(settings.bindings);
+if (process.env.LIBRARY_MAIL_KEY) {
+  if (process.env.LIBRARY_MAIL_KEY.length<32) throw Error('Invalid mail relay configuration');
+  const relay = await fetch('https://oikecalsogotyqtbivhw.supabase.co/functions/v1/rinan-library-mail', {
+    headers:{Authorization:'Bearer '+process.env.LIBRARY_MAIL_KEY}, redirect:'error', signal:AbortSignal.timeout(20000),
+  });
+  if (relay.status !== 204) throw Error('Email relay or Gmail SMTP is not ready; borrowing Worker was not changed');
+  overrides.push({name:'LIBRARY_MAIL_KEY',type:'secret_text',text:process.env.LIBRARY_MAIL_KEY});
+}
+if (!overrides.some(b=>b.name==='LIBRARY_MAIL_KEY') && !settings.bindings.some(b=>b.name==='LIBRARY_MAIL_KEY')) throw Error('Configure the library email verification relay before deploying membership');
+if (process.env.LIBRARY_LINE_CHANNEL_SECRET) overrides.push({name:'LINE_MESSAGING_CHANNEL_SECRET',type:'secret_text',text:process.env.LIBRARY_LINE_CHANNEL_SECRET});
 await applySchema();
 
 const metadata = {
@@ -153,10 +163,10 @@ try {
   await smokeTest();
   const beforeCrons = await schedules();
   if (!beforeCrons.includes(reminderCron)) {
-    await cloudflare(worker + '/schedules','PUT',[...beforeCrons,reminderCron].map(cron => ({cron})));
+    await cloudflare(worker + '/schedules','PUT',[...beforeCrons.filter(c=>c!=='*/15 2-11 * * *'),reminderCron].map(cron => ({cron})));
   }
   const liveCrons = await schedules();
-  if (![...beforeCrons,reminderCron].every(c => liveCrons.includes(c))) throw Error('Cron verification failed');
+  if (![...beforeCrons.filter(c=>c!=='*/15 2-11 * * *'),reminderCron].every(c => liveCrons.includes(c))) throw Error('Cron verification failed');
   const binding = name => after.bindings.find(b => b.name === name);
   console.log('Production Worker ' + version.id + ': migrated D1; protected reader/admin endpoints, ADMIN_IDS and reminder schedule verified.');
   console.log('Official account configured: ' + Boolean(binding('LINE_OFFICIAL_ACCOUNT_ID')?.text));
