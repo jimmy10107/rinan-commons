@@ -24,7 +24,7 @@ type Liff = {
   getAccessToken?(): string | null;
 };
 
-type Book = { id: string; title: string; author: string; cover: string; available: number };
+type Book = { id: string; title: string; author: string; cover: string; status?: string; available: number };
 type Loan = {
   id: string;
   title: string;
@@ -32,6 +32,9 @@ type Loan = {
   borrowed_at: string;
   due_at: string;
   returned_at: string | null;
+  book_id?: string;
+  stamp?: number;
+  overdue?: number;
   renewed?: number | null;
 };
 type AuditEvent = { id: number; actor: string; action: string; created_at: string };
@@ -408,6 +411,8 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
   const term = linked ? (tier ?? "friend") : "general";
   const [receipt, setReceipt] = useState<{ books: BorrowedBook[]; date: string; autoRenew:boolean } | null>(null);
   const [tab, setTab] = useState<Tab>(admin ? "staff-loans" : "books");
+  const [onlyOverdue,setOnlyOverdue] = useState(false);
+  const [deskSearch,setDeskSearch] = useState("");
   const [query, setQuery] = useState("");
   const [revision, setRevision] = useState(0);
   const [rows, setRows] = useState<(Book | ContactLoan | AuditEvent)[]>([]);
@@ -464,9 +469,9 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
         }));
         setReceipt({ books, date, autoRenew:term==="friend" });
         setMessage(term==="friend" ? "借閱成功。首期到 " + date + "，屆時仍未歸還會自動免費續借 18 天。" : "借閱成功。請於 " + date + " 前歸還。");
-      } else {
-        const { changed } = await callApi<{ changed: number }>(sdk, "/api/return", { ids: [...ids] });
-        setMessage(changed ? "已登記歸還 " + changed + " 本書。" : "這些紀錄已更新，請確認目前的借閱清單。");
+      } else if (admin && tab === "staff-loans") {
+        const { changed } = await callApi<{ changed: number }>(sdk, "/api/admin/return", { ids: [...ids] });
+        setMessage(changed ? "已面交點收 " + changed + " 本書。" : "這些紀錄已更新，請確認目前的借閱清單。");
       }
       refresh();
       setRevision(value => value + 1);
@@ -477,7 +482,7 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
     }
   }
 
-  const canSelect = tab === "books" || tab === "current";
+  const canSelect = tab === "books" || (admin && tab === "staff-loans");
 
   return (
     <>
@@ -515,10 +520,14 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
           }}
         />
       )}
-      {tab === "current" && <p>請先把書交回稻站，再確認歸還。</p>}
+      {tab === "current" && <p>請在開館時把實體書交給日南稻站工作人員。工作人員逐本點收後，書會移到「借閱紀錄」。</p>}
+      {admin && tab === "staff-loans" && <><p>收到實體書後，請核對書名與借閱人，勾選手上已收到的書再點收。</p>
+        <label><input type="checkbox" checked={onlyOverdue} onChange={e=>{setOnlyOverdue(e.target.checked);setSelected({tab,query,ids:new Set()});}} />只看逾期未還</label>
+        <input type="search" className={styles.search} aria-label="查找面交書籍" placeholder="書名、館藏編號、借閱碼或會員" value={deskSearch} onChange={e=>{setDeskSearch(e.target.value);setSelected({tab,query,ids:new Set()});}} /></>}
+      {tab === "history" && !loading && !error && <p>準時還書章：{rows.filter(row=>"stamp" in row && row.stamp).length} 枚</p>}
       {canSelect && !loading && !error && rows.length > 0 && (
         <button type="button" disabled={busy || !ids.size || (tab==="books" && (!registered || !term))} className={styles.submit} onClick={submit}>
-          {tab === "books" ? "確認借閱" : "確認歸還"}{ids.size > 0 && " " + ids.size + " 本"}
+          {tab === "books" ? "確認借閱" : "已收到實體書，確認點收"}{ids.size > 0 && " " + ids.size + " 本"}
         </button>
       )}
       <p role="status" aria-live="polite">
@@ -534,9 +543,11 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
           }
           const book = "available" in row ? row : undefined;
           const loan = "due_at" in row ? row : undefined;
+          if (tab==="staff-loans" && onlyOverdue && !loan?.overdue) return null;
+          if (tab==="staff-loans" && loan && ![loan.title,loan.book_id,loan.contact_code,loan.contact_name,loan.member_id].some(value=>value?.toLowerCase().includes(deskSearch.trim().toLowerCase()))) return null;
           return (
             <article className={styles.record} key={row.id}>
-              {canSelect && (
+              {canSelect && !loan?.returned_at && (
                 <input
                   type="checkbox"
                   aria-label={row.title}
@@ -554,13 +565,16 @@ function LibraryRecords({ sdk, admin, registered=true, linked=false }: { sdk: Li
                 <img src={basePath + book.cover} width={48} height={64} loading="lazy" alt="" />}
               <div>
                 <strong>{row.title}</strong>
-                {book && <small>{[book.author, "可借 " + book.available + " 本"].filter(Boolean).join(" · ")}</small>}
+                {book && <small>{[book.author, book.status ?? (book.available ? "可借閱" : "暫無可借館藏")].filter(Boolean).join(" · ")}</small>}
                 {loan && <small>
                   借閱 {taipeiDate(loan.borrowed_at)}｜{loan.returned_at
                     ? "已還 " + taipeiDate(loan.returned_at)
                     : "到期 " + taipeiDate(loan.due_at)}
                 </small>}
                 {loan && !loan.returned_at && loan.renewed!=null && <small>{loan.renewed ? "已自動續借 1 次" : "到期自動續借 18 天"}</small>}
+                {loan?.overdue === 1 && <small>逾期未還</small>}
+                {loan?.stamp === 1 && <small>準時還書章 ＋1</small>}
+                {loan && !admin && !loan.returned_at && <small>面交借閱碼 {loan.contact_code}</small>}
                 {loan?.member_id && admin && <small>會員 {loan.member_id}</small>}
                 {loan && admin && <StaffContact loan={loan} />}
                 {loan && !admin && tab === "current" && <BorrowerChat books={[loan]} date={taipeiDate(loan.due_at)} autoRenew={loan.renewed===0} accountId={contact.preferences?.officialAccountId} />}

@@ -24,7 +24,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
     d1Databases: ["DB"],
     bindings: {
       APP_ORIGIN: "https://www.rinancommons.com",
-      LINE_CHANNEL_ID: channel,
+      LINE_CHANNEL_ID: channel, ADMIN_IDS:"desk-staff",
       LIBRARY_MAIL_KEY: "test-only-mail-key-with-more-than-32-characters",
       LINE_MESSAGING_CHANNEL_SECRET:"test-secret", LINE_MESSAGING_ACCESS_TOKEN:"test-token",
     },
@@ -35,6 +35,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
       }
       if (req.url.endsWith("/oauth2/v2.1/verify")) {
         const id = new URLSearchParams(await req.text()).get("id_token");
+        if (id === "desk-token") return Response.json({aud:channel,sub:"desk-staff"});
         return id === "line-test"
           ? Response.json({ aud: channel, sub: "line-reader" })
           : Response.json({}, { status: 400 });
@@ -178,7 +179,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
   const loans = async () => (await api("me/loans", token)).json();
   const returned = (await loans()).find((r) => r.book_id === "returned");
   assert.equal(
-    (await api("return", token, { ids: [returned.id] })).status,
+    (await api("admin/return", "desk-token", { ids: [returned.id] })).status,
     200,
   );
   await renewAndClean(db, dueMs - 1);

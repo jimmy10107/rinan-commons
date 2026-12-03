@@ -102,7 +102,11 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     const titleSearch = encodeURIComponent('攀向沒有頂點的山');
     const latest = await (await api('/api/books?q=' + titleSearch, 'test-a')).json();
     assert.equal(latest[0].id, 'book-132');
-    assert.equal(latest[0].available, 1);
+    assert.equal(latest[0].available, 0);
+    assert.equal(latest[0].status, '限館內閱讀');
+    const shelf = await (await api('/api/shelf-status')).json();
+    assert.equal(shelf.filter(book => book.status === '限館內閱讀').length, 10);
+    assert.ok(shelf.every(book => Object.keys(book).sort().join(',') === 'id,status'));
     assert.deepEqual(await (await api('/api/books?q=%25_', 'test-a')).json(), []);
   });
 
@@ -114,11 +118,14 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
       db.prepare('INSERT INTO library_profiles VALUES (?,?,?,?)').bind(id,'090000000'+i,id+'@example.org',id),
       db.prepare('INSERT INTO library_line_links VALUES (?,?)').bind(id,id),
     ]);
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-001','book-117']})).status,409);
     const results = await Promise.all(users.map(async user => {
       const response = await api('/api/borrow', user, { ids: ['book-001'] });
       return { status: response.status, ok: response.ok, body: await response.json() };
     }));
     assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
+    const shelf = await (await api('/api/shelf-status')).json();
+    assert.equal(shelf.find(book => book.id === 'book-001').status, '已出借');
     const winner = results.findIndex(res => res.ok);
     const borrower = users[winner];
     const other = users[1 - winner];
@@ -128,9 +135,22 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal(Date.parse(due) - Date.parse(loan.borrowed_at), 14 * 86400000);
     assert.equal(loan.member_id, undefined);
     assert.deepEqual(await (await api('/api/me/loans', other)).json(), []);
-    assert.equal((await (await api('/api/return', other, { ids: [loan.id] })).json()).changed, 0);
-    assert.equal((await (await api('/api/return', borrower, { ids: [loan.id] })).json()).changed, 1);
-    assert.equal((await (await api('/api/return', borrower, { ids: [loan.id] })).json()).changed, 0);
+    assert.equal((await api('/api/return',borrower,{ids:[loan.id]})).status,403);
+    assert.equal((await api('/api/admin/return',borrower,{ids:[loan.id]})).status,403);
+    assert.equal((await (await api('/api/admin/return',adminTokens[0],{ids:[loan.id]})).json()).changed,1);
+    assert.equal((await (await api('/api/admin/return',adminTokens[0],{ids:[loan.id]})).json()).changed,0);
+    assert.equal((await (await api('/api/me/loans',borrower)).json())[0].stamp,1);
+    assert.equal((await db.prepare("SELECT actor FROM events WHERE loan_id=? AND action='return'").bind(loan.id).first()).actor,identities.get(adminTokens[0]));
+  });
+
+  await t.test('overdue blocks borrowing until a staff check-in, without awarding a stamp', async () => {
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-003']})).status,200);
+    const loan=await db.prepare("SELECT id FROM loans WHERE book_id='book-003'").first();
+    await db.prepare("UPDATE loans SET due_at='2020-01-01T00:00:00Z' WHERE id=?").bind(loan.id).run();
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-004']})).status,409);
+    await api('/api/admin/return',adminTokens[0],{ids:[loan.id]});
+    assert.equal((await (await api('/api/me/loans','test-a')).json()).find(row=>row.id===loan.id).stamp,0);
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-004']})).status,200);
   });
 
   await t.test('failed batches roll back and repeat borrowing cannot use multiple copies', async () => {
@@ -191,7 +211,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal(visible.contact_code, receipt.contact_code);
     assert.equal(visible.contact_phone, "0900000001");
     assert.equal(visible.contact_email, "test-b@example.org");
-    assert.equal((await api('/api/return','test-b',{ids:[mine.id]})).status, 200);
+    assert.equal((await api('/api/admin/return',adminTokens[0],{ids:[mine.id]})).status, 200);
     const closed = await staff();
     assert.equal(closed.contact_email, null);
     assert.equal(closed.contact_phone, null);

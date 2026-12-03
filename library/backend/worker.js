@@ -5,16 +5,26 @@ import { lineOfficialAccountId, lineRemindersEnabled, sendDueReminders } from '.
 
 import {chatWebhook, beginChatLink} from './chat.mjs';
 
+const roomOnly = new Set(['book-117','book-118','book-119','book-120','book-121','book-122','book-123','book-124','book-125','book-132']);
+
+function circulation(book) {
+  if (book.borrowed > 0 && book.borrowed >= book.copies) return '已出借';
+  if (roomOnly.has(book.id)) return '限館內閱讀';
+  return book.active && book.copies > book.borrowed ? '可借閱' : '暫停借閱';
+}
+
 const routes = new Map([
   ['/api/line/webhook',['POST']], ['/api/me/chat',['POST']],
   ['/api/auth/start',['POST']], ['/api/auth/verify',['POST']], ['/api/auth/logout',['POST']],
   ['/api/me/profile',['GET']], ['/api/me/line',['POST']],
   ['/api/health', ['GET']],
+  ['/api/shelf-status', ['GET']],
   ['/api/books', ['GET']],
   ['/api/me/loans', ['GET']],
   ['/api/me/account', ['GET']],
   ['/api/me/contact', ['GET', 'PUT']],
   ['/api/borrow', ['POST']],
+  ['/api/admin/return', ['POST']],
   ['/api/return', ['POST']],
   ['/api/admin/loans', ['GET']],
   ['/api/admin/events', ['GET']],
@@ -83,6 +93,13 @@ export default {
       }
 
       const path = url.pathname;
+      if (path === '/api/shelf-status') {
+        const { results } = await db.prepare(`
+          SELECT b.id,b.active,b.copies,COUNT(l.id) AS borrowed FROM books b
+          LEFT JOIN loans l ON l.book_id=b.id AND l.returned_at IS NULL GROUP BY b.id
+        `).all();
+        return json(results.map(book => ({ id: book.id, status: circulation(book) })));
+      }
       if (path === '/api/line/webhook') return await chatWebhook(request,env,json);
       if (path === '/api/auth/start' || path === '/api/auth/verify') return await emailAuth(request,env,ctx,path.endsWith('/verify'),json);
       const token = request.headers.get('Authorization')?.replace(/^Bearer /,'') ?? '';
@@ -135,18 +152,22 @@ export default {
             .replace(/[!%_]/g, char => '!' + char);
           const query = '%' + escapedQuery + '%';
           const { results } = await db.prepare(`
-            SELECT b.id, b.title, b.author, b.isbn, b.cover, MAX(0, b.copies -
-              (SELECT COUNT(*) FROM loans l WHERE l.book_id = b.id AND l.returned_at IS NULL)
-            ) AS available
+            SELECT b.id, b.title, b.author, b.isbn, b.cover, b.active, b.copies,
+              (SELECT COUNT(*) FROM loans l WHERE l.book_id = b.id AND l.returned_at IS NULL) AS borrowed
             FROM books b
             WHERE active = 1 AND (title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!' OR isbn LIKE ? ESCAPE '!')
             ORDER BY title, b.id LIMIT 200
           `).bind(query, query, query).all();
-          return json(results);
+          return json(results.map(book => {
+            const status = circulation(book);
+            const {active, copies, borrowed, ...fields} = book;
+            return {...fields, status, available: status === '可借閱' ? copies - borrowed : 0};
+          }));
         }
         case '/api/me/loans': {
           const { results } = await db.prepare(`
-            SELECT l.id, f.renewed, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
+            SELECT l.id, f.renewed, EXISTS(SELECT 1 FROM library_desk_receipts r WHERE r.loan_id=l.id
+              AND date(r.received_at,'+8 hours')<=date(l.due_at,'+8 hours')) AS stamp, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
             FROM loans l JOIN books b ON b.id = l.book_id LEFT JOIN library_friend_loans f ON f.loan_id=l.id
             WHERE l.member_id = ? ORDER BY l.borrowed_at DESC, l.id
           `).bind(member).all();
@@ -156,6 +177,7 @@ export default {
           const ids = await selectedIds(request);
           if (!ids) return json({ error: '請選擇 1 至 20 本書' }, 400);
           if (!await db.prepare('SELECT 1 FROM library_profiles WHERE member_id=?').bind(member).first()) return json({error:'首次借書請先完成會員註冊。'},403);
+          if (ids.some(id => roomOnly.has(id))) return json({error:'所選書籍限館內閱讀。'},409);
           const claimFriend = request.headers.get('X-Library-Friend') === '1';
           if (claimFriend) {
             const eligible=await db.prepare('SELECT 1 FROM library_chat_links WHERE member_id=?').bind(member).first();
@@ -177,6 +199,7 @@ export default {
             await db.batch([addMember, ...loans.map(({ bookId, loanId }) =>
               addLoan.bind(loanId, member, bookId, borrowed, due)), ...(claimFriend ? loans.map(({loanId})=>db.prepare('INSERT INTO library_friend_loans(loan_id,original_due) VALUES (?,?)').bind(loanId,due)) : [])]);
           } catch (error) {
+            if (String(error).includes('overdue_member')) return json({error:'你有逾期未還的書，請先到稻站面交歸還，再借下一本。'},409);
             if (/unavailable|UNIQUE constraint failed: loans\.member_id, loans\.book_id/.test(String(error))) {
               return json({ error: '館藏不足，或你已借閱這本書。請重新確認書單。' }, 409);
             }
@@ -187,25 +210,29 @@ export default {
             loans: loans.map(({ bookId, loanId }) => ({ book_id: bookId, contact_code: loanId.slice(0, 8).toUpperCase() })),
           });
         }
-        case '/api/return': {
+        case '/api/return':
+          return json({error:'請將實體書交給稻站工作人員，現場點收後才會完成歸還。'}, 403);
+        case '/api/admin/return': {
           const ids = await selectedIds(request);
-          if (!ids) return json({ error: '請選擇 1 至 20 筆借閱紀錄' }, 400);
-          const returnLoan = db.prepare(`
-            UPDATE loans SET returned_at = ? WHERE id = ? AND member_id = ? AND returned_at IS NULL
-            RETURNING id
+          if (!ids) return json({error:'請選擇已收到的書。'},400);
+          const received = new Date().toISOString();
+          const receipt = db.prepare(`
+            INSERT INTO library_desk_receipts(loan_id,staff_id,received_at)
+            SELECT id,?,? FROM loans WHERE id=? AND returned_at IS NULL
+            ON CONFLICT(loan_id) DO NOTHING RETURNING loan_id
           `);
-          const returned = new Date().toISOString();
-          const results = await db.batch(ids.map(id => returnLoan.bind(returned, id, member)));
-          return json({ ok: true, changed: results.reduce((sum, row) => sum + row.results.length, 0) });
+          const results = await db.batch(ids.map(id => receipt.bind(line, received, id)));
+          return json({changed:results.reduce((total,row)=>total+row.results.length,0)});
         }
         case '/api/admin/loans': {
           const { results } = await db.prepare(`
-            SELECT l.*, upper(substr(l.id,1,8)) AS contact_code, b.title,
+            SELECT l.*, f.renewed, (l.returned_at IS NULL AND
+              date(l.due_at,CASE WHEN f.renewed=0 THEN '+18 days' ELSE '+0 days' END,'+8 hours') < date('now','+8 hours')) AS overdue, upper(substr(l.id,1,8)) AS contact_code, b.title,
                    COALESCE(p.phone,c.phone) AS contact_phone, COALESCE(p.email,c.email) AS contact_email, p.name AS contact_name
-            FROM loans l JOIN books b ON b.id = l.book_id
+            FROM loans l JOIN books b ON b.id = l.book_id LEFT JOIN library_friend_loans f ON f.loan_id=l.id
             LEFT JOIN member_contacts c ON c.member_id = l.member_id AND l.returned_at IS NULL
             LEFT JOIN library_profiles p ON p.member_id=l.member_id AND l.returned_at IS NULL
-            ORDER BY l.borrowed_at DESC, l.id LIMIT 1000
+            ORDER BY (l.returned_at IS NULL) DESC, l.due_at, l.id
           `).all();
           return json(results);
         }
