@@ -63,3 +63,19 @@ CREATE TABLE IF NOT EXISTS library_chat_requests (
   member_id TEXT REFERENCES library_profiles(member_id),
   expires INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS library_desk_receipts (
+ loan_id TEXT PRIMARY KEY REFERENCES loans(id), staff_id TEXT NOT NULL, received_at TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS library_desk_checkin AFTER INSERT ON library_desk_receipts BEGIN
+ UPDATE library_friend_loans SET renewed=1 WHERE loan_id=NEW.loan_id AND renewed=0 AND original_due<NEW.received_at;
+ UPDATE loans SET returned_at=NEW.received_at WHERE id=NEW.loan_id AND returned_at IS NULL;
+ UPDATE events SET actor=NEW.staff_id WHERE loan_id=NEW.loan_id AND action='return';
+END;
+CREATE TRIGGER IF NOT EXISTS library_overdue_guard BEFORE INSERT ON loans BEGIN
+ SELECT CASE WHEN EXISTS (
+   SELECT 1 FROM loans l LEFT JOIN library_friend_loans f ON f.loan_id=l.id
+   WHERE l.member_id=NEW.member_id AND l.returned_at IS NULL
+   AND date(l.due_at,CASE WHEN f.renewed=0 THEN '+18 days' ELSE '+0 days' END,'+8 hours') < date(NEW.borrowed_at,'+8 hours')
+ ) THEN RAISE(ABORT,'overdue_member') END;
+END;

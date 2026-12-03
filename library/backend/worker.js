@@ -24,6 +24,7 @@ const routes = new Map([
   ['/api/me/account', ['GET']],
   ['/api/me/contact', ['GET', 'PUT']],
   ['/api/borrow', ['POST']],
+  ['/api/admin/return', ['POST']],
   ['/api/return', ['POST']],
   ['/api/admin/loans', ['GET']],
   ['/api/admin/events', ['GET']],
@@ -165,7 +166,8 @@ export default {
         }
         case '/api/me/loans': {
           const { results } = await db.prepare(`
-            SELECT l.id, f.renewed, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
+            SELECT l.id, f.renewed, EXISTS(SELECT 1 FROM library_desk_receipts r WHERE r.loan_id=l.id
+              AND date(r.received_at,'+8 hours')<=date(l.due_at,'+8 hours')) AS stamp, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
             FROM loans l JOIN books b ON b.id = l.book_id LEFT JOIN library_friend_loans f ON f.loan_id=l.id
             WHERE l.member_id = ? ORDER BY l.borrowed_at DESC, l.id
           `).bind(member).all();
@@ -197,6 +199,7 @@ export default {
             await db.batch([addMember, ...loans.map(({ bookId, loanId }) =>
               addLoan.bind(loanId, member, bookId, borrowed, due)), ...(claimFriend ? loans.map(({loanId})=>db.prepare('INSERT INTO library_friend_loans(loan_id,original_due) VALUES (?,?)').bind(loanId,due)) : [])]);
           } catch (error) {
+            if (String(error).includes('overdue_member')) return json({error:'你有逾期未還的書，請先到稻站面交歸還，再借下一本。'},409);
             if (/unavailable|UNIQUE constraint failed: loans\.member_id, loans\.book_id/.test(String(error))) {
               return json({ error: '館藏不足，或你已借閱這本書。請重新確認書單。' }, 409);
             }
@@ -207,25 +210,29 @@ export default {
             loans: loans.map(({ bookId, loanId }) => ({ book_id: bookId, contact_code: loanId.slice(0, 8).toUpperCase() })),
           });
         }
-        case '/api/return': {
+        case '/api/return':
+          return json({error:'請將實體書交給稻站工作人員，現場點收後才會完成歸還。'}, 403);
+        case '/api/admin/return': {
           const ids = await selectedIds(request);
-          if (!ids) return json({ error: '請選擇 1 至 20 筆借閱紀錄' }, 400);
-          const returnLoan = db.prepare(`
-            UPDATE loans SET returned_at = ? WHERE id = ? AND member_id = ? AND returned_at IS NULL
-            RETURNING id
+          if (!ids) return json({error:'請選擇已收到的書。'},400);
+          const received = new Date().toISOString();
+          const receipt = db.prepare(`
+            INSERT INTO library_desk_receipts(loan_id,staff_id,received_at)
+            SELECT id,?,? FROM loans WHERE id=? AND returned_at IS NULL
+            ON CONFLICT(loan_id) DO NOTHING RETURNING loan_id
           `);
-          const returned = new Date().toISOString();
-          const results = await db.batch(ids.map(id => returnLoan.bind(returned, id, member)));
-          return json({ ok: true, changed: results.reduce((sum, row) => sum + row.results.length, 0) });
+          const results = await db.batch(ids.map(id => receipt.bind(line, received, id)));
+          return json({changed:results.reduce((total,row)=>total+row.results.length,0)});
         }
         case '/api/admin/loans': {
           const { results } = await db.prepare(`
-            SELECT l.*, upper(substr(l.id,1,8)) AS contact_code, b.title,
+            SELECT l.*, f.renewed, (l.returned_at IS NULL AND
+              date(l.due_at,CASE WHEN f.renewed=0 THEN '+18 days' ELSE '+0 days' END,'+8 hours') < date('now','+8 hours')) AS overdue, upper(substr(l.id,1,8)) AS contact_code, b.title,
                    COALESCE(p.phone,c.phone) AS contact_phone, COALESCE(p.email,c.email) AS contact_email, p.name AS contact_name
-            FROM loans l JOIN books b ON b.id = l.book_id
+            FROM loans l JOIN books b ON b.id = l.book_id LEFT JOIN library_friend_loans f ON f.loan_id=l.id
             LEFT JOIN member_contacts c ON c.member_id = l.member_id AND l.returned_at IS NULL
             LEFT JOIN library_profiles p ON p.member_id=l.member_id AND l.returned_at IS NULL
-            ORDER BY l.borrowed_at DESC, l.id LIMIT 1000
+            ORDER BY (l.returned_at IS NULL) DESC, l.due_at, l.id
           `).all();
           return json(results);
         }

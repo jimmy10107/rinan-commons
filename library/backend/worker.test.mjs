@@ -135,9 +135,22 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal(Date.parse(due) - Date.parse(loan.borrowed_at), 14 * 86400000);
     assert.equal(loan.member_id, undefined);
     assert.deepEqual(await (await api('/api/me/loans', other)).json(), []);
-    assert.equal((await (await api('/api/return', other, { ids: [loan.id] })).json()).changed, 0);
-    assert.equal((await (await api('/api/return', borrower, { ids: [loan.id] })).json()).changed, 1);
-    assert.equal((await (await api('/api/return', borrower, { ids: [loan.id] })).json()).changed, 0);
+    assert.equal((await api('/api/return',borrower,{ids:[loan.id]})).status,403);
+    assert.equal((await api('/api/admin/return',borrower,{ids:[loan.id]})).status,403);
+    assert.equal((await (await api('/api/admin/return',adminTokens[0],{ids:[loan.id]})).json()).changed,1);
+    assert.equal((await (await api('/api/admin/return',adminTokens[0],{ids:[loan.id]})).json()).changed,0);
+    assert.equal((await (await api('/api/me/loans',borrower)).json())[0].stamp,1);
+    assert.equal((await db.prepare("SELECT actor FROM events WHERE loan_id=? AND action='return'").bind(loan.id).first()).actor,identities.get(adminTokens[0]));
+  });
+
+  await t.test('overdue blocks borrowing until a staff check-in, without awarding a stamp', async () => {
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-003']})).status,200);
+    const loan=await db.prepare("SELECT id FROM loans WHERE book_id='book-003'").first();
+    await db.prepare("UPDATE loans SET due_at='2020-01-01T00:00:00Z' WHERE id=?").bind(loan.id).run();
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-004']})).status,409);
+    await api('/api/admin/return',adminTokens[0],{ids:[loan.id]});
+    assert.equal((await (await api('/api/me/loans','test-a')).json()).find(row=>row.id===loan.id).stamp,0);
+    assert.equal((await api('/api/borrow','test-a',{ids:['book-004']})).status,200);
   });
 
   await t.test('failed batches roll back and repeat borrowing cannot use multiple copies', async () => {
@@ -198,7 +211,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal(visible.contact_code, receipt.contact_code);
     assert.equal(visible.contact_phone, "0900000001");
     assert.equal(visible.contact_email, "test-b@example.org");
-    assert.equal((await api('/api/return','test-b',{ids:[mine.id]})).status, 200);
+    assert.equal((await api('/api/admin/return',adminTokens[0],{ids:[mine.id]})).status, 200);
     const closed = await staff();
     assert.equal(closed.contact_email, null);
     assert.equal(closed.contact_phone, null);
