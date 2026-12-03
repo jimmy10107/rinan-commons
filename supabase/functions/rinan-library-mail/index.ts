@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
   )
     return new Response(null, { status: 403 });
   try {
-    if (!password) return new Response(null, { status: 503 });
+    if (!password) { console.error('Library mail check failed MISSING_CONFIG'); return new Response(null, { status: 503 }); }
     if (req.method === "GET") {
       await transport.verify();
       return new Response(null, { status: 204 });
@@ -37,7 +37,9 @@ Deno.serve(async (req) => {
       text: `你的驗證碼是 ${code}，10 分鐘內有效。若你沒有申請，請忽略這封信。`,
     });
     return new Response(null, { status: 204 });
-  } catch {
+  } catch (error) {
+    const code = String(error?.code || '');
+    console.error('Library mail check failed', ['EAUTH','ETIMEDOUT','ESOCKET','ECONNECTION','EDNS','EENVELOPE'].includes(code) ? code : 'SMTP_OTHER', Number(error?.responseCode) || 0);
     return new Response(null, { status: 503 });
   }
 });
