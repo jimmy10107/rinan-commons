@@ -5,7 +5,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`));
+const gameRoot = path.join(root, 'rinan-game');
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`));
+test('the standalone Rinan game exports with its textures', () => {
+  const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
+  assert.match(html, /<title>從日南新手村出發<\/title>/);
+  for (const name of ['bamboo', 'bow', 'fern', 'weave']) {
+    const texture = readFileSync(path.join(gameRoot, 'img', name + '.webp'));
+    assert.equal(texture.subarray(8, 12).toString(), 'WEBP', name);
+  }
+});
 test('passport preview stays private while the production passport is indexable and verified', () => {
   const preview = readFileSync(path.join(root, 'passport-preview/index.html'), 'utf8');
   const passport = readFileSync(path.join(root, 'passport/index.html'), 'utf8');
