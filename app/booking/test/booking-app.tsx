@@ -1,463 +1,469 @@
 'use client';
+// 借場地（簡易版）：一個畫面只問一件事，大按鈕、白話字，國小學生也能自己完成。
+// 流程：1 借哪裡 → 2 哪一天 → 3 幾點、多久 → 4 做什麼、幾個人 → 5 怎麼聯絡你 → 確認 → 送出完成。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { rpc, BookingError, type Booking, type BookingConfig, type CalendarEvent } from './lib/api';
-import { addDays, dateLabel, fromMinutes, longDateLabel, parseYmd, rangeLabel, shiftMonth, todayYmd, toMinutes, weekday, ymd } from './lib/time';
-import { parseBookingText, type NlResult } from './lib/nl-parse';
-import { cellKey, cellState, cellsFor, dayInfo, eventsOn, groupBlocks, indexEvents, isRegular, mergeBlocks, spaceNames, splitKey, type CellState } from './lib/availability';
+import { rpc, BookingError, type Booking, type BookingConfig, type CalendarEvent, type Space } from './lib/api';
+import { addDays, fromMinutes, parseYmd, rangeLabel, todayYmd, weekday, WEEK } from './lib/time';
+import { cellState, cellsFor, indexEvents } from './lib/availability';
 import { MonthCalendar } from './calendar';
-import { ChipGroup, Reveal, Segmented, StatusBadge, Stepper, Steps, SubmitButton, Toasts, useToast } from './ui';
+import { StatusBadge, Stepper, SubmitButton } from './ui';
 
-const EXAMPLES = ['下週六下午兩點到五點，室內讀書會，大約 15 人', '12/20 早上十點導覽，25 位', '這週日晚上七點放映兩小時'];
-const STATE_LABEL: Record<CellState | 'picked', string> = { free: '可預約', pending: '審核中', booked: '已預約', past: '已截止', closed: '未開放', picked: '已選' };
+type Step = 'space' | 'day' | 'time' | 'what' | 'contact' | 'review' | 'done';
+const STEPS: Step[] = ['space', 'day', 'time', 'what', 'contact'];
+const STEP_TITLE: Record<Step, string> = {
+  space: '你想借哪個地方？',
+  day: '哪一天要用？',
+  time: '幾點開始？要用多久？',
+  what: '你們要做什麼？大概幾個人？',
+  contact: '怎麼聯絡你？',
+  review: '最後確認一下',
+  done: '送出成功！',
+};
 
-type Form = { title: string; category: string; attendees: number; contact_name: string; phone: string; email: string; organization: string; notes: string; public_title: boolean; consent: boolean; website: string };
-const EMPTY_FORM: Form = { title: '', category: '', attendees: 10, contact_name: '', phone: '', email: '', organization: '', notes: '', public_title: false, consent: false, website: '' };
+const SPACE_ICON: Record<string, string> = { indoor: '🏠', outdoor: '🌳' };
+const CATEGORY_LOOK: Record<string, { icon: string; label: string }> = {
+  '講座／分享會': { icon: '🎤', label: '講座、分享' },
+  '工作坊／課程': { icon: '✂️', label: '上課、手作' },
+  '放映／讀書會': { icon: '📚', label: '讀書會、看影片' },
+  '會議／共同工作': { icon: '💬', label: '開會、一起工作' },
+  '團體參訪／導覽': { icon: '🚶', label: '參觀、導覽' },
+  '拍攝／採訪': { icon: '📷', label: '拍照、採訪' },
+  '市集／展演': { icon: '🎪', label: '市集、表演' },
+  '聚會／其他': { icon: '🎉', label: '聚會、其他' },
+};
+const look = (c: string) => CATEGORY_LOOK[c] ?? { icon: '📌', label: c };
+
+type Form = { category: string; attendees: number; title: string; contact_name: string; phone: string; email: string; notes: string; consent: boolean; website: string };
+const EMPTY_FORM: Form = { category: '', attendees: 10, title: '', contact_name: '', phone: '', email: '', notes: '', consent: false, website: '' };
+
+/** 14:00 → 「下午 2 點」 */
+export function sayTime(min: number) {
+  const h = Math.floor(min / 60), m = min % 60;
+  const tail = m === 0 ? '點' : m === 30 ? '點半' : `點 ${m} 分`;
+  if (h === 0 || h === 24) return `晚上 12 ${tail}`;
+  if (h < 12) return `上午 ${h} ${tail}`;
+  if (h === 12) return `中午 12 ${tail}`;
+  if (h < 18) return `下午 ${h - 12} ${tail}`;
+  return `晚上 ${h - 12} ${tail}`;
+}
+/** 2026-12-12 →「12 月 12 日（星期六）」，今天／明天／後天另外標示 */
+export function sayDate(date: string, today?: string) {
+  const { m, d } = parseYmd(date);
+  const rel = today ? ({ 0: '今天', 1: '明天', 2: '後天' } as Record<number, string>)[Math.round((Date.parse(date) - Date.parse(today)) / 86400_000)] : undefined;
+  return `${m} 月 ${d} 日（星期${WEEK[weekday(date)]}）${rel ? `・${rel}` : ''}`;
+}
+const hours = (n: number) => (n % 60 === 0 ? `${n / 60} 小時` : `${(n / 60).toFixed(1)} 小時`);
 
 export function BookingApp() {
   const [config, setConfig] = useState<BookingConfig | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const today = todayYmd(now);
+  const [mode, setMode] = useState<'book' | 'lookup'>('book');
+  const [step, setStep] = useState<Step>('space');
+  const [space, setSpace] = useState('');
+  const [date, setDate] = useState('');
   const [month, setMonth] = useState(() => { const { y, m } = parseYmd(todayYmd()); return { y, m }; });
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [eventsFor, setEventsFor] = useState('');
-  const [selected, setSelected] = useState<string>();
-  const [mode, setMode] = useState<string>('indoor');
-  const [picked, setPicked] = useState<string[]>([]);
-  const [nlText, setNlText] = useState('');
-  const [nlUsed, setNlUsed] = useState('');
-  const [pendingNl, setPendingNl] = useState<NlResult | null>(null);
+  const [start, setStart] = useState<number | null>(null);
+  const [length, setLength] = useState(0);
   const [form, setForm] = useState<Form>(EMPTY_FORM);
-  const [errors, setErrors] = useState<Partial<Record<keyof Form | 'slots', string>>>({});
-  const [serverError, setServerError] = useState('');
+  const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [stage, setStage] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [serverError, setServerError] = useState('');
   const [result, setResult] = useState<Booking | null>(null);
   const [lookupPrefill, setLookupPrefill] = useState<{ code: string; contact: string } | null>(null);
-  const toast = useToast();
   const startedAt = useRef(Date.now());
-  const nlUsedTitle = useRef('');
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
 
-  const loadConfig = useCallback(async () => {
+  // ── 載入設定與已被借走的時間 ──
+  const loadEvents = useCallback(async (c: BookingConfig) => {
+    const t = todayYmd();
+    const last = addDays(t, c.max_days_ahead + 1);
+    const ranges: [string, string][] = [];
+    for (let from = t; from <= last; from = addDays(from, 100)) ranges.push([from, addDays(from, 99) < last ? addDays(from, 99) : last]);
+    const lists = await Promise.all(ranges.map(([a, b]) => rpc<CalendarEvent[]>('booking_calendar', { p_from: a, p_to: b })));
+    setEvents(lists.flat().filter(Boolean));
+  }, []);
+
+  const load = useCallback(async () => {
     setLoadError('');
     try {
       const c = await rpc<BookingConfig>('booking_config');
       setConfig(c);
-      setMode(m => (c.spaces.some(s => s.id === m) ? m : c.spaces[0]?.id ?? 'indoor'));
-      setForm(f => ({ ...f, category: f.category || '' }));
+      await loadEvents(c);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : '無法載入預約資料');
+      setLoadError(e instanceof Error ? e.message : '暫時連不上');
     }
-  }, []);
+  }, [loadEvents]);
 
-  useEffect(() => { loadConfig(); }, [loadConfig]);
+  useEffect(() => { load(); }, [load]);
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(t); }, []);
-
-  const range = useMemo(() => {
-    const first = ymd(month.y, month.m, 1);
-    const last = addDays(ymd(shiftMonth(month.y, month.m, 1).y, shiftMonth(month.y, month.m, 1).m, 1), -1);
-    return { from: addDays(first, -7), to: addDays(last, 7) };
-  }, [month]);
-
-  const loadEvents = useCallback(async () => {
-    const key = `${range.from}|${range.to}`;
-    try {
-      const list = await rpc<CalendarEvent[]>('booking_calendar', { p_from: range.from, p_to: range.to });
-      setEvents(list ?? []);
-      setEventsFor(key);
-    } catch (e) {
-      toast.push(e instanceof Error ? e.message : '行事曆載入失敗', 'error');
-    }
-  }, [range, toast]);
-
-  useEffect(() => { if (config) loadEvents(); }, [config, loadEvents]);
+  useEffect(() => { if (window.location.hash === '#lookup') setMode('lookup'); }, []);
   useEffect(() => {
-    const onFocus = () => { if (config) loadEvents(); };
+    const onFocus = () => { if (config) loadEvents(config).catch(() => undefined); };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, [config, loadEvents]);
 
+  // 換畫面時，把畫面捲到標題並讓讀屏軟體念出來
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    const el = headRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    const top = el.getBoundingClientRect().top + window.scrollY - 110;
+    if (Math.abs(window.scrollY - top) > 40) window.scrollTo({ top, behavior: 'smooth' });
+  }, [step, mode]);
+
+  // ── 空檔計算 ──
   const index = useMemo(() => indexEvents(events), [events]);
-
-  // 預設選第一個還有空檔的日期
-  useEffect(() => {
-    if (!config || selected || eventsFor === '') return;
-    for (let i = 0; i < 21; i++) {
+  const ids = useMemo(() => (!config ? [] : space === 'all' ? config.spaces.map(s => s.id) : space ? [space] : []), [config, space]);
+  const isFree = useCallback((d: string, t: number) => !!config && ids.length > 0 && ids.every(id => cellState(config, index, id, d, t, now) === 'free'), [config, ids, index, now]);
+  const freeStarts = useCallback((d: string) => (config ? cellsFor(config, d).filter(t => isFree(d, t)) : []), [config, isFree]);
+  const maxLength = useCallback((d: string, t: number) => {
+    if (!config) return 0;
+    let n = 0;
+    for (let x = t; cellsFor(config, d).includes(x) && isFree(d, x); x += config.slot_minutes) n += config.slot_minutes;
+    return n;
+  }, [config, isFree]);
+  const lastDay = config ? addDays(today, config.max_days_ahead) : today;
+  const soonDays = useMemo(() => {
+    if (!config || !ids.length) return [];
+    const out: string[] = [];
+    for (let i = 0; i <= config.max_days_ahead && out.length < 6; i++) {
       const d = addDays(today, i);
-      if (dayInfo(config, index, d, now).free > 0) {
-        setSelected(d);
-        const { y, m } = parseYmd(d);
-        if (y !== month.y || m !== month.m) setMonth({ y, m });
-        return;
-      }
+      if (freeStarts(d).length) out.push(d);
     }
-    setSelected(addDays(today, 2));
-  }, [config, eventsFor, index, now, selected, today, month]);
+    return out;
+  }, [config, ids, today, freeStarts]);
+  const capacity = config ? config.spaces.filter(s => ids.includes(s.id)).reduce((n, s) => n + s.capacity, 0) : 0;
+  const spaceLabel = (sp: string) => (!config ? '' : sp === 'all' ? `${config.spaces.map(s => s.name).join('＋')}（包場）` : config.spaces.find(s => s.id === sp)?.name ?? sp);
 
-  const spacesFor = useCallback((m: string) => (config ? (m === 'all' ? config.spaces.map(s => s.id) : [m]) : []), [config]);
+  // ── 前進後退 ──
+  const go = (s: Step) => { setServerError(''); setStep(s); };
+  const back = () => { const i = STEPS.indexOf(step); if (step === 'review') go('contact'); else if (i > 0) go(STEPS[i - 1]); };
 
-  const stateOf = useCallback((m: string, date: string, start: number): CellState | 'picked' => {
-    if (!config) return 'closed';
-    const ids = spacesFor(m);
-    if (ids.length && ids.every(id => picked.includes(cellKey(id, date, start)))) return 'picked';
-    const states = ids.map(id => cellState(config, index, id, date, start, now));
-    for (const s of ['closed', 'past', 'booked', 'pending'] as CellState[]) if (states.includes(s)) return s;
-    return 'free';
-  }, [config, index, now, picked, spacesFor]);
-
-  const blocks = useMemo(() => (config ? mergeBlocks(picked, config.slot_minutes) : []), [picked, config]);
-  const grouped = useMemo(() => (config ? groupBlocks(blocks, config.spaces) : []), [blocks, config]);
-
-  const toggleCell = (date: string, start: number) => {
-    if (!config) return;
-    const ids = spacesFor(mode);
-    const keys = ids.map(id => cellKey(id, date, start));
-    const st = stateOf(mode, date, start);
-    if (st === 'picked') { setPicked(p => p.filter(k => !keys.includes(k))); return; }
-    if (st !== 'free') {
-      toast.push(mode === 'all' && (st === 'booked' || st === 'pending') ? '這個時段有空間已被預約，無法包場。' : `這個時段${STATE_LABEL[st]}，請選其他時間。`, 'warn');
-      return;
+  const chooseSpace = (sp: string) => {
+    setSpace(sp);
+    if (date && config) {
+      // 換了地方，原本選的時間可能不能用，重新檢查
+      const okIds = sp === 'all' ? config.spaces.map(s => s.id) : [sp];
+      const stillOk = start !== null && length > 0 && Array.from({ length: length / config.slot_minutes }, (_, k) => start + k * config.slot_minutes)
+        .every(t => okIds.every(id => cellState(config, index, id, date, t, now) === 'free'));
+      if (!stillOk) { setStart(null); setLength(0); }
     }
-    const next = [...new Set([...picked, ...keys])];
-    if (mergeBlocks(next, config.slot_minutes).length > config.max_slots_per_request * config.spaces.length) {
-      toast.push(`一次最多申請 ${config.max_slots_per_request} 個時段，請分次送出。`, 'warn');
-      return;
-    }
-    setPicked(next);
-    setErrors(e => ({ ...e, slots: undefined }));
+    go('day');
+  };
+  const chooseDay = (d: string) => {
+    if (d !== date) { setStart(null); setLength(0); }
+    setDate(d);
+    const { y, m } = parseYmd(d);
+    setMonth({ y, m });
+    go('time');
+  };
+  const chooseStart = (t: number) => {
+    setStart(t);
+    const max = maxLength(date, t);
+    setLength(Math.min(max, config ? Math.max(config.slot_minutes, 120) : 120));
   };
 
-  // ── 一句話預約 ──
-  const nl = useMemo(() => (config && nlText.trim() ? parseBookingText(nlText, {
-    today, spaces: config.spaces, categories: config.categories, slotMinutes: config.slot_minutes,
-    opens: config.hours[0]?.opens, closes: config.hours[0]?.closes,
-  }) : null), [config, nlText, today]);
-
-  const applyNl = () => {
-    if (!config || !nl || nl.found === 0) { toast.push('還看不出日期或時間，可以再多寫一點，例如「12/20 下午 2 點到 5 點」。', 'warn'); return; }
-    if (nl.spaceIds?.length) setMode(nl.spaceIds.length > 1 ? 'all' : nl.spaceIds[0]);
-    if (nl.date) {
-      setSelected(nl.date);
-      const { y, m } = parseYmd(nl.date);
-      setMonth({ y, m });
-    }
-    setForm(f => ({
-      ...f,
-      title: nl.title && (!f.title || f.title === nlUsedTitle.current) ? nl.title : f.title,
-      category: nl.category ?? f.category,
-      attendees: nl.attendees ?? f.attendees,
-    }));
-    if (nl.title) nlUsedTitle.current = nl.title;
-    setNlUsed(nlText.trim());
-    if (nl.date && nl.start && nl.end) setPendingNl(nl);
-    else toast.push(nl.date ? '已跳到這一天，請在下方點選想要的時段。' : '已帶入活動資訊，請在月曆上選日期。', 'ok');
-    document.getElementById('slots')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  // 等該月份的行事曆載入後，再幫忙選取時段
-  useEffect(() => {
-    if (!config || !pendingNl?.date || !pendingNl.start || !pendingNl.end) return;
-    const { y, m } = parseYmd(pendingNl.date);
-    if (y !== month.y || m !== month.m || eventsFor !== `${range.from}|${range.to}`) return;
-    const ids = pendingNl.spaceIds?.length ? pendingNl.spaceIds : spacesFor(mode);
-    const starts = cellsFor(config, pendingNl.date).filter(s => s >= toMinutes(pendingNl.start!) && s < toMinutes(pendingNl.end!));
-    const ok: string[] = [];
-    let blocked = 0;
-    for (const s of starts) {
-      const states = ids.map(id => cellState(config, index, id, pendingNl.date!, s, now));
-      if (states.every(x => x === 'free')) ids.forEach(id => ok.push(cellKey(id, pendingNl.date!, s)));
-      else blocked++;
-    }
-    const wanted = (toMinutes(pendingNl.end) - toMinutes(pendingNl.start)) / config.slot_minutes;
-    if (ok.length) setPicked(p => [...new Set([...p, ...ok])]);
-    if (!starts.length || wanted > starts.length) toast.push(`${dateLabel(pendingNl.date)} 可預約時間為 ${cellsFor(config, pendingNl.date).length ? `${fromMinutes(cellsFor(config, pendingNl.date)[0])}–${fromMinutes(cellsFor(config, pendingNl.date).at(-1)! + config.slot_minutes)}` : '不開放'}，超出的部分沒有選進去。`, 'warn');
-    else if (blocked && ok.length) toast.push(`有 ${blocked} 個時段已被預約或已截止，已幫你選好其餘可用的時段。`, 'warn');
-    else if (blocked) toast.push('這段時間已被預約或已截止，請在月曆上換個時間。', 'warn');
-    else toast.push(`已幫你選好 ${dateLabel(pendingNl.date)} ${pendingNl.start}–${pendingNl.end}。`, 'ok');
-    setPendingNl(null);
-  }, [config, pendingNl, month, eventsFor, range, index, now, mode, spacesFor, toast]);
-
-  // ── 表單 ──
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { setForm(f => ({ ...f, [k]: v })); setErrors(e => ({ ...e, [k]: undefined })); };
-  const capacity = config ? config.spaces.filter(s => blocks.some(b => b.space_id === s.id)).reduce((n, s) => n + s.capacity, 0) : 0;
 
-  const validate = () => {
+  const checkWhat = () => {
     const e: typeof errors = {};
-    if (!picked.length) e.slots = '請先在月曆上選擇至少一個時段。';
-    if (form.title.trim().length < 2) e.title = '請用一句話寫下活動名稱或用途。';
-    if (!form.category) e.category = '請選擇活動類型。';
-    if (capacity && form.attendees > capacity) e.attendees = `所選空間建議容量約 ${capacity} 人，可改選包場或在備註說明。`;
-    if (!form.contact_name.trim()) e.contact_name = '請填寫聯絡人姓名。';
-    if (form.phone.replace(/\D/g, '').length < 8) e.phone = '請填寫可以聯絡到你的電話。';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) e.email = '請確認 Email 格式，審核結果會寄到這裡。';
-    if (!form.consent) e.consent = '請閱讀並勾選同意個人資料使用說明。';
+    if (!form.category) e.category = '請點一個最接近的活動。';
+    if (capacity && form.attendees > capacity) e.attendees = `這裡最多約 ${capacity} 人。人比較多，可以回第 1 步選「兩個都要」。`;
+    if (form.title.trim() && form.title.trim().length < 2) e.title = '名稱至少要 2 個字，或是空著不填。';
     setErrors(e);
-    return e;
+    if (!Object.keys(e).length) go('contact');
+  };
+  const checkContact = () => {
+    const e: typeof errors = {};
+    if (!form.contact_name.trim()) e.contact_name = '請寫你的名字。';
+    if (form.phone.replace(/\D/g, '').length < 8) e.phone = '請寫可以打給你的電話，例如 0912345678。';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) e.email = 'Email 好像少了什麼，請再看一下（要有 @）。';
+    if (!form.consent) e.consent = '請勾選同意，我們才能聯絡你。';
+    setErrors(e);
+    const first = Object.keys(e)[0];
+    if (first) document.getElementById(`bk-${first}`)?.focus();
+    else go('review');
   };
 
-  const submit = async (ev: React.FormEvent) => {
-    ev.preventDefault();
-    if (!config || stage !== 'idle') return;
+  const submit = async () => {
+    if (!config || !date || start === null || !length || stage !== 'idle') return;
+    if (Date.now() - startedAt.current < 2500) { setServerError('請再按一次「送出」。'); return; }
     setServerError('');
-    const e = validate();
-    const firstKey = Object.keys(e)[0];
-    if (firstKey) {
-      document.getElementById(firstKey === 'slots' ? 'slots' : `bk-${firstKey}`)?.focus({ preventScroll: false });
-      if (firstKey === 'slots') document.getElementById('slots')?.scrollIntoView({ behavior: 'smooth' });
-      toast.push(Object.values(e)[0] as string, 'warn');
-      return;
-    }
-    if (Date.now() - startedAt.current < 2500) { toast.push('請再確認一次資料後送出。', 'warn'); return; }
     setStage('loading');
+    const slot = { date, start: fromMinutes(start), end: fromMinutes(start + length) };
     try {
       const booking = await rpc<Booking>('booking_submit', {
         p: {
-          ...form, title: form.title.trim(), contact_name: form.contact_name.trim(), phone: form.phone.trim(), email: form.email.trim(),
-          nl_input: nlUsed, slots: blocks,
+          title: form.title.trim().length >= 2 ? form.title.trim() : form.category,
+          category: form.category, attendees: form.attendees,
+          contact_name: form.contact_name.trim(), phone: form.phone.trim(), email: form.email.trim(),
+          organization: '', notes: form.notes.trim(), nl_input: '', public_title: false,
+          consent: form.consent, website: form.website,
+          slots: ids.map(id => ({ space_id: id, ...slot })),
         },
       });
       setStage('done');
-      await new Promise(r => setTimeout(r, 700));
+      await new Promise(r => setTimeout(r, 600));
       setResult(booking);
       setLookupPrefill({ code: booking.code, contact: form.email.trim() });
-      setPicked([]);
-      loadEvents();
-      requestAnimationFrame(() => document.getElementById('form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      go('done');
+      loadEvents(config).catch(() => undefined);
     } catch (err) {
       setStage('idle');
       const msg = err instanceof BookingError || err instanceof Error ? err.message : '送出失敗，請稍後再試。';
       setServerError(msg);
-      toast.push(msg, 'error');
-      if (/佔用|截止|小時前/.test(msg)) loadEvents();
+      if (/佔用|截止|小時前|時段/.test(msg)) loadEvents(config).catch(() => undefined);
     }
   };
 
-  const restart = () => {
-    setResult(null);
-    setStage('idle');
-    setForm(f => ({ ...EMPTY_FORM, contact_name: f.contact_name, phone: f.phone, email: f.email, organization: f.organization }));
-    setNlText('');
-    setNlUsed('');
+  const again = () => {
+    setResult(null); setStage('idle'); setStart(null); setLength(0); setDate('');
+    setForm(f => ({ ...EMPTY_FORM, contact_name: f.contact_name, phone: f.phone, email: f.email, consent: f.consent }));
     startedAt.current = Date.now();
-    document.getElementById('nl')?.scrollIntoView({ behavior: 'smooth' });
+    go('space');
   };
 
-  const formReady = form.title.trim().length >= 2 && !!form.category && !!form.contact_name.trim() && form.phone.replace(/\D/g, '').length >= 8 && /@/.test(form.email) && form.consent;
-  const step = result ? 3 : !picked.length ? 0 : formReady ? 2 : 1;
-
-  // ── 月曆 ──
-  const maxDate = config ? addDays(today, config.max_days_ahead) : addDays(today, 120);
-  const meta = (d: string) => {
-    if (!config) return { disabled: true };
-    if (d < today || d > maxDate) return { disabled: true };
-    const info = dayInfo(config, index, d, now);
-    const marks: ('booked' | 'pending' | 'picked')[] = [];
-    if (picked.some(k => splitKey(k).date === d)) marks.push('picked');
-    if (info.booked) marks.push('booked');
-    if (info.pending) marks.push('pending');
-    const note = info.disabled ? '' : info.free ? `${info.free} 個空檔` : '已滿';
-    return { disabled: info.disabled, marks, note };
-  };
-  const { y: ty, m: tm } = parseYmd(today);
-  const { y: my, m: mm } = parseYmd(maxDate);
-  const canPrev = month.y > ty || (month.y === ty && month.m > tm);
-  const canNext = month.y < my || (month.y === my && month.m < mm);
-
-  const dayEvents = selected ? eventsOn(events, selected) : [];
-  const cells = config && selected ? cellsFor(config, selected) : [];
-  const regularToday = config && selected ? config.regular_hours.find(h => h.weekday === weekday(selected)) : undefined;
-
-  return <div className="bk-app">
-    <Toasts items={toast.items} />
-
-    {loadError && <div className="bk-wrap"><div className="bk-alert" role="alert">
-      <p><b>預約系統暫時連不上。</b>{loadError}</p>
-      <p>可以稍後再試，或直接來信 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a>。</p>
-      <button type="button" className="bk-btn ghost" onClick={loadConfig}>重新載入</button>
-    </div></div>}
-
-    {/* 1. 一句話預約 */}
-    <section className="bk-section" id="nl" aria-labelledby="nl-h">
-      <div className="bk-wrap">
-        <Reveal className="bk-card bk-nl">
-          <div className="bk-sec-head"><span className="bk-no">01</span><div><h2 id="nl-h">用一句話告訴我們</h2><p>寫下日期、時間、人數和想做的事，系統會先幫你整理好；也可以略過，直接在月曆上選。</p></div></div>
-          <label className="bk-visually-hidden" htmlFor="bk-nl-input">一句話描述你的預約</label>
-          <div className="bk-nl-box">
-            <textarea id="bk-nl-input" rows={2} maxLength={300} value={nlText} onChange={e => setNlText(e.target.value)}
-              placeholder="例如：下週六下午兩點到五點，室內讀書會，大約 15 人"
-              onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) applyNl(); }} />
-            <button type="button" className="bk-btn" onClick={applyNl} disabled={!config || !nlText.trim()}>帶入預約 →</button>
-          </div>
-          <div className="bk-examples" aria-label="範例">
-            {EXAMPLES.map(x => <button key={x} type="button" onClick={() => setNlText(x)}>{x}</button>)}
-          </div>
-          <div className={`bk-parse ${nl && nl.found ? 'show' : ''}`} aria-live="polite">
-            {nl && nl.found > 0 && config && <>
-              <ul>
-                <li className={nl.date ? 'ok' : ''}><small>日期</small>{nl.date ? dateLabel(nl.date, true) : '—'}</li>
-                <li className={nl.start ? 'ok' : ''}><small>時間</small>{nl.start ? `${nl.start}–${nl.end}` : '—'}</li>
-                <li className={nl.spaceIds ? 'ok' : ''}><small>空間</small>{nl.spaceIds ? spaceNames(nl.spaceIds, config.spaces, true) : '—'}</li>
-                <li className={nl.attendees ? 'ok' : ''}><small>人數</small>{nl.attendees ? `${nl.attendees} 人` : '—'}</li>
-                <li className={nl.category ? 'ok' : ''}><small>類型</small>{nl.category ?? '—'}</li>
-                <li className={nl.title ? 'ok' : ''}><small>名稱</small>{nl.title ?? '—'}</li>
-              </ul>
-              {nl.hints.length > 0 && <p className="bk-hint">{nl.hints.join('；')}</p>}
-            </>}
-          </div>
-        </Reveal>
+  // ── 畫面 ──
+  if (mode === 'lookup') {
+    return <div className="bk-easy">
+      <div className="bk-easy-top">
+        <button type="button" className="bk-easy-back" onClick={() => { setMode('book'); history.replaceState(null, '', window.location.pathname); }}>← 回去借場地</button>
       </div>
-    </section>
+      <section className="bk-easy-card" aria-labelledby="bk-step-h">
+        <h2 id="bk-step-h" ref={headRef} tabIndex={-1}>查詢或取消預約</h2>
+        <p className="bk-easy-lead">輸入預約號碼，和預約時留的 Email 或電話。</p>
+        <Lookup prefill={lookupPrefill} onChanged={() => config && loadEvents(config).catch(() => undefined)} />
+      </section>
+    </div>;
+  }
 
-    {/* 2. 月曆與時段 */}
-    <section className="bk-section" id="slots" tabIndex={-1} aria-labelledby="slots-h">
-      <div className="bk-wrap">
-        <div className="bk-sec-head"><span className="bk-no">02</span><div><h2 id="slots-h">選日期與時段</h2><p>點選一格是一小時，可以連續選，也可以分開選不同天。橘點代表已預約、金點代表有人在審核中。</p></div></div>
-        <div className="bk-split">
-          <Reveal className="bk-card">
-            <MonthCalendar month={month} onMonthChange={setMonth} selected={selected} onSelect={setSelected} today={today} meta={meta}
-              canPrev={canPrev} canNext={canNext} caption={config ? `開放 ${config.max_days_ahead} 天內預約` : '載入中…'} />
-            <ul className="bk-legend" aria-label="圖例">
-              <li><i className="picked" />你選的</li><li><i className="booked" />已預約</li><li><i className="pending" />審核中</li>
-            </ul>
-          </Reveal>
+  const stepNo = STEPS.indexOf(step);
+  const slotText = date && start !== null && length ? `${sayTime(start)} 到 ${sayTime(start + length)}（${hours(length)}）` : '';
 
-          <Reveal className="bk-card bk-day">
-            <div className="bk-day-head">
-              <div><small>選擇的日期</small><h3>{selected ? longDateLabel(selected) : '請先選日期'}</h3></div>
-              {config && <Segmented label="選擇空間" value={mode} onChange={setMode}
-                options={[...config.spaces.map(s => ({ value: s.id, label: s.short_name })), ...(config.spaces.length > 1 ? [{ value: 'all', label: '包場' }] : [])]} />}
-            </div>
-            {config && <p className="bk-space-note">
-              {mode === 'all' ? `同時預約${config.spaces.map(s => s.name).join('與')}，建議容量約 ${config.spaces.reduce((n, s) => n + s.capacity, 0)} 人。` :
-                (() => { const s = config.spaces.find(x => x.id === mode); return s ? `${s.description}建議容量約 ${s.capacity} 人。` : ''; })()}
-            </p>}
-            {regularToday && <p className="bk-regular"><i aria-hidden="true" />這天 {regularToday.opens}–{regularToday.closes} 是固定開放時段，空間同時對一般訪客開放。</p>}
-            {!config && !loadError && <div className="bk-skeleton" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>}
-            {config && selected && (cells.length ? <div className="bk-slots" role="group" aria-label={`${dateLabel(selected)} 的時段`}>
-              {cells.map(start => {
-                const st = stateOf(mode, selected, start);
-                return <button type="button" key={start} className={`bk-slot ${st}`} aria-pressed={st === 'picked'}
-                  aria-label={`${fromMinutes(start)} 到 ${fromMinutes(start + config.slot_minutes)}，${STATE_LABEL[st]}`}
-                  aria-disabled={st !== 'free' && st !== 'picked'} onClick={() => toggleCell(selected, start)}>
-                  <b>{fromMinutes(start)}</b><span>{STATE_LABEL[st]}</span>
-                  {isRegular(config, selected, start) && <em aria-hidden="true" title="固定開放時段" />}
-                </button>;
-              })}
-            </div> : <p className="bk-empty">這一天不開放線上預約，請選其他日期。</p>)}
-            {dayEvents.length > 0 && config && <div className="bk-day-events">
-              <small>這天已排定</small>
-              <ul>{dayEvents.map((e, i) => <li key={i} className={e.state}>
-                <span className="mono">{rangeLabel(e.starts_at, e.ends_at).split(' ')[1]}</span>
-                <span>{config.spaces.find(s => s.id === e.space_id)?.short_name}</span>
-                <b>{e.title ?? (e.state === 'booked' ? '已預約' : '審核中')}</b>
-              </li>)}</ul>
-            </div>}
-          </Reveal>
+  return <div className="bk-easy">
+    <div className="bk-easy-top">
+      {stepNo > 0 || step === 'review' ? <button type="button" className="bk-easy-back" onClick={back}>← 上一步</button> : <span />}
+      {step !== 'done' && <button type="button" className="bk-easy-link" onClick={() => setMode('lookup')}>已經預約過？查詢或取消</button>}
+    </div>
+
+    {stepNo >= 0 && <div className="bk-easy-progress" aria-label={`第 ${stepNo + 1} 步，共 ${STEPS.length} 步`}>
+      <span>第 <b>{stepNo + 1}</b> 步／共 {STEPS.length} 步</span>
+      <ol aria-hidden="true">{STEPS.map((s, i) => <li key={s} className={i < stepNo ? 'done' : i === stepNo ? 'cur' : ''} />)}</ol>
+    </div>}
+
+    <section className="bk-easy-card" aria-labelledby="bk-step-h">
+      <h2 id="bk-step-h" ref={headRef} tabIndex={-1}>{STEP_TITLE[step]}</h2>
+
+      {loadError && <div className="bk-easy-alert" role="alert">
+        <p><b>現在連不上預約系統。</b>請等一下再試，或寫信到 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a>。</p>
+        <button type="button" className="bk-easy-btn ghost" onClick={load}>再試一次</button>
+      </div>}
+      {!config && !loadError && <p className="bk-easy-lead" aria-live="polite">載入中，請稍等…</p>}
+
+      {/* 1. 借哪裡 */}
+      {config && step === 'space' && <>
+        <p className="bk-easy-lead">點一下你想借的地方。</p>
+        <div className="bk-easy-choices">
+          {config.spaces.map(s => <SpaceCard key={s.id} s={s} on={space === s.id} onClick={() => chooseSpace(s.id)} />)}
+          {config.spaces.length > 1 && <button type="button" className={`bk-easy-choice ${space === 'all' ? 'on' : ''}`} onClick={() => chooseSpace('all')}>
+            <span className="ic" aria-hidden="true">✨</span>
+            <span className="tx"><b>兩個都要（包場）</b><small>可以坐約 {config.spaces.reduce((n, s) => n + s.capacity, 0)} 人</small></span>
+          </button>}
         </div>
-      </div>
+      </>}
+
+      {/* 2. 哪一天 */}
+      {config && step === 'day' && <>
+        <p className="bk-easy-lead">要在 {Math.ceil(config.min_notice_hours / 24)} 天前預約。點一個日期就好。</p>
+        {soonDays.length > 0 ? <>
+          <h3 className="bk-easy-sub">最快可以借的日子</h3>
+          <div className="bk-easy-days">
+            {soonDays.map(d => <button type="button" key={d} className={`bk-easy-day ${date === d ? 'on' : ''}`} onClick={() => chooseDay(d)}>
+              <b>{parseYmd(d).m}/{parseYmd(d).d}</b><span>星期{WEEK[weekday(d)]}</span>
+            </button>)}
+          </div>
+        </> : <p className="bk-easy-note">最近都借滿了，可以在下面的月曆找找看，或寫信給我們。</p>}
+        <details className="bk-easy-more" open={!!date && !soonDays.includes(date)}>
+          <summary>想要其他日子？打開月曆</summary>
+          <div className="bk-easy-cal">
+            <MonthCalendar month={month} onMonthChange={setMonth} selected={date || undefined} onSelect={chooseDay} today={today}
+              meta={d => ({ disabled: d < today || d > lastDay || freeStarts(d).length === 0, note: freeStarts(d).length ? '可以借' : '' })}
+              canPrev={month.y > parseYmd(today).y || (month.y === parseYmd(today).y && month.m > parseYmd(today).m)}
+              canNext={month.y < parseYmd(lastDay).y || (month.y === parseYmd(lastDay).y && month.m < parseYmd(lastDay).m)}
+              caption="深色的日子可以借" />
+          </div>
+        </details>
+      </>}
+
+      {/* 3. 幾點、多久 */}
+      {config && step === 'time' && date && <>
+        <p className="bk-easy-lead"><b>{sayDate(date, today)}</b>，{spaceLabel(space)}。先點「幾點開始」。</p>
+        <TimeGrid starts={cellsFor(config, date)} isFree={t => isFree(date, t)} value={start} onPick={chooseStart} />
+        {start !== null && <div className="bk-easy-length" aria-live="polite">
+          <h3 className="bk-easy-sub">要用多久？</h3>
+          <div className="bk-easy-chips">
+            {Array.from({ length: maxLength(date, start) / config.slot_minutes }, (_, k) => (k + 1) * config.slot_minutes).map(n =>
+              <button type="button" key={n} className={length === n ? 'on' : ''} aria-pressed={length === n} onClick={() => setLength(n)}>
+                <b>{hours(n)}</b><small>到{sayTime(start + n)}</small>
+              </button>)}
+          </div>
+          <p className="bk-easy-pick">你選的是：<b>{slotText}</b></p>
+          <button type="button" className="bk-easy-btn" onClick={() => go('what')}>好，下一步 →</button>
+        </div>}
+      </>}
+
+      {/* 4. 做什麼、幾個人 */}
+      {config && step === 'what' && <>
+        <p className="bk-easy-lead">點一個最接近的就可以。</p>
+        <div className="bk-easy-cats" role="radiogroup" aria-label="活動" id="bk-category" tabIndex={-1}>
+          {config.categories.map(c => <button type="button" role="radio" aria-checked={form.category === c} key={c}
+            className={form.category === c ? 'on' : ''} onClick={() => set('category', c)}>
+            <span className="ic" aria-hidden="true">{look(c).icon}</span>
+            <span className="lb">{look(c).label.split('、').map((part, i, all) => <span key={i}>{part}{i < all.length - 1 ? '、' : ''}</span>)}</span>
+          </button>)}
+        </div>
+        {errors.category && <p className="bk-easy-err">{errors.category}</p>}
+
+        <h3 className="bk-easy-sub">大概幾個人？</h3>
+        <div className="bk-easy-people">
+          <Stepper id="bk-attendees" label="人數" value={form.attendees} onChange={n => set('attendees', n)} />
+          <div className="bk-easy-chips small">{[5, 10, 20, 30, 50].filter(n => n <= Math.max(capacity, 5)).map(n =>
+            <button type="button" key={n} className={form.attendees === n ? 'on' : ''} onClick={() => set('attendees', n)}>{n} 人</button>)}</div>
+        </div>
+        <p className="bk-easy-hint">{capacity ? `這裡最多約 ${capacity} 人。` : ''}不確定就寫大概的數字。</p>
+        {errors.attendees && <p className="bk-easy-err">{errors.attendees}</p>}
+
+        <label className="bk-easy-field" htmlFor="bk-title"><span>活動名稱 <em>可以不填</em></span>
+          <input id="bk-title" value={form.title} maxLength={80} onChange={e => set('title', e.target.value)} placeholder="例如：五年二班讀書會" />
+        </label>
+        {errors.title && <p className="bk-easy-err">{errors.title}</p>}
+        <button type="button" className="bk-easy-btn" onClick={checkWhat}>好，下一步 →</button>
+      </>}
+
+      {/* 5. 聯絡方式 */}
+      {config && step === 'contact' && <>
+        <p className="bk-easy-lead">我們會用這些資料告訴你能不能借。</p>
+        <label className="bk-easy-field" htmlFor="bk-contact_name"><span>你的名字</span>
+          <input id="bk-contact_name" value={form.contact_name} maxLength={40} onChange={e => set('contact_name', e.target.value)} autoComplete="name" aria-invalid={!!errors.contact_name} />
+        </label>
+        {errors.contact_name && <p className="bk-easy-err">{errors.contact_name}</p>}
+        <label className="bk-easy-field" htmlFor="bk-phone"><span>手機或電話</span>
+          <input id="bk-phone" type="tel" inputMode="tel" value={form.phone} maxLength={30} onChange={e => set('phone', e.target.value)} placeholder="0912345678" autoComplete="tel" aria-invalid={!!errors.phone} />
+        </label>
+        {errors.phone && <p className="bk-easy-err">{errors.phone}</p>}
+        <label className="bk-easy-field" htmlFor="bk-email"><span>Email <em>確認信會寄到這裡</em></span>
+          <input id="bk-email" type="email" inputMode="email" value={form.email} maxLength={120} onChange={e => set('email', e.target.value)} placeholder="name@example.com" autoComplete="email" aria-invalid={!!errors.email} />
+        </label>
+        {errors.email && <p className="bk-easy-err">{errors.email}</p>}
+        <details className="bk-easy-more" open={!!form.notes}>
+          <summary>還有想說的嗎？（可以不填）</summary>
+          <label className="bk-easy-field" htmlFor="bk-notes"><span className="bk-visually-hidden">想說的話</span>
+            <textarea id="bk-notes" rows={3} maxLength={1000} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="例如：需要投影機、桌子 6 張、會帶食物" />
+          </label>
+        </details>
+        <div className="bk-hp" aria-hidden="true"><label>網站<input tabIndex={-1} autoComplete="off" value={form.website} onChange={e => set('website', e.target.value)} /></label></div>
+        <label className={`bk-easy-consent ${errors.consent ? 'err' : ''}`}>
+          <input id="bk-consent" type="checkbox" checked={form.consent} onChange={e => set('consent', e.target.checked)} />
+          <span>我同意日南稻站用這些資料聯絡我（只用在這次借場地）。</span>
+        </label>
+        <details className="bk-easy-fine"><summary>看完整說明</summary>
+          <p>日南稻站（好土文化製造所有限公司）只用你的名字、電話和 Email 聯絡與確認這次借場地，不做其他用途、不給別人。想查詢、更正或刪除，寫信到 rinancommons@gmail.com。</p>
+        </details>
+        {errors.consent && <p className="bk-easy-err">{errors.consent}</p>}
+        <button type="button" className="bk-easy-btn" onClick={checkContact}>好，看一下確認 →</button>
+      </>}
+
+      {/* 確認 */}
+      {config && step === 'review' && <>
+        <p className="bk-easy-lead">看看對不對，不對可以按「改」。</p>
+        <dl className="bk-easy-summary">
+          <Row k="地方" v={spaceLabel(space)} onEdit={() => go('space')} />
+          <Row k="日期" v={sayDate(date, today)} onEdit={() => go('day')} />
+          <Row k="時間" v={slotText} onEdit={() => go('time')} />
+          <Row k="做什麼" v={`${look(form.category).icon} ${form.title.trim().length >= 2 ? `${form.title.trim()}（${look(form.category).label}）` : look(form.category).label}`} onEdit={() => go('what')} />
+          <Row k="人數" v={`約 ${form.attendees} 人`} onEdit={() => go('what')} />
+          <Row k="聯絡人" v={`${form.contact_name.trim()}・${form.phone.trim()}`} onEdit={() => go('contact')} />
+          <Row k="Email" v={form.email.trim()} onEdit={() => go('contact')} />
+          {form.notes.trim() && <Row k="想說的話" v={form.notes.trim()} onEdit={() => go('contact')} />}
+        </dl>
+        <p className="bk-easy-note">按下送出後，稻站會確認有沒有人可以幫忙開門。<b>收到確認的 Email，才算借到喔！</b></p>
+        {serverError && <div className="bk-easy-alert" role="alert"><p>{friendly(serverError)}</p>
+          {/佔用|截止|小時前|時段/.test(serverError) && <button type="button" className="bk-easy-btn ghost" onClick={() => go('time')}>重新選時間</button>}
+        </div>}
+        <SubmitButton type="button" state={stage} onClick={submit} className="bk-easy-submit">送出</SubmitButton>
+      </>}
+
+      {/* 完成 */}
+      {step === 'done' && result && <div className="bk-easy-done">
+        <div className="bk-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div>
+        <p className="bk-easy-lead">稻站確認後，會寄 Email 到<br /><b>{lookupPrefill?.contact}</b></p>
+        <div className="bk-easy-code">
+          <small>你的預約號碼</small>
+          <b className="mono">{result.code}</b>
+          <CopyButton text={result.code} />
+        </div>
+        <ul className="bk-easy-recap">{result.slots.filter((s, i, a) => a.findIndex(x => x.starts_at === s.starts_at) === i).map((s, i) =>
+          <li key={i}>{rangeLabel(s.starts_at, s.ends_at)}・{spaceLabel(space)}</li>)}</ul>
+        <p className="bk-easy-note">請記下預約號碼（可以拍照）。<b>收到確認信，才算借到喔！</b></p>
+        <div className="bk-easy-actions">
+          <button type="button" className="bk-easy-btn ghost" onClick={() => setMode('lookup')}>查詢或取消這筆預約</button>
+          <button type="button" className="bk-easy-btn ghost" onClick={again}>再借一次</button>
+        </div>
+      </div>}
     </section>
 
-    {/* 3. 預約籃與基本資料 */}
-    <section className="bk-section" id="form" tabIndex={-1} aria-labelledby="form-h">
-      <div className="bk-wrap">
-        <div className="bk-sec-head"><span className="bk-no">03</span><div><h2 id="form-h">填寫基本資料</h2><p>只收聯絡與審核需要的資料。送出後時段會先保留為「審核中」，稻站確認後以 Email 回覆。</p></div></div>
-        <Steps items={['選時段', '填資料', '送出審核', 'Email 回覆']} current={step} />
-
-        {result ? <Reveal className="bk-card bk-success">
-          <div className="bk-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div>
-          <h3>已送出，等待稻站審核</h3>
-          <p>預約編號</p>
-          <p className="bk-code">{result.code}</p>
-          <ul className="bk-cart">{config && groupBlocks(result.slots.map(s => ({ space_id: s.space_id, date: '', start: s.starts_at, end: s.ends_at })), config.spaces)
-            .map(g => <li key={g.start + g.end}><span>{rangeLabel(g.start, g.end)}</span><b>{spaceNames(g.spaceIds, config.spaces)}</b></li>)}</ul>
-          <p className="bk-muted">已通知稻站管理者。審核結果會寄到 <b>{lookupPrefill?.contact}</b>。請保留預約編號，之後可以查詢或取消。</p>
-          <div className="bk-actions">
-            <button type="button" className="bk-btn" onClick={restart}>再預約一筆</button>
-            <a className="bk-btn ghost" href="#lookup">查詢這筆預約</a>
-          </div>
-        </Reveal> : <form className="bk-form" onSubmit={submit} noValidate>
-          <div className="bk-card bk-cart-card">
-            <div className="bk-cart-head"><h3>預約時段</h3><span className="mono">{picked.length && config ? `共 ${new Set(picked.map(k => { const x = splitKey(k); return `${x.date}|${x.start}`; })).size * config.slot_minutes / 60} 小時` : ''}</span></div>
-            {grouped.length ? <ul className="bk-cart">{grouped.map(g => <li key={`${g.date}${g.start}${g.spaceIds.join()}`}>
-              <span>{dateLabel(g.date)} <b className="mono">{g.start}–{g.end}</b></span>
-              <b>{config ? spaceNames(g.spaceIds, config.spaces) : ''}</b>
-              <button type="button" aria-label={`移除 ${dateLabel(g.date)} ${g.start}–${g.end}`} onClick={() => {
-                const from = toMinutes(g.start), to = toMinutes(g.end);
-                setPicked(p => p.filter(k => { const s = splitKey(k); return !(s.date === g.date && g.spaceIds.includes(s.space_id) && s.start >= from && s.start < to); }));
-              }}>×</button>
-            </li>)}</ul> : <p className={`bk-empty ${errors.slots ? 'err' : ''}`}>還沒選時段。請在上方月曆點選，或用一句話帶入。</p>}
-          </div>
-
-          <div className="bk-card bk-fields">
-            <div className="bk-field wide">
-              <label htmlFor="bk-title">活動名稱或用途 <em>必填</em></label>
-              <input id="bk-title" value={form.title} maxLength={80} onChange={e => set('title', e.target.value)} placeholder="例如：日南讀書會第 3 次聚會" aria-invalid={!!errors.title} aria-describedby={errors.title ? 'bk-title-err' : undefined} />
-              {errors.title && <p className="bk-err" id="bk-title-err">{errors.title}</p>}
-            </div>
-            <div className="bk-field wide">
-              <span className="bk-label" id="bk-category-label">活動類型 <em>必填</em></span>
-              <div id="bk-category" tabIndex={-1}>{config && <ChipGroup label="活動類型" options={config.categories} value={form.category} onChange={v => set('category', v)} />}</div>
-              {errors.category && <p className="bk-err">{errors.category}</p>}
-            </div>
-            <div className="bk-field">
-              <label htmlFor="bk-attendees">預估人數 <em>必填</em></label>
-              <Stepper id="bk-attendees" label="預估人數" value={form.attendees} onChange={n => set('attendees', n)} />
-              {capacity > 0 && !errors.attendees && <p className="bk-help">所選空間建議容量約 {capacity} 人</p>}
-              {errors.attendees && <p className="bk-err">{errors.attendees}</p>}
-            </div>
-            <div className="bk-field">
-              <label htmlFor="bk-organization">單位／團體</label>
-              <input id="bk-organization" value={form.organization} maxLength={80} onChange={e => set('organization', e.target.value)} placeholder="個人可不填" autoComplete="organization" />
-            </div>
-            <div className="bk-field">
-              <label htmlFor="bk-contact_name">聯絡人姓名 <em>必填</em></label>
-              <input id="bk-contact_name" value={form.contact_name} maxLength={40} onChange={e => set('contact_name', e.target.value)} autoComplete="name" aria-invalid={!!errors.contact_name} />
-              {errors.contact_name && <p className="bk-err">{errors.contact_name}</p>}
-            </div>
-            <div className="bk-field">
-              <label htmlFor="bk-phone">手機或電話 <em>必填</em></label>
-              <input id="bk-phone" type="tel" inputMode="tel" value={form.phone} maxLength={30} onChange={e => set('phone', e.target.value)} placeholder="0912-345-678" autoComplete="tel" aria-invalid={!!errors.phone} />
-              {errors.phone && <p className="bk-err">{errors.phone}</p>}
-            </div>
-            <div className="bk-field wide">
-              <label htmlFor="bk-email">Email <em>必填・審核結果會寄到這裡</em></label>
-              <input id="bk-email" type="email" inputMode="email" value={form.email} maxLength={120} onChange={e => set('email', e.target.value)} placeholder="name@example.com" autoComplete="email" aria-invalid={!!errors.email} />
-              {errors.email && <p className="bk-err">{errors.email}</p>}
-            </div>
-            <div className="bk-field wide">
-              <label htmlFor="bk-notes">備註</label>
-              <textarea id="bk-notes" rows={3} maxLength={1000} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="需要的設備（投影、桌椅、延長線）、布置與復原時間、是否收費或對外公開等" />
-            </div>
-            <div className="bk-hp" aria-hidden="true"><label>網站<input tabIndex={-1} autoComplete="off" value={form.website} onChange={e => set('website', e.target.value)} /></label></div>
-            <label className="bk-check wide">
-              <input type="checkbox" checked={form.public_title} onChange={e => set('public_title', e.target.checked)} />
-              <span>核准後，願意把活動名稱顯示在公開行事曆上（不顯示聯絡資料）</span>
-            </label>
-            <label className={`bk-check wide ${errors.consent ? 'err' : ''}`}>
-              <input id="bk-consent" type="checkbox" checked={form.consent} onChange={e => set('consent', e.target.checked)} />
-              <span><b>我同意個人資料使用說明</b>：日南稻站（好土文化製造所有限公司）僅以上述資料聯繫與審核本次場地預約，不作其他用途、不提供第三方。你可以隨時來信要求查詢、更正或刪除。</span>
-            </label>
-            {errors.consent && <p className="bk-err wide">{errors.consent}</p>}
-          </div>
-
-          {serverError && <div className="bk-alert" role="alert"><p>{serverError}</p></div>}
-          <div className="bk-submit-row">
-            <p className="bk-muted">送出不代表預約成功；稻站審核後才會確認。{config && `線上預約需在活動 ${config.min_notice_hours} 小時前送出。`}</p>
-            <SubmitButton state={stage}>送出預約申請</SubmitButton>
-          </div>
-        </form>}
-      </div>
-    </section>
-
-    {/* 4. 查詢與取消 */}
-    <section className="bk-section" id="lookup" aria-labelledby="lookup-h">
-      <div className="bk-wrap">
-        <div className="bk-sec-head"><span className="bk-no">04</span><div><h2 id="lookup-h">查詢或取消預約</h2><p>輸入預約編號，以及申請時留的 Email 或電話。想改時間，請取消後重新申請，或直接回信給我們。</p></div></div>
-        <Lookup prefill={lookupPrefill} onChanged={loadEvents} />
-        <p className="bk-more"><Link href="/booking/test/sop/">看完整的預約流程與規則（SOP）→</Link></p>
-      </div>
-    </section>
+    <p className="bk-easy-foot">有問題可以寫信到 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a>・<Link href="/booking/test/sop/">看借場地規則</Link></p>
   </div>;
+}
+
+function friendly(msg: string) {
+  if (/佔用/.test(msg)) return '哎呀，這個時間剛剛被別人借走了。請重新選一個時間。';
+  if (/小時前/.test(msg)) return '這個時間太近了，來不及準備。請選晚一點的日子。';
+  if (/24 小時內最多 3 筆/.test(msg)) return '你今天已經送出 3 筆了，請先等稻站回信，或寫信給我們。';
+  if (/容量/.test(msg)) return '人數太多了，這個地方坐不下。可以回第 1 步選「兩個都要」。';
+  return msg;
+}
+
+function SpaceCard({ s, on, onClick }: { s: Space; on: boolean; onClick: () => void }) {
+  return <button type="button" className={`bk-easy-choice ${on ? 'on' : ''}`} onClick={onClick}>
+    <span className="ic" aria-hidden="true">{SPACE_ICON[s.id] ?? '📍'}</span>
+    <span className="tx"><b>{s.name}</b><small>可以坐約 {s.capacity} 人</small><em>{s.description}</em></span>
+  </button>;
+}
+
+function TimeGrid({ starts, isFree, value, onPick }: { starts: number[]; isFree: (t: number) => boolean; value: number | null; onPick: (t: number) => void }) {
+  if (!starts.length) return <p className="bk-easy-note">這一天不能借，請按「上一步」換一天。</p>;
+  const groups: [string, number[]][] = [['上午', starts.filter(t => t < 720)], ['下午', starts.filter(t => t >= 720 && t < 1080)], ['晚上', starts.filter(t => t >= 1080)]];
+  return <div className="bk-easy-times">
+    {groups.filter(([, list]) => list.length).map(([name, list]) => <div key={name} className="bk-easy-tgroup" role="group" aria-label={name}>
+      <h3>{name}</h3>
+      <div>{list.map(t => {
+        const free = isFree(t);
+        return <button type="button" key={t} disabled={!free} aria-pressed={value === t} className={value === t ? 'on' : ''} onClick={() => onPick(t)}
+          aria-label={`${sayTime(t)}${free ? '' : '，已經有人借了'}`}>
+          <b>{sayTime(t).replace(/^(上午|中午|下午|晚上) /, '')}</b><small>{free ? fromMinutes(t) : '有人借了'}</small>
+        </button>;
+      })}</div>
+    </div>)}
+  </div>;
+}
+
+function Row({ k, v, onEdit }: { k: string; v: string; onEdit: () => void }) {
+  return <div className="bk-easy-row"><dt>{k}</dt><dd>{v}</dd><button type="button" onClick={onEdit} aria-label={`修改${k}`}>改</button></div>;
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return <button type="button" className="bk-easy-copy" onClick={() => {
+    navigator.clipboard?.writeText(text).then(() => { setDone(true); window.setTimeout(() => setDone(false), 2000); }).catch(() => undefined);
+  }}>{done ? '已複製 ✓' : '複製號碼'}</button>;
 }
 
 function Lookup({ prefill, onChanged }: { prefill: { code: string; contact: string } | null; onChanged: () => void }) {
@@ -486,25 +492,28 @@ function Lookup({ prefill, onChanged }: { prefill: { code: string; contact: stri
   };
   const upcoming = booking && booking.slots.length > 0 && new Date(booking.slots[0].starts_at).getTime() > Date.now();
 
-  return <div className="bk-card bk-lookup">
-    <form onSubmit={find} className="bk-lookup-form">
-      <div className="bk-field"><label htmlFor="bk-lookup-code">預約編號</label>
-        <input id="bk-lookup-code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="RN1220-AB12" className="mono" autoComplete="off" /></div>
-      <div className="bk-field"><label htmlFor="bk-lookup-contact">Email 或電話</label>
-        <input id="bk-lookup-contact" value={contact} onChange={e => setContact(e.target.value)} autoComplete="email" /></div>
-      <button type="submit" className="bk-btn" disabled={busy || !code.trim() || !contact.trim()}>{busy && !confirm ? '查詢中…' : '查詢'}</button>
+  return <div className="bk-easy-lookup">
+    <form onSubmit={find}>
+      <label className="bk-easy-field" htmlFor="bk-lookup-code"><span>預約號碼</span>
+        <input id="bk-lookup-code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="RN1220-AB12" className="mono" autoComplete="off" />
+      </label>
+      <label className="bk-easy-field" htmlFor="bk-lookup-contact"><span>Email 或電話</span>
+        <input id="bk-lookup-contact" value={contact} onChange={e => setContact(e.target.value)} autoComplete="email" />
+      </label>
+      <button type="submit" className="bk-easy-btn" disabled={busy || !code.trim() || !contact.trim()}>{busy && !confirm ? '查詢中…' : '查詢'}</button>
     </form>
-    {error && <p className="bk-err" role="alert">{error}</p>}
-    {booking && <div className="bk-lookup-result">
-      <div className="bk-row"><StatusBadge status={booking.status} /><b>{booking.title}</b><span className="bk-muted">{booking.category}・{booking.attendees} 人</span></div>
-      <ul className="bk-cart">{booking.slots.map((s, i) => <li key={i}><span>{rangeLabel(s.starts_at, s.ends_at)}</span><b>{s.space}</b></li>)}</ul>
-      {booking.decision_note && <p className="bk-note">稻站留言：{booking.decision_note}</p>}
-      {(booking.status === 'pending' || booking.status === 'approved') && upcoming && <div className="bk-cancel">
-        {confirm && <input value={reason} onChange={e => setReason(e.target.value)} maxLength={300} placeholder="取消原因（選填）" aria-label="取消原因" />}
-        <button type="button" className={`bk-btn ${confirm ? 'danger' : 'ghost'}`} onClick={cancel} disabled={busy}>{confirm ? '確定取消這筆預約' : '取消預約'}</button>
-        {confirm && <button type="button" className="bk-btn ghost" onClick={() => setConfirm(false)}>先不要</button>}
+    {error && <p className="bk-easy-err" role="alert">{error}</p>}
+    {booking && <div className="bk-easy-result">
+      <p className="bk-easy-status"><StatusBadge status={booking.status} /> <b>{booking.title}</b></p>
+      <ul className="bk-easy-recap">{booking.slots.map((s, i) => <li key={i}>{rangeLabel(s.starts_at, s.ends_at)}・{s.space}</li>)}</ul>
+      {booking.status === 'pending' && <p className="bk-easy-note">還在等稻站確認，確認後會寄 Email 給你。</p>}
+      {booking.decision_note && <p className="bk-easy-note">稻站留言：{booking.decision_note}</p>}
+      {(booking.status === 'pending' || booking.status === 'approved') && upcoming && <div className="bk-easy-cancel">
+        {confirm && <label className="bk-easy-field" htmlFor="bk-cancel-reason"><span>為什麼要取消？<em>可以不填</em></span>
+          <input id="bk-cancel-reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={300} /></label>}
+        <button type="button" className={`bk-easy-btn ${confirm ? 'danger' : 'ghost'}`} onClick={cancel} disabled={busy}>{confirm ? '確定要取消' : '我要取消這個預約'}</button>
+        {confirm && <button type="button" className="bk-easy-btn ghost" onClick={() => setConfirm(false)}>不要取消</button>}
       </div>}
     </div>}
   </div>;
 }
-

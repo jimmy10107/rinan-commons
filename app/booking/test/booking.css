@@ -416,3 +416,153 @@
   .bk-success-mark svg { stroke-dashoffset: 0; }
 }
 .bk-intro p a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ── 借場地（簡易版，2026-12-08）──────────────────────────────────────────
+   一個畫面只問一件事：大字、大按鈕、單欄，手機優先。class 一律 bk-easy-*。 */
+.bk-easy-intro h1 { margin-bottom: 14px; }
+.bk-easy-intro > p:last-child { font-size: 19px; color: var(--ink); }
+.bk-easy { max-width: 760px; margin: 0 auto; padding: 22px max(16px, 4vw) 72px; font-size: 18px; }
+.bk-easy-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; }
+.bk-easy-back, .bk-easy-link { border: 0; background: none; color: var(--ink); font-family: inherit; font-weight: 600; font-size: 17px; line-height: 1.3; cursor: pointer; padding: 12px 4px; }
+.bk-easy-back { font-size: 18px; }
+.bk-easy-link { font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
+.bk-easy-progress { display: flex; align-items: center; gap: 14px; margin: 6px 0 14px; color: var(--muted); font-size: 15px; }
+.bk-easy-progress b { color: var(--clay); font-size: 18px; }
+.bk-easy-progress ol { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bk-easy-progress li { height: 8px; border-radius: 99px; background: var(--bk-soft2); transition: background .3s; }
+.bk-easy-progress li.done { background: var(--ink); }
+.bk-easy-progress li.cur { background: var(--clay); }
+.bk-easy-card { background: var(--bk-card); border: 1px solid var(--line); border-radius: 26px; padding: clamp(22px, 4vw, 38px); box-shadow: 0 2px 0 rgba(24, 62, 53, .04); }
+.bk-easy-card h2 { margin: 0 0 8px; font: 600 clamp(26px, 4.2vw, 34px)/1.35 var(--serif); color: var(--ink); outline: none; }
+.bk-easy-lead { margin: 0 0 20px; color: var(--ink); font-size: 18px; line-height: 1.75; }
+.bk-easy-sub { margin: 26px 0 12px; font: 600 20px/1.4 var(--serif); color: var(--ink); }
+.bk-easy-note { margin: 18px 0; padding: 14px 16px; border-radius: 14px; background: var(--bk-soft); color: var(--ink); font-size: 16px; line-height: 1.75; }
+.bk-easy-hint { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+.bk-easy-err { margin: 8px 0 0; color: var(--clay); font-size: 16px; font-weight: 600; }
+.bk-easy-alert { margin: 16px 0; padding: 16px 18px; border-radius: 14px; background: #fbeee9; color: #7d2a1d; font-size: 16px; line-height: 1.7; }
+.bk-easy-alert p { margin: 0 0 10px; }
+.bk-easy-alert p:last-child { margin: 0; }
+
+/* 主要按鈕 */
+.bk-easy-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 60px; margin-top: 24px; padding: 0 24px; border: 2px solid var(--ink); border-radius: 18px; background: var(--ink); color: #fffef9; font-family: inherit; font-weight: 700; font-size: 19px; line-height: 1.2; cursor: pointer; text-decoration: none; transition: transform var(--bk-sd) var(--bk-spring), background .2s; }
+.bk-easy-btn:active:not(:disabled) { transform: scale(.97); }
+.bk-easy-btn:disabled { opacity: .4; cursor: not-allowed; }
+.bk-easy-btn.ghost { background: transparent; color: var(--ink); }
+.bk-easy-btn.danger { background: var(--clay); border-color: var(--clay); color: #fff; }
+.bk-easy-btn:focus-visible, .bk-easy-choice:focus-visible, .bk-easy-day:focus-visible, .bk-easy-times button:focus-visible, .bk-easy-chips button:focus-visible, .bk-easy-cats button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.bk-easy-submit { width: 100%; height: 64px; margin-top: 22px; border-radius: 18px; font-size: 20px; font-weight: 700; }
+.bk-easy-submit.loading, .bk-easy-submit.done { width: 64px; margin-left: auto; margin-right: auto; border-radius: 32px; }
+
+/* 1. 地方 */
+.bk-easy-choices { display: grid; gap: 14px; }
+.bk-easy-choice { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 96px; padding: 18px 20px; border: 2px solid var(--line); border-radius: 20px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; transition: border-color .2s, transform var(--bk-sd) var(--bk-spring), box-shadow .2s; }
+.bk-easy-choice:hover { border-color: var(--ink); }
+.bk-easy-choice:active { transform: scale(.98); }
+.bk-easy-choice.on { border-color: var(--ink); box-shadow: 0 0 0 3px var(--bk-soft2); }
+.bk-easy-choice .ic { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: var(--bk-soft); font-size: 34px; line-height: 1; }
+.bk-easy-choice .tx { display: grid; gap: 4px; }
+.bk-easy-choice b { font-size: 21px; }
+.bk-easy-choice small { font-size: 16px; color: var(--clay); font-weight: 600; }
+.bk-easy-choice em { font-style: normal; font-size: 15px; color: var(--muted); line-height: 1.6; }
+
+/* 2. 日子 */
+.bk-easy-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bk-easy-day { display: grid; gap: 2px; place-items: center; min-height: 84px; border: 2px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); cursor: pointer; transition: border-color .2s, transform var(--bk-sd) var(--bk-spring); }
+.bk-easy-day b { font: 700 24px/1.2 var(--bk-mono); font-variant-numeric: tabular-nums; }
+.bk-easy-day span { font-size: 15px; color: var(--muted); }
+.bk-easy-day:hover, .bk-easy-day.on { border-color: var(--ink); }
+.bk-easy-day.on { background: var(--ink); color: #fffef9; }
+.bk-easy-day.on span { color: rgba(255, 254, 249, .8); }
+.bk-easy-day:active { transform: scale(.96); }
+.bk-easy-more { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
+.bk-easy-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--ink); font-size: 17px; }
+.bk-easy-cal { margin-top: 12px; }
+.bk-easy-cal .bk-cal-grid button { height: 54px; font-size: 18px; }
+.bk-easy-cal .bk-cal-grid button:not(:disabled) .n { background: var(--bk-soft2); border-radius: 50%; width: 38px; height: 38px; font-weight: 700; }
+.bk-easy-cal .bk-cal-grid button.sel .n { background: transparent; }
+.bk-easy-cal .bk-cal-head span { font-size: 14px; }
+
+/* 3. 時間 */
+.bk-easy-times { display: grid; gap: 18px; }
+.bk-easy-tgroup h3 { margin: 0 0 10px; font-size: 17px; color: var(--muted); font-weight: 600; }
+.bk-easy-tgroup > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.bk-easy-times button { display: grid; gap: 2px; place-items: center; min-height: 72px; border: 2px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); cursor: pointer; transition: border-color .2s, transform var(--bk-sd) var(--bk-spring); }
+.bk-easy-times button b { font-size: 20px; }
+.bk-easy-times button small { font: 13px var(--bk-mono); color: var(--muted); }
+.bk-easy-times button:hover:not(:disabled) { border-color: var(--ink); }
+.bk-easy-times button.on { background: var(--ink); border-color: var(--ink); color: #fffef9; }
+.bk-easy-times button.on small { color: rgba(255, 254, 249, .8); }
+.bk-easy-times button:disabled { background: repeating-linear-gradient(-45deg, #f2f3ef 0 8px, #fafaf7 8px 16px); color: #a6afa9; border-style: dashed; cursor: not-allowed; }
+.bk-easy-times button:disabled small { font-family: inherit; color: #a6afa9; }
+.bk-easy-length { margin-top: 8px; border-top: 1px solid var(--line); }
+.bk-easy-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.bk-easy-chips button { display: grid; gap: 2px; place-items: center; min-width: 112px; min-height: 68px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); cursor: pointer; font-size: 17px; transition: border-color .2s, transform var(--bk-sd) var(--bk-spring); }
+.bk-easy-chips button b { font-size: 19px; }
+.bk-easy-chips button small { font-size: 13px; color: var(--muted); }
+.bk-easy-chips button:hover { border-color: var(--ink); }
+.bk-easy-chips button.on { background: var(--ink); border-color: var(--ink); color: #fffef9; }
+.bk-easy-chips button.on small { color: rgba(255, 254, 249, .8); }
+.bk-easy-chips.small button { min-width: 72px; min-height: 52px; }
+.bk-easy-pick { margin: 18px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--bk-soft); font-size: 17px; }
+
+/* 4. 做什麼、幾個人 */
+.bk-easy-cats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; outline: none; }
+.bk-easy-cats button { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .2s, transform var(--bk-sd) var(--bk-spring); }
+.bk-easy-cats button .ic { flex: none; font-size: 28px; line-height: 1; }
+.bk-easy-cats button .lb span { white-space: nowrap; }
+.bk-easy-cats button:hover { border-color: var(--ink); }
+.bk-easy-cats button.on { background: var(--ink); border-color: var(--ink); color: #fffef9; }
+.bk-easy-people { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.bk-easy-people .bk-stepper { transform: scale(1.12); transform-origin: left center; margin-right: 14px; }
+
+/* 5. 表單 */
+.bk-easy-field { display: grid; gap: 8px; margin-top: 18px; }
+.bk-easy-field > span { font-weight: 700; font-size: 18px; color: var(--ink); }
+.bk-easy-field em { font-style: normal; font-weight: 500; font-size: 15px; color: var(--muted); margin-left: 6px; }
+.bk-easy-field input, .bk-easy-field textarea { width: 100%; min-height: 58px; padding: 12px 16px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font-family: inherit; font-weight: 500; font-size: 19px; line-height: 1.5; }
+.bk-easy-field textarea { min-height: 104px; resize: vertical; }
+.bk-easy-field input:focus, .bk-easy-field textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--bk-soft2); }
+.bk-easy-field input[aria-invalid="true"] { border-color: var(--clay); }
+.bk-easy-consent { display: flex; gap: 14px; align-items: flex-start; margin-top: 24px; padding: 16px; border: 2px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; font-size: 17px; line-height: 1.6; }
+.bk-easy-consent.err { border-color: var(--clay); }
+.bk-easy-consent input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--ink); }
+.bk-easy-fine { margin-top: 8px; font-size: 15px; color: var(--muted); }
+.bk-easy-fine summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+.bk-easy-fine p { margin: 6px 0 0; line-height: 1.75; }
+
+/* 確認 */
+.bk-easy-summary { margin: 0; border-top: 1px solid var(--line); }
+.bk-easy-row { display: grid; grid-template-columns: 5.5em 1fr auto; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.bk-easy-row dt { color: var(--muted); font-size: 16px; }
+.bk-easy-row dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); line-height: 1.55; word-break: break-word; }
+.bk-easy-row button { min-width: 52px; min-height: 44px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-size: 16px; cursor: pointer; }
+
+/* 完成 */
+.bk-easy-done { text-align: center; }
+.bk-easy-done .bk-success-mark { width: 84px; height: 84px; margin: 6px auto 18px; }
+.bk-easy-code { display: grid; gap: 6px; justify-items: center; margin: 18px 0; padding: 20px; border: 2px dashed var(--ink); border-radius: 20px; background: #fff; }
+.bk-easy-code small { font-size: 16px; color: var(--muted); }
+.bk-easy-code b { font-size: clamp(30px, 8vw, 42px); letter-spacing: .06em; color: var(--ink); }
+.bk-easy-copy { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--ink); border-radius: 99px; background: transparent; color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer; }
+.bk-easy-recap { margin: 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.8; color: var(--ink); }
+.bk-easy-actions { display: grid; gap: 0; }
+.bk-easy-done .bk-easy-note { text-align: left; }
+
+/* 查詢 */
+.bk-easy-lookup form { display: grid; }
+.bk-easy-result { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.bk-easy-status { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 8px; font-size: 18px; }
+.bk-easy-foot { margin: 22px 0 0; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.8; }
+.bk-easy-foot a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 520px) {
+  .bk-easy { padding-top: 12px; }
+  .bk-easy-choice { min-height: 88px; padding: 14px 16px; gap: 14px; }
+  .bk-easy-choice .ic { width: 54px; height: 54px; font-size: 28px; }
+  .bk-easy-row { grid-template-columns: 4.6em 1fr auto; }
+  .bk-easy-chips button { min-width: calc(50% - 5px); }
+  .bk-easy-chips.small button { min-width: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bk-easy-btn, .bk-easy-choice, .bk-easy-day, .bk-easy-times button, .bk-easy-chips button, .bk-easy-cats button { transition: none; }
+}

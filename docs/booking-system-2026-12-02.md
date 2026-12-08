@@ -2,6 +2,8 @@
 
 > **2026-12-02 狀態：測試版，不公開。** 頁面只部署在 `https://www.rinancommons.com/booking/test/`（`/booking/test/sop/`、`/booking/test/admin/`、`/booking/test/review/`），全部 `noindex, nofollow`，不在主選單、手機選單、頁尾、到訪頁與 sitemap；`/booking/` 本身為 404。`tests/pages.test.mjs` 會檢查這些條件。Gmail 信件連結以 `rinan_booking.config.site_url`（現為 `https://www.rinancommons.com/booking/test`）為基底，見 `supabase/booking/002_booking_test_path.sql`。正式上架：把 `app/booking/test/` 搬回 `app/booking/`、恢復入口與收錄、把 `site_url` 改成 `https://www.rinancommons.com/booking`。以下為原始設計紀錄（路徑以 /booking/ 表示）。
 
+> **2026-12-08 介面改版：五步驟簡易版。** 申請人頁 `/booking/test/` 改成一個畫面只問一件事：① 借哪裡（室內／戶外／兩個都要）→ ② 哪一天（最快可借的 6 天＋月曆）→ ③ 幾點開始、用多久（只列可借時間，滿的顯示「有人借了」）→ ④ 做什麼（8 個圖示）、幾個人、名稱可不填 → ⑤ 名字、電話、Email、同意 → 確認頁（每項可「改」）→ 送出得到預約號碼（可複製）。一次預約＝同一天連續一段時間；拿掉一句話預約、預約籃、單位、公開名稱勾選（後台新增活動仍可用一句話）。查詢／取消改成右上角入口，`#lookup` 直接開啟。借場地與借書頁面不顯示浮動問答（`app/ambient-tools.tsx`）。資料庫與 API 不變。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構
