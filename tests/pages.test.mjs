@@ -21,6 +21,8 @@ test('the Rinan career talk exports as an unlisted standalone page', () => {
   assert.match(html, /<title>從日南新手村出發<\/title>/);
   assert.match(html, /name="robots" content="noindex, nofollow"/);
   assert.match(html, /<template id="gameTpl">/);
+  // /rinan-talk without a trailing slash must still find vendor/ and media/
+  assert.match(html, /<base href="\/rinan-talk\/">/);
   assert.ok(!existsSync(path.join(talk, 'game')));
   assert.ok(existsSync(path.join(talk, 'media', 'collage.mp4')));
 });
