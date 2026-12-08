@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>從日南新手村出發</title>
+<meta name="claude:search" content="一場 30 分鐘國中生涯講座的整合網頁：簡報、互動小遊戲、3D 人生地圖冒險和片尾動畫都在同一頁，用方向鍵或按鈕自己翻頁。畫面是剪紙拼貼加上 RPG 遊戲介面，底部是一條從日南站出發、最後回到日南站的鐵道路線圖。每一步可以點的地方會亮起小光圈提示。內含 A 還是 B 破冰、焊板子通電、興趣轉蛋機、人生模擬器、任務卡與講者講稿。">
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
+<style>
+/* VOICE   一個學長在國中禮堂開一場遊戲：先好玩，後安靜，最後讓人想起自己
+   IDEA    剪紙拼貼做成的 RPG 存檔畫面，整場是一趟從日南站出發、回到日南站的火車
+   PICTURE 每一頁是一張拼貼海報；底部常駐一條台鐵站牌風格的路線圖
+   COLOUR  紙色 #efe6d2 底、墨黑、朱紅主色、芥黃輔色、海線藍點睛；最後一站是夜色
+   TYPE    Huninn 圓體做標題與按鈕＋Noto Sans TC 內文＋剪字用 Noto Serif/Sans TC 900
+   LAYOUT  16:9 舞台等比縮放；上方 HUD、下方路線圖、兩側翻頁鍵 */
+:root{color-scheme:light;--paper:#efe6d2;--paper2:#e6d9bd;--ink:#201c19;--mute:#6b6155;--red:#d4422c;--must:#e4aa2e;--teal:#2c6c8c;--green:#688a3c;--navy:#22324f;--pink:#eab9a9;--white:#fbf8ef;--night:#0f1b22}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#1d1a16;color:var(--ink);font:17px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--must);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{position:fixed;inset:0;display:grid;grid-template-rows:52px minmax(0,1fr) 70px}
+#hud{display:flex;align-items:center;gap:10px;padding:0 14px;color:#efe6d2;font-size:14px}
+#hud .who{font-family:Huninn,"Noto Sans TC",sans-serif;font-size:16px;white-space:nowrap}
+#hud .who b{color:var(--must);font-weight:400}
+#hud .act{background:#ffffff14;border-radius:99px;padding:3px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .sp{flex:1}
+#hud button{background:#ffffff14;border:0;border-radius:10px;min-height:36px;padding:4px 12px;color:#efe6d2;font-size:14px;white-space:nowrap}
+#hud button:hover{background:#ffffff26}
+#clock{font-variant-numeric:tabular-nums;font-family:Huninn,sans-serif;font-size:16px;white-space:nowrap}
+#clock.ok{color:#9fd18a}#clock.late{color:#ffb15c}#clock.early{color:#9cd6f0}
+#view{position:relative;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:50% 50%;background:var(--paper);overflow:hidden;box-shadow:0 20px 60px #0008}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.42;transform:translateZ(0);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 45%,#0000 55%,#5a3c1a30 100%);z-index:50}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:120px;border:0;border-radius:14px;background:#00000030;color:#efe6d2;font-size:30px;z-index:60;opacity:.35;transition:opacity .2s}
+.nav:hover{opacity:1;background:#00000066}
+#prev{left:8px}#next{right:8px}
+#route{position:relative;display:flex;align-items:center;padding:0 22px 0 18px;gap:0}
+#route .line{position:absolute;left:40px;right:40px;top:26px;height:6px;background:repeating-linear-gradient(90deg,#efe6d2 0 22px,#2c2620 22px 30px);border-radius:3px;opacity:.85}
+#route .st{position:relative;flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:12px 0 0;color:#cfc4ae;font-size:13px;white-space:nowrap}
+#route .st i{width:20px;height:20px;border-radius:50%;background:#2c2620;border:4px solid #efe6d2;display:block;transition:transform .3s,background .3s}
+#route .st.done i{background:var(--must)}
+#route .st.now i{background:var(--red);transform:scale(1.35);box-shadow:0 0 0 6px #d4422c44}
+#route .st.now{color:#fff;font-weight:700}
+#route .st:hover{color:#fff}
+#route .st.home span{font-family:Huninn,sans-serif;color:var(--must)}
+#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--red);transition:width .4s}
+#black{position:fixed;inset:0;background:#000;z-index:90;display:none}
+#stage{perspective:2200px}
+#stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:49;background:linear-gradient(160deg,#ffffff1c,#0000 40%,#1a0f0524);transform:translateZ(0)}
+#light{position:absolute;left:-700px;top:-700px;width:1400px;height:1400px;pointer-events:none;z-index:48;border-radius:50%;background:radial-gradient(circle,#fff6e04d 0,#fff6e01f 35%,#fff0 70%);will-change:transform;transform:translate3d(480px,180px,0)}
+.cue{position:absolute;pointer-events:none;border-radius:22px;z-index:70;box-shadow:0 0 0 3px #ffd36b,inset 0 0 18px 4px #ffd36b55}
+.cue::before{content:"";position:absolute;inset:-6px;border-radius:inherit;box-shadow:0 0 0 3px #ffd36b,0 0 36px 14px #ffd36b88;animation:cue 1.6s ease-in-out infinite;will-change:opacity}
+.cue::after{content:attr(data-l);position:absolute;left:50%;top:-38px;transform:translateX(-50%);white-space:nowrap;background:#ffd36b;color:#201c19;font:700 17px/1 "Noto Sans TC",sans-serif;padding:8px 14px;border-radius:99px;box-shadow:0 4px 12px #0005}
+.cue.below::after{top:auto;bottom:-38px}
+.cue.lft::after{left:auto;right:0;transform:none}
+.cue.nolab::after{display:none}
+@keyframes cue{0%,100%{opacity:.25}50%{opacity:1}}
+body.nocue .cue{display:none}
+#hud button.off{opacity:.5;text-decoration:line-through}
+body.blk #black{display:block}
+</style>
+<div id="app">
+  <div id="hud">
+    <span class="who">PLAYER 01 ‧ <b>大澤學長</b></span>
+    <span class="act" id="act">起｜出發</span>
+    <span class="sp"></span>
+    <span id="clock" title="點一下重新計時">00:00</span>
+    <button id="bCue" title="下一步提示光圈（H）">提示</button><button id="bNotes" title="講稿（N）">講稿</button>
+    <button id="bMenu" title="目錄（M）">目錄</button>
+    <button id="bFull" title="全螢幕（F）">全螢幕</button>
+  </div>
+  <div id="view">
+    <div id="stage">
+
+<style>
+.sl{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translate3d(90px,0,-160px) rotateY(-7deg);transform-origin:50% 50%;transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1),visibility 0s .6s;z-index:1;contain:layout paint style;backface-visibility:hidden}
+.sl{--px:0;--py:0}
+.sl.cur,.sl.leaving{will-change:transform,opacity}
+.sl.cur [data-s]{will-change:transform,opacity}
+.sl.cur .ht,.sl.cur .blk,.sl.cur .phw,.sl.cur .board,.sl.cur .mach,.sl.cur .env,.sl.cur .rn,.sl.cur [data-sign],.sl.cur .tape,.sl.cur .quest,.sl.cur .card,.sl.cur .res,.sl.cur .np,.sl.cur .sun{will-change:translate}
+.sl.out{transform:translate3d(-90px,0,-160px) rotateY(7deg)}
+.sl.cur{opacity:1;visibility:visible;transform:none;transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.sl.cur .ht{translate:calc(var(--px)*-10px) calc(var(--py)*-8px)}
+.sl.cur .blk{translate:calc(var(--px)*-6px) calc(var(--py)*-5px)}
+.sl.cur .phw,.sl.cur .board,.sl.cur .mach,.sl.cur .env{translate:calc(var(--px)*12px) calc(var(--py)*10px)}
+.sl.cur .rn,.sl.cur [data-sign],.sl.cur .tape{translate:calc(var(--px)*18px) calc(var(--py)*14px)}
+.sl.cur .quest,.sl.cur .card,.sl.cur .res,.sl.cur .np{translate:calc(var(--px)*8px) calc(var(--py)*7px)}
+.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .18s ease}
+[data-s]{opacity:0;transform:translateY(16px) scale(.97);transition:opacity .45s ease,transform .45s cubic-bezier(.2,1.4,.4,1)}
+[data-s].on{opacity:1;transform:none}
+.abs{position:absolute}
+.hd{font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+.rn{display:flex;flex-wrap:wrap;gap:4px;filter:drop-shadow(3px 6px 4px #3a24104d)}
+.rn .c{display:inline-grid;place-items:center;line-height:1;padding:.1em .14em .12em;font-weight:900;background-image:linear-gradient(155deg,#ffffff66,#fff0 36%,#0000 62%,#0000002e);box-shadow:inset 0 -4px 0 #0000001f,inset 0 3px 0 #ffffff40;text-shadow:0 2px 0 #00000022}
+.rn{filter:drop-shadow(4px 9px 6px #3a241055)}
+.lab{display:inline-block;background:var(--white) linear-gradient(170deg,#fff9,#fff0 45%,#0000001a);padding:10px 26px;font-size:30px;font-family:"Noto Serif TC",serif;font-weight:700;filter:drop-shadow(3px 5px 3px #3a241044);clip-path:polygon(1% 8%,6% 0,40% 5%,70% 0,99% 6%,97% 50%,100% 94%,62% 100%,30% 95%,2% 100%,0 55%)}
+.strip{display:inline-block;background:var(--ink);background-image:linear-gradient(170deg,#ffffff26,#fff0 45%,#00000040);color:var(--white);padding:10px 26px;font-size:26px;font-weight:700;clip-path:polygon(0 10%,3% 0,50% 6%,97% 0,100% 12%,99% 90%,96% 100%,52% 94%,4% 100%,1% 88%)}
+.phw{position:absolute;filter:drop-shadow(7px 15px 12px #3a241066)}
+.ph{position:relative;background:#fff linear-gradient(160deg,#fff,#f1ece0);padding:12px}
+.ph::after{content:"";position:absolute;inset:12px;pointer-events:none;background:linear-gradient(118deg,#fff0 30%,#ffffff38 46%,#fff0 60%),linear-gradient(#0000 70%,#00000022)}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.tape{position:absolute;width:160px;height:42px;background:#ece0b9cc;clip-path:polygon(0 12%,5% 0,10% 14%,15% 0,85% 4%,90% 0,95% 12%,100% 2%,98% 96%,93% 84%,88% 100%,10% 96%,5% 86%,0 100%);z-index:3}
+.ht{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--c) 34%,#0000 37%) 0 0/var(--g,20px) var(--g,20px);-webkit-mask:radial-gradient(circle,#000 30%,#0000 70%);mask:radial-gradient(circle,#000 30%,#0000 70%);opacity:.85}
+.blk{position:absolute;clip-path:polygon(0 4%,8% 0,30% 3%,60% 0,92% 4%,100% 0,98% 40%,100% 80%,97% 100%,60% 96%,30% 100%,4% 96%,0 60%,2% 30%)}
+.np{position:absolute;background:#e8e2d2;clip-path:polygon(0 3%,6% 0,40% 2%,80% 0,100% 4%,99% 50%,100% 97%,50% 100%,3% 98%,0 50%);padding:46px 26px 20px;background-image:linear-gradient(#4a443c 0 36px,#0000 36px),repeating-linear-gradient(#0000 0 14px,#8a826f55 14px 20px);background-size:100% 100%,30% 100%;background-repeat:no-repeat,repeat-x;opacity:.75}
+.pill{display:inline-block;padding:10px 20px;font-weight:900;font-size:26px;background-image:linear-gradient(165deg,#ffffff70,#fff0 45%,#0000001c);box-shadow:inset 0 -3px 0 #0000001a;clip-path:polygon(2% 0,98% 6%,100% 92%,4% 100%,0 40%)}
+.big{font-size:64px}
+.quest{background:#13212b linear-gradient(160deg,#24384a,#13212b 55%,#0b141b);color:#f6f0df;border:6px solid #f6f0df;outline:6px solid #13212b;border-radius:6px;box-shadow:0 18px 40px #0006}
+.btn{font-family:Huninn,"Noto Sans TC",sans-serif;font-size:30px;border:0;border-radius:18px;padding:14px 30px;background:var(--red);background-image:linear-gradient(#ffffff4d,#fff0 52%,#0000001f);text-shadow:0 1px 0 #0003;color:#fff;box-shadow:0 6px 0 #8f2615,0 14px 24px #0004;transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #8f2615,0 6px 10px #0004}
+.btn.alt{background:var(--teal);box-shadow:0 6px 0 #173f55,0 14px 24px #0004}
+.btn.ghost{background:var(--white);color:var(--ink);box-shadow:0 6px 0 #b9ab8c,0 14px 24px #0003}
+.tag{position:absolute;left:28px;top:24px;font-family:Huninn,sans-serif;font-size:22px;background:var(--ink);color:var(--must);padding:6px 18px;border-radius:6px;z-index:4}
+</style>
+
+<!-- 1 START -->
+<style>
+#s-start .sky{position:absolute;inset:0;background:linear-gradient(#f6c98f 0%,#efe6d2 62%)}
+#s-start .sea{position:absolute;left:0;right:0;bottom:0;height:250px;background:repeating-linear-gradient(176deg,#ffffff00 0 22px,#ffffff1f 22px 25px),linear-gradient(#6bb6d0,#2c6c8c 60%,#1f526c)}
+#s-start .sun{position:absolute;left:1180px;top:120px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff3c4,#f6c45a 55%,#e8953a);box-shadow:0 0 80px 30px #f6c45a88}
+.sl.cur .sun{translate:calc(var(--px)*-14px) calc(var(--py)*-10px)}
+.sl.cur .sea,.sl.cur .rail{translate:calc(var(--px)*4px) 0}
+#s-start .rail{position:absolute;left:0;right:0;bottom:240px;height:18px;background:repeating-linear-gradient(90deg,#6b5236 0 18px,#0000 18px 40px),linear-gradient(#0000 6px,#55575b 6px 9px,#0000 9px 13px,#55575b 13px 16px,#0000 16px)}
+#s-start .train{position:absolute;bottom:252px;left:-700px;width:640px;animation:run 14s linear infinite;will-change:transform}
+@keyframes run{to{transform:translate3d(2400px,0,0)}}
+#s-start .press{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font-family:Huninn,sans-serif;font-size:40px;color:#fff;background:#13212bcc;border:0;border-radius:16px;padding:14px 40px;animation:blink 1.2s steps(2,end) infinite}
+@keyframes blink{50%{opacity:.25}}
+</style>
+<section class="sl" id="s-start" data-name="日南" data-sec="0" data-t="0" data-act="起｜出發">
+  <div class="sky"></div>
+  <div class="sun"></div><div class="ht" style="--c:#e4aa2e;left:1080px;top:40px;width:420px;height:420px;--g:22px"></div>
+  <div class="sea"></div><div class="rail"></div>
+  <svg class="train" viewBox="0 0 640 120" aria-hidden="true"><g><rect x="6" y="10" width="300" height="88" rx="22" fill="#fbf8ef"/><rect x="6" y="64" width="300" height="10" fill="#2c6c8c"/><rect x="6" y="74" width="300" height="5" fill="#e4aa2e"/><g fill="#22324f"><rect x="40" y="26" width="40" height="28" rx="4"/><rect x="96" y="26" width="40" height="28" rx="4"/><rect x="152" y="26" width="40" height="28" rx="4"/><rect x="208" y="26" width="40" height="28" rx="4"/><rect x="262" y="22" width="34" height="34" rx="6"/></g><circle cx="60" cy="102" r="14" fill="#201c19"/><circle cx="250" cy="102" r="14" fill="#201c19"/></g><g transform="translate(320 0)"><rect x="6" y="10" width="300" height="88" rx="22" fill="#fbf8ef"/><rect x="6" y="64" width="300" height="10" fill="#2c6c8c"/><rect x="6" y="74" width="300" height="5" fill="#e4aa2e"/><g fill="#22324f"><rect x="40" y="26" width="40" height="28" rx="4"/><rect x="96" y="26" width="40" height="28" rx="4"/><rect x="152" y="26" width="40" height="28" rx="4"/><rect x="208" y="26" width="40" height="28" rx="4"/></g><circle cx="60" cy="102" r="14" fill="#201c19"/><circle cx="250" cy="102" r="14" fill="#201c19"/></g></svg>
+  <div class="abs" style="left:90px;top:84px;width:960px">
+    <div class="hd" style="font-size:30px;color:var(--teal);margin-bottom:14px">人生 Online ‧ 日南國中生涯講座</div>
+    <div class="rn" data-rn="從日南新手村出發" data-size="112" data-seed="3"></div>
+    <div style="margin-top:22px"><span class="strip" style="font-size:32px">我只是一個比你們先開始遊戲的學長</span></div>
+  </div>
+  <div class="abs" data-sign="1" style="left:1050px;top:190px;width:470px;transform:rotate(3deg)"></div>
+  <button class="press" data-next>PRESS START ▶</button>
+</section>
+
+<!-- 2 A or B -->
+<style>
+#s-ab .q{position:absolute;left:120px;right:120px;top:110px;text-align:center;font-size:56px}
+#s-ab .opts{position:absolute;left:120px;right:120px;top:300px;display:grid;grid-template-columns:1fr 1fr;gap:60px}
+#s-ab .op{position:relative;height:360px;border:0;display:grid;place-items:center;font-family:Huninn,sans-serif;font-size:50px;line-height:1.25;padding:40px;color:#fff;filter:drop-shadow(7px 15px 11px #3a241059);background-image:linear-gradient(150deg,#ffffff40,#fff0 40%,#00000030)!important;text-shadow:0 3px 0 #0003}
+#s-ab .op b{position:absolute;left:34px;top:22px;font-size:90px;opacity:.35;font-weight:400}
+#s-ab .op.a{background-color:var(--red);clip-path:polygon(0 4%,10% 0,60% 3%,100% 0,98% 50%,100% 100%,40% 97%,2% 100%,0 50%)}
+#s-ab .op.b{background-color:var(--teal);clip-path:polygon(2% 0,50% 4%,98% 0,100% 50%,97% 100%,60% 96%,0 100%,3% 50%)}
+#s-ab .op.sel{--sc:1.05}
+#s-ab .op .stamp{position:absolute;right:30px;bottom:24px;font-size:28px;border:4px solid #fff;border-radius:50%;width:130px;height:130px;display:grid;place-items:center;transform:rotate(-14deg);opacity:0;transition:opacity .2s}
+#s-ab .op.sel .stamp{opacity:1}
+#s-ab .cnt{position:absolute;left:0;right:0;top:700px;text-align:center;font-size:26px;color:var(--mute)}
+#s-ab .last{position:absolute;left:0;right:0;top:752px;text-align:center}
+</style>
+<section class="sl" id="s-ab" data-name="暖身" data-sec="1" data-t="0.7" data-steps="3" data-act="起｜暖身關">
+  <div class="tag">暖身關｜A 還是 B</div>
+  <h2 class="hd q" id="abQ"></h2>
+  <div class="opts"><button class="op a tilt" data-ab="0"><b>A</b><span></span><i class="stamp">我站這邊</i></button><button class="op b tilt" data-ab="1"><b>B</b><span></span><i class="stamp">我站這邊</i></button></div>
+  <div class="cnt" id="abN"></div>
+  <div class="last" data-s="3"><span class="strip" style="font-size:34px">其實今天，我最想跟「還不知道」的人聊天。</span></div>
+</section>
+
+<!-- 3 not teacher -->
+<style>
+#s-me .card{position:absolute;left:96px;top:120px;width:470px;background:#13212b;color:#f6f0df;border-radius:8px;padding:22px;box-shadow:0 18px 40px #0005}
+#s-me .card .pic{height:300px;overflow:hidden;border:4px solid #f6f0df}
+#s-me .card .pic img{width:100%;height:100%;object-fit:cover;object-position:30% 20%}
+#s-me .card dl{display:grid;grid-template-columns:5.5em 1fr;gap:6px 10px;margin:16px 0 0;font-size:21px}
+#s-me .card dt{color:#e4aa2e}#s-me .card dd{margin:0}
+#s-me .stk{display:flex;flex-wrap:wrap;gap:18px;width:900px}
+</style>
+<section class="sl" id="s-me" data-name="暖身" data-sec="1" data-t="3" data-steps="3" data-act="起｜角色登場">
+  <div class="card"><div class="hd" style="font-size:26px;color:#e4aa2e;margin-bottom:12px">角色資料</div><div class="pic"><img src="media/ph/talk.jpg" alt="大澤學長拿著麥克風演講"></div>
+    <dl><dt>名字</dt><dd>邱大澤</dd><dt>出生地</dt><dd>日南新手村</dd><dt>職業</dt><dd>學長（還在探索中）</dd><dt>特技</dt><dd>焊電路、帶隊、辦活動</dd></dl></div>
+  <div class="abs" style="left:640px;top:120px;width:880px">
+    <div class="rn" data-rn="我今天不是老師" data-size="96" data-seed="11"></div>
+    <div data-s="1" style="margin-top:30px"><span class="lab" style="font-size:38px">是一個曾經跟你們一樣的學長</span></div>
+    <div class="stk" data-s="2" style="margin-top:34px">
+      <span class="pill" style="background:var(--must)">準備會考</span><span class="pill" style="background:var(--pink)">煩惱要不要補習</span><span class="pill" style="background:#cfe0e8">不知道志願怎麼填</span><span class="pill" style="background:var(--ink);color:var(--white)">很想不要讀書，打籃球就好</span>
+    </div>
+    <div data-s="3" style="margin-top:44px"><span class="strip" style="font-size:40px;background:var(--red)">我只是一個比你們先開始遊戲的學長。</span></div>
+  </div>
+</section>
+
+<!-- 4 quest -->
+<style>
+#s-quest .quest{position:absolute;left:220px;right:220px;top:170px;padding:44px 56px}
+#s-quest .quest h2{font-size:30px;color:#e4aa2e}
+#s-quest .quest p{font-family:Huninn,sans-serif;font-size:60px;line-height:1.3;margin:18px 0 26px}
+#s-quest .quest .row{display:flex;justify-content:space-between;align-items:center;font-size:24px;color:#c9d6dc}
+#s-quest .ok{position:absolute;right:60px;top:40px;border:6px solid var(--red);color:var(--red);font-family:Huninn,sans-serif;font-size:40px;padding:6px 20px;border-radius:12px;transform:rotate(12deg) scale(1.6);opacity:0;transition:.3s cubic-bezier(.2,1.6,.4,1);background:#13212b}
+#s-quest.acc .ok{opacity:1;transform:rotate(12deg)}
+</style>
+<section class="sl" id="s-quest" data-name="暖身" data-sec="1" data-t="4.5" data-steps="1" data-act="起｜主線任務">
+  <div class="ht" style="--c:#2c6c8c;left:-80px;top:520px;width:420px;height:420px"></div>
+  <div class="quest"><h2 class="hd">【主線任務】</h2><p>你為什麼做<br>你現在在做的事？</p>
+    <div class="row"><span>任務獎勵：？？？（30 分鐘後揭曉）</span><button class="btn" id="qAcc">接受任務</button></div><div class="ok">已接受</div></div>
+  <div class="abs" data-s="1" style="left:0;right:0;top:720px;text-align:center"><span class="lab" style="font-size:34px">人生沒有攻略本，不能重新開局，但可以一直更新。</span></div>
+</section>
+
+<!-- 5 village -->
+<style>
+#s-village .path{position:absolute;left:150px;top:470px;width:900px;height:200px}
+#s-village .pin{position:absolute;font-family:Huninn,sans-serif;font-size:34px;background:var(--white);padding:12px 22px;filter:drop-shadow(3px 6px 4px #3a24104d);clip-path:polygon(0 6%,6% 0,95% 4%,100% 0,98% 96%,4% 100%,0 60%)}
+</style>
+<section class="sl" id="s-village" data-name="新手村" data-sec="2" data-t="5.5" data-steps="2" data-act="承｜STAGE 1 日南新手村">
+  <div class="tag">STAGE 1</div>
+  <div class="blk" style="left:0;top:420px;width:1600px;height:300px;background:#c9dcb0"></div>
+  <div class="abs" style="left:110px;top:96px"><div class="rn" data-rn="日南新手村" data-size="104" data-seed="21"></div></div>
+  <div class="abs" data-sign="1" style="left:1080px;top:70px;width:400px;transform:rotate(-3deg)"></div>
+  <svg class="path" viewBox="0 0 900 200" aria-hidden="true"><path d="M60 120 C 300 20, 560 200, 840 80" fill="none" stroke="#201c19" stroke-width="6" stroke-dasharray="4 18" stroke-linecap="round"/></svg>
+  <span class="pin" style="left:120px;top:540px">日南國小</span>
+  <span class="pin" style="left:840px;top:470px;background:var(--must)">日南國中</span>
+  <div class="abs" data-s="1" style="left:300px;top:700px;display:flex;gap:40px;align-items:center">
+    <svg width="170" height="120" viewBox="0 0 170 120" aria-hidden="true"><path d="M6 20 L82 8 V112 L6 104Z" fill="#fbf8ef" stroke="#6b5236" stroke-width="3"/><path d="M164 20 L88 8 V112 L164 104Z" fill="#fbf8ef" stroke="#6b5236" stroke-width="3"/><rect x="80" y="6" width="10" height="108" fill="#2c6c8c"/><g stroke="#9a9182" stroke-width="3"><path d="M18 34 L72 28M18 50 L72 44M18 66 L72 60M18 82 L72 76M98 28 L152 34M98 44 L152 50M98 60 L152 66M98 76 L152 82"/></g></svg>
+    <span class="pill" style="background:var(--teal);color:#fff">閱讀研究社</span>
+    <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#d66e2c"/><g fill="none" stroke="#3a1e10" stroke-width="5"><circle cx="60" cy="60" r="54"/><path d="M6 60H114M60 6V114M24 20Q48 60 24 100M96 20Q72 60 96 100"/></g><radialGradient id="bb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient><circle cx="60" cy="60" r="54" fill="url(#bb)"/></svg>
+    <span class="pill" style="background:var(--red);color:#fff">籃球隊</span>
+  </div>
+  <div class="np" data-s="2" style="left:1060px;top:470px;width:420px;height:300px;opacity:1;background:#f7e9a8;background-image:none;padding:40px 34px;transform:rotate(4deg)"><div class="hd" style="font-size:40px">那時候的我<br>很想考上<br><span style="color:var(--red)">台中一中</span></div></div>
+</section>
+
+<!-- 6 choice -->
+<style>
+#s-choice .ch{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+#s-choice .ch button{border:0;font-family:Huninn,sans-serif;font-size:38px;padding:18px 34px;background:var(--white) linear-gradient(165deg,#fff,#fff0 45%,#0000001c);filter:drop-shadow(3px 6px 4px #3a24104d);clip-path:polygon(0 6%,6% 0,95% 4%,100% 0,98% 96%,4% 100%,0 60%);transition:transform .15s}
+#s-choice .ch button.sel{background:var(--must);rotate:-2deg;scale:1.06}
+#s-choice .flip{position:absolute;left:470px;top:400px;width:660px;height:300px;perspective:1400px;filter:drop-shadow(8px 20px 16px #3a24105c)}
+#s-choice .flip>div{position:absolute;inset:0;transition:transform .8s cubic-bezier(.3,1.3,.5,1);transform-style:preserve-3d}
+#s-choice .flip .f,#s-choice .flip .b{position:absolute;inset:0;backface-visibility:hidden;display:grid;place-items:center;text-align:center;padding:30px;font-family:Huninn,sans-serif;font-size:52px;line-height:1.3}
+#s-choice .flip .f{background:#13212b linear-gradient(160deg,#24384a,#0b141b);color:#e4aa2e;border:6px solid #f6f0df}
+#s-choice .flip .b{background:var(--must) linear-gradient(160deg,#fff6,#fff0 50%,#0002);transform:rotateY(180deg)}
+#s-choice.flipped .flip>div{transform:rotateY(180deg)}
+#s-choice .lucky{position:absolute;left:1180px;top:520px;width:250px;height:250px;border-radius:50%;border:10px double var(--red);color:var(--red);display:grid;place-items:center;font-family:"Noto Serif TC",serif;font-weight:900;font-size:96px;transform:rotate(-14deg)}
+</style>
+<section class="sl" id="s-choice" data-name="新手村" data-sec="2" data-t="7" data-steps="2" data-act="承｜第一個選擇">
+  <div class="abs" style="left:0;right:0;top:90px;text-align:center"><h2 class="hd" style="font-size:56px">如果沒考上第一志願，你會覺得？</h2>
+    <div class="ch" style="margin-top:36px"><button>難過</button><button>丟臉</button><button>覺得自己失敗了</button><button>沒差啦</button></div></div>
+  <div class="flip" data-s="1"><div><div class="f">翻開學長的答案</div><div class="b">結果，我沒考上。<br>我去了台中高工。</div></div></div>
+  <div class="lucky" data-s="2">幸好</div>
+</section>
+
+<!-- 7 solder -->
+<style>
+#s-solder .board{position:absolute;left:90px;top:140px;width:640px;height:470px;transform:rotate(-3deg);filter:drop-shadow(5px 12px 10px #3a241066)}
+#s-solder .led{transition:fill .2s}
+#s-solder .glow{opacity:0;transition:opacity .25s}
+#s-solder.lit .glow{opacity:1;animation:pulse 1.4s ease-in-out infinite}
+#s-solder.lit .led{fill:#ff4632}
+@keyframes pulse{50%{opacity:.6}}
+#s-solder .wow{position:absolute;left:520px;top:110px;font-family:Huninn,sans-serif;font-size:96px;color:var(--red);transform:rotate(8deg) scale(.2);opacity:0;transition:.35s cubic-bezier(.2,1.8,.4,1);text-shadow:4px 4px 0 #fbf8ef}
+#s-solder.lit .wow{opacity:1;transform:rotate(8deg)}
+#s-solder .skills{display:flex;flex-wrap:wrap;gap:14px;width:720px}
+#s-solder .skills span{font-size:26px;padding:8px 18px}
+</style>
+<section class="sl" id="s-solder" data-name="台中高工" data-sec="3" data-t="8.5" data-steps="1" data-act="承｜STAGE 2 台中高工電子科">
+  <div class="tag">STAGE 2</div>
+  <svg class="board" viewBox="0 0 640 470" aria-label="自己焊的電路板">
+    <defs><pattern id="holes" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="3.4" fill="#9a6a2c"/></pattern><radialGradient id="gl"><stop offset="0" stop-color="#ff6a4a"/><stop offset=".4" stop-color="#ff6a4a" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a4a" stop-opacity="0"/></radialGradient></defs>
+    <rect x="6" y="6" width="628" height="458" rx="20" fill="#c99a56"/><rect x="6" y="6" width="628" height="458" rx="20" fill="url(#holes)"/>
+    <g fill="none" stroke="#d8d8de" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M70 100H250V210H420V330"/><path d="M110 380H330"/><path d="M480 120H570V300H520"/></g>
+    <g fill="#d8d8de"><circle cx="70" cy="100" r="13"/><circle cx="420" cy="330" r="13"/><circle cx="110" cy="380" r="13"/><circle cx="330" cy="380" r="13"/><circle cx="480" cy="120" r="13"/></g>
+    <rect x="170" y="250" width="140" height="74" rx="6" fill="#201c19"/><g fill="#d8d8de"><rect x="182" y="238" width="10" height="12"/><rect x="208" y="238" width="10" height="12"/><rect x="234" y="238" width="10" height="12"/><rect x="260" y="238" width="10" height="12"/><rect x="286" y="238" width="10" height="12"/><rect x="182" y="324" width="10" height="12"/><rect x="208" y="324" width="10" height="12"/><rect x="234" y="324" width="10" height="12"/><rect x="260" y="324" width="10" height="12"/><rect x="286" y="324" width="10" height="12"/></g>
+    <rect x="300" y="70" width="90" height="34" rx="14" fill="#e8cfa8"/><g stroke-width="8"><path d="M322 70V104" stroke="#d4422c"/><path d="M342 70V104" stroke="#201c19"/><path d="M362 70V104" stroke="#7a4fb0"/></g>
+    <circle class="glow" cx="520" cy="300" r="130" fill="url(#gl)"/>
+    <circle class="led" cx="520" cy="300" r="30" fill="#8a2f24"/><ellipse cx="510" cy="288" rx="9" ry="6" fill="#ffd9cf" opacity=".8"/>
+  </svg>
+  <div class="wow">超爽！</div>
+  <button class="btn" id="bPower" style="position:absolute;left:300px;top:660px">通電 ⚡</button>
+  <div class="abs" style="left:820px;top:110px;width:720px">
+    <div class="rn" data-rn="高工電子科" data-size="92" data-seed="31"></div>
+    <div class="skills" style="margin-top:30px"><span class="pill" style="background:var(--white)">焊電路</span><span class="pill" style="background:var(--white)">彎水管</span><span class="pill" style="background:var(--must)">寫手機 APP</span><span class="pill" style="background:var(--white)">做機器人</span><span class="pill" style="background:#cfe0e8">玩無人機</span><span class="pill" style="background:var(--white)">3D 列印</span><span class="pill" style="background:var(--pink)">監控空氣，遠端開家裡的清淨機</span></div>
+    <div data-s="1" style="margin-top:40px"><span class="strip" style="font-size:32px">第一次看到自己焊的板子會亮，超爽。</span></div>
+  </div>
+</section>
+
+<!-- 8 drill -->
+<section class="sl" id="s-drill" data-name="台中高工" data-sec="3" data-t="10" data-steps="1" data-act="承｜儀隊總隊長">
+  <div class="ht" style="--c:#22324f;left:40px;top:330px;width:520px;height:520px"></div>
+  <div class="phw" style="left:120px;top:100px;width:470px;height:640px;transform:rotate(-4deg)"><div class="ph torn" style="height:100%"><img src="media/ph/drill.jpg" alt="臺中高工儀隊總隊長" style="object-position:53% 40%"></div></div>
+  <div class="tape" style="left:280px;top:80px;transform:rotate(6deg)"></div>
+  <div class="abs" style="left:700px;top:120px;width:840px">
+    <div class="rn" data-rn="儀隊總隊長" data-size="104" data-seed="41"></div>
+    <div style="margin-top:28px"><span class="lab">臺中高工 ‧ 秩序糾察儀隊社 第 105 期</span></div>
+    <div style="margin-top:24px"><span class="strip">扛旗、耍槍、帶一整隊人在同一拍做同一個動作</span></div>
+    <div style="margin-top:24px"><span class="strip" style="background:var(--teal)">第一次學會：紀律，和帶著一群人往前走</span></div>
+    <div data-s="1" style="margin-top:40px"><span class="lab" style="font-size:36px;background:var(--must)">如果當年考上一中，我不一定會遇到儀隊。</span></div>
+  </div>
+</section>
+
+<!-- 9 3D map -->
+<style>
+#s-map .frame{position:absolute;left:60px;right:60px;top:84px;bottom:40px;background:#0f1b22;border:6px solid #f6f0df;outline:6px solid #13212b;overflow:hidden}
+#s-map iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#bfe3f2}
+#s-map .cover{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#f6f0df;background:linear-gradient(#0f1b22aa,#0f1b22ee),url(media/ph/rinan.jpg) center/cover}
+#s-map .cover h2{font-size:64px;margin-bottom:12px}
+#s-map .cover p{font-size:28px;margin:0 0 30px}
+#s-map .bar2{position:absolute;right:70px;top:24px;display:flex;gap:12px}
+#s-map .bar2 button{font-size:20px;padding:8px 18px}
+</style>
+<section class="sl" id="s-map" data-name="人生地圖" data-sec="4" data-t="11" data-act="承｜STAGE 3 大澤的人生地圖">
+  <div class="tag">STAGE 3 ‧ 3D 地圖冒險</div>
+  <div class="bar2"><button class="btn ghost" id="mapFull">全螢幕玩</button><button class="btn alt" data-next>回到簡報 ▶</button></div>
+  <div class="frame" id="mapBox">
+    <div class="cover" id="mapCover"><div><h2 class="hd">大澤的人生地圖</h2><p>七站，每一站先換你們選，再看學長當時選了什麼。<br>台下舉手投票，學長來操作。</p><button class="btn" id="mapGo">開始冒險</button></div></div>
+  </div>
+</section>
+
+<!-- 10 album -->
+<style>
+#s-album .cap{position:absolute;bottom:-46px;left:10px;font-family:Huninn,sans-serif;font-size:24px;background:var(--ink);color:var(--white);padding:4px 14px;white-space:nowrap}
+</style>
+<section class="sl" id="s-album" data-name="人生地圖" data-sec="4" data-t="17" data-steps="2" data-act="承｜這些都是真的">
+  <div class="abs" style="left:96px;top:60px"><div class="rn" data-rn="這些都是真的" data-size="80" data-seed="51"></div></div>
+  <div class="phw" style="left:90px;top:220px;width:470px;height:300px;transform:rotate(-3deg)"><div class="ph torn" style="height:100%"><img src="media/ph/itseed.jpg" alt="資訊種子合照"></div><span class="cap">資訊種子：從學員到總監</span></div>
+  <div class="phw" style="left:600px;top:190px;width:430px;height:320px;transform:rotate(2deg)"><div class="ph torn" style="height:100%"><img src="media/ph/kv.jpg" alt="後山蕨起實境遊戲主視覺"></div><span class="cap">T 大使：走進後山</span></div>
+  <div class="phw" style="left:1080px;top:230px;width:440px;height:290px;transform:rotate(-2deg)"><div class="ph torn" style="height:100%"><img src="media/ph/camp.jpg" alt="Digital Camp 成果交流會"></div><span class="cap">數位轉型導師</span></div>
+  <div data-s="1"><div class="phw" style="left:150px;top:590px;width:400px;height:250px;transform:rotate(3deg)"><div class="ph torn" style="height:100%"><img src="media/ph/exhibit.jpg" alt="帶國中生導覽大甲的歷史展"></div><span class="cap">海線說書人</span></div>
+  <div class="phw" style="left:620px;top:590px;width:380px;height:250px;transform:rotate(-3deg)"><div class="ph torn" style="height:100%"><img src="media/ph/kids.jpg" alt="教小朋友寫程式"></div><span class="cap">陪孩子寫程式</span></div></div>
+  <div data-s="2"><div class="phw" style="left:1060px;top:580px;width:440px;height:270px;transform:rotate(2deg)"><div class="ph torn" style="height:100%"><img src="media/ph/rinan.jpg" alt="日南稻站的夥伴舉著日南站牌合照"></div><span class="cap" style="background:var(--red)">回到日南稻站</span></div></div>
+  <div class="tape" style="left:250px;top:200px;transform:rotate(-8deg)"></div><div class="tape" style="left:760px;top:170px;transform:rotate(5deg)"></div><div class="tape" style="left:1230px;top:212px;transform:rotate(-4deg)"></div>
+</section>
+
+<!-- 11 question -->
+<style>
+#s-ask .old{position:relative;display:inline-block;font-size:72px;color:var(--mute)}
+#s-ask .old::after{content:"";position:absolute;left:-10px;top:52%;height:12px;width:0;background:var(--red);transition:width .6s ease;transform:rotate(-2deg)}
+#s-ask.st1 .old::after{width:calc(100% + 20px)}
+#s-ask .pairs{display:grid;grid-template-columns:1fr 60px 1fr;gap:16px 10px;align-items:center;width:1100px;margin-top:40px;font-size:34px}
+#s-ask .pairs .j{font-family:Huninn,sans-serif;text-align:right;color:var(--mute)}
+#s-ask .pairs .k{font-weight:900}
+#s-ask .pairs .ar{text-align:center;color:var(--red);font-size:38px}
+</style>
+<section class="sl" id="s-ask" data-name="技能樹" data-sec="5" data-t="18" data-steps="3" data-act="轉｜換個問法">
+  <div class="tag">STAGE 4</div>
+  <div class="abs" style="left:160px;top:110px;width:1300px">
+    <h2 class="hd old">你以後要當什麼？</h2>
+    <div data-s="2"><div class="rn" data-rn="你希望自己有能力做什麼？" data-size="78" data-seed="61" style="margin-top:20px"></div></div>
+    <div class="pairs" data-s="3">
+      <span class="j">工程師是職業</span><span class="ar">→</span><span class="k">解決問題是能力</span>
+      <span class="j">YouTuber 是職業</span><span class="ar">→</span><span class="k">說故事是能力</span>
+      <span class="j">設計師是職業</span><span class="ar">→</span><span class="k">把想法變成別人看得懂，是能力</span>
+      <span class="j">儀隊總隊長是頭銜</span><span class="ar">→</span><span class="k">帶著一群人往前走，是能力</span>
+    </div>
+  </div>
+</section>
+
+<!-- 12 gacha -->
+<style>
+#s-gacha .mach{position:absolute;left:110px;top:120px;width:470px;height:700px}
+#s-gacha .cap2{transform-origin:235px 540px}
+#s-gacha.spin .knob{animation:turn .7s ease-in-out}
+@keyframes turn{to{transform:rotate(360deg)}}
+#s-gacha .knob{transform-origin:235px 520px}
+#s-gacha .ball{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+#s-gacha .res{position:absolute;left:660px;top:130px;width:850px;min-height:560px;background:var(--white);padding:44px 50px;filter:drop-shadow(5px 12px 10px #3a241055);clip-path:polygon(0 2%,5% 0,50% 2%,96% 0,100% 3%,99% 60%,100% 98%,60% 100%,3% 98%,0 60%)}
+#s-gacha .res h3{font-size:50px;margin:0 0 20px}
+#s-gacha .res .q{font-size:32px;line-height:1.5;margin:0 0 26px}
+#s-gacha .res .w{font-size:28px;background:#f2e7c6;padding:18px 22px;border-left:10px solid var(--must)}
+#s-gacha .res .w b{display:block;font-family:Huninn,sans-serif;font-weight:400;color:var(--red);font-size:24px;margin-bottom:4px}
+#s-gacha .res.pop{animation:popin .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes popin{from{transform:scale(.85) rotate(-2deg);opacity:0}}
+</style>
+<section class="sl" id="s-gacha" data-name="技能樹" data-sec="5" data-t="19.5" data-steps="1" data-act="轉｜興趣轉蛋機">
+  <div class="tag">興趣轉蛋機</div>
+  <svg class="mach" viewBox="0 0 470 700" aria-label="轉蛋機" style="filter:drop-shadow(8px 20px 16px #3a24105c)"><defs><radialGradient id="sph" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient><radialGradient id="dome" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2c6c8c" stop-opacity=".25"/></radialGradient><linearGradient id="body" x1="0" x2="1"><stop offset="0" stop-color="#a8301e"/><stop offset=".35" stop-color="#e05a40"/><stop offset="1" stop-color="#a8301e"/></linearGradient></defs>
+    <rect x="70" y="420" width="330" height="270" rx="26" fill="url(#body)"/><rect x="70" y="420" width="330" height="40" rx="14" fill="#a8301e"/>
+    <circle cx="235" cy="230" r="200" fill="#e8f4f6" stroke="#201c19" stroke-width="8"/>
+    <g class="balls"><circle cx="150" cy="300" r="46" fill="#e4aa2e"/><circle cx="250" cy="330" r="46" fill="#2c6c8c"/><circle cx="330" cy="280" r="46" fill="#eab9a9"/><circle cx="190" cy="210" r="46" fill="#688a3c"/><circle cx="290" cy="190" r="46" fill="#d4422c"/><circle cx="130" cy="160" r="40" fill="#fbf8ef"/><circle cx="340" cy="370" r="40" fill="#22324f"/></g>
+    <circle cx="235" cy="230" r="196" fill="url(#dome)"/><path d="M90 140 A170 170 0 0 1 200 60" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" opacity=".8"/>
+    <g class="knob"><circle cx="235" cy="520" r="54" fill="#fbf8ef" stroke="#201c19" stroke-width="6"/><rect x="225" y="470" width="20" height="100" rx="8" fill="#201c19"/></g>
+    <rect x="300" y="600" width="80" height="60" rx="10" fill="#201c19"/>
+    <circle class="ball" id="gBall" cx="340" cy="630" r="0" fill="#e4aa2e"/><circle id="gShine" cx="340" cy="630" r="0" fill="url(#sph)" pointer-events="none"/>
+  </svg>
+  <button class="btn" id="bGacha" style="position:absolute;left:210px;top:790px">轉一顆！</button>
+  <div class="res" id="gRes"><h3 class="hd">你平常喜歡做什麼？</h3><p class="q">轉一顆看看。轉到什麼，就問問台下：誰喜歡這個？你喜歡它的哪個部分？</p><div class="w"><b>它背後的世界</b>轉出來才知道。</div></div>
+  <div class="abs" data-s="1" style="left:660px;top:740px"><span class="strip">不是每個興趣都要變成工作。喜歡一件事，本身就很好。</span></div>
+</section>
+
+<!-- 13 connect -->
+<style>
+#s-link .row{position:absolute;left:100px;right:100px;height:86px;display:grid;grid-template-columns:520px 1fr 520px;align-items:center}
+#s-link .l,#s-link .r{font-size:28px;font-weight:700;background:var(--white);padding:14px 22px;filter:drop-shadow(3px 6px 4px #3a24104d);clip-path:polygon(0 6%,4% 0,96% 5%,100% 0,99% 94%,3% 100%,0 60%)}
+#s-link .l small,#s-link .r small{display:inline-block;font-size:19px;font-weight:700;color:#fff;background:var(--teal);padding:1px 10px;margin-right:12px;vertical-align:3px}
+#s-link .r small{background:var(--red)}
+#s-link .wire{height:6px;margin:0 14px;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .6s ease .15s;position:relative}
+#s-link .wire::after{content:"";position:absolute;right:-6px;top:-9px;border-left:18px solid var(--ink);border-top:12px solid #0000;border-bottom:12px solid #0000}
+#s-link [data-s].on .wire{transform:scaleX(1)}
+</style>
+<section class="sl" id="s-link" data-name="技能樹" data-sec="5" data-t="21.5" data-steps="4" data-act="轉｜全部接起來了">
+  <div class="abs" style="left:100px;top:50px;right:100px;display:flex;justify-content:space-between;align-items:flex-end">
+    <span class="hd" style="font-size:44px">以前學過的</span><span class="hd" style="font-size:44px;color:var(--red)">現在在日南用上的</span></div>
+  <div class="row" style="top:150px" data-s="1"><span class="l"><small>高工</small>焊電路、寫手機 APP</span><i class="wire"></i><span class="r"><small>稻站</small>做網站、借書系統</span></div>
+  <div class="row" style="top:250px" data-s="1"><span class="l"><small>儀隊</small>帶一整隊人</span><i class="wire"></i><span class="r"><small>走傱日南</small>帶志工辦活動</span></div>
+  <div class="row" style="top:350px" data-s="2"><span class="l"><small>資種</small>跨科系一起做專案</span><i class="wire"></i><span class="r"><small>稻站</small>跟不同背景的夥伴合作</span></div>
+  <div class="row" style="top:450px" data-s="2"><span class="l"><small>研究所</small>資料分析、系統思考</span><i class="wire"></i><span class="r"><small>稻站</small>分析活動人流和營運</span></div>
+  <div class="row" style="top:550px" data-s="3"><span class="l"><small>太魯閣</small>先聽懂對方要什麼</span><i class="wire"></i><span class="r"><small>稻站</small>先問居民想要什麼</span></div>
+  <div class="row" style="top:650px" data-s="3"><span class="l"><small>鐵道</small>一項一項檢查安全</span><i class="wire"></i><span class="r"><small>走傱日南</small>檢查舞台穩不穩</span></div>
+  <div class="abs" data-s="4" style="left:0;right:0;top:770px;text-align:center"><span class="strip" style="font-size:34px;background:var(--red)">我不是回到原點，是帶著以前沒有的能力，回到同一個地方。</span></div>
+</section>
+
+<!-- 14 simulator -->
+<style>
+#s-sim .lv{position:absolute;left:100px;top:110px;font-family:Huninn,sans-serif;font-size:28px;color:var(--teal)}
+#s-sim h2{position:absolute;left:100px;right:100px;top:160px;font-size:56px}
+#s-sim .ops{position:absolute;left:100px;right:100px;top:300px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+#s-sim .op{border:0;text-align:left;background:var(--white) linear-gradient(165deg,#fff,#fff0 40%,#0000001a);padding:24px 26px;min-height:340px;display:flex;flex-direction:column;gap:14px;filter:drop-shadow(4px 8px 6px #3a24104d);clip-path:polygon(0 3%,5% 0,95% 3%,100% 0,99% 97%,4% 100%,0 60%);transition:transform .15s}
+#s-sim .op>b{font-family:Huninn,sans-serif;font-weight:400;font-size:34px;line-height:1.3}
+#s-sim .op .gv{display:none;font-size:23px;line-height:1.5}
+#s-sim .op .gv p{margin:0 0 8px}
+#s-sim .op .gv i{font-style:normal;font-weight:900;color:var(--green)}
+#s-sim .op .gv u{text-decoration:none;font-weight:900;color:var(--red)}
+#s-sim .op.sel{background-color:#f6e2a3;translate:0 -10px;--sc:1.03}
+#s-sim .op.sel .gv{display:block}
+#s-sim .hint{position:absolute;left:0;right:0;top:690px;text-align:center;color:var(--mute);font-size:24px}
+#s-sim .end{position:absolute;left:0;right:0;top:740px;text-align:center}
+</style>
+<section class="sl" id="s-sim" data-name="人生模擬器" data-sec="6" data-t="23" data-steps="3" data-act="轉｜人生模擬器">
+  <div class="tag">人生模擬器</div>
+  <div class="lv" id="simLv"></div>
+  <h2 class="hd" id="simQ"></h2>
+  <div class="ops" id="simOps"></div>
+  <div class="hint">點一個選項，看看會得到什麼、要付出什麼。沒有正確答案。</div>
+  <div class="end" data-s="3"><span class="strip" style="font-size:32px">沒有標準攻略。重要的是你知道自己為什麼這樣選，也願意為它負責。</span></div>
+</section>
+
+<!-- 15 three lines -->
+<style>
+#s-three .ln{position:absolute;left:140px;right:140px;font-size:56px;line-height:1.3}
+#s-three .ln .n{font-family:Huninn,sans-serif;color:var(--red);font-size:40px;margin-right:18px}
+</style>
+<section class="sl" id="s-three" data-name="三句話" data-sec="7" data-t="25.5" data-steps="2" data-act="合｜送你們三句話">
+  <div class="ht" style="--c:#e4aa2e;left:1180px;top:-60px;width:480px;height:480px"></div>
+  <div class="ln hd" style="top:120px"><span class="n">1</span>成績很重要，但不要只在乎成績。</div>
+  <div class="ln hd" data-s="1" style="top:300px"><span class="n">2</span>你的成績可以一點都不重要，<br>重要的是你<span style="color:var(--red)">為什麼做</span>、<span style="color:var(--red)">做到什麼</span>。</div>
+  <div class="ln hd" data-s="2" style="top:570px"><span class="n">3</span>我還在成為自己的路上，<br>也喜歡每個階段的自己。</div>
+</section>
+
+<!-- 16 mission -->
+<style>
+#s-mission .quest{position:absolute;left:100px;top:110px;width:860px;padding:40px 48px}
+#s-mission .quest h2{font-size:44px;color:#e4aa2e;margin-bottom:16px}
+#s-mission .quest ol{margin:0;padding-left:1.3em;font-size:34px;line-height:1.55}
+#s-mission .quest li{margin:10px 0}
+#s-mission .env{position:absolute;left:1030px;top:150px;width:470px;transform:rotate(5deg);filter:drop-shadow(5px 12px 10px #3a241066)}
+#s-mission .tmr{position:absolute;left:1080px;top:560px;display:flex;align-items:center;gap:24px}
+#s-mission .tmr b{font-family:Huninn,sans-serif;font-weight:400;font-size:80px;font-variant-numeric:tabular-nums;min-width:4ch}
+</style>
+<section class="sl" id="s-mission" data-name="三句話" data-sec="7" data-t="26.5" data-act="合｜給未來自己的任務">
+  <div class="quest"><h2 class="hd">我的下一個人生任務</h2><ol><li>有什麼事，沒有人要求，我還是會想做？</li><li>我希望自己哪一種能力變得更厲害？</li><li>接下來七天，我可以做哪一件小事？</li></ol>
+    <p style="font-size:24px;color:#c9d6dc;margin:20px 0 0">不用給老師打分數，也不用跟同學比。</p></div>
+  <svg class="env" viewBox="0 0 470 320" aria-label="一封寫給自己的信"><rect x="4" y="4" width="462" height="312" fill="#c6a374"/><path d="M4 4 L235 190 L466 4" fill="#b28c5e"/><path d="M4 316 L200 160M466 316 L270 160" stroke="#9f7b4f" stroke-width="5"/><circle cx="235" cy="186" r="46" fill="#a8241e"/><text x="235" y="204" text-anchor="middle" font-family="Noto Serif TC,serif" font-weight="900" font-size="50" fill="#f0cdb9">澤</text></svg>
+  <div class="abs" style="left:1030px;top:470px;width:500px;font-size:26px;line-height:1.5">我每年生日都寫一封信給自己。<br>今天，寫一句話給<b>會考完的自己</b>。</div>
+  <div class="tmr"><b id="tmr">1:30</b><button class="btn alt" id="bTmr">開始計時</button></div>
+</section>
+
+<!-- 17 film -->
+<style>
+#s-film{background:#0b0d0f}
+#s-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#s-film .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;padding:22px 50px}
+#s-film .after{position:absolute;right:60px;bottom:50px;display:none}
+#s-film.ended .after{display:block}
+</style>
+<section class="sl" id="s-film" data-name="日南" data-sec="8" data-t="28" data-act="合｜片尾動畫">
+  <video id="film" src="media/collage.mp4" poster="media/poster.jpg" preload="metadata" playsinline></video>
+  <button class="btn play" id="bPlay">▶ 播放 96 秒的我</button>
+  <div class="after"><button class="btn" data-next>最後一站 ▶</button></div>
+</section>
+
+<!-- 18 end -->
+<style>
+#s-end{background:radial-gradient(ellipse at 70% 30%,#24404e 0%,#0f1b22 70%);color:#f6f0df}
+#s-end .star{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff}
+.star.t{animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}
+#lanterns{position:absolute;left:0;top:70px;width:1600px;height:110px}
+#s-end .lan{position:absolute;top:96px;left:0;right:0;height:60px}
+#s-end .ln2{position:absolute;left:120px;width:900px;font-size:58px;line-height:1.3}
+#s-end .p2{position:absolute;left:120px;top:690px;font-family:Huninn,sans-serif;font-size:52px;color:#e4aa2e;animation:blink 1.2s steps(2,end) infinite}
+#s-end .tbc{position:absolute;right:90px;bottom:60px;font-family:Huninn,sans-serif;font-size:28px;letter-spacing:.2em;color:#9fb6c0}
+</style>
+<section class="sl" id="s-end" data-name="日南" data-sec="8" data-t="29.7" data-steps="3" data-act="合｜回到日南">
+  <div id="stars"></div>
+  <svg class="lan" viewBox="0 0 1600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 Q800 70 1600 10" stroke="#f6f0df55" stroke-width="2" fill="none"/></svg>
+  <div id="lanterns"></div>
+  <div class="abs" data-sign="1" style="left:1060px;top:260px;width:440px;filter:drop-shadow(0 0 30px #ffe9a866)"></div>
+  <div class="ln2 hd" style="top:220px">從日南出發，又回到日南。</div>
+  <div class="ln2 hd" data-s="1" style="top:340px">我也還在探索我自己。</div>
+  <div class="ln2 hd" data-s="2" style="top:460px;color:#fff">我只是一個比你們<br>先開始遊戲的學長。</div>
+  <div class="p2" data-s="3">PLAYER 02，換你按 START ▶</div>
+  <div class="tbc" data-s="3">TO BE CONTINUED</div>
+</section>
+
+    <div id="light"></div>
+    </div>
+    <button class="nav" id="prev" aria-label="上一頁">‹</button>
+    <button class="nav" id="next" aria-label="下一頁">›</button>
+  </div>
+  <div id="route"><div class="line"></div><div id="bar"></div></div>
+</div>
+<div id="black"></div>
+
+<style>
+#notes{position:fixed;left:16px;bottom:84px;width:min(560px,calc(100% - 32px));max-height:52vh;overflow:auto;background:#13212bf2;color:#f6f0df;border-radius:16px;padding:18px 20px;z-index:80;display:none;box-shadow:0 18px 40px #0008;font-size:17px;line-height:1.7}
+body.notes #notes{display:block}
+#notes h3{font-family:Huninn,sans-serif;font-weight:400;color:#e4aa2e;margin:0 0 6px;font-size:20px}
+#notes .t{color:#9fb6c0;font-size:14px;margin-bottom:8px}
+#notes p{margin:0 0 10px}
+#menu{position:fixed;inset:0;background:#000b;z-index:85;display:none;place-items:center;padding:20px}
+body.menu #menu{display:grid}
+#menu .in{background:var(--paper);border-radius:18px;padding:24px;width:min(900px,100%);max-height:86vh;overflow:auto}
+#menu .in h3{font-family:Huninn,sans-serif;font-weight:400;font-size:26px;margin:0 0 12px}
+#menu .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+#menu .g button{text-align:left;border:0;background:var(--white);border-radius:12px;padding:10px 14px;min-height:44px}
+#menu .g button b{font-family:Huninn,sans-serif;font-weight:400;color:var(--red);margin-right:8px}
+#menu .g button span{color:var(--mute);font-size:13px;float:right}
+#menu .keys{font-size:14px;color:var(--mute);margin-top:14px}
+body.presenter #app{right:42%}
+body.presenter #notes{display:block;left:auto;right:0;top:0;bottom:0;width:42%;max-height:none;border-radius:0;font-size:22px}
+</style>
+<aside id="notes" aria-live="polite"></aside>
+<div id="menu"><div class="in"><h3>目錄</h3><div class="g" id="menuG"></div>
+  <p class="keys">→、空白鍵、PageDown：下一步　←、PageUp：上一步　N：講稿　H：提示光圈　M：目錄　F：全螢幕　B：黑畫面。講者模式：在另一個分頁打開這個網址並在最後加上 #presenter，兩邊會同步翻頁。</p>
+  <button class="btn ghost" id="menuX" style="font-size:20px;padding:8px 20px;margin-top:8px">關閉</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const stage=$('#stage'),view=$('#view');
+const slides=$$('.sl');
+const SECS=['日南 出發','暖身','新手村','台中高工','人生地圖','技能樹','人生模擬器','三句話','日南 抵達'];
+const NOTES={
+'start':['開場前就停在這一頁。','PRESS START 按下去就開始計時。開口第一句：「大家好，我是大澤。今天不是來上課的，我們來玩一場遊戲。」'],
+'ab':['規則：選 A 的舉左手（或走到左邊），選 B 的舉右手。每題 30 秒內。','每題問一兩個人「為什麼選這邊？」，不評對錯，回一句「有道理」就好。點選大家比較多的那一邊會蓋章。','第 2 題學長站「打球」那邊。','最後一題問完，翻出下面那句：「其實今天我最想跟還不知道的人聊天。」'],
+'me':['「我今天真的不是老師。」','「我是一個曾經跟你們一樣的學長：在準備會考、煩惱要不要補習、不知道志願怎麼填，但心裡其實很想不要讀書，打籃球就好。」','最後一句講慢一點：「我只是一個比你們先開始遊戲的學長。」'],
+'quest':['「今天我只想帶一個問題給你們：你為什麼做你現在在做的事？」','請台下一位同學上來（或讓大家一起喊）按「接受任務」。','「這題不用現在回答。接下來我用我的故事回答一次，最後換你們。」'],
+'village':['「我在日南長大，讀日南國小、日南國中。」','翻出閱讀研究社、籃球隊：「讀書會跟籃球場，我兩邊都待過。」[補一個國中小故事]','翻出便利貼：「那時候我很想考上台中一中，大家都說那是好學校。」'],
+'choice':['先問台下：沒考上第一志願，你會覺得怎樣？讓兩三個人回答，點他們說的那個。','翻牌：「結果，我沒考上。我去了台中高工。」停兩秒。','蓋章：「但我現在回頭看，我會說：幸好。」'],
+'solder':['「我在高工讀電子科。上課學焊電路、彎水管，還自己寫過手機 APP，做機器人、玩無人機、3D 列印。」','「還做出一台可以監控空氣、能遠端控制家裡清淨機的機器。」','按「通電」：「第一次看到自己焊的板子會亮，超爽！」'],
+'drill':['「下課，我加入秩序糾察儀隊社，後來當上第 105 期總隊長。」','「儀隊要扛旗、耍槍，總隊長要讓整隊人在同一拍做同一個動作。我第一次學會紀律，也學會帶一群人往前走。」','翻出最後一句：「如果當年考上一中，我不一定會遇到儀隊，也不一定會發現自己喜歡帶人。」'],
+'map':['按「開始冒險」→ 遊戲裡按「開始」→ 配點 → 出發。第一站、第二站剛講過，可以快速帶過。','每一站的選擇題：請台下舉手投票，學長點多數人選的那個，再看學長當時的選擇。','建議時間 6 分鐘。時間不夠就走到北科大、太魯閣兩站，按右上角「回到簡報」繼續。','遊戲會記住進度，回到這頁可以按「接著上次玩」。'],
+'album':['「剛剛地圖裡的每一站，都是真的。」','資訊種子：從學員變成培訓總監和講師。T 大使：走進後山，陪返鄉青年把數位工具用起來。','海線說書人：帶大家走讀，把大甲的老故事說給下一代聽。最後，回到日南，跟夥伴把舊軍營變成日南稻站。'],
+'ask':['「以前大人很常問我們：你以後要當什麼？」','劃掉它：「我現在覺得，這題可以換個問法。」','「職業可能會變，但你累積下來的能力，可以帶你去很多地方。」'],
+'gacha':['按「轉一顆」。轉到什麼，就問台下：誰喜歡這個？你喜歡它的哪個部分？','可以轉兩三次。不要讓學生覺得每個興趣都一定要變成工作。','收這段：「喜歡一件事，本身就很好。」'],
+'link':['「你們可能會想，讀電子跟做地方的事有什麼關係？其實關係超大。」','一次翻兩條，每條講一句就好。','最後：「以前看起來完全不相關的事情，後來全部接在一起了。」'],
+'sim':['三關，每關請大家舉手選，點多數人選的那個，一起看會得到什麼、要付出什麼。','不要說哪個比較好。','最後翻出：「沒有標準攻略。重要的是你知道自己為什麼這樣選，也願意為它負責。」'],
+'three':['「今天最後，我想送你們三句話。」','第二句講完停一下，回扣開場的主線任務。','第三句：「包括那個沒考上一中的自己。」'],
+'mission':['「我有一個習慣：每年生日，我都會寫一封信給自己。當下常常很亂，但過一陣子回頭看，才發現每個節點都有意義。」','「把這三題放在心裡。今天的任務是：寫一句話給會考完的自己，收好，會考完再打開。」','按「開始計時」給 90 秒，可以放輕音樂。邀請一兩位分享。'],
+'film':['「最後，我把今天講的做成了一支一分半的小動畫。」','關燈，按播放。結尾停在「還在成為自己的路上」，等 3 秒再開燈。'],
+'end':['「從日南出發，又回到日南。」','「我也還在探索我自己。」','「我只是一個比你們先開始遊戲的學長。」','最後一步：「PLAYER 02，換你們按 START 了。謝謝大家。」接 Q&A。']};
+
+/* ---- ransom titles ---- */
+const PAL=[['#fbf8ef','#201c19'],['#e4aa2e','#201c19'],['#d4422c','#fbf8ef'],['#2c6c8c','#fbf8ef'],['#201c19','#e4aa2e'],['#eab9a9','#201c19'],['#c6a374','#201c19'],['#22324f','#fbf8ef'],['#fbf8ef','#d4422c']];
+const FONTS=["'Noto Serif TC',serif","'Noto Sans TC',sans-serif","Huninn,'Noto Sans TC',sans-serif"];
+const CLIPS=['polygon(2% 6%,30% 0,62% 4%,98% 1%,100% 40%,97% 72%,99% 97%,64% 100%,36% 96%,3% 100%,0 62%,2% 30%)','polygon(0 2%,45% 5%,100% 0,97% 35%,100% 100%,55% 96%,0 99%,3% 50%)','polygon(4% 0,96% 3%,100% 60%,98% 100%,8% 97%,0 92%,2% 30%)','polygon(0 0,70% 3%,100% 5%,98% 96%,40% 100%,2% 97%,0 50%)'];
+$$('[data-rn]').forEach(el=>{let s=+el.dataset.seed||1;const r=()=>(s=s*16807%2147483647)/2147483647;const sz=+el.dataset.size||90;
+ el.innerHTML=[...el.dataset.rn].map(ch=>{const p=PAL[Math.floor(r()*PAL.length)],f=FONTS[Math.floor(r()*3)],c=CLIPS[Math.floor(r()*4)];
+  const z=Math.round(sz*(.86+r()*.2));return `<span class="c" style="background-color:${p[0]};color:${p[1]};font-family:${f};font-size:${z}px;clip-path:${c};transform:rotate(${(r()*10-5).toFixed(1)}deg) translateY(${Math.round(r()*14-7)}px)">${ch}</span>`}).join('')});
+
+/* ---- station sign ---- */
+const SIGN=`<svg viewBox="0 0 440 250" role="img" aria-label="日南站站牌"><rect x="190" y="200" width="14" height="50" fill="#6b6b6b"/><rect x="236" y="200" width="14" height="50" fill="#6b6b6b"/><rect x="4" y="4" width="432" height="200" rx="6" fill="#fbf8ef" stroke="#201c19" stroke-width="7"/><text x="220" y="100" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-weight="900" font-size="84" fill="#201c19" letter-spacing="30">日南</text><text x="220" y="140" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="30" fill="#201c19">Rinan</text><rect x="10" y="156" width="420" height="42" fill="#2c6c8c"/><text x="26" y="185" font-family="Noto Sans TC,sans-serif" font-weight="700" font-size="24" fill="#fff">← 苑裡</text><text x="414" y="185" text-anchor="end" font-family="Noto Sans TC,sans-serif" font-weight="700" font-size="24" fill="#fff">大甲 →</text></svg>`;
+$$('[data-sign]').forEach(el=>el.innerHTML=SIGN);
+
+/* ---- torn photo edges ---- */
+$$('.torn').forEach((el,k)=>{let s=k*977+13;const r=()=>(s=s*16807%2147483647)/2147483647;const pts=[],J=1.1,n=18;
+ for(let i=0;i<=n;i++)pts.push(`${(i/n*100).toFixed(1)}% ${(r()*J).toFixed(2)}%`);
+ for(let i=1;i<=n;i++)pts.push(`${(100-r()*J).toFixed(2)}% ${(i/n*100).toFixed(1)}%`);
+ for(let i=n-1;i>=0;i--)pts.push(`${(i/n*100).toFixed(1)}% ${(100-r()*J).toFixed(2)}%`);
+ for(let i=n-1;i>0;i--)pts.push(`${(r()*J).toFixed(2)}% ${(i/n*100).toFixed(1)}%`);
+ el.style.clipPath=`polygon(${pts.join(',')})`});
+
+/* ---- night sky ---- */
+{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;$('#stars').innerHTML=Array.from({length:70},(_,k)=>`<i class="star${k%5?'':' t'}" style="left:${(r()*1600)|0}px;top:${(r()*420)|0}px;opacity:${(.2+r()*.7).toFixed(2)};animation-delay:-${(r()*3).toFixed(2)}s"></i>`).join('');
+ const C=['#f0b43a','#e4572e','#ff8fb8','#7fe3ff'];$('#lanterns').innerHTML=Array.from({length:16},(_,i)=>{const x=60+i*98,y=104+Math.sin(i/15*Math.PI)*26;return `<i class="abs" style="left:${x}px;top:${y-70}px;width:22px;height:22px;border-radius:50%;background:${C[i%4]};box-shadow:0 0 18px 6px ${C[i%4]}88"></i>`}).join('')}
+
+/* ---- route ---- */
+const route=$('#route');
+route.insertAdjacentHTML('beforeend',SECS.map((n,i)=>`<button class="st${i===0||i===SECS.length-1?' home':''}" data-sec="${i}"><i></i><span>${n}</span></button>`).join(''));
+const stBtns=$$('#route .st');
+stBtns.forEach(b=>b.onclick=()=>{const i=slides.findIndex(s=>+s.dataset.sec===+b.dataset.sec);go(i,0)});
+$('#menuG').innerHTML=slides.map((s,i)=>`<button data-i="${i}"><b>${i+1}</b>${s.dataset.act.split('｜')[1]||s.dataset.act}<span>${fmt(+s.dataset.t*60)}</span></button>`).join('');
+$$('#menuG button').forEach(b=>b.onclick=()=>{go(+b.dataset.i,0);document.body.classList.remove('menu')});
+function fmt(sec){sec=Math.max(0,Math.round(sec));return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`}
+
+/* ---- scale ---- */
+let sr=null;
+function fit(){const w=view.clientWidth,h=view.clientHeight,s=Math.min(w/1600,h/900);stage.style.transform=`translate(-50%,-50%) scale(${s})`;sr=stage.getBoundingClientRect()}
+const ro=new ResizeObserver(fit);ro.observe(view);fit();
+
+/* ---- state ---- */
+let moving=0,cur=0,step=0,t0=null,F={ab:0,ch:0,sim:0},cueT=null;
+const steps=i=>+(slides[i].dataset.steps||0);
+const id=i=>slides[i].id.slice(2);
+const bc=('BroadcastChannel' in window)?new BroadcastChannel('rinan-deck'):null;let remote=false;
+function render(){
+ slides.forEach((s,i)=>s.classList.toggle('cur',i===cur));
+ const s=slides[cur];
+ s.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('on',step>=+e.dataset.s));
+ s.className=s.className.replace(/\bst\d\b/g,'').trim()+' st'+step;
+ const sec=+s.dataset.sec;stBtns.forEach((b,i)=>{b.classList.toggle('now',i===sec);b.classList.toggle('done',i<sec)});
+ $('#bar').style.width=((cur+ (steps(cur)?step/(steps(cur)+1):0))/(slides.length-1)*100)+'%';
+ $('#act').textContent=s.dataset.act;
+ const n=NOTES[id(cur)]||[];$('#notes').innerHTML=`<h3>${cur+1}／${slides.length}　${s.dataset.act}</h3><div class="t">建議 ${fmt(+s.dataset.t*60)} 開始${cur<slides.length-1?'　下一頁：'+slides[cur+1].dataset.act:''}</div>${n.map((p,k)=>`<p style="opacity:${k<=step+1?1:.45}">${p}</p>`).join('')}`;
+ (HOOK[id(cur)]||{}).step?.(step);
+ try{localStorage.setItem('rinan-deck',JSON.stringify({cur,step}))}catch(e){}
+ if(bc&&!remote)bc.postMessage({cur,step});remote=false;tick();F={ab:0,ch:0,sim:0};cue();clearTimeout(cueT);cueT=setTimeout(cue,760)}
+function go(i,st){i=Math.max(0,Math.min(slides.length-1,i));if(i!==cur){(HOOK[id(cur)]||{}).leave?.();const o=slides[cur];o.classList.toggle('out',i>cur);o.classList.add('leaving');o.style.removeProperty('--px');o.style.removeProperty('--py');moving=Date.now()+650;setTimeout(()=>o.classList.remove('leaving'),700);cur=i;step=st??0;(HOOK[id(cur)]||{}).enter?.()}else step=st??step;render()}
+function next(){if(cur===0&&t0===null)t0=Date.now();if(step<steps(cur)){step++;render()}else if(cur<slides.length-1)go(cur+1,0)}
+function prev(){if(step>0){step--;render()}else if(cur>0){const i=cur-1;go(i,steps(i))}}
+if(bc)bc.onmessage=e=>{remote=true;go(e.data.cur,e.data.step)};
+
+/* ---- clock ---- */
+function tick(){const c=$('#clock');if(t0===null){c.textContent='00:00';c.className='';return}const el=(Date.now()-t0)/1000,tg=+slides[cur].dataset.t*60;c.textContent=`${fmt(el)} ／ 30:00`;c.className=el>tg+90?'late':el<tg-120?'early':'ok';c.title=`這頁建議 ${fmt(tg)} 開始。點一下重新計時`}
+setInterval(tick,1000);$('#clock').onclick=()=>{t0=Date.now();tick()};
+
+/* ---- slide hooks ---- */
+const AB=[['早上被叫醒','再睡五分鐘','直接起床'],['放學回家，最想做的是','打電動、滑手機','打球、出去玩'],['偶像或角色的生日全背得起來，歷史年代卻背不起來','是我','不是我'],['已經很確定以後要做什麼','很確定','還不知道']];
+const SIM=[['國中畢業後，你會怎麼選？',[['選有興趣的科系','每天上課比較有動力，早一點動手做','之後想換方向，要多花一點力氣'],['選保留升學彈性的路','多一點時間，慢慢想清楚','可能要等久一點，才碰到真正喜歡的東西'],['先去問、去體驗，再決定','選得比較安心','要自己花時間去找人、去看']]],
+ ['好朋友都選 A，你其實想選 B。',[['跟朋友一起選 A','安心、有伴','過的可能是朋友想要的生活'],['選自己想要的 B','走自己的路','一開始可能會孤單一點'],['先跟朋友聊聊','也許你們其實都在猶豫','要鼓起勇氣說真話']]],
+ ['同學好像都找到方向了，只有你還沒有。',[['趕快隨便選一個','不用再被問「你以後要幹嘛」','可能選到不是自己想要的'],['多試幾件事','慢慢知道自己喜歡什麼','有一段時間看起來「沒進度」'],['問問比你先走的學長姊','少走一些冤枉路','別人的路，不一定適合你']]]];
+const INTS=[['打電動','Minecraft、Roblox、傳說對決：為什麼有人愛蓋房子、有人愛研究攻略、有人愛指揮隊友？你是哪一種？','建築設計、寫程式、分析資料、帶團隊','#2c6c8c'],
+ ['追星、韓團、應援','一場演唱會，除了台上的偶像，還有誰在工作？你為什麼那麼喜歡你的本命？','跳舞、做音樂、經紀人、搭舞台、做設計、辦活動、學外語','#eab9a9'],
+ ['動漫、漫畫、Cosplay、二創','哪個角色讓你最有感？如果換你做一個角色，他會長什麼樣子？','寫故事、做衣服、配音、做動畫、設計整個世界觀','#688a3c'],
+ ['YouTube、Reels、迷因、實況主','為什麼有些影片你會看完，有些兩秒就滑走？換你拍，你會怎麼拍？','拍片剪片、研究人在想什麼、行銷、經營社群','#d4422c'],
+ ['籃球、球鞋、穿搭、運動','喜歡籃球，只能當球員嗎？一雙球鞋是怎麼被做出來、賣出去的？','運動科學、做產品、研究材料、設計、做生意','#e4aa2e'],
+ ['拆東西、焊東西、做機器','你喜歡的是做出來的那一刻，還是想知道它為什麼會動？','電子、機械、寫程式、做產品（學長就是這一顆）','#22324f'],
+ ['看小說、寫東西','為什麼有些故事，你看完會一直想著？','寫作、編輯、企劃、做遊戲劇情','#c6a374']];
+let gi=-1,tmrT=null,tmrS=90;
+const HOOK={
+ ab:{step(k){const q=AB[Math.min(k,3)];$('#abQ').textContent=q[0];$$('#s-ab .op').forEach((b,i)=>{b.querySelector('span').textContent=q[i+1];b.classList.remove('sel')});$('#abN').textContent=`第 ${Math.min(k,3)+1} ／ 4 題　選 A 舉左手，選 B 舉右手`}},
+ quest:{enter(){$('#s-quest').classList.remove('acc')}},
+ choice:{step(k){$('#s-choice').classList.toggle('flipped',k>=1)}},
+ solder:{enter(){$('#s-solder').classList.remove('lit')},step(k){if(k>=1)$('#s-solder').classList.add('lit')}},
+ map:{leave(){const f=$('#mapBox iframe');if(f){f.remove();$('#mapCover').hidden=false}}},
+ sim:{step(k){const L=SIM[Math.min(k,2)];$('#simLv').textContent=`第 ${Math.min(k,2)+1} ／ 3 關`;$('#simQ').textContent=L[0];
+  $('#simOps').innerHTML=L[1].map(o=>`<button class="op tilt"><b>${o[0]}</b><span class="gv"><p><i>會得到</i>　${o[1]}</p><p><u>要付出</u>　${o[2]}</p></span></button>`).join('');
+  $$('#simOps .op').forEach(b=>b.onclick=()=>{$$('#simOps .op').forEach(x=>x.classList.toggle('sel',x===b));F.sim=1;cue()})}},
+ mission:{leave(){clearInterval(tmrT);tmrT=null;tmrS=90;$('#tmr').textContent='1:30';$('#bTmr').textContent='開始計時'}},
+ film:{leave(){const v=$('#film');v.pause()}}
+};
+$$('#s-ab .op').forEach(b=>b.onclick=()=>{$$('#s-ab .op').forEach(x=>x.classList.toggle('sel',x===b));F.ab=1;cue()});
+$('#qAcc').onclick=()=>{$('#s-quest').classList.add('acc');if(step<1){step=1;render()}};
+$$('#s-choice .ch button').forEach(b=>b.onclick=()=>{$$('#s-choice .ch button').forEach(x=>x.classList.toggle('sel',x===b));F.ch=1;cue()});
+$('#bPower').onclick=()=>{$('#s-solder').classList.add('lit');if(step<1){step=1;render()}};
+$('#bGacha').onclick=()=>{const s=$('#s-gacha');s.classList.remove('spin');void s.offsetWidth;s.classList.add('spin');let k;do{k=Math.floor(Math.random()*INTS.length)}while(k===gi&&INTS.length>1);gi=k;const v=INTS[k];
+ const ball=$('#gBall'),sh=$('#gShine');ball.setAttribute('fill',v[3]);ball.setAttribute('r','0');sh.setAttribute('r','0');setTimeout(()=>{ball.setAttribute('r','34');sh.setAttribute('r','34')},350);
+ setTimeout(()=>{const r=$('#gRes');r.innerHTML=`<h3 class="hd">轉到了：${v[0]}</h3><p class="q">${v[1]}</p><div class="w"><b>它背後的世界</b>${v[2]}</div>`;r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop')},700)};
+$('#mapGo').onclick=()=>{const f=document.createElement('iframe');f.src='game/index.html';f.title='大澤的人生地圖 3D 遊戲';f.allow='fullscreen; autoplay';$('#mapBox').appendChild(f);$('#mapCover').hidden=true;setTimeout(()=>f.focus(),300);setTimeout(cue,100)};
+$('#mapFull').onclick=()=>{const b=$('#mapBox');if(!b.querySelector('iframe'))$('#mapGo').click();(b.requestFullscreen?b.requestFullscreen():Promise.reject()).catch(()=>{})};
+$('#bTmr').onclick=()=>{if(tmrT){clearInterval(tmrT);tmrT=null;$('#bTmr').textContent='繼續';return}$('#bTmr').textContent='暫停';tmrT=setInterval(()=>{tmrS--;$('#tmr').textContent=`${Math.floor(tmrS/60)}:${String(tmrS%60).padStart(2,'0')}`;if(tmrS<=0){clearInterval(tmrT);tmrT=null;$('#tmr').textContent='時間到';$('#bTmr').textContent='再一次';tmrS=90}},1000)};
+const film=$('#film');
+$('#bPlay').onclick=()=>{film.controls=true;film.play().catch(()=>{});$('#bPlay').hidden=true;$('#s-film').classList.remove('ended');setTimeout(cue,100)};
+film.onended=()=>$('#s-film').classList.add('ended');
+film.onpause=()=>{if(!film.ended&&film.currentTime>0)$('#bPlay').hidden=true};
+
+/* ---- next-step cue ---- */
+const NX=$('#next');let cues=[];
+function want(){const k=id(cur),q=x=>slides[cur].querySelector(x),nx=[[NX,'下一步 →']];
+ if(k==='start')return [[q('.press'),'點這裡開始']];
+ if(k==='ab')return F.ab?nx:[[q('.op.a'),'點多數人選的那邊'],[q('.op.b'),'']];
+ if(k==='quest')return step>=1?nx:[[q('#qAcc'),'點這裡接受任務']];
+ if(k==='choice')return step===0&&!F.ch?[[q('.ch'),'點台下說的答案']]:nx;
+ if(k==='solder')return q('.lit')||slides[cur].classList.contains('lit')?nx:[[q('#bPower'),'按下去通電']];
+ if(k==='map')return !$('#mapCover').hidden?[[q('#mapGo'),'點這裡開始冒險']]:[[q('.bar2 .alt'),'玩完按這裡回到簡報']];
+ if(k==='gacha')return gi<0?[[q('#bGacha'),'轉一顆']]:[[q('#bGacha'),'可以再轉一次'],...nx];
+ if(k==='sim')return F.sim?nx:[[q('#simOps'),'點一個選項']];
+ if(k==='mission')return tmrT||tmrS<90||$('#tmr').textContent==='時間到'?nx:[[q('#bTmr'),'給大家 90 秒']];
+ if(k==='film')return film.ended?[[q('.after .btn'),'最後一站']]:(film.currentTime>0?[]:[[q('#bPlay'),'關燈，按播放']]);
+ if(k==='end'&&step>=3)return [];
+ return nx}
+function cue(){const vr=view.getBoundingClientRect(),list=want().filter(([e])=>e&&e.offsetParent!==null);
+ while(cues.length>list.length)cues.pop().remove();
+ while(cues.length<list.length){const d=document.createElement('div');d.className='cue';view.appendChild(d);cues.push(d)}
+ list.forEach(([e,l],i)=>{const r=e.getBoundingClientRect(),d=cues[i],p=8;d.dataset.l=l;d.style.display=l===''&&false?'none':'';
+  d.style.left=(r.left-vr.left-p)+'px';d.style.top=(r.top-vr.top-p)+'px';d.style.width=(r.width+2*p)+'px';d.style.height=(r.height+2*p)+'px';
+  d.classList.toggle('lft',e===NX);d.classList.toggle('below',r.top-vr.top<60);d.style.borderRadius=e===NX?'16px':'22px';if(!l)d.dataset.l='';d.classList.toggle('nolab',!l)})}
+addEventListener('resize',()=>setTimeout(cue,60));
+['play','ended','pause'].forEach(ev=>film.addEventListener(ev,cue));
+stage.addEventListener('click',()=>setTimeout(cue,80));
+$('#bCue').onclick=()=>{document.body.classList.toggle('nocue');$('#bCue').classList.toggle('off',document.body.classList.contains('nocue'))};
+
+/* ---- depth: parallax light + card tilt ---- */
+const RMq=matchMedia('(prefers-reduced-motion: reduce)').matches;let pv=null;
+$$('.quest,#s-me .card').forEach(e=>e.classList.add('tilt'));
+sr=stage.getBoundingClientRect();addEventListener('resize',()=>{sr=stage.getBoundingClientRect()});const LT=$('#light');
+view.addEventListener('pointermove',e=>{if(RMq)return;const x=(e.clientX-sr.left)/sr.width,y=(e.clientY-sr.top)/sr.height;
+ if(pv)return;pv=requestAnimationFrame(()=>{pv=null;LT.style.transform=`translate3d(${(x*1600).toFixed(0)}px,${(y*900).toFixed(0)}px,0)`;if(Date.now()<moving)return;const c=slides[cur].style;c.setProperty('--px',(x*2-1).toFixed(2));c.setProperty('--py',(y*2-1).toFixed(2))})});
+stage.addEventListener('pointermove',e=>{if(RMq)return;const t=e.target.closest('.tilt');$$('.tilt.hov').forEach(x=>{if(x!==t){x.classList.remove('hov');x.style.removeProperty('--rx');x.style.removeProperty('--ry')}});
+ if(!t)return;const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.classList.add('hov');t.style.setProperty('--ry',(x*10).toFixed(2)+'deg');t.style.setProperty('--rx',(-y*8).toFixed(2)+'deg')});
+stage.addEventListener('pointerleave',()=>$$('.tilt.hov').forEach(x=>{x.classList.remove('hov');x.style.removeProperty('--rx');x.style.removeProperty('--ry')}));
+
+/* ---- controls ---- */
+$('#next').onclick=next;$('#prev').onclick=prev;
+$$('[data-next]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();next()}));
+$('#bNotes').onclick=()=>document.body.classList.toggle('notes');
+$('#bMenu').onclick=()=>document.body.classList.add('menu');$('#menuX').onclick=()=>document.body.classList.remove('menu');
+$('#menu').onclick=e=>{if(e.target.id==='menu')document.body.classList.remove('menu')};
+function full(){const d=document;if(d.fullscreenElement)d.exitFullscreen?.();else d.documentElement.requestFullscreen?.().catch(()=>{})}
+$('#bFull').onclick=full;
+addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;const k=e.key;
+ if(document.body.classList.contains('blk')&&k!=='b'&&k!=='B'){document.body.classList.remove('blk');return}
+ if(k==='ArrowRight'||k==='PageDown'||((k===' '||k==='Enter')&&tg!=='BUTTON')){e.preventDefault();next()}
+ else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev()}
+ else if(k==='n'||k==='N')document.body.classList.toggle('notes');
+ else if(k==='h'||k==='H')$('#bCue').click();
+ else if(k==='m'||k==='M')document.body.classList.toggle('menu');
+ else if(k==='f'||k==='F')full();
+ else if(k==='b'||k==='B'||k==='.')document.body.classList.toggle('blk');
+ else if(k==='Home')go(0,0);else if(k==='Escape')document.body.classList.remove('menu','notes')});
+if(location.hash==='#presenter')document.body.classList.add('presenter','notes');
+addEventListener('hashchange',()=>document.body.classList.toggle('presenter',location.hash==='#presenter'));
+
+/* ---- warm up images ---- */
+setTimeout(()=>$$('img').forEach(i=>i.decode?.().catch(()=>{})),300);
+
+/* ---- start ---- */
+let saved=null;try{saved=JSON.parse(localStorage.getItem('rinan-deck')||'null')}catch(e){}
+const h=location.hash.slice(1),hi=slides.findIndex(s=>s.id==='s-'+h);
+if(hi>=0){cur=hi}else if(saved&&saved.cur<slides.length){cur=saved.cur;step=Math.min(saved.step,steps(saved.cur))}
+(HOOK[id(cur)]||{}).enter?.();render();
+}
+</script>
+</body>
+</html>

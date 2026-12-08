@@ -310,5 +310,18 @@
   "rinan-game/img/bamboo.webp": "8f392c4a1469691fabb1b3a696ccac73815aedf6c21a8feeb617a002280fef30",
   "rinan-game/img/bow.webp": "8faf45acb9cf97b3f8a3b4a8d2c7b71b30c4b9d0cdf603a31bac9b758842fb9e",
   "rinan-game/img/fern.webp": "95940c0c6fff9654c4d7e85a49c5155a2b2e3e6e468d35928d4c806b38e737ce",
-  "rinan-game/img/weave.webp": "a6ed329342fc50d74b2427c2873178d6cf52ab51b301ccad41d6e82db7672aeb"
+  "rinan-game/img/weave.webp": "a6ed329342fc50d74b2427c2873178d6cf52ab51b301ccad41d6e82db7672aeb",
+  "rinan-talk/game/img/fern.webp": "95940c0c6fff9654c4d7e85a49c5155a2b2e3e6e468d35928d4c806b38e737ce",
+  "rinan-talk/game/img/weave.webp": "a6ed329342fc50d74b2427c2873178d6cf52ab51b301ccad41d6e82db7672aeb",
+  "rinan-talk/game/img/bow.webp": "8faf45acb9cf97b3f8a3b4a8d2c7b71b30c4b9d0cdf603a31bac9b758842fb9e",
+  "rinan-talk/game/img/bamboo.webp": "8f392c4a1469691fabb1b3a696ccac73815aedf6c21a8feeb617a002280fef30",
+  "rinan-talk/media/poster.jpg": "b5f5e8d126a5bf0045beef16ed65bb930fcba9151cb80e6dd00ab23509ccf597",
+  "rinan-talk/media/ph/itseed.jpg": "cd5cb3d64cc78f96cc3418221b1a85a369616130e01d6fb6ba4d2cf8952bc1af",
+  "rinan-talk/media/ph/kv.jpg": "69c8b2a98170eee104c1596b36f75824ff119eeb8ea8b4f6663343d6cf0b76fc",
+  "rinan-talk/media/ph/drill.jpg": "f7061a4f4236b7bdfc8f8f55cfbb336a98d595bbeae923d51eaa8d3c821af60e",
+  "rinan-talk/media/ph/kids.jpg": "dda4bf5fa28959d06f2300747ff211fbf48383d621881bcb5cc93b9291959d68",
+  "rinan-talk/media/ph/rinan.jpg": "4dd9c5883cf9e27eaf08008390313005e8552785b1fda75c2b30e72bb6758b97",
+  "rinan-talk/media/ph/talk.jpg": "4c36e8884e3633b360a81ed168c893909964fda5f2c60edc834da75ced6265c9",
+  "rinan-talk/media/ph/exhibit.jpg": "8c38fed4edfa3ce107b90e1059f081ee5e77544f0cb6a8111b1225cd200f6ffc",
+  "rinan-talk/media/ph/camp.jpg": "4b982586a7566058778c1ad6093c017e9f68f5da0506939d88f55e8cce249d32"
 }

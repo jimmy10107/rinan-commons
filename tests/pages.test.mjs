@@ -6,7 +6,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -14,6 +14,14 @@ test('the standalone Rinan game exports with its textures', () => {
     const texture = readFileSync(path.join(gameRoot, 'img', name + '.webp'));
     assert.equal(texture.subarray(8, 12).toString(), 'WEBP', name);
   }
+});
+test('the Rinan career talk exports as an unlisted standalone page', () => {
+  const talk = path.join(root, 'rinan-talk');
+  const html = readFileSync(path.join(talk, 'index.html'), 'utf8');
+  assert.match(html, /<title>從日南新手村出發<\/title>/);
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.match(readFileSync(path.join(talk, 'game', 'index.html'), 'utf8'), /name="robots" content="noindex, nofollow"/);
+  assert.ok(existsSync(path.join(talk, 'media', 'collage.mp4')));
 });
 test('passport preview stays private while the production passport is indexable and verified', () => {
   const preview = readFileSync(path.join(root, 'passport-preview/index.html'), 'utf8');
