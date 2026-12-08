@@ -20,7 +20,8 @@ test('the Rinan career talk exports as an unlisted standalone page', () => {
   const html = readFileSync(path.join(talk, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
   assert.match(html, /name="robots" content="noindex, nofollow"/);
-  assert.match(readFileSync(path.join(talk, 'game', 'index.html'), 'utf8'), /name="robots" content="noindex, nofollow"/);
+  assert.match(html, /<template id="gameTpl">/);
+  assert.ok(!existsSync(path.join(talk, 'game')));
   assert.ok(existsSync(path.join(talk, 'media', 'collage.mp4')));
 });
 test('passport preview stays private while the production passport is indexable and verified', () => {
