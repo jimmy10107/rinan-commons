@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { rpc, BookingError, type Booking, type BookingConfig, type BookingStatus, type CalendarEvent, type SlotOut, type Space } from './lib/api';
 import { addDays, fromMinutes, parseYmd, rangeLabel, sayDate, sayTime, todayYmd, weekday, WEEK } from './lib/time';
 import { cellState, cellsFor, indexEvents } from './lib/availability';
-import { peopleOf, seatsLine } from './lib/space';
+import { look, peopleOf, seatsLine, SPACE_ICON } from './lib/space';
 import { Carousel } from './carousel';
 import { MonthCalendar } from './calendar';
 import { StatusBadge, Stepper, SubmitButton } from './ui';
@@ -23,18 +23,6 @@ const STEP_TITLE: Record<Step, string> = {
   done: '送出成功！',
 };
 
-const SPACE_ICON: Record<string, string> = { indoor: '🏠', outdoor: '🌳' };
-const CATEGORY_LOOK: Record<string, { icon: string; label: string }> = {
-  '講座／分享會': { icon: '🎤', label: '講座、分享' },
-  '工作坊／課程': { icon: '✂️', label: '上課、手作' },
-  '放映／讀書會': { icon: '📚', label: '讀書會、看影片' },
-  '會議／共同工作': { icon: '💬', label: '開會、一起工作' },
-  '團體參訪／導覽': { icon: '🚶', label: '參觀、導覽' },
-  '拍攝／採訪': { icon: '📷', label: '拍照、採訪' },
-  '市集／展演': { icon: '🎪', label: '市集、表演' },
-  '聚會／其他': { icon: '🎉', label: '聚會、其他' },
-};
-const look = (c: string) => CATEGORY_LOOK[c] ?? { icon: '📌', label: c };
 
 type Form = { category: string; attendees: number; title: string; contact_name: string; phone: string; email: string; notes: string; consent: boolean; website: string };
 const EMPTY_FORM: Form = { category: '', attendees: 10, title: '', contact_name: '', phone: '', email: '', notes: '', consent: false, website: '' };

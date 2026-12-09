@@ -11,55 +11,64 @@ export const metadata: Metadata = {
 };
 
 export default function BookingAdminPage() {
-  return <main className="commons-page bk-page" id="top">
+  return <main className="commons-page bk-page bk-easy-page" id="top">
     <SiteHeader active="booking" />
-    <header className="page-intro bk-intro" id="content">
+    <header className="page-intro bk-intro bk-easy-intro" id="content">
       <p className="kicker">ADMIN <span>預約管理</span></p>
       <h1>預約管理後台</h1>
-      <p>審核線上申請、查看行事曆，或直接把稻站自己的活動排進去。操作說明在本頁最下方；給申請人看的說明是 <Link href="/booking/test/sop/">借場地說明</Link>。</p>
+      <p>給稻站夥伴用：確認申請、看行事曆、排稻站自己的活動。</p>
     </header>
     <AdminApp />
-    <section className="bk-section bk-staff" aria-labelledby="staff-h"><div className="bk-wrap">
-      <div className="bk-sec-head"><span className="bk-no">?</span><div><h2 id="staff-h">操作說明（給稻站夥伴）</h2><p>點開需要的項目就好。</p></div></div>
-      <div className="bk-card bk-faq">
-        <details open><summary>審核一筆預約<i aria-hidden="true" /></summary><ul>
-          <li>rinancommons@gmail.com 會收到主旨為【新預約待審核】的信，內含時段、聯絡資料與申請人的備註；直接回覆這封信會寄給申請人。</li>
-          <li>按信裡的「審核這筆預約」，不用登入就能核准或婉拒（連結 21 天內有效）；也可以在上方「待審核」一次處理多筆。</li>
-          <li>核准前確認當天有人值班、設備與動線可行；室內使用需有稻站夥伴在場。</li>
-          <li>核准時可寫提醒（提早 15 分鐘到、場地復原方式、費用）；婉拒時說明原因或建議其他時段。按下後系統自動寄信給申請人。</li>
+    <section className="bk-easy bk-adm-guide" aria-labelledby="staff-h">
+      <h2 id="staff-h">操作說明</h2>
+      <p className="bk-easy-lead">點開需要的項目就好。給申請人看的說明在 <Link href="/booking/test/sop/">借場地說明</Link>。</p>
+      <div className="bk-sop-faq">
+        <details id="staff-review"><summary>確認一筆申請</summary><ul>
+          <li>有新申請時，rinancommons@gmail.com 會收到主旨是【新預約待審核】的信。直接回覆這封信，就會寄給申請人。</li>
+          <li>按信裡的「審核這筆預約」，不用登入就能核准或婉拒（21 天內有效）；也可以在上面「📬 等你確認」一筆一筆處理。</li>
+          <li>核准前先確認：當天有人值班、設備和動線可以；用室內空間時要有稻站夥伴在場。</li>
+          <li>「想跟申請人說的話」會寫在通知信裡：核准時可以提醒提早到、怎麼復原場地、費用；婉拒時寫原因或其他可以的時間。</li>
           <li>建議在 Gmail 設定篩選器：主旨含「新預約待審核」→ 加上標籤並標為重要。</li>
         </ul></details>
-        <details><summary>稻站自己的活動<i aria-hidden="true" /></summary><ul>
-          <li>在上方「新增活動」用一句話或表單建立，送出就直接上行事曆並佔用時段，不需審核、不寄信。</li>
-          <li>休館、整理或保留時段也用這裡排。</li>
+        <details id="staff-own"><summary>排稻站自己的活動</summary><ul>
+          <li>在上面「➕ 排活動」填好就送出，馬上放上行事曆，不用審核、也不寄信。</li>
+          <li>休館、整理、保留時間也用這裡排，類型選「休館、保留」。</li>
+          <li>在「📅 行事曆」點某一天，再按「在這天排一個活動」，日期會自動帶好。</li>
         </ul></details>
-        <details><summary>同步到 Google 日曆<i aria-hidden="true" /></summary><ul>
-          <li>在上方「通知與訂閱」取得私密網址，貼到 Google 日曆「透過網址新增」。</li>
-          <li>已核准的預約會自動出現（Google 約每幾小時更新）。網址含聯絡資料，只給內部夥伴。</li>
+        <details id="staff-change"><summary>取消或改成核准</summary><ul>
+          <li>到「🗂️ 全部紀錄」找到那一筆（可以搜尋號碼、名稱、電話），點開後按「取消這個活動」或「改成核准」。</li>
+          <li>取消後那段時間會空出來，別人就可以借；勾選「寄信告訴申請人結果」會通知對方。</li>
+          <li>要改時間：先取消原本的，再請對方重新申請，或由你用「排活動」排一個新的。</li>
         </ul></details>
-        <details><summary>活動前後<i aria-hidden="true" /></summary><ul>
+        <details id="staff-gcal"><summary>放進 Google 日曆</summary><ul>
+          <li>在「📅 行事曆」最下面按「顯示訂閱網址」，複製後貼到 Google 日曆的「其他日曆 → ＋ → 透過網址新增」。</li>
+          <li>核准的活動會自動出現（Google 大約每幾個小時更新）。網址看得到聯絡資料，只給稻站夥伴。</li>
+        </ul></details>
+        <details id="staff-day"><summary>活動前後</summary><ul>
           <li>活動前一天：打電話或回信提醒時間、交通與注意事項。</li>
-          <li>活動當天：開門、確認人數與設備。活動後：檢查場地復原。</li>
-          <li>每月看一次「通知與訂閱」裡寄送失敗的信。</li>
+          <li>活動當天：開門、確認人數和設備。結束後：檢查場地有沒有復原。</li>
+          <li>上面如果出現「⚠️ 有通知信沒寄出去」，按「重寄」就好。</li>
         </ul></details>
-        <details><summary>啟用 Gmail 寄信<i aria-hidden="true" /></summary><ul>
+        <details id="staff-mail"><summary>啟用 Gmail 寄信</summary><ul>
           <li>登入 rinancommons@gmail.com，開啟兩步驟驗證。</li>
           <li>到 Google 帳戶「安全性」→「應用程式密碼」，建立一組名為「稻站預約」的密碼。</li>
           <li>在 Supabase 專案 → Edge Functions → Secrets 新增 <code>GMAIL_APP_PASSWORD</code>，貼上那組 16 碼密碼。</li>
-          <li>回到上方「通知與訂閱」，把寄送失敗的信按「重寄」。</li>
+          <li>回到這裡，把沒寄出去的信按「重寄」。</li>
         </ul></details>
-        <details><summary>新增或移除管理者<i aria-hidden="true" /></summary><ul>
-          <li>管理者用 Supabase 帳號登入（與叫號系統相同）。</li>
-          <li>在 Supabase SQL Editor 執行 <code>insert into rinan_booking.admins (email) values (&apos;新夥伴@example.com&apos;);</code></li>
+        <details id="staff-admins"><summary>新增管理者、忘記密碼</summary><ul>
+          <li>建立登入帳號：Supabase 專案 → Authentication → Users → Add user → Create new user，填 Email 和密碼，勾選 Auto Confirm User。</li>
+          <li>加進管理名單：在 Supabase SQL Editor 執行 <code>insert into rinan_booking.admins (email) values (&apos;新夥伴@example.com&apos;);</code></li>
           <li>移除：<code>delete from rinan_booking.admins where email = &apos;…&apos;;</code></li>
+          <li>忘記密碼：在 Authentication → Users 找到那個帳號，按「⋯」→ Send password recovery。注意：叫號系統用同一組帳號，密碼會一起改。</li>
         </ul></details>
-        <details><summary>調整空間、時間與規則<i aria-hidden="true" /></summary><ul>
-          <li>空間與容量：<code>rinan_booking.spaces</code>；每週可預約時間：<code>rinan_booking.hours</code>（刪掉某一天＝那天不開放線上預約）。</li>
-          <li>提前時數、開放天數、活動類型、通知信箱：<code>rinan_booking.config</code>。</li>
-          <li>修改後網站與「借場地說明」頁會自動使用新設定，不需要重新部署。</li>
+        <details id="staff-rules"><summary>調整空間、時間與規則</summary><ul>
+          <li>空間、人數、設備、照片：<code>rinan_booking.spaces</code>（照片在 <code>details</code> 的 <code>photos</code>）。</li>
+          <li>每週可以借的時間：<code>rinan_booking.hours</code>（刪掉某一天＝那天不開放線上預約）。</li>
+          <li>要提前多久、最遠可以借多久以後、活動類型、通知信箱：<code>rinan_booking.config</code>。</li>
+          <li>改完後，借場地頁和說明頁會自動用新的設定，不用重新部署。</li>
         </ul></details>
       </div>
-    </div></section>
+    </section>
     <SiteFooter note="在往返之間，認識日南。" />
   </main>;
 }

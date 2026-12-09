@@ -1,19 +1,45 @@
 'use client';
+// 預約管理後台（簡易版，2026-12-09）：和借場地頁同一套樣子——大字、大按鈕、單欄，手機上一隻手就能審核。
+// 四個分頁：等你確認、行事曆（含放進 Google 日曆）、排活動、全部紀錄；有通知信沒寄出去時，最上方會提醒並可重寄。
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   BookingError, loadSession, refreshSession, rpc, saveSession, signIn, signOut, STATUS_LABEL,
   type Booking, type BookingConfig, type BookingStatus, type Session,
 } from '../lib/api';
-import { addDays, dateLabel, fromMinutes, localOf, longDateLabel, parseYmd, rangeLabel, timestampLabel, todayYmd, toMinutes } from '../lib/time';
+import { addDays, dateLabel, fromMinutes, localOf, parseYmd, sayDate, sayTime, timestampLabel, todayYmd, toMinutes } from '../lib/time';
 import { parseBookingText } from '../lib/nl-parse';
 import { indexEvents, spaceNames } from '../lib/availability';
+import { look, peopleOf, SPACE_ICON } from '../lib/space';
 import { MonthCalendar } from '../calendar';
-import { Segmented, StatusBadge, Stepper, SubmitButton, Toasts, useToast } from '../ui';
+import { StatusBadge, Stepper, SubmitButton, Toasts, useToast } from '../ui';
 
-type Tab = 'pending' | 'calendar' | 'create' | 'all' | 'settings';
-const KIND_LABEL: Record<string, string> = { admin_new: '新預約通知', admin_cancel: '取消通知', applicant_decision: '寄給申請人' };
-const NOTIF_LABEL: Record<string, string> = { queued: '排隊中', sending: '寄送中', sent: '已寄出', failed: '寄送失敗' };
+type Tab = 'pending' | 'calendar' | 'create' | 'all';
+type Call = <T>(name: string, args?: Record<string, unknown>) => Promise<T>;
+type Action = 'approve' | 'reject' | 'cancel';
+type DecideFn = (b: Booking, action: Action, note: string, notify: boolean) => Promise<boolean>;
+type Notif = NonNullable<Booking['notifications']>[number];
+type Shared = { config: BookingConfig; today: string; onDecide: DecideFn; onRetry: (id: number) => void };
+
+const TABS: { id: Tab; icon: string; label: string }[] = [
+  { id: 'pending', icon: '📬', label: '等你確認' },
+  { id: 'calendar', icon: '📅', label: '行事曆' },
+  { id: 'create', icon: '➕', label: '排活動' },
+  { id: 'all', icon: '🗂️', label: '全部紀錄' },
+];
+const KIND_LABEL: Record<string, string> = { admin_new: '新申請通知（寄給稻站）', admin_cancel: '取消通知（寄給稻站）', applicant_decision: '結果通知（寄給申請人）' };
+const NOTIF_LABEL: Record<string, string> = { queued: '排隊中', sending: '寄送中', sent: '已寄出', failed: '沒寄出去' };
+const DONE_WORD: Record<Action, string> = { approve: '核准', reject: '婉拒', cancel: '取消' };
+const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+const isUpcoming = (b: Booking, now = Date.now()) => b.slots.some(s => new Date(s.ends_at).getTime() > now);
+const firstStart = (b: Booking) => b.slots.reduce((m, s) => (s.starts_at < m ? s.starts_at : m), b.slots[0]?.starts_at ?? '');
+
+/** 打開本頁最下方的某一段操作說明並捲過去 */
+function openGuide(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.setAttribute('open', '');
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 export function AdminApp() {
   const [session, setSession] = useState<Session | null>(null);
@@ -23,7 +49,10 @@ export function AdminApp() {
   const [list, setList] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<Tab>('pending');
+  const [calDate, setCalDate] = useState(() => todayYmd());
+  const [createDate, setCreateDate] = useState<string | null>(null);
   const toast = useToast();
+  const today = todayYmd();
 
   useEffect(() => { setSession(loadSession()); setReady(true); }, []);
 
@@ -49,7 +78,7 @@ export function AdminApp() {
   const reload = useCallback(async () => {
     setLoading(true);
     try { setList(await call<Booking[]>('booking_admin_list')); }
-    catch (e) { toast.push(e instanceof Error ? e.message : '載入失敗', 'error'); }
+    catch (e) { toast.push(errText(e, '載入失敗'), 'error'); }
     finally { setLoading(false); }
   }, [call, toast]);
 
@@ -64,65 +93,73 @@ export function AdminApp() {
         setConfig(cfg);
         if (me.is_admin) reload();
       } catch (e) {
-        if (alive) toast.push(e instanceof Error ? e.message : '登入檢查失敗', 'error');
+        if (alive) toast.push(errText(e, '登入檢查失敗'), 'error');
       }
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.access_token]);
 
-  const logout = async () => { await signOut(session); setSession(null); saveSession(null); setList([]); };
+  const logout = async () => { await signOut(session); setSession(null); saveSession(null); setList([]); setTab('pending'); };
 
-  const decide = async (b: Booking, action: 'approve' | 'reject' | 'cancel', note: string, notify: boolean) => {
+  const decide: DecideFn = async (b, action, note, notify) => {
     try {
       const updated = await call<Booking>('booking_admin_decide', { p_code: b.code, p_action: action, p_note: note, p_notify: notify });
       setList(l => l.map(x => (x.code === b.code ? updated : x)));
-      toast.push(`${b.code} 已${STATUS_LABEL[updated.status]}${notify && b.source === 'public' && b.email ? '，系統會寄信通知申請人' : ''}。`);
+      const mail = notify && b.source === 'public' && b.email ? '，會寄信告訴申請人' : '';
+      toast.push(`No. ${b.code}「${b.title}」已${DONE_WORD[action]}${mail}。`);
       return true;
-    } catch (e) { toast.push(e instanceof Error ? e.message : '操作失敗', 'error'); return false; }
+    } catch (e) { toast.push(errText(e, '沒有成功，請再試一次'), 'error'); return false; }
   };
   const retry = async (id: number) => {
-    try { await call('booking_admin_retry', { p_notification: id }); toast.push('已重新排入寄送，稍後重新整理看看結果。'); window.setTimeout(reload, 4000); }
-    catch (e) { toast.push(e instanceof Error ? e.message : '重寄失敗', 'error'); }
+    try { await call('booking_admin_retry', { p_notification: id }); toast.push('已經重新寄出，過一下按「重新整理」看結果。'); window.setTimeout(reload, 4000); }
+    catch (e) { toast.push(errText(e, '重寄失敗'), 'error'); }
   };
 
   const pending = useMemo(() => list.filter(b => b.status === 'pending').sort((a, b) => a.created_at.localeCompare(b.created_at)), [list]);
   const failed = useMemo(() => list.flatMap(b => (b.notifications ?? []).filter(n => n.status === 'failed').map(n => ({ n, b }))), [list]);
 
-  if (!ready) return <div className="bk-wrap bk-section"><div className="bk-card bk-skeleton" aria-hidden="true"><i /><i /><i /></div></div>;
-  if (!session) return <div className="bk-wrap bk-section"><Toasts items={toast.items} /><Login onDone={s => { setSession(s); saveSession(s); }} /></div>;
+  if (!ready) return <div className="bk-easy bk-adm"><div className="bk-easy-card"><p className="bk-easy-lead">載入中，請稍等…</p></div></div>;
+  if (!session) return <div className="bk-easy bk-adm"><Toasts items={toast.items} /><Login onDone={s => { setSession(s); saveSession(s); }} /></div>;
 
-  return <div className="bk-app">
+  const shared = config ? { config, today, onDecide: decide, onRetry: retry } : null;
+  const goCreate = (date: string | null) => { setCreateDate(date); setTab('create'); };
+
+  return <div className="bk-easy bk-adm">
     <Toasts items={toast.items} />
-    <section className="bk-section">
-      <div className="bk-wrap">
-        <div className="bk-admin-bar">
-          <p>已登入：<b>{session.email}</b>{loading && '・更新中…'}</p>
-          <div className="bk-admin-actions">
-            <button type="button" className="bk-btn ghost small" onClick={reload}>重新整理</button>
-            <button type="button" className="bk-btn ghost small" onClick={logout}>登出</button>
-          </div>
-        </div>
-        {isAdmin === false && <div className="bk-alert" role="alert"><p>這個帳號沒有預約管理權限。請用稻站管理帳號登入，或請管理者把你的 Email 加入名單。</p></div>}
-        {isAdmin && config && <>
-          <div className="bk-admin-tabs">
-            <Segmented<Tab> label="管理功能" value={tab} onChange={setTab} options={[
-              { value: 'pending', label: <>待審核{pending.length > 0 && <span className="bk-count">{pending.length}</span>}</> },
-              { value: 'calendar', label: '行事曆' },
-              { value: 'create', label: '新增活動' },
-              { value: 'all', label: '全部紀錄' },
-              { value: 'settings', label: <>通知與訂閱{failed.length > 0 && <span className="bk-count">{failed.length}</span>}</> },
-            ]} />
-          </div>
-          {tab === 'pending' && (pending.length ? <div className="bk-req-list">{pending.map(b => <RequestCard key={b.code} b={b} config={config} onDecide={decide} onRetry={retry} />)}</div>
-            : <div className="bk-card"><p className="bk-empty">目前沒有待審核的預約。新的申請會寄到 Gmail，也會出現在這裡。</p></div>)}
-          {tab === 'calendar' && <AdminCalendar list={list} config={config} onDecide={decide} onRetry={retry} />}
-          {tab === 'create' && <CreateForm config={config} list={list} call={call} onCreated={b => { setList(l => [b, ...l]); toast.push(`已直接加入行事曆：${b.title}（${b.code}）`); setTab('calendar'); }} onError={m => toast.push(m, 'error')} />}
-          {tab === 'all' && <AllRecords list={list} config={config} onDecide={decide} onRetry={retry} />}
-          {tab === 'settings' && <Settings call={call} failed={failed} onRetry={retry} />}
-        </>}
+    <div className="bk-adm-top">
+      <span className="me"><span aria-hidden="true">👤 </span>{session.email}</span>
+      <span className="links">
+        <button type="button" className="bk-easy-link" onClick={reload} disabled={loading || !isAdmin}>{loading ? '更新中…' : '↻ 重新整理'}</button>
+        <button type="button" className="bk-easy-link" onClick={logout}>登出</button>
+      </span>
+    </div>
+
+    {isAdmin === null && <div className="bk-easy-card"><p className="bk-easy-lead" aria-live="polite">正在確認你的帳號…</p></div>}
+    {isAdmin === false && <div className="bk-easy-alert" role="alert">
+      <p><b>這個帳號還不是管理者。</b></p>
+      <p>請改用稻站的管理帳號登入，或請已經是管理者的夥伴把你加進名單（本頁最下方「新增管理者」）。</p>
+    </div>}
+
+    {isAdmin && shared && <>
+      {failed.length > 0 && <MailAlert failed={failed} onRetry={retry} />}
+      <nav className="bk-adm-tabs" role="tablist" aria-label="管理功能">
+        {TABS.map(t => <button key={t.id} type="button" role="tab" id={`adm-tab-${t.id}`} aria-controls="adm-panel" aria-selected={tab === t.id}
+          className={tab === t.id ? 'on' : ''} onClick={() => { if (t.id === 'create') setCreateDate(null); setTab(t.id); }}>
+          <span className="ic" aria-hidden="true">{t.icon}</span>
+          <span className="lb">{t.label}</span>
+          {t.id === 'pending' && pending.length > 0 && <b className="ct">{pending.length}</b>}
+        </button>)}
+      </nav>
+      <div id="adm-panel" role="tabpanel" aria-labelledby={`adm-tab-${tab}`}>
+        {tab === 'pending' && <PendingTab pending={pending} list={list} loading={loading} {...shared} />}
+        {tab === 'calendar' && <CalendarTab list={list} selected={calDate} onSelect={setCalDate} onCreate={goCreate} call={call} onError={m => toast.push(m, 'error')} {...shared} />}
+        {tab === 'create' && <CreateTab key={createDate ?? 'new'} initialDate={createDate} config={shared.config} today={today} list={list} call={call}
+          onCreated={b => { setList(l => [b, ...l]); toast.push(`已放上行事曆：${b.title}（No. ${b.code}）`); setCalDate(localOf(firstStart(b)).date); setTab('calendar'); }}
+          onError={m => toast.push(m, 'error')} />}
+        {tab === 'all' && <AllTab list={list} {...shared} />}
       </div>
-    </section>
+    </>}
   </div>;
 }
 
@@ -135,154 +172,251 @@ function Login({ onDone }: { onDone: (s: Session) => void }) {
     e.preventDefault();
     setError(''); setState('loading');
     try { const s = await signIn(email.trim(), password); setState('done'); window.setTimeout(() => onDone(s), 500); }
-    catch (err) { setState('idle'); setError(err instanceof Error ? err.message : '登入失敗'); }
+    catch (err) { setState('idle'); setError(errText(err, '登入失敗')); }
   };
-  return <form className="bk-card bk-login" onSubmit={submit}>
-    <h2>管理者登入</h2>
-    <p className="bk-muted">使用稻站的管理帳號（與叫號系統相同）登入，就能審核預約、直接把活動排進行事曆。</p>
-    <div className="bk-field"><label htmlFor="bk-admin-email">Email</label><input id="bk-admin-email" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required /></div>
-    <div className="bk-field"><label htmlFor="bk-admin-pass">密碼</label><input id="bk-admin-pass" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></div>
-    {error && <p className="bk-err" role="alert">{error}</p>}
-    <SubmitButton state={state}>登入</SubmitButton>
+  return <form className="bk-easy-card bk-adm-login" onSubmit={submit}>
+    <h2>稻站夥伴登入</h2>
+    <p className="bk-easy-lead">登入後可以確認申請、看行事曆、排稻站自己的活動。</p>
+    <label className="bk-easy-field"><span>Email</span>
+      <input type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+    <label className="bk-easy-field"><span>密碼</span>
+      <input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
+    {error && <p className="bk-easy-err" role="alert">{error}</p>}
+    <SubmitButton state={state} className="bk-easy-submit">登入</SubmitButton>
+    <p className="bk-easy-hint">還沒有帳號、忘記密碼？看本頁最下方的<button type="button" className="bk-adm-inline" onClick={() => openGuide('staff-admins')}>「新增管理者」</button>。</p>
   </form>;
 }
 
-type DecideFn = (b: Booking, action: 'approve' | 'reject' | 'cancel', note: string, notify: boolean) => Promise<boolean>;
+/** 有通知信沒寄出去：放在最上方，每封都可以重寄 */
+function MailAlert({ failed, onRetry }: { failed: { n: Notif; b: Booking }[]; onRetry: (id: number) => void }) {
+  return <div className="bk-easy-alert bk-adm-mail" role="alert">
+    <p><b>⚠️ 有 {failed.length} 封通知信沒寄出去</b></p>
+    <ul>{failed.map(({ n, b }) => <li key={n.id}>
+      <span><b>No. {b.code}「{b.title}」</b>的{KIND_LABEL[n.kind] ?? n.kind}{n.last_error && <small>{n.last_error}</small>}</span>
+      <button type="button" onClick={() => onRetry(n.id)}>重寄</button>
+    </li>)}</ul>
+    <p className="small">如果原因寫著 GMAIL_APP_PASSWORD，先照<button type="button" className="bk-adm-inline" onClick={() => openGuide('staff-mail')}>「啟用 Gmail 寄信」</button>設定好，再按重寄。</p>
+  </div>;
+}
 
-function RequestCard({ b, config, onDecide, onRetry, compact = false }: { b: Booking; config: BookingConfig; onDecide: DecideFn; onRetry: (id: number) => void; compact?: boolean }) {
+function PendingTab({ pending, list, loading, ...shared }: { pending: Booking[]; list: Booking[]; loading: boolean } & Shared) {
+  const next = useMemo(() => list.filter(b => b.status === 'approved' && isUpcoming(b)).sort((a, b) => firstStart(a).localeCompare(firstStart(b))).slice(0, 5), [list]);
+  if (!pending.length) return <div className="bk-easy-card bk-adm-empty">
+    <p className="big" aria-hidden="true">{loading ? '⏳' : '🎉'}</p>
+    <h2>{loading ? '正在讀取…' : '都處理完了'}</h2>
+    <p className="bk-easy-lead">新的申請會寄到 Gmail，也會出現在這裡。</p>
+    {next.length > 0 && <>
+      <h3 className="bk-easy-sub">接下來的活動</h3>
+      <div className="bk-adm-rows">{next.map(b => <BookingRow key={b.code} b={b} {...shared} />)}</div>
+    </>}
+  </div>;
+  return <>
+    <p className="bk-adm-lead">有 <b>{pending.length}</b> 筆申請等你確認，最早送出的排在最上面。</p>
+    <div className="bk-adm-list">{pending.map(b => <BookingCard key={b.code} b={b} {...shared} />)}</div>
+  </>;
+}
+
+/** 把時段整理成給人看的幾行：同一段時間的空間合在一起（包場），同一天、同樣地方、前後接著的時段接成一段 */
+function whenLines(b: Booking, config: BookingConfig) {
+  const groups = new Map<string, { date: string; start: number; end: number; ids: string[] }>();
+  for (const s of b.slots) {
+    const a = localOf(s.starts_at), z = localOf(s.ends_at, true);
+    const key = `${a.date}|${a.minutes}|${z.minutes}`;
+    const g = groups.get(key) ?? { date: a.date, start: a.minutes, end: z.minutes, ids: [] };
+    if (!g.ids.includes(s.space_id)) g.ids.push(s.space_id);
+    groups.set(key, g);
+  }
+  const out: { date: string; start: number; end: number; ids: string[] }[] = [];
+  for (const g of [...groups.values()].map(g => ({ ...g, ids: [...g.ids].sort() })).sort((x, y) => x.date.localeCompare(y.date) || x.start - y.start)) {
+    const last = out.at(-1);
+    if (last && last.date === g.date && last.ids.join() === g.ids.join() && last.end === g.start) last.end = g.end;
+    else out.push(g);
+  }
+  return out.map(g => ({ ...g, key: `${g.date}-${g.start}-${g.ids.join()}`, where: spaceNames(g.ids, config.spaces) }));
+}
+
+/** 一筆預約的完整卡片：時間、地點、人、聯絡方式，下面是核准／婉拒／取消 */
+function BookingCard({ b, config, today, onDecide, onRetry }: { b: Booking } & Shared) {
   const [note, setNote] = useState('');
   const [notify, setNotify] = useState(true);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'' | 'reject' | 'cancel'>('');
-  const act = async (action: 'approve' | 'reject' | 'cancel') => {
+  const lines = whenLines(b, config);
+  const upcoming = isUpcoming(b);
+  const canNotify = b.source === 'public' && !!b.email;
+  const people = peopleOf(config.spaces.filter(s => b.slots.some(x => x.space_id === s.id)));
+  const extraChairs = people.seats < people.max && b.attendees > people.seats;
+  const tel = (b.phone ?? '').replace(/[^\d+]/g, '');
+  const canAct = b.status === 'pending' || (upcoming && (b.status === 'approved' || b.status === 'rejected'));
+  const noteId = `adm-note-${b.code}`;
+
+  const act = async (action: Action) => {
     if ((action === 'reject' || action === 'cancel') && confirm !== action) { setConfirm(action); return; }
     setBusy(true);
-    const ok = await onDecide(b, action, note, notify);
+    const ok = await onDecide(b, action, note.trim(), notify);
     setBusy(false);
     if (ok) { setNote(''); setConfirm(''); }
   };
-  const canNotify = b.source === 'public' && !!b.email;
-  const upcoming = b.slots.some(s => new Date(s.ends_at).getTime() > Date.now());
-  const slotLines = groupSlots(b, config);
-  return <article className="bk-card bk-req">
-    <div className="bk-req-top">
+
+  return <article className={`bk-adm-card ${b.status}`} aria-label={`No. ${b.code} ${b.title}`}>
+    <div className="bk-adm-head">
       <StatusBadge status={b.status} />
-      <h3>{b.title}</h3>
-      <span className="code">{b.code}</span>
-      <span className="src">{b.source === 'admin' ? '管理者建立' : '線上申請'}</span>
+      <span className="no">No. <b>{b.code}</b></span>
+      <span className="src">{b.source === 'admin' ? '稻站自己排的' : `線上申請・${timestampLabel(b.created_at)} 送出`}</span>
     </div>
-    <ul className="bk-cart">{slotLines.map(l => <li key={l.key}><span>{l.when}</span><b>{l.where}</b></li>)}</ul>
-    <dl className="bk-req-meta">
-      <div><dt>類型・人數</dt><dd>{b.category}・{b.attendees} 人</dd></div>
-      <div><dt>聯絡人</dt><dd>{b.contact_name}{b.organization ? `（${b.organization}）` : ''}</dd></div>
-      {b.phone && <div><dt>電話</dt><dd><a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a></dd></div>}
-      {b.email && <div><dt>Email</dt><dd><a href={`mailto:${b.email}?subject=${encodeURIComponent(`日南稻站預約 ${b.code}`)}`}>{b.email}</a></dd></div>}
-      <div><dt>送出時間</dt><dd>{timestampLabel(b.created_at)}</dd></div>
-      <div><dt>行事曆</dt><dd>{b.public_title ? '公開活動名稱' : '只顯示已預約'}</dd></div>
-      {!compact && b.notes && <div style={{ gridColumn: '1 / -1' }}><dt>備註</dt><dd>{b.notes}</dd></div>}
-      {!compact && b.nl_input && <div style={{ gridColumn: '1 / -1' }}><dt>一句話描述</dt><dd>「{b.nl_input}」</dd></div>}
-      {b.decision_note && <div style={{ gridColumn: '1 / -1' }}><dt>給申請人的留言</dt><dd>{b.decision_note}</dd></div>}
-      {b.cancel_reason && <div style={{ gridColumn: '1 / -1' }}><dt>取消原因</dt><dd>{b.cancel_reason}</dd></div>}
-    </dl>
-    {(b.notifications?.length ?? 0) > 0 && <div className="bk-notif">{b.notifications!.map(n => <span key={n.id} className={n.status} title={n.last_error ?? ''}>
-      {KIND_LABEL[n.kind] ?? n.kind}：{NOTIF_LABEL[n.status] ?? n.status}
-      {n.status !== 'sending' && <button type="button" onClick={() => onRetry(n.id)}>{n.status === 'sent' ? '再寄一次' : '重寄'}</button>}
-    </span>)}</div>}
-    {b.notifications?.some(n => n.status === 'failed') && <p className="bk-err">{b.notifications.find(n => n.status === 'failed')?.last_error}</p>}
-    {(b.status === 'pending' || (b.status === 'approved' && upcoming) || b.status === 'rejected') && <div className="bk-admin-note">
-      <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000} aria-label="給申請人的留言"
-        placeholder={canNotify ? '給申請人的留言（會寫在通知信裡，例如提早 15 分鐘到、場地復原方式）' : '備註（管理者建立的活動不會寄信）'} />
-      <div className="bk-admin-actions">
-        {canNotify && <label><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />寄信通知申請人</label>}
+    <h3><span aria-hidden="true">{look(b.category).icon} </span>{b.title}</h3>
+    <ul className="bk-adm-facts">
+      {lines.map(l => <li key={l.key}><span aria-hidden="true">📅</span><span><b>{sayDate(l.date, today)}</b><br />{sayTime(l.start)} 到 {sayTime(l.end)}</span></li>)}
+      <li><span aria-hidden="true">{lines.length === 1 && lines[0].ids.length === 1 ? (SPACE_ICON[lines[0].ids[0]] ?? '📍') : '📍'}</span><span>{[...new Set(lines.map(l => l.where))].join('、')}</span></li>
+      <li><span aria-hidden="true">👥</span><span>{b.attendees} 人・{look(b.category).label}{extraChairs && <em className="warn">（超過平常座位 {people.seats} 人，要加椅子）</em>}</span></li>
+      <li><span aria-hidden="true">🙋</span><span>{b.contact_name}{b.organization ? `（${b.organization}）` : ''}</span></li>
+      {b.notes && <li className="quote"><span aria-hidden="true">💬</span><span>{b.notes}</span></li>}
+      {b.nl_input && <li className="quote"><span aria-hidden="true">📝</span><span>一句話描述：「{b.nl_input}」</span></li>}
+      {b.decision_note && <li><span aria-hidden="true">✉️</span><span>給申請人的話：{b.decision_note}</span></li>}
+      {b.cancel_reason && <li><span aria-hidden="true">↩️</span><span>取消原因：{b.cancel_reason}</span></li>}
+    </ul>
+    {(tel || b.email) && <div className="bk-adm-contact">
+      {tel && <a className="bk-easy-btn ghost" href={`tel:${tel}`}><span aria-hidden="true">📞</span>{b.phone}</a>}
+      {b.email && <a className="bk-easy-btn ghost" href={`mailto:${b.email}?subject=${encodeURIComponent(`日南稻站借場地 No. ${b.code}`)}`}><span aria-hidden="true">✉️</span>寫信</a>}
+    </div>}
+    <p className="bk-adm-small">{b.public_title ? '🔓 行事曆上會顯示活動名稱' : '🔒 行事曆上只顯示「已預約」'}</p>
+    <Mails list={b.notifications ?? []} onRetry={onRetry} />
+
+    {canAct && <div className="bk-adm-act">
+      <label className="bk-easy-field" htmlFor={noteId}>
+        <span>{canNotify ? '想跟申請人說的話' : '備註'} <em>可以不填</em></span>
+        <textarea id={noteId} value={note} onChange={e => setNote(e.target.value)} maxLength={1000}
+          placeholder={canNotify ? '會寫在通知信裡，例如：請提早 15 分鐘到、用完把椅子排回去' : '稻站自己排的活動不會寄信'} />
+      </label>
+      {canNotify && <label className="bk-adm-check"><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />寄信告訴申請人結果</label>}
+
+      {confirm ? <div className="bk-easy-alert">
+        <p><b>{confirm === 'reject' ? '確定要婉拒嗎？' : '確定要取消這個活動嗎？'}</b></p>
+        <p>{confirm === 'reject' ? '建議在上面寫一下原因，或其他可以借的時間。' : '取消後這段時間會空出來，別人就可以借。'}</p>
+        <div className="bk-adm-two">
+          <button type="button" className="bk-easy-btn danger" disabled={busy} onClick={() => act(confirm)}>{confirm === 'reject' ? '確定婉拒' : '確定取消'}</button>
+          <button type="button" className="bk-easy-btn ghost" disabled={busy} onClick={() => setConfirm('')}>先不要</button>
+        </div>
+      </div> : <div className="bk-adm-two">
         {b.status === 'pending' && <>
-          <button type="button" className="bk-btn small" disabled={busy} onClick={() => act('approve')}>核准</button>
-          <button type="button" className={`bk-btn small ${confirm === 'reject' ? 'danger' : 'ghost'}`} disabled={busy} onClick={() => act('reject')}>{confirm === 'reject' ? '確定婉拒' : '婉拒'}</button>
+          <button type="button" className="bk-easy-btn" disabled={busy} onClick={() => act('approve')}>✅ 核准</button>
+          <button type="button" className="bk-easy-btn ghost" disabled={busy} onClick={() => act('reject')}>婉拒</button>
         </>}
-        {b.status === 'rejected' && <button type="button" className="bk-btn small ghost" disabled={busy} onClick={() => act('approve')}>改為核准</button>}
-        {b.status === 'approved' && upcoming && <button type="button" className={`bk-btn small ${confirm === 'cancel' ? 'danger' : 'ghost'}`} disabled={busy} onClick={() => act('cancel')}>{confirm === 'cancel' ? '確定取消並釋出時段' : '取消預約'}</button>}
-      </div>
+        {b.status === 'rejected' && <button type="button" className="bk-easy-btn ghost" disabled={busy} onClick={() => act('approve')}>改成核准</button>}
+        {b.status === 'approved' && <button type="button" className="bk-easy-btn ghost" disabled={busy} onClick={() => act('cancel')}>取消這個活動</button>}
+      </div>}
     </div>}
   </article>;
 }
 
-function groupSlots(b: Booking, config: BookingConfig) {
-  const map = new Map<string, { key: string; when: string; ids: string[] }>();
-  for (const s of b.slots) {
-    const key = `${s.starts_at}|${s.ends_at}`;
-    const cur = map.get(key) ?? { key, when: rangeLabel(s.starts_at, s.ends_at), ids: [] };
-    cur.ids.push(s.space_id);
-    map.set(key, cur);
-  }
-  return [...map.values()].map(g => ({ ...g, where: spaceNames(g.ids, config.spaces) }));
+function Mails({ list, onRetry }: { list: Notif[]; onRetry: (id: number) => void }) {
+  if (!list.length) return null;
+  return <ul className="bk-adm-mails">{list.map(n => <li key={n.id} className={n.status}>
+    <span>✉️ {KIND_LABEL[n.kind] ?? n.kind}：<b>{NOTIF_LABEL[n.status] ?? n.status}</b>{n.status === 'failed' && n.last_error && <small>{n.last_error}</small>}</span>
+    {n.status !== 'sending' && <button type="button" onClick={() => onRetry(n.id)}>{n.status === 'sent' ? '再寄一次' : '重寄'}</button>}
+  </li>)}</ul>;
 }
 
-function AdminCalendar({ list, config, onDecide, onRetry }: { list: Booking[]; config: BookingConfig; onDecide: DecideFn; onRetry: (id: number) => void }) {
-  const today = todayYmd();
-  const [month, setMonth] = useState(() => { const { y, m } = parseYmd(today); return { y, m }; });
-  const [selected, setSelected] = useState(today);
-  const [open, setOpen] = useState<string | null>(null);
-  const active = useMemo(() => list.filter(b => b.status === 'approved' || b.status === 'pending'), [list]);
-  const events = useMemo(() => active.flatMap(b => b.slots.map(s => ({ ...s, state: (b.status === 'approved' ? 'booked' : 'pending') as 'booked' | 'pending', code: b.code }))), [active]);
-  const index = useMemo(() => indexEvents(events), [events]);
-  const dayItems = useMemo(() => {
-    const codes = new Set((index.get(selected) ?? []).map(e => e.code));
-    return active.filter(b => codes.has(b.code)).sort((a, b) => a.slots[0].starts_at.localeCompare(b.slots[0].starts_at));
-  }, [active, index, selected]);
-  return <div className="bk-split">
-    <div className="bk-card">
-      <MonthCalendar month={month} onMonthChange={setMonth} selected={selected} onSelect={d => { setSelected(d); setOpen(null); }} today={today}
-        meta={d => { const ev = index.get(d) ?? []; return { marks: [...(ev.some(e => e.state === 'booked') ? ['booked' as const] : []), ...(ev.some(e => e.state === 'pending') ? ['pending' as const] : [])], note: ev.length ? `${new Set(ev.map(e => e.code)).size} 筆活動` : '' }; }}
-        caption="點日期看當天安排" />
-      <ul className="bk-legend"><li><i className="booked" />已核准</li><li><i className="pending" />審核中</li></ul>
-    </div>
-    <div className="bk-card">
-      <div className="bk-day-head"><div><small>當天安排</small><h3>{longDateLabel(selected)}</h3></div></div>
-      {dayItems.length ? <div className="bk-timeline">{dayItems.map(b => {
-        const slots = b.slots.filter(s => localOf(s.starts_at).date === selected);
-        const first = slots[0] ?? b.slots[0];
-        return <div key={b.code}>
-          <button type="button" className={b.status} aria-expanded={open === b.code} onClick={() => setOpen(open === b.code ? null : b.code)}>
-            <span className="mono">{rangeLabel(first.starts_at, slots.at(-1)?.ends_at ?? first.ends_at).split(' ')[1]}</span>
-            <span><b>{b.title}</b>　<span className="bk-muted">{spaceNames([...new Set(slots.map(s => s.space_id))], config.spaces, true)}・{b.contact_name}</span></span>
-            <StatusBadge status={b.status} />
-          </button>
-          {open === b.code && <div style={{ marginTop: 8 }}><RequestCard b={b} config={config} onDecide={onDecide} onRetry={onRetry} compact /></div>}
-        </div>;
-      })}</div> : <p className="bk-empty">這天沒有活動。可以到「新增活動」直接排進行事曆。</p>}
-    </div>
+/** 清單裡的一行：點一下展開成完整卡片 */
+function BookingRow({ b, showDate = true, ...shared }: { b: Booking; showDate?: boolean } & Shared) {
+  const [open, setOpen] = useState(false);
+  const l = whenLines(b, shared.config)[0];
+  return <div className={`bk-adm-row ${open ? 'open' : ''}`}>
+    <button type="button" className={b.status} aria-expanded={open} onClick={() => setOpen(o => !o)}>
+      <span className="when">{l ? <>{showDate && <b>{dateLabel(l.date)}</b>}{fromMinutes(l.start)}–{fromMinutes(l.end)}</> : '—'}</span>
+      <span className="what"><b>{b.title}</b><small>{l?.where ?? ''}・{b.contact_name}</small></span>
+      <StatusBadge status={b.status} />
+    </button>
+    {open && <BookingCard b={b} {...shared} />}
   </div>;
 }
 
-function AllRecords({ list, config, onDecide, onRetry }: { list: Booking[]; config: BookingConfig; onDecide: DecideFn; onRetry: (id: number) => void }) {
-  const [status, setStatus] = useState<'all' | BookingStatus>('all');
-  const [q, setQ] = useState('');
-  const [when, setWhen] = useState<'upcoming' | 'past' | 'any'>('upcoming');
-  const now = Date.now();
-  const rows = list.filter(b => (status === 'all' || b.status === status)
-    && (when === 'any' || (when === 'upcoming' ? b.slots.some(s => new Date(s.ends_at).getTime() > now) : b.slots.every(s => new Date(s.ends_at).getTime() <= now)))
-    && (!q.trim() || [b.code, b.title, b.contact_name, b.email, b.phone, b.organization].some(v => (v ?? '').toLowerCase().includes(q.trim().toLowerCase()))))
-    .sort((a, b) => (when === 'past' ? -1 : 1) * (a.slots[0]?.starts_at ?? '').localeCompare(b.slots[0]?.starts_at ?? ''));
+function CalendarTab({ list, selected, onSelect, onCreate, call, onError, ...shared }: {
+  list: Booking[]; selected: string; onSelect: (d: string) => void; onCreate: (d: string) => void; call: Call; onError: (m: string) => void;
+} & Shared) {
+  const [month, setMonth] = useState(() => { const { y, m } = parseYmd(selected); return { y, m }; });
+  const active = useMemo(() => list.filter(b => b.status === 'approved' || b.status === 'pending'), [list]);
+  const index = useMemo(() => indexEvents(active.flatMap(b => b.slots.map(s => ({ ...s, state: (b.status === 'approved' ? 'booked' : 'pending') as 'booked' | 'pending', code: b.code })))), [active]);
+  const dayItems = useMemo(() => {
+    const codes = new Set((index.get(selected) ?? []).map(e => e.code));
+    return active.filter(b => codes.has(b.code)).sort((a, b) => firstStart(a).localeCompare(firstStart(b)));
+  }, [active, index, selected]);
   return <>
-    <div className="bk-card bk-filters">
-      <div className="bk-field"><label htmlFor="bk-q">搜尋</label><input id="bk-q" value={q} onChange={e => setQ(e.target.value)} placeholder="編號、名稱、聯絡人、電話" /></div>
-      <div className="bk-field"><label htmlFor="bk-s">狀態</label><select id="bk-s" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
-        <option value="all">全部</option>{(Object.keys(STATUS_LABEL) as BookingStatus[]).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select></div>
-      <div className="bk-field"><label htmlFor="bk-w">時間</label><select id="bk-w" value={when} onChange={e => setWhen(e.target.value as typeof when)}>
-        <option value="upcoming">尚未結束</option><option value="past">已結束</option><option value="any">全部</option></select></div>
+    <div className="bk-easy-card bk-adm-cal">
+      <MonthCalendar month={month} onMonthChange={setMonth} selected={selected} onSelect={onSelect} today={shared.today}
+        meta={d => { const ev = index.get(d) ?? []; return { marks: [...(ev.some(e => e.state === 'booked') ? ['booked' as const] : []), ...(ev.some(e => e.state === 'pending') ? ['pending' as const] : [])], note: ev.length ? `${new Set(ev.map(e => e.code)).size} 筆活動` : '' }; }}
+        caption="點日期，看那天的安排" />
+      <ul className="bk-legend"><li><i className="booked" />已核准</li><li><i className="pending" />等你確認</li></ul>
     </div>
-    <p className="bk-muted">共 {rows.length} 筆</p>
-    <div className="bk-req-list">{rows.map(b => <RequestCard key={b.code} b={b} config={config} onDecide={onDecide} onRetry={onRetry} compact />)}</div>
+    <section className="bk-easy-card bk-adm-day" aria-live="polite">
+      <h2>{sayDate(selected, shared.today)}</h2>
+      {dayItems.length ? <div className="bk-adm-rows">{dayItems.map(b => <BookingRow key={b.code} b={b} showDate={false} {...shared} />)}</div>
+        : <p className="bk-easy-lead">這天還沒有活動。</p>}
+      <button type="button" className="bk-easy-btn ghost" onClick={() => onCreate(selected)}>➕ 在這天排一個活動</button>
+    </section>
+    <Subscribe call={call} onError={onError} />
   </>;
 }
 
-function CreateForm({ config, list, call, onCreated, onError }: {
-  config: BookingConfig; list: Booking[];
-  call: <T>(name: string, args?: Record<string, unknown>) => Promise<T>;
+/** 放進 Google 日曆：私密的 iCal 網址 */
+function Subscribe({ call, onError }: { call: Call; onError: (m: string) => void }) {
+  const [url, setUrl] = useState('');
+  const [copied, setCopied] = useState(false);
+  const getUrl = async () => { try { setUrl((await call<{ url: string }>('booking_admin_feed')).url); } catch (e) { onError(errText(e, '拿不到網址，請再試一次')); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* 有些瀏覽器不允許，可以手動長按複製 */ } };
+  return <section className="bk-easy-card bk-adm-sub">
+    <h2><span aria-hidden="true">📆 </span>放進 Google 日曆</h2>
+    <p className="bk-easy-lead">核准的活動會自動出現在你的 Google 日曆，大約每幾個小時更新一次。</p>
+    {url ? <>
+      <div className="bk-copy"><input readOnly value={url} aria-label="行事曆訂閱網址" onFocus={e => e.currentTarget.select()} />
+        <button type="button" className="bk-easy-copy" onClick={copy}>{copied ? '已複製' : '複製'}</button></div>
+      <ol className="bk-adm-how">
+        <li>用電腦打開 Google 日曆。</li>
+        <li>左邊「其他日曆」按 ＋，選「透過網址新增」。</li>
+        <li>貼上這個網址，按「新增日曆」。</li>
+      </ol>
+      <p className="bk-easy-hint">⚠️ 網址裡看得到聯絡資料，只給稻站夥伴，不要公開。</p>
+    </> : <button type="button" className="bk-easy-btn ghost" onClick={getUrl}>顯示訂閱網址</button>}
+  </section>;
+}
+
+function AllTab({ list, ...shared }: { list: Booking[] } & Shared) {
+  const [q, setQ] = useState('');
+  const [when, setWhen] = useState<'upcoming' | 'past' | 'any'>('upcoming');
+  const [status, setStatus] = useState<'all' | BookingStatus>('all');
+  const rows = useMemo(() => {
+    const now = Date.now(), k = q.trim().toLowerCase();
+    return list.filter(b => (status === 'all' || b.status === status)
+      && (when === 'any' || (when === 'upcoming' ? isUpcoming(b, now) : !isUpcoming(b, now)))
+      && (!k || [b.code, b.title, b.contact_name, b.email, b.phone, b.organization].some(v => (v ?? '').toLowerCase().includes(k))))
+      .sort((a, b) => (when === 'upcoming' ? 1 : -1) * firstStart(a).localeCompare(firstStart(b)));
+  }, [list, q, when, status]);
+  return <>
+    <div className="bk-easy-card bk-adm-filter">
+      <label className="bk-easy-field first"><span>🔍 找預約</span>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="號碼、活動名稱、聯絡人、電話" /></label>
+      <div className="bk-easy-tabs three" role="radiogroup" aria-label="時間">
+        {([['upcoming', '還沒到的'], ['past', '已經過了'], ['any', '全部時間']] as const).map(([v, t]) =>
+          <button key={v} type="button" role="radio" aria-checked={when === v} className={when === v ? 'on' : ''} onClick={() => setWhen(v)}>{t}</button>)}
+      </div>
+      <div className="bk-easy-chips small" role="radiogroup" aria-label="狀態">
+        {(['all', ...Object.keys(STATUS_LABEL)] as ('all' | BookingStatus)[]).map(s =>
+          <button key={s} type="button" role="radio" aria-checked={status === s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{s === 'all' ? '全部狀態' : STATUS_LABEL[s]}</button>)}
+      </div>
+    </div>
+    <p className="bk-adm-lead">共 <b>{rows.length}</b> 筆{when === 'upcoming' ? '，日期近的在上面' : when === 'past' ? '，最近的在上面' : ''}</p>
+    {rows.length ? <div className="bk-adm-rows">{rows.map(b => <BookingRow key={b.code} b={b} {...shared} />)}</div>
+      : <div className="bk-easy-card"><p className="bk-easy-lead">沒有符合的預約。</p></div>}
+  </>;
+}
+
+/** 排活動：稻站自己的活動不用審核，送出就上行事曆 */
+function CreateTab({ config, today, list, call, onCreated, onError, initialDate }: {
+  config: BookingConfig; today: string; list: Booking[]; call: Call; initialDate: string | null;
   onCreated: (b: Booking) => void; onError: (m: string) => void;
 }) {
-  const today = todayYmd();
   const [nl, setNl] = useState('');
-  const [date, setDate] = useState(addDays(today, 1));
+  const [date, setDate] = useState(initialDate ?? addDays(today, 1));
   const [space, setSpace] = useState(config.spaces[0]?.id ?? 'indoor');
   const [start, setStart] = useState('14:00');
   const [end, setEnd] = useState('17:00');
@@ -295,21 +429,27 @@ function CreateForm({ config, list, call, onCreated, onError }: {
   const [notes, setNotes] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [filled, setFilled] = useState('');
+  const [titleErr, setTitleErr] = useState(false);
   const times = Array.from({ length: (24 * 60) / config.slot_minutes + 1 }, (_, i) => fromMinutes(i * config.slot_minutes)).filter(t => t >= '06:00');
   const categories = [...config.categories, '休館／保留'];
+  const places = [...config.spaces.map(s => ({ id: s.id, icon: SPACE_ICON[s.id] ?? '📍', name: s.name })), ...(config.spaces.length > 1 ? [{ id: 'all', icon: '✨', name: '兩個都要（包場）' }] : [])];
 
   const applyNl = () => {
     const r = parseBookingText(nl, { today, spaces: config.spaces, categories, slotMinutes: config.slot_minutes });
-    if (r.date) setDate(r.date);
-    if (r.start) setStart(r.start);
-    if (r.end) setEnd(r.end);
-    if (r.spaceIds) setSpace(r.spaceIds.length > 1 ? 'all' : r.spaceIds[0]);
-    if (r.title) setTitle(r.title);
-    if (r.category) setCategory(r.category);
-    if (r.attendees) setAttendees(r.attendees);
+    const got: string[] = [];
+    if (r.date) { setDate(r.date); got.push('日期'); }
+    if (r.start) { setStart(r.start); got.push('開始時間'); }
+    if (r.end) { setEnd(r.end); got.push('結束時間'); }
+    if (r.spaceIds) { setSpace(r.spaceIds.length > 1 ? 'all' : r.spaceIds[0]); got.push('地方'); }
+    if (r.title) { setTitle(r.title); setTitleErr(false); got.push('名稱'); }
+    if (r.category) { setCategory(r.category); got.push('類型'); }
+    if (r.attendees) { setAttendees(r.attendees); got.push('人數'); }
+    setFilled(got.length ? `已經幫你填好：${got.join('、')}。請看一下下面對不對。` : '看不太懂這句話，請直接在下面填。');
   };
 
   const ids = space === 'all' ? config.spaces.map(s => s.id) : [space];
+  const badTime = toMinutes(end) <= toMinutes(start);
   const conflicts = list.filter(b => (b.status === 'approved' || b.status === 'pending') && b.slots.some(s => {
     const a = localOf(s.starts_at), z = localOf(s.ends_at, true);
     return ids.includes(s.space_id) && a.date === date && a.minutes < toMinutes(end) && z.minutes > toMinutes(start);
@@ -317,8 +457,8 @@ function CreateForm({ config, list, call, onCreated, onError }: {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) { onError('請填寫活動名稱。'); return; }
-    if (toMinutes(end) <= toMinutes(start)) { onError('結束時間需晚於開始時間。'); return; }
+    if (!title.trim()) { setTitleErr(true); onError('請填活動名稱。'); document.getElementById('c-title')?.focus(); return; }
+    if (badTime) { onError('結束時間要比開始時間晚。'); return; }
     setState('loading');
     try {
       const b = await call<Booking>('booking_admin_create', { p: {
@@ -326,59 +466,71 @@ function CreateForm({ config, list, call, onCreated, onError }: {
         slots: ids.map(id => ({ space_id: id, date, start, end: end === '00:00' ? '24:00' : end })),
       } });
       setState('done');
-      window.setTimeout(() => { setState('idle'); setTitle(''); setNl(''); onCreated(b); }, 600);
-    } catch (err) { setState('idle'); onError(err instanceof Error ? err.message : '建立失敗'); }
+      window.setTimeout(() => onCreated(b), 600);
+    } catch (err) { setState('idle'); onError(errText(err, '沒有成功，請再試一次')); }
   };
 
-  return <form className="bk-card" onSubmit={submit}>
-    <div className="bk-sec-head"><span className="bk-no">＋</span><div><h2>新增活動（直接上行事曆）</h2><p>管理者建立的活動不需審核，送出後立即佔用時段並顯示在行事曆；不受線上預約的開放時間與提前天數限制。</p></div></div>
-    <div className="bk-nl-box" style={{ marginBottom: 16 }}>
-      <textarea rows={1} value={nl} onChange={e => setNl(e.target.value)} placeholder="一句話帶入，例如：12/27 晚上七點到九點 電影之夜 室內 20 人" aria-label="一句話帶入" />
-      <button type="button" className="bk-btn" onClick={applyNl} disabled={!nl.trim()}>帶入</button>
-    </div>
-    <div className="bk-create-grid">
-      <div className="bk-field"><label htmlFor="c-date">日期</label><input id="c-date" type="date" value={date} onChange={e => setDate(e.target.value)} required /></div>
-      <div className="bk-field"><label htmlFor="c-space">空間</label><select id="c-space" value={space} onChange={e => setSpace(e.target.value)}>
-        {config.spaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}{config.spaces.length > 1 && <option value="all">包場（全部空間）</option>}</select></div>
-      <div className="bk-field"><label htmlFor="c-start">開始</label><select id="c-start" value={start} onChange={e => setStart(e.target.value)}>{times.slice(0, -1).map(t => <option key={t}>{t}</option>)}</select></div>
-      <div className="bk-field"><label htmlFor="c-end">結束</label><select id="c-end" value={end} onChange={e => setEnd(e.target.value)}>{times.slice(1).map(t => <option key={t}>{t === '24:00' ? '24:00' : t}</option>)}</select></div>
-      <div className="bk-field wide2"><label htmlFor="c-title">活動名稱</label><input id="c-title" value={title} onChange={e => setTitle(e.target.value)} maxLength={80} required placeholder="例如：電影之夜、休館整理" /></div>
-      <div className="bk-field"><label htmlFor="c-cat">類型</label><select id="c-cat" value={category} onChange={e => setCategory(e.target.value)}>{categories.map(c => <option key={c}>{c}</option>)}</select></div>
-      <div className="bk-field"><label htmlFor="c-att">人數</label><Stepper id="c-att" label="人數" value={attendees} onChange={setAttendees} /></div>
-      <div className="bk-field"><label htmlFor="c-contact">聯絡人（選填）</label><input id="c-contact" value={contact} onChange={e => setContact(e.target.value)} maxLength={40} placeholder="預設：日南稻站" /></div>
-      <div className="bk-field"><label htmlFor="c-phone">電話（選填）</label><input id="c-phone" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} /></div>
-      <div className="bk-field wide2"><label htmlFor="c-email">Email（選填）</label><input id="c-email" type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} /></div>
-      <div className="bk-field wide2" style={{ gridColumn: '1 / -1' }}><label htmlFor="c-notes">內部備註</label><textarea id="c-notes" rows={2} value={notes} onChange={e => setNotes(e.target.value)} maxLength={1000} /></div>
-    </div>
-    <label className="bk-check" style={{ marginTop: 14 }}><input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} /><span>在公開行事曆顯示活動名稱（例如對外活動）；取消勾選則只顯示「已預約」。</span></label>
-    {conflicts.length > 0 && <div className="bk-alert" style={{ marginTop: 14 }}><p>這段時間已有：{conflicts.map(c => `${c.title}（${STATUS_LABEL[c.status]}・${c.code}）`).join('、')}。請先調整或取消原本的預約。</p></div>}
-    <div className="bk-submit-row" style={{ marginTop: 14 }}>
-      <p className="bk-muted">{dateLabel(date)} {start}–{end}｜{spaceNames(ids, config.spaces)}</p>
-      <SubmitButton state={state}>加入行事曆</SubmitButton>
-    </div>
-  </form>;
-}
+  return <form className="bk-easy-card bk-adm-create" onSubmit={submit} noValidate>
+    <h2>排稻站自己的活動</h2>
+    <p className="bk-easy-lead">不用審核，送出就直接放上行事曆。休館、整理、保留時間也在這裡排。</p>
 
-function Settings({ call, failed, onRetry }: { call: <T>(name: string, args?: Record<string, unknown>) => Promise<T>; failed: { n: NonNullable<Booking['notifications']>[number]; b: Booking }[]; onRetry: (id: number) => void }) {
-  const [url, setUrl] = useState('');
-  const [copied, setCopied] = useState(false);
-  const getUrl = async () => { try { setUrl((await call<{ url: string }>('booking_admin_feed')).url); } catch { /* 錯誤已由 call 顯示 */ } };
-  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* 部分瀏覽器不允許，使用者可手動複製 */ } };
-  return <div className="bk-rules">
-    <div className="bk-card" style={{ gridColumn: 'span 2' }}>
-      <h3>訂閱到 Google 日曆</h3>
-      <p>已核准的預約會同步成一個私密的行事曆網址。在 Google 日曆左側「其他日曆」按＋ →「透過網址新增」，貼上這個網址即可（Google 約每幾小時更新一次）。這個網址含聯絡資料，請勿公開分享。</p>
-      {url ? <div className="bk-copy" style={{ marginTop: 12 }}><input readOnly value={url} aria-label="行事曆訂閱網址" onFocus={e => e.currentTarget.select()} /><button type="button" className="bk-btn small" onClick={copy}>{copied ? '已複製' : '複製'}</button></div>
-        : <button type="button" className="bk-btn small" style={{ marginTop: 12 }} onClick={getUrl}>顯示訂閱網址</button>}
+    <div className="bk-adm-nl">
+      <label className="bk-easy-field first" htmlFor="c-nl"><span>✨ 用一句話幫我填 <em>可以不用</em></span>
+        <input id="c-nl" value={nl} onChange={e => setNl(e.target.value)} placeholder="例如：12/27 晚上七點到九點 電影之夜 室內 20 人" /></label>
+      <button type="button" className="bk-easy-btn ghost" onClick={applyNl} disabled={!nl.trim()}>幫我填好下面</button>
+      {filled && <p className="bk-easy-hint" role="status">{filled}</p>}
     </div>
-    <div className="bk-card">
-      <h3>Gmail 通知</h3>
-      <p>新預約與取消會寄到 rinancommons@gmail.com；核准或婉拒時會寄信給申請人。{failed.length ? `目前有 ${failed.length} 封寄送失敗。` : '目前沒有寄送失敗的信件。'}</p>
-    </div>
-    {failed.length > 0 && <div className="bk-card" style={{ gridColumn: '1 / -1' }}>
-      <h3>寄送失敗的通知</h3>
-      <ul className="bk-cart">{failed.map(({ n, b }) => <li key={n.id}><span>{b.code}・{KIND_LABEL[n.kind] ?? n.kind}</span><b className="bk-err">{n.last_error}</b><button type="button" aria-label="重寄" onClick={() => onRetry(n.id)}>↻</button></li>)}</ul>
-      <p className="bk-muted">若顯示「尚未設定 GMAIL_APP_PASSWORD」，請依 <Link href="/booking/test/sop/#setup">SOP 的設定步驟</Link> 建立 Gmail 應用程式密碼後再按重寄。</p>
+
+    <label className="bk-easy-field" htmlFor="c-title"><span>📛 活動名稱 <em className="must">一定要填</em></span>
+      <input id="c-title" value={title} onChange={e => { setTitle(e.target.value); if (e.target.value.trim()) setTitleErr(false); }} maxLength={80}
+        aria-invalid={titleErr} placeholder="例如：電影之夜、休館整理" /></label>
+
+    <label className="bk-easy-field" htmlFor="c-date"><span>📅 哪一天</span>
+      <input id="c-date" type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} /></label>
+    <p className="bk-easy-hint">{sayDate(date, today)}</p>
+
+    <fieldset className="bk-adm-set">
+      <legend>📍 哪裡</legend>
+      <div className="bk-easy-chips" role="radiogroup" aria-label="地方">{places.map(p => <button key={p.id} type="button" role="radio" aria-checked={space === p.id} className={space === p.id ? 'on' : ''} onClick={() => setSpace(p.id)}>
+        <b><span aria-hidden="true">{p.icon} </span>{p.name}</b></button>)}</div>
+    </fieldset>
+
+    <fieldset className="bk-adm-set">
+      <legend>⏰ 幾點到幾點</legend>
+      <div className="bk-adm-time">
+        <select value={start} onChange={e => setStart(e.target.value)} aria-label="開始時間">{times.slice(0, -1).map(t => <option key={t} value={t}>{sayTime(toMinutes(t))}</option>)}</select>
+        <span aria-hidden="true">到</span>
+        <select value={end} onChange={e => setEnd(e.target.value)} aria-label="結束時間">{times.slice(1).map(t => <option key={t} value={t}>{sayTime(toMinutes(t))}</option>)}</select>
+      </div>
+      {badTime && <p className="bk-easy-err" role="alert">結束時間要比開始時間晚。</p>}
+    </fieldset>
+
+    <fieldset className="bk-adm-set">
+      <legend>🏷️ 做什麼</legend>
+      <div className="bk-easy-cats" role="radiogroup" aria-label="活動類型">{categories.map(c => <button key={c} type="button" role="radio" aria-checked={category === c} className={category === c ? 'on' : ''} onClick={() => setCategory(c)}>
+        <span className="ic" aria-hidden="true">{look(c).icon}</span><span className="lb">{look(c).label}</span></button>)}</div>
+    </fieldset>
+
+    <div className="bk-easy-field"><span>👥 大概幾個人</span><div className="bk-easy-people"><Stepper id="c-att" label="人數" value={attendees} onChange={setAttendees} /></div></div>
+
+    <label className="bk-easy-consent"><input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />
+      <span>在公開的行事曆上顯示活動名稱<br /><small className="bk-easy-hint">不勾的話，別人只會看到「已預約」。</small></span></label>
+
+    <details className="bk-easy-more">
+      <summary>更多資料（聯絡人、電話、Email、備註）</summary>
+      <label className="bk-easy-field" htmlFor="c-contact"><span>聯絡人 <em>沒填就是「日南稻站」</em></span><input id="c-contact" value={contact} onChange={e => setContact(e.target.value)} maxLength={40} /></label>
+      <label className="bk-easy-field" htmlFor="c-phone"><span>電話</span><input id="c-phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} /></label>
+      <label className="bk-easy-field" htmlFor="c-email"><span>Email</span><input id="c-email" type="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} /></label>
+      <label className="bk-easy-field" htmlFor="c-notes"><span>內部備註 <em>只有夥伴看得到</em></span><textarea id="c-notes" value={notes} onChange={e => setNotes(e.target.value)} maxLength={1000} /></label>
+    </details>
+
+    {conflicts.length > 0 && <div className="bk-easy-alert" role="alert">
+      <p><b>這段時間已經有活動了：</b></p>
+      <p>{conflicts.map(c => `${c.title}（${STATUS_LABEL[c.status]}・No. ${c.code}）`).join('、')}</p>
+      <p>請換個時間，或先到「全部紀錄」把原本的活動取消。</p>
     </div>}
-  </div>;
+
+    <p className="bk-easy-pick">會排在：<b>{sayDate(date, today)}，{sayTime(toMinutes(start))} 到 {sayTime(toMinutes(end))}</b>，{spaceNames(ids, config.spaces)}</p>
+    <SubmitButton state={state} className="bk-easy-submit">放上行事曆</SubmitButton>
+  </form>;
 }

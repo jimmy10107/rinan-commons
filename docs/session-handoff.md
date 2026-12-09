@@ -180,3 +180,4 @@ Next actions: 正式資訊補入 seed.sql；如需雲端 CMS，另取得獨立�
 - 2026-12-09 預約號碼改流水號（1001 起）、查詢分「有號碼／沒號碼（手機＋Email）」、活動名稱必填；資料庫 migration `rinan_booking_simple_numbers_and_lookup` 已套用並以 anon 角色在交易內驗證後回滾（流水號已重設回 1001）。修改前備份 `backup/pre-simple-lookup-2026-12-09` 指向 `cd5ba6c`。
 - 2026-12-09 預約第 1 步加入空間實景照片、平常座位與加椅子人數、設備；migration `rinan_booking_space_details`（004）在前端部署後套用。修改前備份 `backup/pre-space-photos-2026-12-09` 指向 `aa22f49`。
 - 2026-12-09 預約第 1 步照片改成左右滑動輪播（`app/booking/test/carousel.tsx`），新增室內 4 張、戶外 2 張實景照片（`public/images/booking/`）；migration `rinan_booking_space_photos`（005）在前端部署後套用。修改前備份 `backup/pre-space-carousel-2026-12-09` 指向 `c702b66`。
+- 2026-12-09 管理後台 `/booking/test/admin/` 改成簡易版：四個分頁（等你確認／行事曆／排活動／全部紀錄）、大按鈕、白話時間、婉拒與取消需再確認、沒寄出的通知信置頂可重寄；操作說明改為 8 個可展開問答。RPC 與資料庫未變動。修改前備份 `backup/pre-easy-admin-2026-12-09` 指向 `290502b`。另：`290502b`（首頁改版）後 `tests/pages.test.mjs` 有 2 項仍找舊字「回顧活動的資訊」，GitHub Pages 工作流因此失敗，與預約無關、尚未修改。
