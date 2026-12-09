@@ -7,7 +7,9 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const metadata: Metadata = {
   title: "稻站書架｜借閱服務",
-  description: "稻站書架持續開放瀏覽，線上借閱服務的開放時間將另行公告。",
+  description: release.borrowingEnabled
+    ? "登入稻站會員，選好手上的書、確認借期，完成借閱。還書請面交日南稻站工作人員，點收後更新紀錄。"
+    : "稻站書架持續開放瀏覽，線上借閱服務的開放時間將另行公告。",
   robots: { index: false, follow: false },
 };
 

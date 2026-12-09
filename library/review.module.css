@@ -1,0 +1,55 @@
+.page { min-height: 100svh; background: #ebebe8; color: #231f20; }
+.page button, .page summary, .page a { -webkit-tap-highlight-color: transparent; }
+.skip { position: absolute; top: -100px; left: 20px; z-index: 20; padding: 14px 20px; border-radius: 16px; background: #fff; color: #231f20; }
+.skip:focus { top: 12px; }
+.previewBar { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 9px 20px; background: #f8ead8; font: 13px/1.6 system-ui, -apple-system, "Noto Sans TC", sans-serif; }
+.previewBar strong { flex-shrink: 0; border: 1px solid #a56828; border-radius: 99px; color: #76420e; padding: 1px 9px; font-size: 12px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 0 22px; border-bottom: 1px solid #d1d0ca; margin-bottom: 26px; }
+.page .toolsShortcut { flex-shrink: 0; min-height: 48px; padding: 10px 15px; border-radius: 99px; background: transparent; border-color: #b9b4ab; font-size: 13px; }
+.flow { scroll-margin-top: 20px; }
+.flow:focus { outline: none; }
+.controls { margin-top: 38px; border: 1px solid #cac5bc; border-radius: 24px; background: #f6f5f1; scroll-margin-block: 24px; }
+.controls > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 66px; padding: 16px 22px; font-size: 16px; font-weight: 700; list-style: none; }
+.controls > summary::-webkit-details-marker { display: none; }
+.controls > summary::after { content: "+"; margin-left: auto; font-size: 24px; font-weight: 400; }
+.controls[open] > summary::after { content: "−"; }
+.controls > summary span { font-weight: 400; font-size: 13px; color: #625c57; }
+.controlBody { border-top: 1px solid #d7d2ca; padding: 22px; }
+.controlLabel { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.viewButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.page .viewButtons button { min-height: 48px; border-radius: 99px; font-size: 14px; background: #fff; color: #231f20; border: 1px solid #b9b4ab; transition: background .2s, color .2s, transform .2s; }
+.page .viewButtons button[aria-pressed="true"] { background: #231f20; border-color: #231f20; color: #fff; }
+.page .viewButtons button:active { transform: scale(.97); }
+.helper { margin: 12px 0 0; color: #625c57; font-size: 13px; line-height: 1.9; }
+.scenarios { margin-top: 18px; font-size: 14px; border-top: 1px solid #d7d2ca; }
+.scenarios summary { cursor: pointer; min-height: 48px; padding-block: 12px; }
+.scenarios label { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 12px; cursor: pointer; }
+.scenarios input { width: 24px; height: 24px; flex-shrink: 0; accent-color: #231f20; }
+.resetRow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.page .resetRow button { min-height: 48px; border-radius: 99px; font-size: 14px; }
+.resetRow p { margin: 0; color: #625c57; font-size: 13px; }
+.notice { padding: 16px 20px; border: 1px solid #d8bb8d; border-radius: 18px; background: #fff3df; font-size: 15px; line-height: 1.8; }
+.demoCode { padding: 22px; margin-bottom: 18px; background: #f8ead8; border: 1px solid #d8bb8d; border-radius: 24px; line-height: 1.8; font-size: 15px; }
+.demoCode > strong { font-size: 17px; }
+.demoCode p { margin: 5px 0 14px; color: #625c57; }
+.demoCode dl { display: grid; gap: 8px; margin: 0; }
+.demoCode dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.demoCode dt { min-width: 4em; color: #625c57; }
+.demoCode dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.demoCode dl > div:last-child dd { padding: 2px 12px; background: #fff; border-radius: 10px; font-size: 21px; letter-spacing: .14em; }
+.loginPreview { max-width: 600px; margin: 0 auto; }
+.footer { display: block; margin-top: 30px; padding: 22px 0 0; border-top: 1px solid #d1d0ca; background: transparent; color: #625c57; font-size: 13px; line-height: 1.9; }
+.footer p { margin: 0 0 10px; max-width: 62em; }
+.footer a { color: #231f20; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; text-decoration: underline; text-underline-offset: 4px; }
+.page a:focus-visible, .page button:focus-visible, .page summary:focus-visible, .page input:focus-visible { outline: 3px solid #a15b13; outline-offset: 4px; }
+@media (max-width: 480px) {
+  .previewBar { justify-content: flex-start; gap: 8px; padding: 9px 16px; font-size: 12px; }
+  .header { gap: 10px; margin-bottom: 22px; padding-bottom: 18px; }
+  .page .toolsShortcut { font-size: 12px; padding-inline: 12px; }
+  .controls > summary { gap: 8px; padding: 16px; }
+  .controls > summary span { font-size: 12px; }
+  .controlBody, .demoCode { padding: 18px; }
+  .viewButtons { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .page .viewButtons button { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .page *, .page *::before, .page *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }

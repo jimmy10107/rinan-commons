@@ -1,0 +1,20 @@
+.page { min-height: 100svh; background: #ebebe8; color: #231f20; }
+.skip { position: absolute; top: -100px; left: 20px; z-index: 20; padding: 14px 20px; border-radius: 16px; background: #fff; color: #231f20; }
+.skip:focus { top: 12px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 0 22px; border-bottom: 1px solid #d1d0ca; margin-bottom: 22px; }
+.back { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: 48px; padding: 10px 16px; border: 1px solid #b9b4ab; border-radius: 99px; color: #231f20; font-size: 14px; text-decoration: none; }
+.back:hover { background: #fff; }
+.page .loginIntro, .loginForm { max-width: 600px; margin-inline: auto; }
+.footer { display: grid; gap: 14px; margin-top: 38px; padding: 24px 0 0; border-top: 1px solid #d1d0ca; background: transparent; color: #625c57; font-size: 14px; line-height: 1.8; }
+.footer p { margin: 0; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.footer a { display: inline-flex; align-items: center; min-height: 48px; color: #231f20; text-decoration: underline; text-underline-offset: 4px; }
+.footer small { display: block; color: #625c57; font-size: 12px; }
+.page a:focus-visible { outline: 3px solid #a15b13; outline-offset: 4px; }
+.page a, .page button, .page summary { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 480px) {
+  .header { gap: 10px; padding-bottom: 18px; margin-bottom: 18px; }
+  .back { padding-inline: 12px; font-size: 13px; }
+  .footer { margin-top: 30px; padding-top: 20px; gap: 10px; }
+  .footer nav { gap: 4px 20px; }
+}

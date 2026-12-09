@@ -8,6 +8,8 @@
 
 - 改版研究、來源與驗收：[docs/website-redesign-2026-09-10.md](docs/website-redesign-2026-09-10.md)
 - 內容與 SQLite 更新方式：[content/README.md](content/README.md)
+- 品牌與圓形 LOGO 使用規範：[docs/brand-guidelines.md](docs/brand-guidelines.md)
+- 正式借書系統：[https://www.rinancommons.com/library/](https://www.rinancommons.com/library/)；設定與驗收見 [library/README.md](library/README.md)
 - 本次交接：[docs/session-handoff.md](docs/session-handoff.md)
 
 ```bash
