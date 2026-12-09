@@ -12,8 +12,9 @@
   const scriptUrl = document.currentScript?.src || location.origin + '/analytics/track.js';
   const campaignKeys = ['source', 'medium', 'campaign', 'id', 'content'];
   const campaignValue = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
-  const gaId = 'G-3Z5DDYMHT7';
-  const pixelId = '1629458615865988';
+  const gaId = 'G-N2GXJ430ME';
+  // An empty website pixel ID keeps Meta disabled for every consent choice.
+  const pixelId = '';
   const actions = new Set([
     'book_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place',
     'map_route', 'map_filter', 'map_search', 'map_toggle', 'plant_model', 'plant_stage',
@@ -110,7 +111,7 @@
     return out;
   }
   function metaAllowed(path) {
-    if (!choice?.marketing || path === '/library/' || location.hash) return false;
+    if (!pixelId || !choice?.marketing || path === '/library/' || location.hash) return false;
     for (const [name, value] of new URLSearchParams(location.search)) {
       const valid = name === 'fbclid'
         ? /^[a-z0-9_-]{10,200}$/i.test(value)
@@ -178,7 +179,7 @@
       return;
     }
     installPreferences(path);
-    if (choice?.analytics && gaPage !== path) {
+    if (gaId && choice?.analytics && gaPage !== path) {
       flush();
       previousPage = gaPage;
       lastTime = null;
@@ -204,6 +205,46 @@
     send('rinan_' + action, value ? { rinan_item: value } : {});
   }
 
+  const controlSelector = [
+    'a[href]', 'button', 'summary', 'input[type="button"]', 'input[type="submit"]',
+    'input[type="reset"]', 'input[type="image"]', '[role="button"]', '[role="tab"]',
+    '[role="menuitem"]', '[data-rinan-action]', '[data-rinan-control]',
+  ].join(',');
+
+  function controlId(control) {
+    const explicit = control.dataset.rinanControl;
+    if (/^[a-z0-9_-]{1,64}$/i.test(explicit || '')) return explicit;
+    const parts = [];
+    for (let node = control; node && node !== document.body; node = node.parentElement) {
+      let index = 1;
+      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+        if (sibling.localName === node.localName) index++;
+      }
+      parts.unshift(node.localName + ':' + index);
+    }
+    // Use structural identifiers without collecting text, hrefs, form values or DOM IDs.
+    let hash = 2166136261;
+    for (const char of parts.join('/')) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    return 'control_' + (hash >>> 0).toString(36);
+  }
+
+  function clickedControl(event) {
+    const target = event.target instanceof Element ? event.target : null;
+    const control = target?.closest(controlSelector);
+    if (!control || control.closest('.rinan-analytics-notice,.rinan-analytics-preferences,[data-rinan-private]')) return;
+    const surface = pathFor(location.pathname);
+    if (!allowed(surface)) return;
+    return [controlId(control), surface];
+  }
+
+  function recordControl(id, surface) {
+    if (!/^[a-z0-9_-]{1,64}$/i.test(id || '') || !allowed(surface)) return;
+    send('rinan_control_click', { rinan_item: id, rinan_target: surface });
+    if (metaStarted && metaAllowed(pathFor(location.pathname)) && metaAllowed(surface)) {
+      window.fbq('trackSingleCustom', pixelId, 'RinanControlClick', { control_id: id, surface });
+    }
+  }
+
   if (embeddedMap) {
     // The same-origin map reports user actions through its host page's consent.
     if (pathFor(location.pathname) === '/maps/') {
@@ -213,6 +254,13 @@
           try { if (parent.location.origin === location.origin) parent.RinanAnalytics?.track(action, id); } catch {}
         },
       });
+      document.addEventListener('click', event => {
+        const control = clickedControl(event);
+        if (!control) return;
+        try {
+          if (parent.location.origin === location.origin) parent.RinanAnalytics?.recordControl(...control);
+        } catch {}
+      }, true);
     }
     return;
   }
@@ -282,7 +330,7 @@
     return settings;
   }
 
-  window.RinanAnalytics = Object.freeze({ track, page });
+  window.RinanAnalytics = Object.freeze({ track, page, recordControl });
   function handleVisibility() { if (document.hidden) flush(); else foreground(); }
   addEventListener('rinan:page', page);
   addEventListener('pagehide', flush);
@@ -344,6 +392,8 @@
     }
   }, true);
   document.addEventListener('click', event => {
+    const control = clickedControl(event);
+    if (control) recordControl(...control);
     const target = event.target instanceof Element ? event.target : null;
     const mark = target?.closest('[data-rinan-action]');
     if (mark) track(mark.dataset.rinanAction, mark.dataset.rinanItem);

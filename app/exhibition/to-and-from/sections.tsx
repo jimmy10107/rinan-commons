@@ -36,7 +36,7 @@ export function Garden() {
   return <section id="living-wall" aria-labelledby="garden-title" className={s.band}>
     <p className={s.kicker}>最後一站 / 數位植生牆與互動</p><h2 id="garden-title">種下日南，日南生根</h2>
     <p className={s.lede}>一起種下日南吧！🌱 在雲端找到你的命定植物，把它種進大家的花園。等有一天來到日南稻站，也可以在現場的植生牆找找屬於你的那一株。</p>
-    <div className={s.actions}><a className={s.primary} href={plantUrl}>開始種下日南</a><a className={s.textLink} href={wallUrl} {...ext}>找找我的植物 ↗</a></div>
+    <div className={s.actions}><a className={s.primary} href={plantUrl} data-rinan-control="exhibition-plant-entry">開始種下日南</a><a className={s.textLink} href={wallUrl} {...ext}>找找我的植物 ↗</a></div>
     <WallView/>
     <div className={s.instructions}><details><summary>怎麼種下？查看 5 步驟</summary>
       <p>日南這片土地，孕育著豐富的能量，也長出幾種特色鮮明的植物。邀請你透過小小的互動，找到自己的命定植物。一起種下植物，也為日南稻站添一份成長的養分。</p>
