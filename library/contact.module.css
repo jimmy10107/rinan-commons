@@ -2,7 +2,7 @@
   margin-block: 14px;
   padding: 12px 16px;
   border: 1px solid #bcc8b9;
-  border-radius: 10px;
+  border-radius: 20px;
   background: #fbfcf8;
   color: #28392d;
 }
@@ -16,22 +16,15 @@
   margin-block: 8px;
   line-height: 1.6;
 }
-.form { margin-top: 12px; }
-.form fieldset {
-  min-inline-size: 0;
-  margin: 0 0 16px;
-  padding: 0;
-  border: 0;
-}
-.form legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
-.form .choice { display: flex; align-items: center; gap: 8px; }
-.form .choice input { width: 20px; height: 20px; margin: 0; }
-.form .fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 10px;
-}
-.fields input, .fallback textarea {
+.reminder { margin-top: 16px; }
+.reminder .status { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #5b5b51; }
+.status[data-active="true"] { color: #28633c; }
+.status > span { flex: 0 0 auto; font-size: 20px; }
+.reminder .actions { margin-top: 12px; }
+.reminder .preferenceButton { font-size: 14px; min-height: 48px; }
+.notice:not(:empty), .feedback { margin-top: 12px; }
+.feedback { padding: 12px; border: 1px solid #d8c799; border-radius: 14px; background: #fff9e9; color: #51462c; }
+.fallback textarea {
   width: 100%;
   box-sizing: border-box;
   display: block;

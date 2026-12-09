@@ -144,7 +144,9 @@ test('approved homepage and about review stays linked and keeps planned services
   assert.match(about, /開啟前｜封閉已久的舊空間/);
   assert.doesNotMatch(about, /影像來源：臺中市文化資產處/);
   assert.match(about, /活動限定／預約合作/);
-  assert.match(about, /實際開放項目、時間及使用方式/);
+  assert.match(about, /href="\/rinan-commons\/visit\/#services">稻站服務與開放狀態<\/a>/);
+  assert.match(visit, /id="services"/);
+  for (const status of ['已開放', '須預約', '開放狀態待確認']) assert.ok(visit.includes(`<dt>${status}</dt>`), status);
   assert.match(visit, /437 臺中市大甲區孟春里中山路二段 6 號/);
 });
 

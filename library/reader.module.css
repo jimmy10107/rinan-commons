@@ -196,10 +196,28 @@
 .loginIntro p { margin-top: 8px; color: var(--muted); }
 .memberSettings { padding: 12px 18px; margin-top: 20px; border: 1px solid var(--line); background: var(--cream); border-radius: 22px; font-size: 15px; }
 .memberSettings > summary { display: flex; justify-content: space-between; gap: 20px; font-size: 15px; }
-.memberSettings > summary span:first-child { font-weight: 600; }
-.memberSettings > summary span:last-child::after { content: " ＋"; }
-.memberSettings[open] > summary span:last-child::after { content: " −"; }
+.memberSettings > summary > span:first-child { font-weight: 600; }
+.memberSettings > summary > span:last-child { flex-shrink: 0; }
+.memberSettings > summary > span:last-child::after { content: " ＋"; }
+.memberSettings[open] > summary > span:last-child::after { content: " −"; }
 .memberSettings p { color: var(--muted); }
+.memberIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lineSummaryStatus { padding: 3px 10px; border-radius: 99px; background: #f3eee3; color: #6b521e; font-size: 12px; font-weight: 600; }
+.lineSummaryStatus[data-kind="linked"] { background: #e6f4eb; color: #1b6243; }
+.lineSummaryStatus[data-kind="checking"], .lineSummaryStatus[data-kind="unknown"] { background: #eeeee9; color: #62605c; }
+.lineMembership { margin-top: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+.lineStatusPanel { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+.lineStatusIcon { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; background: #f3eee3; color: #6b521e; font-size: 22px; font-weight: 750; }
+.lineStatusPanel[data-kind="linked"] .lineStatusIcon { background: #e6f4eb; color: #1b6243; }
+.lineStatusPanel[data-kind="checking"] .lineStatusIcon, .lineStatusPanel[data-kind="unknown"] .lineStatusIcon { background: #eeeee9; color: #62605c; }
+.lineStatusPanel h3 { margin: 0 0 5px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.lineStatusPanel strong { display: block; font-size: 20px; line-height: 1.5; }
+.lineStatusPanel p { margin: 5px 0 0; font-size: 14px; }
+.lineSteps { list-style: decimal; padding-left: 24px; margin: 18px 0; font-size: 15px; }
+.lineSteps li { padding-left: 4px; margin: 8px 0; }
+.lineSteps li::marker { color: #237146; font-weight: 750; }
+.lineStatusActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 18px 0; }
+.lineStatusActions span { color: var(--muted); font-size: 13px; }
 @keyframes selectedPop { from { transform: scale(.8); } to { transform: scale(1); } }
 @keyframes panelIn { from { opacity: .6; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes bagIn { from { opacity: .6; } to { opacity: 1; } }
