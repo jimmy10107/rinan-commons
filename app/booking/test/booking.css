@@ -602,3 +602,22 @@
 /* 管理後台的操作說明 */
 .bk-staff ul { margin: 0 0 16px; padding-left: 1.2em; color: var(--brown); font-size: 15px; line-height: 1.85; }
 .bk-staff code { font-size: 13px; background: var(--bk-soft); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+
+/* 查詢：兩種方式（2026-12-09） */
+.bk-easy-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px; border-radius: 18px; background: var(--bk-soft); margin-bottom: 6px; }
+.bk-easy-tabs button { min-height: 56px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.bk-easy-tabs button.on { background: #fff; box-shadow: 0 1px 0 rgba(24, 62, 53, .08), 0 0 0 2px var(--ink); }
+.bk-easy-tabs button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.bk-easy-codeinput { font-size: 26px !important; letter-spacing: .12em; text-align: center; }
+.bk-easy-lookup .bk-easy-hint { margin-top: 14px; }
+.bk-easy-result + .bk-easy-result { margin-top: 0; }
+.bk-easy-status { justify-content: space-between; }
+.bk-easy-no { font-size: 16px; color: var(--muted); }
+.bk-easy-no b { margin-left: 6px; font-size: 24px; color: var(--ink); letter-spacing: .06em; }
+.bk-easy-title { margin: 4px 0 6px; font-size: 19px; font-weight: 700; color: var(--ink); }
+.bk-easy-cancel { margin-top: 6px; }
+.bk-easy-cancel .bk-easy-btn { margin-top: 14px; }
+
+/* 必填標示 */
+.bk-easy-field em.must { color: var(--clay); font-weight: 700; }
+.bk-easy-field.first { margin-top: 4px; }

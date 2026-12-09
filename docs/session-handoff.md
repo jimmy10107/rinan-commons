@@ -177,3 +177,4 @@ Next actions: 正式資訊補入 seed.sql；如需雲端 CMS，另取得獨立�
 - 2026-12-02 再更新：改為測試版部署在 `/booking/test/`（不公開）。修改前備份 `backup/pre-booking-test-2026-12-02` 指向 `299d089`。程式移到 `app/booking/test/`、全部 noindex、無任何站內入口與 sitemap；pages 測試新增「只在 /booking/test/ 且不公開」檢查；Edge Function 連結改以 config `site_url`（`/booking/test`）為基底（`002_booking_test_path.sql`）。
 - 2026-12-08 預約頁改成五步驟簡易版（國小學生也能自己借）：`app/booking/test/booking-app.tsx` 重寫、樣式 `bk-easy-*`、SOP 申請流程與 FAQ 同步更新、`/booking` 頁面不顯示浮動問答。修改前備份 `backup/pre-easy-booking-2026-12-08` 指向 `98929d1`。資料庫與 Edge Function 不變。
 - 2026-12-09 預約說明頁 `/booking/test/sop/` 改成國小學生看得懂的「借場地說明」，管理者操作說明搬到後台頁最下方；`sayTime`／`sayDate` 移到 `app/booking/test/lib/time.ts`。修改前備份 `backup/pre-easy-sop-2026-12-09` 指向 `b2e9690`。
+- 2026-12-09 預約號碼改流水號（1001 起）、查詢分「有號碼／沒號碼（手機＋Email）」、活動名稱必填；資料庫 migration `rinan_booking_simple_numbers_and_lookup` 已套用並以 anon 角色在交易內驗證後回滾（流水號已重設回 1001）。修改前備份 `backup/pre-simple-lookup-2026-12-09` 指向 `cd5ba6c`。

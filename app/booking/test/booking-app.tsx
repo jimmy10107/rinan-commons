@@ -3,7 +3,7 @@
 // 流程：1 借哪裡 → 2 哪一天 → 3 幾點、多久 → 4 做什麼、幾個人 → 5 怎麼聯絡你 → 確認 → 送出完成。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { rpc, BookingError, type Booking, type BookingConfig, type CalendarEvent, type Space } from './lib/api';
+import { rpc, BookingError, type Booking, type BookingConfig, type BookingStatus, type CalendarEvent, type SlotOut, type Space } from './lib/api';
 import { addDays, fromMinutes, parseYmd, rangeLabel, sayDate, sayTime, todayYmd, weekday, WEEK } from './lib/time';
 import { cellState, cellsFor, indexEvents } from './lib/availability';
 import { MonthCalendar } from './calendar';
@@ -158,10 +158,13 @@ export function BookingApp() {
 
   const checkWhat = () => {
     const e: typeof errors = {};
+    if (!form.title.trim()) e.title = '請寫活動名稱，例如：五年二班讀書會。';
+    else if (form.title.trim().length < 2) e.title = '活動名稱至少要 2 個字。';
     if (!form.category) e.category = '請點一個最接近的活動。';
     if (capacity && form.attendees > capacity) e.attendees = `這裡最多約 ${capacity} 人。人比較多，可以回第 1 步選「兩個都要」。`;
-    if (form.title.trim() && form.title.trim().length < 2) e.title = '名稱至少要 2 個字，或是空著不填。';
     setErrors(e);
+    if (e.title) focusField('bk-title');
+    else if (e.category) focusField('bk-category');
     if (!Object.keys(e).length) go('contact');
   };
   const checkContact = () => {
@@ -172,7 +175,7 @@ export function BookingApp() {
     if (!form.consent) e.consent = '請勾選同意，我們才能聯絡你。';
     setErrors(e);
     const first = Object.keys(e)[0];
-    if (first) document.getElementById(`bk-${first}`)?.focus();
+    if (first) focusField(`bk-${first}`);
     else go('review');
   };
 
@@ -185,7 +188,7 @@ export function BookingApp() {
     try {
       const booking = await rpc<Booking>('booking_submit', {
         p: {
-          title: form.title.trim().length >= 2 ? form.title.trim() : form.category,
+          title: form.title.trim(),
           category: form.category, attendees: form.attendees,
           contact_name: form.contact_name.trim(), phone: form.phone.trim(), email: form.email.trim(),
           organization: '', notes: form.notes.trim(), nl_input: '', public_title: false,
@@ -222,7 +225,7 @@ export function BookingApp() {
       </div>
       <section className="bk-easy-card" aria-labelledby="bk-step-h">
         <h2 id="bk-step-h" ref={headRef} tabIndex={-1}>查詢或取消預約</h2>
-        <p className="bk-easy-lead">輸入預約號碼，和預約時留的 Email 或電話。</p>
+        <p className="bk-easy-lead">有預約號碼，輸入號碼就能查。忘記號碼，用手機和 Email 找。</p>
         <Lookup prefill={lookupPrefill} onChanged={() => config && loadEvents(config).catch(() => undefined)} />
       </section>
     </div>;
@@ -305,8 +308,13 @@ export function BookingApp() {
 
       {/* 4. 做什麼、幾個人 */}
       {config && step === 'what' && <>
-        <p className="bk-easy-lead">點一個最接近的就可以。</p>
-        <div className="bk-easy-cats" role="radiogroup" aria-label="活動" id="bk-category" tabIndex={-1}>
+        <label className="bk-easy-field first" htmlFor="bk-title"><span>活動名稱 <em className="must">一定要填</em></span>
+          <input id="bk-title" value={form.title} maxLength={80} onChange={e => set('title', e.target.value)} placeholder="例如：五年二班讀書會" aria-invalid={!!errors.title} aria-describedby={errors.title ? 'bk-title-err' : undefined} />
+        </label>
+        {errors.title && <p className="bk-easy-err" id="bk-title-err">{errors.title}</p>}
+
+        <h3 className="bk-easy-sub">比較像哪一種？</h3>
+        <div className="bk-easy-cats" role="radiogroup" aria-label="活動類型" id="bk-category" tabIndex={-1}>
           {config.categories.map(c => <button type="button" role="radio" aria-checked={form.category === c} key={c}
             className={form.category === c ? 'on' : ''} onClick={() => set('category', c)}>
             <span className="ic" aria-hidden="true">{look(c).icon}</span>
@@ -323,11 +331,6 @@ export function BookingApp() {
         </div>
         <p className="bk-easy-hint">{capacity ? `這裡最多約 ${capacity} 人。` : ''}不確定就寫大概的數字。</p>
         {errors.attendees && <p className="bk-easy-err">{errors.attendees}</p>}
-
-        <label className="bk-easy-field" htmlFor="bk-title"><span>活動名稱 <em>可以不填</em></span>
-          <input id="bk-title" value={form.title} maxLength={80} onChange={e => set('title', e.target.value)} placeholder="例如：五年二班讀書會" />
-        </label>
-        {errors.title && <p className="bk-easy-err">{errors.title}</p>}
         <button type="button" className="bk-easy-btn" onClick={checkWhat}>好，下一步 →</button>
       </>}
 
@@ -371,7 +374,7 @@ export function BookingApp() {
           <Row k="地方" v={spaceLabel(space)} onEdit={() => go('space')} />
           <Row k="日期" v={sayDate(date, today)} onEdit={() => go('day')} />
           <Row k="時間" v={slotText} onEdit={() => go('time')} />
-          <Row k="做什麼" v={`${look(form.category).icon} ${form.title.trim().length >= 2 ? `${form.title.trim()}（${look(form.category).label}）` : look(form.category).label}`} onEdit={() => go('what')} />
+          <Row k="做什麼" v={`${look(form.category).icon} ${form.title.trim()}（${look(form.category).label}）`} onEdit={() => go('what')} />
           <Row k="人數" v={`約 ${form.attendees} 人`} onEdit={() => go('what')} />
           <Row k="聯絡人" v={`${form.contact_name.trim()}・${form.phone.trim()}`} onEdit={() => go('contact')} />
           <Row k="Email" v={form.email.trim()} onEdit={() => go('contact')} />
@@ -405,6 +408,14 @@ export function BookingApp() {
 
     <p className="bk-easy-foot">有問題可以寫信到 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a>・<Link href="/booking/test/sop/">看借場地規則</Link></p>
   </div>;
+}
+
+/** 有錯誤時把該欄捲到畫面中間再聚焦，手機上才看得到錯誤訊息 */
+function focusField(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function friendly(msg: string) {
@@ -450,54 +461,125 @@ function CopyButton({ text }: { text: string }) {
   }}>{done ? '已複製 ✓' : '複製號碼'}</button>;
 }
 
+// 查詢結果：只用號碼查時沒有活動名稱與留言（不公開個資）；用手機＋Email 找到的才有
+type Found = { code: string; status: BookingStatus; category: string; title?: string; decision_note?: string; slots: SlotOut[] };
+const STATUS_WORDS: Record<BookingStatus, string> = {
+  pending: '還在等稻站確認，確認後會寄 Email 給你。',
+  approved: '借到了！記得準時來喔。',
+  rejected: '這次沒辦法借，稻站的信裡有說明。',
+  cancelled: '這個預約已經取消了。',
+};
+const errText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
+
 function Lookup({ prefill, onChanged }: { prefill: { code: string; contact: string } | null; onChanged: () => void }) {
+  const [tab, setTab] = useState<'code' | 'find'>('code');
   const [code, setCode] = useState('');
-  const [contact, setContact] = useState('');
-  const [booking, setBooking] = useState<Booking | null>(null);
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [results, setResults] = useState<Found[] | null>(null);
+  const [verified, setVerified] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const [reason, setReason] = useState('');
-  useEffect(() => { if (prefill) { setCode(prefill.code); setContact(prefill.contact); } }, [prefill]);
 
-  const find = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    setError(''); setBusy(true); setConfirm(false);
-    try { setBooking(await rpc<Booking>('booking_lookup', { p_code: code.trim(), p_contact: contact.trim() })); }
-    catch (err) { setBooking(null); setError(err instanceof Error ? err.message : '查詢失敗'); }
+  const byCode = useCallback(async (value: string) => {
+    if (!value.trim()) { setError('請輸入預約號碼。'); return; }
+    setError(''); setBusy(true); setResults(null);
+    try { setResults([await rpc<Found>('booking_status', { p_code: value })]); }
+    catch (err) { setError(errText(err, '查詢失敗，請再試一次。')); }
+    finally { setBusy(false); }
+  }, []);
+  const byContact = async () => {
+    if (phone.replace(/\D/g, '').length < 8 || !/@/.test(email)) { setError('請填預約時留的手機和 Email。'); return; }
+    setError(''); setBusy(true); setResults(null);
+    try {
+      const list = await rpc<Found[]>('booking_find', { p_phone: phone, p_email: email });
+      if (!list?.length) setError('找不到預約。請確認手機和 Email 是預約時留的那一組。');
+      else { setResults(list); setVerified(email.trim()); }
+    } catch (err) { setError(errText(err, '查詢失敗，請再試一次。')); }
     finally { setBusy(false); }
   };
-  const cancel = async () => {
-    if (!confirm) { setConfirm(true); return; }
-    setBusy(true); setError('');
-    try { setBooking(await rpc<Booking>('booking_cancel', { p_code: code.trim(), p_contact: contact.trim(), p_reason: reason })); setConfirm(false); onChanged(); }
-    catch (err) { setError(err instanceof Error ? err.message : '取消失敗'); }
-    finally { setBusy(false); }
-  };
-  const upcoming = booking && booking.slots.length > 0 && new Date(booking.slots[0].starts_at).getTime() > Date.now();
+  // 從「送出成功」過來：直接幫忙查好
+  useEffect(() => {
+    if (!prefill) return;
+    setTab('code'); setCode(prefill.code); setVerified(prefill.contact);
+    byCode(prefill.code);
+  }, [prefill, byCode]);
+  const switchTab = (t: 'code' | 'find') => { setTab(t); setResults(null); setError(''); if (!prefill) setVerified(''); };
+  const update = (b: Found) => { setResults(list => list?.map(x => (x.code === b.code ? { ...x, ...b } : x)) ?? null); onChanged(); };
 
   return <div className="bk-easy-lookup">
-    <form onSubmit={find}>
+    <div className="bk-easy-tabs" role="tablist" aria-label="查詢方式">
+      <button type="button" role="tab" aria-selected={tab === 'code'} className={tab === 'code' ? 'on' : ''} onClick={() => switchTab('code')}>🔢 我有預約號碼</button>
+      <button type="button" role="tab" aria-selected={tab === 'find'} className={tab === 'find' ? 'on' : ''} onClick={() => switchTab('find')}>📱 我沒有號碼</button>
+    </div>
+
+    {tab === 'code' ? <form onSubmit={e => { e.preventDefault(); byCode(code); }}>
       <label className="bk-easy-field" htmlFor="bk-lookup-code"><span>預約號碼</span>
-        <input id="bk-lookup-code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="RN1220-AB12" className="mono" autoComplete="off" />
+        <input id="bk-lookup-code" className="mono bk-easy-codeinput" value={code} onChange={e => setCode(e.target.value)} placeholder="例如：1024"
+          inputMode="numeric" autoComplete="off" enterKeyHint="search" />
       </label>
-      <label className="bk-easy-field" htmlFor="bk-lookup-contact"><span>Email 或電話</span>
-        <input id="bk-lookup-contact" value={contact} onChange={e => setContact(e.target.value)} autoComplete="email" />
+      <button type="submit" className="bk-easy-btn" disabled={busy}>{busy ? '查詢中…' : '查詢'}</button>
+    </form> : <form onSubmit={e => { e.preventDefault(); byContact(); }}>
+      <p className="bk-easy-hint">填預約時留的手機和 Email，兩個都要對。</p>
+      <label className="bk-easy-field" htmlFor="bk-find-phone"><span>手機</span>
+        <input id="bk-find-phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="0912345678" autoComplete="tel" />
       </label>
-      <button type="submit" className="bk-easy-btn" disabled={busy || !code.trim() || !contact.trim()}>{busy && !confirm ? '查詢中…' : '查詢'}</button>
-    </form>
+      <label className="bk-easy-field" htmlFor="bk-find-email"><span>Email</span>
+        <input id="bk-find-email" type="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
+      </label>
+      <button type="submit" className="bk-easy-btn" disabled={busy}>{busy ? '查詢中…' : '找我的預約'}</button>
+    </form>}
+
     {error && <p className="bk-easy-err" role="alert">{error}</p>}
-    {booking && <div className="bk-easy-result">
-      <p className="bk-easy-status"><StatusBadge status={booking.status} /> <b>{booking.title}</b></p>
-      <ul className="bk-easy-recap">{booking.slots.map((s, i) => <li key={i}>{rangeLabel(s.starts_at, s.ends_at)}・{s.space}</li>)}</ul>
-      {booking.status === 'pending' && <p className="bk-easy-note">還在等稻站確認，確認後會寄 Email 給你。</p>}
-      {booking.decision_note && <p className="bk-easy-note">稻站留言：{booking.decision_note}</p>}
-      {(booking.status === 'pending' || booking.status === 'approved') && upcoming && <div className="bk-easy-cancel">
-        {confirm && <label className="bk-easy-field" htmlFor="bk-cancel-reason"><span>為什麼要取消？<em>可以不填</em></span>
-          <input id="bk-cancel-reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={300} /></label>}
-        <button type="button" className={`bk-easy-btn ${confirm ? 'danger' : 'ghost'}`} onClick={cancel} disabled={busy}>{confirm ? '確定要取消' : '我要取消這個預約'}</button>
-        {confirm && <button type="button" className="bk-easy-btn ghost" onClick={() => setConfirm(false)}>不要取消</button>}
-      </div>}
+    {results && <div aria-live="polite">
+      {results.length > 1 && <p className="bk-easy-hint">找到 {results.length} 筆預約。</p>}
+      {results.map(b => <FoundCard key={b.code} b={b} contact={verified} onChanged={update} />)}
     </div>}
+  </div>;
+}
+
+function FoundCard({ b, contact, onChanged }: { b: Found; contact: string; onChanged: (b: Found) => void }) {
+  const [open, setOpen] = useState(false);
+  const [who, setWho] = useState(contact);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { setWho(contact); }, [contact]);
+  const upcoming = b.slots.length > 0 && new Date(b.slots[0].starts_at).getTime() > Date.now();
+  const canCancel = (b.status === 'pending' || b.status === 'approved') && upcoming;
+  // 包場時同一段時間有兩個空間，合成一行
+  const lines = b.slots.reduce<{ key: string; when: string; spaces: string[] }[]>((acc, s) => {
+    const key = `${s.starts_at}|${s.ends_at}`;
+    const hit = acc.find(x => x.key === key);
+    if (hit) hit.spaces.push(s.space); else acc.push({ key, when: rangeLabel(s.starts_at, s.ends_at), spaces: [s.space] });
+    return acc;
+  }, []);
+  const cancel = async () => {
+    if (!who.trim()) { setError('請輸入預約時留的 Email 或電話。'); return; }
+    setBusy(true); setError('');
+    try {
+      const res = await rpc<Booking>('booking_cancel', { p_code: b.code, p_contact: who.trim(), p_reason: reason });
+      onChanged({ ...b, status: res.status });
+      setOpen(false);
+    } catch (err) { setError(errText(err, '取消失敗，請再試一次。')); }
+    finally { setBusy(false); }
+  };
+
+  return <div className="bk-easy-result">
+    <div className="bk-easy-status"><span className="bk-easy-no">預約號碼 <b className="mono">{b.code}</b></span><StatusBadge status={b.status} /></div>
+    {b.title && <p className="bk-easy-title">{b.title}</p>}
+    <ul className="bk-easy-recap">{lines.map(l => <li key={l.key}>{l.when}・{l.spaces.join('＋')}</li>)}</ul>
+    <p className="bk-easy-note">{STATUS_WORDS[b.status]}</p>
+    {b.decision_note && <p className="bk-easy-note">稻站留言：{b.decision_note}</p>}
+    {canCancel && !open && <button type="button" className="bk-easy-btn ghost" onClick={() => setOpen(true)}>我要取消這個預約</button>}
+    {canCancel && open && <div className="bk-easy-cancel">
+      {!contact && <label className="bk-easy-field" htmlFor={`bk-who-${b.code}`}><span>預約時留的 Email 或電話 <em>確認是你本人</em></span>
+        <input id={`bk-who-${b.code}`} value={who} onChange={e => setWho(e.target.value)} autoComplete="email" /></label>}
+      <label className="bk-easy-field" htmlFor={`bk-reason-${b.code}`}><span>為什麼要取消？<em>可以不填</em></span>
+        <input id={`bk-reason-${b.code}`} value={reason} onChange={e => setReason(e.target.value)} maxLength={300} /></label>
+      <button type="button" className="bk-easy-btn danger" onClick={cancel} disabled={busy}>{busy ? '取消中…' : '確定要取消'}</button>
+      <button type="button" className="bk-easy-btn ghost" onClick={() => { setOpen(false); setError(''); }}>不要取消</button>
+    </div>}
+    {error && <p className="bk-easy-err" role="alert">{error}</p>}
   </div>;
 }

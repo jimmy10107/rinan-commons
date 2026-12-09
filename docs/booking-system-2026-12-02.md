@@ -6,6 +6,8 @@
 
 > **2026-12-09 說明頁簡化。** `/booking/test/sop/` 改成給申請人的「借場地說明」：五個步驟（各一句話）、然後呢、要記得的事 6 條（數字讀資料庫設定）、常見問題 6 題、開始借場地按鈕。拿掉即時統計、系統架構、管理者流程與設定；管理者操作說明搬到 `/booking/test/admin/` 最下方（可展開）。
 
+> **2026-12-09 號碼與查詢。** 預約號碼改成流水號（sequence `rinan_booking.request_no`，從 1001 開始；舊的 RN 格式號碼照常可查）。查詢改兩種：①「我有預約號碼」只輸入號碼→ `booking_status`（只回傳狀態、時間、空間、類型，不含個資；取消仍需 Email 或電話）；②「我沒有號碼」手機＋Email 都對→ `booking_find` 列出最多 20 筆並可直接取消。號碼輸入容錯（空白、#、全形數字）。活動名稱改為必填（第 4 步最上方）。見 `supabase/booking/003_simple_numbers_and_lookup.sql`（migration `rinan_booking_simple_numbers_and_lookup`）。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構
