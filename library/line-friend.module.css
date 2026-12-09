@@ -13,6 +13,9 @@
   color: #173d27;
   background: #eff9f0;
   text-decoration: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
   box-shadow: 0 3px 0 #163d2706;
   touch-action: manipulation;
   transition: border-color .2s, background .2s, box-shadow .2s;

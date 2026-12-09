@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LineFriendLink } from "./line-friend";
+import { LineChatAction, lineChatUrl } from "./line-chat";
 import style from "./contact.module.css";
 
 type Choices = { lineReminder: boolean; phone: string; email: string };
@@ -98,17 +99,11 @@ export function useReaderContact<S>(sdk: S, api: ContactApi<S>, enabled: boolean
 
 type ContactState = ReturnType<typeof useReaderContact>;
 
-function oaChatUrl(id: string | null | undefined, text?: string) {
-  if (!id || !/^@[A-Za-z0-9._-]+$/.test(id)) return null;
-  const base = "https://line.me/R/oaMessage/" + encodeURIComponent(id);
-  return text ? base + "/?" + encodeURIComponent(text) : base;
-}
-
 export function ContactSettings({ state, linked = true, bindingUncertain = false }: { state: ContactState; linked?: boolean; bindingUncertain?: boolean }) {
   const { preferences, error, checking, retry } = state;
   return <details className={style.settings}>
     <summary>LINE 還書提醒</summary>
-    <LineFriendLink accountId={preferences?.officialAccountId} />
+    <LineFriendLink accountId={preferences?.officialAccountId} linked={linked} bind={!linked} />
     {error && <div className={style.feedback} role="status">
       <p>{preferences ? "暫時無法更新提醒狀態，以下保留上次確認的設定。" : "暫時無法確認提醒狀態。"}</p>
       <p>{error}</p>
@@ -171,8 +166,8 @@ export function BorrowerChat({ books, date, accountId, receipt = false, autoRene
 }) {
   const [feedback, setFeedback] = useState<"idle" | "copied" | "select">("idle");
   const text = "我在日南稻站借了" + books.map(book => "《" + book.title + "》" + (book.contact_code ? "（借閱碼 " + book.contact_code + "）" : "")).join("、") + (autoRenew ? "，首期借到 " + date + "，到期仍未歸還會免費續借一次。" : "，預計 " + date + " 前歸還。");
-  const prefilled = oaChatUrl(accountId, text);
-  const url = prefilled && prefilled.length <= 2000 ? prefilled : oaChatUrl(accountId);
+  const url = lineChatUrl(accountId ?? "", text);
+  const needsPaste = url === lineChatUrl(accountId ?? "");
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
@@ -184,11 +179,9 @@ export function BorrowerChat({ books, date, accountId, receipt = false, autoRene
 
   return <details className={style.chat} open={receipt || undefined}>
     <summary>聯絡稻站</summary>
-    <p>{!url ? "複製借閱訊息，貼到稻站 LINE 官方帳號的聊天室。若尚未加入好友，請向現場人員確認帳號。" : prefilled === url
-      ? "開啟聊天室後，按「傳送」就能讓稻站找到這筆借閱。"
-      : "請先複製借閱訊息，再開啟稻站聊天室貼上並傳送。"}</p>
+    <p>{!url ? "複製借閱訊息，貼到稻站 LINE 官方帳號的聊天室。若尚未加入好友，請向現場人員確認帳號。" : needsPaste ? "請先複製借閱訊息，再開啟稻站聊天室貼上並傳送。" : "把借閱訊息傳給稻站，方便我們找到這筆借閱。訊息由你確認後再傳送。"}</p>
     <div className={style.actions}>
-      {url && <a className={style.link} href={url}>開啟稻站 LINE 聊天 ↗</a>}
+      {url && <LineChatAction className={style.link} accountId={accountId!} message={text}>{mobile => mobile ? "開啟稻站 LINE 聊天 ↗" : "用 LINE 聯絡稻站"}</LineChatAction>}
       <button type="button" onClick={copy}>複製借閱訊息</button>
     </div>
     {feedback === "copied" && <p role="status">已複製，請到稻站聊天室貼上。</p>}

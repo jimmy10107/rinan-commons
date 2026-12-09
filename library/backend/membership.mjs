@@ -164,7 +164,7 @@ export async function emailAuth(request, env, ctx, verify, json) {
         Authorization: "Bearer " + env.LIBRARY_MAIL_KEY,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ email: destination, code }),
+      body: JSON.stringify({ email: destination, code, purpose: person ? "login" : "register" }),
       redirect: "manual",
       signal: AbortSignal.timeout(15000),
     })
