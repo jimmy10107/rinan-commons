@@ -108,7 +108,7 @@ export function ContactSettings({ state, linked = true, bindingUncertain = false
   const { preferences, error, checking, retry } = state;
   return <details className={style.settings}>
     <summary>LINE 還書提醒</summary>
-    <LineFriendLink accountId={preferences?.officialAccountId} />
+    <LineFriendLink accountId={preferences?.officialAccountId} linked={linked} bind={!linked} />
     {error && <div className={style.feedback} role="status">
       <p>{preferences ? "暫時無法更新提醒狀態，以下保留上次確認的設定。" : "暫時無法確認提醒狀態。"}</p>
       <p>{error}</p>

@@ -4,7 +4,10 @@ import { ScanBook, CatalogPolicies, Metrics } from "./desk-tools";
 import Script from "next/script";
 import { MemberLogin, libraryApi, type Profile } from "./member-login";
 import { LibraryBrand } from "./brand";
-import { LineFriendLink } from "./line-friend";
+import { LineFriendLink, LineIcon } from "./line-friend";
+import { LoginChoices, LineMemberBanner } from "./entry";
+import { BookBrowser, createInitialBookBrowserState } from "./book-browser";
+import type { BookMetadataMap } from "./book-categories";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./reader.module.css";
 import accountStyles from "./account.module.css";
@@ -138,12 +141,8 @@ function initializeLiff() {
   const sdk = (window as Window & { liff?: Liff }).liff;
   if (!sdk) return Promise.reject(new Error("無法載入 LINE 登入，請重新開啟借閱頁。"));
 
-  // The LIFF endpoint is /library/. Keep its callback query when the host redirects to /library.
-  const url = new URL(window.location.href);
-  if (url.pathname.endsWith("/library")) {
-    url.pathname += "/";
-    window.history.replaceState(window.history.state, "", url);
-  }
+  // LIFF restores its callback path, query and fragment during initialization.
+  // The host preserves /library/; do not rewrite the URL before this resolves.
   liffInitialization = sdk.init({ liffId }).then(() => sdk).catch(error => {
     liffInitialization = undefined;
     throw error;
@@ -239,92 +238,236 @@ function AccountSession({ sdk, admin, liffUrl }: { sdk: Liff; admin: boolean; li
   </>;
 }
 
-function PhoneReader({ line }: { line: Liff | null }) {
+type MemberState = { profile: Profile | null; linked: boolean; chat: boolean };
+type EntryMode = "choose" | "phone" | "register" | "line";
+type LineIntent = "records" | "link";
+type AuthChoice = "auto" | "phone" | "line" | "entry";
+const lineIntentKey = "library-line-login-intent";
+
+function savedLineIntent(memberSession: string): LineIntent | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(lineIntentKey) || "null");
+    const age = saved && Date.now() - saved.at;
+    // URL parameters alone are never permission to join two identities.
+    if (saved && Number.isFinite(age) && age >= 0 && age < 10 * 60_000 &&
+        (saved.intent === "records" || (saved.intent === "link" && memberSession && saved.memberSession === memberSession))) return saved.intent;
+  } catch { /* Ignore malformed or expired local intent. */ }
+  sessionStorage.removeItem(lineIntentKey);
+  return null;
+}
+
+function phoneSessionSdk(token: string): Liff {
+  return {
+    init: async () => {}, isLoggedIn: () => true, isInClient: () => false,
+    logout: () => {}, openWindow: () => {}, login: () => {}, getIDToken: () => token,
+  };
+}
+
+function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lineError: string; bookMetadata: BookMetadataMap }) {
   const [token, setToken] = useState("");
   const [ready, setReady] = useState(false);
-  const [wanted,setWanted]=useState("");
-  const [ticket,setTicket] = useState("");
+  const [wanted, setWanted] = useState("");
+  const [ticket, setTicket] = useState("");
   const [hideLine, setHideLine] = useState(false);
-  const [state, setState] = useState<{
-    profile: Profile | null;
-    linked: boolean;
-    chat: boolean;
-  } | null>(null);
+  const [authChoice, setAuthChoice] = useState<AuthChoice>("auto");
+  const [loadedState, setState] = useState<MemberState | null>(null);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [profileChecking, setProfileChecking] = useState(false);
   const [profileError, setProfileError] = useState("");
+  const [entryMode, setEntryMode] = useState<EntryMode>("choose");
+  const [initialTab, setInitialTab] = useState<Tab>("books");
+  const [lineIntent, setLineIntent] = useState<LineIntent | null>(null);
+  const [pendingLineLogin, setPendingLineLogin] = useState(false);
+  const [lineActionError, setLineActionError] = useState("");
   const profileAuth = useRef<Liff | null>(null);
+  const lineAttempt = useRef(false);
+  const lineMustReopen = useRef(false);
+  const entryTouched = useRef(false);
+  const entryUrlRead = useRef(false);
+  const urlCleanupPending = useRef(false);
+  const actionGuard = useRef(false);
+  const entryPanel = useRef<HTMLElement>(null);
+
   useEffect(() => {
-    setToken(sessionStorage.getItem("library-member-session") || "");
-    setTicket(new URLSearchParams(window.location.hash.slice(1)).get("chat") || "");
-    const book=new URLSearchParams(location.search).get("book")||"";
-    if(/^book-\d{3,}$/.test(book))setWanted(book);
+    const savedToken = sessionStorage.getItem("library-member-session") || "";
+    setToken(savedToken);
+    const params = new URLSearchParams(window.location.search);
+    const savedIntent = savedLineIntent(savedToken);
+    // Reserve the LINE entry while LIFF restores its URL. Do not show a stale
+    // phone identity or consume callback values before initialization finishes.
+    if (params.get("login") === "line" || params.has("liff.state") || savedIntent) {
+      setEntryMode("line");
+      setInitialTab("current");
+      setLineIntent(savedIntent || "records");
+      setAuthChoice(savedIntent === "link" ? "phone" : "line");
+    }
     setReady(true);
   }, []);
-  const phoneSdk = useMemo<Liff | null>(
-    () =>
-      token
-        ? {
-            init: async () => {},
-            isLoggedIn: () => true,
-            isInClient: () => false,
-            logout: () => {},
-            openWindow: () => {},
-            login: () => {},
-            getIDToken: () => token,
 
-          }
-        : null,
-    [token],
-  );
-  const auth = phoneSdk || (!hideLine && line?.isLoggedIn() ? line : null);
+  const phoneSdk = useMemo(() => token ? phoneSessionSdk(token) : null, [token]);
+  const lineAuth = !hideLine && line?.isLoggedIn() ? line : null;
+  const auth = authChoice === "entry" ? null : authChoice === "line" ? lineAuth : authChoice === "phone" ? phoneSdk : phoneSdk || lineAuth;
+  // Do not briefly render a previous member while another credential is being checked.
+  const state = profileAuth.current === auth ? loadedState : null;
+
+  function clearLineIntent() {
+    sessionStorage.removeItem(lineIntentKey);
+    setLineIntent(null);
+    if (!line) { urlCleanupPending.current = true; return; }
+    urlCleanupPending.current = false;
+    const url = new URL(window.location.href);
+    for (const name of ["login", "intent", "line_return", "view"]) url.searchParams.delete(name);
+    window.history.replaceState(window.history.state, "", url);
+  }
+
+  function chooseEntry(mode: EntryMode) {
+    entryTouched.current = true;
+    setHideLine(true);
+    setAuthChoice("entry");
+    setEntryMode(mode);
+    setPendingLineLogin(false);
+    setLineActionError("");
+    lineAttempt.current = false;
+    clearLineIntent();
+    setState(null);
+    window.requestAnimationFrame(() => entryPanel.current?.focus({ preventScroll: true }));
+  }
+
+  function startLineLogin(intent: LineIntent = "records") {
+    entryTouched.current = true;
+    if (intent === "link" && !phoneSdk) intent = "records";
+    setHideLine(false);
+    setAuthChoice(intent === "link" ? "phone" : "line");
+    setEntryMode("line");
+    setInitialTab("current");
+    setLineIntent(intent);
+    setLineActionError("");
+    setNotice("");
+    sessionStorage.setItem(lineIntentKey, JSON.stringify({ intent, at: Date.now(), ...(intent === "link" ? { memberSession: token } : {}) }));
+    if (!line) { setPendingLineLogin(true); return; }
+    setPendingLineLogin(false);
+    if (line.isLoggedIn() && !lineMustReopen.current) {
+      if (intent === "records") clearLineIntent();
+      return;
+    }
+    if (lineAttempt.current) return;
+    lineAttempt.current = true;
+    try {
+      if (line.isInClient()) {
+        // Initialization normally signs in inside LINE. Never redirect again automatically
+        // if it failed; a reader may explicitly reopen the app with the retry button.
+        lineAttempt.current = false;
+        setLineActionError("LINE 登入尚未完成。請按「再試一次 LINE 登入」重新開啟。");
+        return;
+      }
+      const redirect = new URL("https://www.rinancommons.com/library/");
+      redirect.searchParams.set("login", "line");
+      redirect.searchParams.set("intent", intent);
+      redirect.searchParams.set("view", "current");
+      redirect.searchParams.set("line_return", "1");
+      if (wanted) redirect.searchParams.set("book", wanted);
+      if (ticket) redirect.hash = "chat=" + encodeURIComponent(ticket);
+      line.login({ redirectUri: redirect.href });
+    } catch (error) {
+      lineAttempt.current = false;
+      setLineActionError(error instanceof Error ? error.message : "暫時無法開啟 LINE 登入，請再試一次。");
+    }
+  }
+
+  useEffect(() => {
+    if (!ready || (!line && !lineError) || entryUrlRead.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const book = params.get("book") || "";
+    if (/^book-\d{3,}$/.test(book)) setWanted(book);
+    setTicket(new URLSearchParams(window.location.hash.slice(1)).get("chat") || "");
+    if (!line) return;
+    entryUrlRead.current = true;
+    const savedIntent = savedLineIntent(token);
+    if (!entryTouched.current && (params.get("login") === "line" || savedIntent || line.isInClient())) {
+      setEntryMode("line"); setInitialTab("current");
+      setAuthChoice(savedIntent === "link" ? "phone" : "line");
+      setLineIntent(savedIntent || "records");
+      // A cancelled callback must offer a retry instead of starting a new login.
+      if (!line.isLoggedIn() && params.get("login") === "line" && params.get("line_return") !== "1") setPendingLineLogin(true);
+    }
+    if (urlCleanupPending.current) clearLineIntent();
+  // Read LIFF-restored values once; a deliberate phone choice must not be overridden.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line, lineError, ready]);
+
+  function retryLineLogin() {
+    lineAttempt.current = false;
+    if (!line) { window.location.reload(); return; }
+    if (line.isInClient()) {
+      const retry = new URL("https://liff.line.me/" + liffId + "/");
+      retry.searchParams.set("login", "line");
+      retry.searchParams.set("intent", lineIntent || "records");
+      retry.searchParams.set("view", "current");
+      retry.searchParams.set("line_return", "1");
+      if (wanted) retry.searchParams.set("book", wanted);
+      if (ticket) retry.hash = "chat=" + encodeURIComponent(ticket);
+      window.location.assign(retry.href);
+      return;
+    }
+    startLineLogin(lineIntent || "records");
+  }
+
+  useEffect(() => {
+    if (!ready || !line) return;
+    if (line.isLoggedIn() && !hideLine) {
+      if (!phoneSdk || lineIntent) setInitialTab("current");
+      if (lineIntent === "records") clearLineIntent();
+      setLineActionError("");
+      return;
+    }
+    if (pendingLineLogin) startLineLogin(lineIntent || "records");
+    else if (entryMode === "line" && !line.isLoggedIn() && !lineAttempt.current) {
+      setLineActionError("LINE 登入尚未完成。請再試一次，或改用手機與信箱驗證。");
+    }
+  // These events resume an explicit login request after the SDK is initialized.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line, ready, pendingLineLogin]);
+
   useEffect(() => {
     if (!auth) {
-      setState(null);
-      profileAuth.current = null;
-      setProfileChecking(false);
-      setProfileError("");
+      setState(null); profileAuth.current = null;
+      setProfileChecking(false); setProfileError("");
       return;
     }
     const abort = new AbortController();
-    // Returning from LINE must refresh the status without unmounting the book bag.
-    if (profileAuth.current !== auth) {
-      setState(null);
-      profileAuth.current = auth;
-    }
-    setProfileChecking(true);
-    setProfileError("");
-    callApi<{ profile: Profile | null; linked: boolean; chat: boolean }>(
-      auth,
-      "/api/me/profile",
-      { signal: abort.signal },
-    )
-      .then((r) => {
-        if (!abort.signal.aborted) setState(r);
-      })
-      .catch((e) => {
+    if (profileAuth.current !== auth) { setState(null); profileAuth.current = auth; }
+    setProfileChecking(true); setProfileError("");
+    callApi<MemberState>(auth, "/api/me/profile", { signal: abort.signal })
+      .then(result => { if (!abort.signal.aborted) setState(result); })
+      .catch(error => {
         if (abort.signal.aborted) return;
-        if (e instanceof LibraryApiError && e.status === 401 && phoneSdk) {
-          sessionStorage.removeItem("library-member-session");
-          setToken("");
+        if (error instanceof LibraryApiError && error.status === 401) {
+          if (auth === phoneSdk) {
+            sessionStorage.removeItem("library-member-session"); setToken("");
+            setHideLine(true); setAuthChoice("entry"); setEntryMode("phone"); clearLineIntent(); setNotice("登入已過期，請再用信箱驗證一次。");
+          } else {
+            setHideLine(true); setEntryMode("line");
+            if (line && !line.isInClient()) line.logout();
+            lineMustReopen.current = Boolean(line?.isInClient());
+            lineAttempt.current = false;
+            setLineActionError("LINE 登入已過期，請重新登入。");
+          }
         }
-        setProfileError(e instanceof Error ? e.message : "暫時無法確認會員資料，請再試一次。");
+        setProfileError(error instanceof Error ? error.message : "暫時無法確認會員資料，請再試一次。");
       })
-      .finally(() => {
-        if (!abort.signal.aborted) setProfileChecking(false);
-      });
+      .finally(() => { if (!abort.signal.aborted) setProfileChecking(false); });
     return () => abort.abort();
-  }, [auth, revision, phoneSdk]);
+  }, [auth, revision, phoneSdk, line]);
+
   useEffect(() => {
     if (!auth) return;
     let lastRefresh = 0;
-    function refreshWhenBack() {
+    const refreshWhenBack = () => {
       if (document.visibilityState === "hidden" || Date.now() - lastRefresh < 1000) return;
-      lastRefresh = Date.now();
-      setRevision(value => value + 1);
-    }
+      lastRefresh = Date.now(); setRevision(value => value + 1);
+    };
     window.addEventListener("focus", refreshWhenBack);
     window.addEventListener("pageshow", refreshWhenBack);
     document.addEventListener("visibilitychange", refreshWhenBack);
@@ -334,115 +477,114 @@ function PhoneReader({ line }: { line: Liff | null }) {
       document.removeEventListener("visibilitychange", refreshWhenBack);
     };
   }, [auth]);
+
   async function connect() {
-    if (!phoneSdk || busy) return;
-    if (!line?.isLoggedIn()) {
-      if (line)
-        line.login({
-          redirectUri: new URL(window.location.pathname, window.location.origin)
-            .href,
-        });
-      else window.location.assign("https://liff.line.me/" + liffId);
-      return;
-    }
-    setBusy(true);
+    if (!phoneSdk || auth !== phoneSdk || actionGuard.current) return;
+    if (!line?.isLoggedIn()) { startLineLogin("link"); return; }
+    actionGuard.current = true; setBusy(true);
     try {
-      await callApi(phoneSdk, "/api/me/line", {
-        method: "POST",
-        extraHeaders: { "X-Library-Line": line.getIDToken() || "" },
-      });
-      setNotice("已連結 LINE。");
-      setRevision((n) => n + 1);
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : "連結失敗。");
-    } finally {
-      setBusy(false);
-    }
+      await callApi(phoneSdk, "/api/me/line", { method: "POST", extraHeaders: { "X-Library-Line": line.getIDToken() || "" } });
+      setNotice("LINE 登入已連結。下次可直接用 LINE 查看借閱紀錄。");
+      setRevision(value => value + 1);
+    } catch (error) { setNotice(error instanceof Error ? error.message : "LINE 連結未完成，請再試一次。"); }
+    finally { clearLineIntent(); actionGuard.current = false; setBusy(false); }
   }
+
+  useEffect(() => {
+    if (lineIntent === "link" && auth === phoneSdk && phoneSdk && line?.isLoggedIn() && !actionGuard.current) void connect();
+  // An explicit link intent survives the LINE authentication redirect.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineIntent, phoneSdk, line, auth]);
+
+  async function finishPhoneLogin(nextToken: string, linkAfterVerification = false) {
+    const shouldLink = Boolean(linkAfterVerification && line?.isLoggedIn());
+    let resultNotice = "";
+    if (shouldLink && line) {
+      try {
+        await callApi(phoneSessionSdk(nextToken), "/api/me/line", { method: "POST", extraHeaders: { "X-Library-Line": line.getIDToken() || "" } });
+        resultNotice = "驗證完成，LINE 登入也已連結。下次可以直接查看借閱紀錄。";
+      } catch (error) {
+        resultNotice = "手機驗證已完成；LINE 尚未連結。" + (error instanceof Error ? error.message : "請在會員設定再確認一次。");
+      }
+    }
+    sessionStorage.setItem("library-member-session", nextToken);
+    setToken(nextToken); setAuthChoice("phone"); setNotice(resultNotice);
+    setInitialTab(shouldLink ? "current" : "books");
+    setHideLine(false); setEntryMode("choose"); clearLineIntent();
+  }
+
   async function logout() {
-    if (!phoneSdk) return;
-    try {
-      await callApi(phoneSdk, "/api/auth/logout", { method: "POST" });
-    } catch {
-      /* Clear this browser even when offline. */
+    if (actionGuard.current) return;
+    actionGuard.current = true; setBusy(true);
+    try { if (phoneSdk && auth === phoneSdk) await callApi(phoneSdk, "/api/auth/logout", { method: "POST" }); }
+    catch { /* Clear this browser even when offline. */ }
+    finally {
+      sessionStorage.removeItem("library-member-session"); setToken("");
+      setHideLine(true); setAuthChoice("entry"); setState(null); setEntryMode("choose"); clearLineIntent();
+      setNotice("已登出會員。"); actionGuard.current = false; setBusy(false);
     }
-    sessionStorage.removeItem("library-member-session");
-    setToken("");
-    setHideLine(true);
-    setState(null);
-    setNotice("已登出會員。");
   }
+
   if (!ready) return <p role="status">載入會員登入…</p>;
+  const connectingLine = entryMode === "line" && (!auth || lineIntent === "link");
+  const needsLineLink = Boolean(auth === line && state && !state.profile && line?.isLoggedIn());
+  const ticketNeedsPhone = Boolean(ticket && (!phoneSdk || auth !== phoneSdk));
+  const phoneForm = (!auth && ["phone", "register"].includes(entryMode)) || needsLineLink || ticketNeedsPhone;
+
   return <>
-    {!auth && <section className={`${styles.loginIntro} ${shellStyles.loginIntro}`}>
-      <p className={styles.eyebrow}>接著，完成你的借閱</p>
-      <h2>登入稻站會員</h2>
-      <p>用手機號碼找到帳號，驗證碼會寄到註冊信箱。</p>
-      {wanted && <p>已保留館藏 {wanted.slice(5)}，登入後可核對書名與借期。</p>}
-      <a href={basePath + "/books/index.html#collection"}>還想看看？先逛書架 ↗</a>
+    {!auth && entryMode === "choose" && !ticketNeedsPhone && <LoginChoices onLine={() => startLineLogin()} onPhone={() => chooseEntry("phone")} onRegister={() => chooseEntry("register")} />}
+    {connectingLine && <section ref={entryPanel} tabIndex={-1} className={styles.lineLoginPanel} aria-label="LINE 登入進度">
+      <span className={styles.lineLoginIcon}><LineIcon /></span>
+      <h2>{lineActionError || lineError ? "LINE 還沒登入完成" : "正在開啟 LINE 登入"}</h2>
+      <p role="status">{lineActionError || lineError || (line ? "完成 LINE 登入後，會直接顯示你的借閱紀錄。" : "正在連線，請稍等一下。")}</p>
+      <div className={styles.actions}>
+        {(lineActionError || lineError) && <button type="button" className={styles.primaryButton} onClick={retryLineLogin}>再試一次 LINE 登入</button>}
+        <button type="button" onClick={() => chooseEntry("phone")}>改用手機與信箱驗證</button>
+        <button type="button" onClick={() => chooseEntry("choose")}>回到登入選擇</button>
+      </div>
     </section>}
-    {auth && !state && <div className={`${styles.loginIntro} ${shellStyles.loginIntro}`}>
-      <p role="status">{profileError || notice || "正在載入會員資料…"}</p>
-      {profileError && <button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>重新讀取會員資料</button>}
-    </div>}
-    {(!auth || (state && !state.profile) || (ticket && !phoneSdk)) && <div className={shellStyles.loginForm}>
-      {auth && state && !state.profile && <p className={styles.supporting}>你可在下方查看原有借閱。首次借書請先註冊稻站會員，或登入已建立的手機會員。</p>}
-      <MemberLogin onLogin={value => { sessionStorage.setItem("library-member-session", value); setToken(value); setNotice(""); }} />
-      {!auth && <p className={styles.supporting}><a href={"https://liff.line.me/" + liffId}>以 LINE 開啟，查看原有借閱 ↗</a></p>}
-    </div>}
-    {state?.profile && <details className={styles.memberSettings} open={Boolean(ticket) || undefined}>
-      <summary>
-        <span className={styles.memberIdentity}>
-          <span>{state.profile.name}</span>
-          <span className={styles.lineSummaryStatus} data-kind={profileError ? "unknown" : profileChecking ? "checking" : state.chat ? "linked" : "unlinked"}>
-            {profileError ? "LINE 狀態待確認" : profileChecking ? "確認 LINE 中…" : state.chat ? "LINE 已綁定" : "LINE 尚未綁定"}
-          </span>
-        </span>
-        <span>會員設定</span>
-      </summary>
-      <p>{state.profile.phone} · {state.profile.email}</p>
-      <section className={styles.lineMembership} aria-label="LINE 會員綁定">
-        <div className={styles.lineStatusPanel} data-kind={profileError ? "unknown" : profileChecking ? "checking" : state.chat ? "linked" : "unlinked"} role="status" aria-live="polite">
-          <span className={styles.lineStatusIcon} aria-hidden="true">{!profileChecking && !profileError && state.chat ? "✓" : "i"}</span>
-          <div>
-            <h3>LINE 會員綁定</h3>
-            <strong>{profileError ? "暫時無法確認綁定狀態" : profileChecking ? "正在確認綁定狀態…" : state.chat ? "已綁定借書會員" : "尚未綁定借書會員"}</strong>
-            <p>{profileError ? "剛剛沒有讀到最新狀態，請按下方「重新確認綁定」。" : profileChecking ? "確認後會顯示這個會員的 LINE 綁定狀態。" : state.chat ? "這個借書會員已連結稻站 LINE 聊天室。" : "照下面 3 步，把借書會員和 LINE 連在一起。"}</p>
+    {auth && !state && <section className={styles.lineLoginPanel}>
+      <h2>正在確認你的會員</h2>
+      <p role="status">{profileError || "讀取會員資料與借閱紀錄…"}</p>
+      {profileError && <div className={styles.actions}><button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>重新讀取會員資料</button><button type="button" onClick={() => void logout()}>回到登入選擇</button></div>}
+    </section>}
+    {phoneForm && <section ref={entryPanel} tabIndex={-1} className={shellStyles.loginForm} aria-label={needsLineLink ? "首次連結 LINE 會員" : "手機與信箱驗證"}>
+      {needsLineLink && <div className={styles.lineLinkIntro}><h2>再驗證一次，下次就能用 LINE 登入</h2><p>這個 LINE 還沒有連結借書會員。用自己的手機與信箱完成驗證後，我們會將兩個帳號連在一起。</p><p>已經有會員，選「登入」；第一次使用，選「點我註冊」。</p></div>}
+      {ticketNeedsPhone && <p className={styles.notice}>先驗證你的手機會員，接著確認 LINE 聊天室綁定。</p>}
+      <MemberLogin key={(needsLineLink ? "line-" : "phone-") + (entryMode === "register" ? "register" : "login")} initialMode={entryMode === "register" ? "register" : "login"} onBack={() => chooseEntry("choose")} completionLabel={needsLineLink ? "驗證並連結 LINE" : undefined} onLogin={nextToken => finishPhoneLogin(nextToken, needsLineLink)} />
+    </section>}
+    {state?.profile && <>
+      <LineMemberBanner chat={state.chat} loginLinked={state.linked} checking={profileChecking} uncertain={Boolean(profileError)} onConnect={phoneSdk && auth === phoneSdk && !busy ? () => void connect() : undefined} />
+      <details className={styles.memberSettings} open={Boolean(ticket) || undefined}>
+        <summary><span className={styles.memberIdentity}><span>{state.profile.name}</span></span><span>會員設定</span></summary>
+        <p>{state.profile.phone} · {state.profile.email}</p>
+        <section className={styles.lineMembership} aria-label="LINE 會員綁定">
+          <div className={styles.lineStatusPanel} data-kind={profileError ? "unknown" : profileChecking ? "checking" : state.chat ? "linked" : "unlinked"} role="status" aria-live="polite">
+            <span className={styles.lineStatusIcon} aria-hidden="true">{!profileChecking && !profileError && state.chat ? "✓" : "i"}</span>
+            <div><h3>LINE 聊天室與還書提醒</h3><strong>{profileError ? "暫時無法確認綁定狀態" : profileChecking ? "正在確認綁定狀態…" : state.chat ? "已綁定借書會員" : "尚未綁定聊天室"}</strong><p>{profileError ? "請按下方「重新確認綁定」。" : state.chat ? "你的借書會員已連結稻站 LINE 聊天室。" : "點開 LINE 後，傳送預先填好的「綁定借閱」，再確認回覆的連結。"}</p></div>
           </div>
-        </div>
-        <LineFriendLink />
-        {!state.chat && <ol className={styles.lineSteps} aria-label="LINE 綁定步驟">
-          <li>點上方圖示，加入稻站 LINE 好友。</li>
-          <li>在聊天室傳送「<strong>綁定借閱</strong>」。</li>
-          <li>點開 LINE 回覆的連結，確認綁定會員與還書提醒。</li>
-        </ol>}
-        <div className={styles.lineStatusActions}>
-          <button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>{profileChecking ? "確認中…" : "重新確認綁定"}</button>
-          <span>從 LINE 回來時，也會自動確認。</span>
-        </div>
-        {ticket && phoneSdk && <button type="button" className={styles.primaryButton} disabled={busy} onClick={async () => {
-          if (busy) return;
-          setBusy(true);
-          try {
-            const result = await callApi<{ url: string }>(phoneSdk, "/api/me/chat", { body: { ticket } });
-            window.location.assign(result.url);
-          } catch (error) { setNotice(error instanceof Error ? error.message : "請重新開啟聊天室連結。"); }
-          finally { setBusy(false); }
-        }}>確認綁定會員並接收還書提醒</button>}
-        {phoneSdk && !state.linked && <details className={styles.inlineDetails}>
-          <summary>查看原有 LINE 借閱紀錄</summary>
-          <p>以前曾用 LINE 借書？連結後，可在這個會員查看原有紀錄。</p>
-          <button type="button" disabled={busy} onClick={() => void connect()}>連結原有 LINE 借閱紀錄</button>
-        </details>}
-      </section>
-      <div className={styles.actions}>{phoneSdk ? <button type="button" disabled={busy} onClick={() => void logout()}>登出會員</button> : <button type="button" onClick={() => { setHideLine(true); setState(null); }}>改用手機號碼登入</button>}</div>
-    </details>}
-    {notice && state && <p role="status" className={styles.notice}>{notice}</p>}
-    {auth && state && <LibraryRecords key={state.profile?.phone || "existing"} wanted={wanted} sdk={auth} admin={false} registered={Boolean(state.profile)} linked={state.chat} bindingUncertain={Boolean(profileError)} />}
+          <LineFriendLink linked={state.chat} bind={!state.chat} />
+          <div className={styles.lineStatusActions}><button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>{profileChecking ? "確認中…" : "重新確認綁定"}</button><span>從 LINE 回來時，也會自動確認。</span></div>
+          {ticket && phoneSdk && auth === phoneSdk && <button type="button" className={styles.primaryButton} disabled={busy} onClick={async () => {
+            if (actionGuard.current) return;
+            actionGuard.current = true; setBusy(true);
+            try { const result = await callApi<{ url: string }>(phoneSdk, "/api/me/chat", { body: { ticket } }); window.location.assign(result.url); }
+            catch (error) { setNotice(error instanceof Error ? error.message : "請重新開啟聊天室連結。"); }
+            finally { actionGuard.current = false; setBusy(false); }
+          }}>確認綁定會員並接收還書提醒</button>}
+          {phoneSdk && auth === phoneSdk && !state.linked && <div className={styles.lineLinkIntro}><p>連結 LINE 登入後，下次不用再輸入手機與信箱驗證碼，也能查看借閱紀錄。</p><button type="button" disabled={busy} onClick={() => void connect()}>連結 LINE 登入</button></div>}
+        </section>
+        <div className={styles.actions}><button type="button" disabled={busy} onClick={() => void logout()}>登出會員</button></div>
+      </details>
+    </>}
+    {notice && <p role="status" className={styles.notice}>{notice}</p>}
+    {auth && state && <LibraryRecords key={state.profile?.phone || "existing"} wanted={wanted} sdk={auth} admin={false} registered={Boolean(state.profile)} linked={state.chat} bindingUncertain={Boolean(profileError)} bookMetadata={bookMetadata} initialTab={initialTab} />}
   </>;
 }
 
-export function LibraryReader({ admin = false }: { admin?: boolean }) {
+const emptyBookMetadata: BookMetadataMap = {};
+
+export function LibraryReader({ admin = false, bookMetadata = emptyBookMetadata }: { admin?: boolean; bookMetadata?: BookMetadataMap }) {
   const [sdk, setSdk] = useState<Liff | null>(null);
   const [loginError, setLoginError] = useState("");
   const liffUrl = "https://liff.line.me/" + liffId + (admin ? "/admin/" : "");
@@ -461,11 +603,11 @@ export function LibraryReader({ admin = false }: { admin?: boolean }) {
         <Script
           src="https://static.line-scdn.net/liff/edge/2/sdk.js"
           onReady={() => {
-            void initializeLiff().then(setSdk).catch(() => setLoginError("LINE 登入暫時無法連線。"));
+            void initializeLiff().then(value => { setSdk(value); setLoginError(""); }).catch(() => setLoginError("LINE 登入暫時無法連線。"));
           }}
           onError={() => setLoginError("LINE 登入元件載入失敗。")}
         />
-        {!admin && <PhoneReader line={sdk}/>}
+        {!admin && <PhoneReader line={sdk} lineError={loginError} bookMetadata={bookMetadata}/>}
         {!sdk && admin && <section className={accountStyles.account} aria-label="LINE 登入帳戶">
           <p role="status">{loginError || "正在連線至 LINE…"}</p>
           <div className={accountStyles.actions}>
@@ -507,7 +649,7 @@ function loanIsOverdue(loan: Loan) {
   return taipeiDate(effectiveDue) < taipeiDate(new Date().toISOString());
 }
 
-export function LibraryRecords({ sdk, admin, registered = true, linked = false, bindingUncertain = false, wanted = "", api = callApi, preview = false, initialTab }: {
+export function LibraryRecords({ sdk, admin, registered = true, linked = false, bindingUncertain = false, wanted = "", api = callApi, preview = false, initialTab, bookMetadata = emptyBookMetadata }: {
   sdk: Liff;
   admin: boolean;
   registered?: boolean;
@@ -517,16 +659,14 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   api?: LibraryTransport;
   preview?: boolean;
   initialTab?: Tab;
+  bookMetadata?: BookMetadataMap;
 }) {
   const [tier, setTier] = useState<"general" | "friend" | null>(null);
   const term = linked ? (tier ?? "friend") : "general";
   const contact = useReaderContact(sdk, api, !admin && !preview, linked);
   const [tab, setTab] = useState<Tab>(initialTab ?? (admin ? "staff-loans" : "books"));
   const [phase, setPhase] = useState<"list" | "confirm" | "success">("list");
-  const [query, setQuery] = useState("");
-  const [bookView, setBookView] = useState<"slide" | "grid">("slide");
-  const [availableOnly, setAvailableOnly] = useState(false);
-  const [railPosition, setRailPosition] = useState({ index: 0, atStart: true, atEnd: false });
+  const [bookBrowserState, setBookBrowserState] = useState(createInitialBookBrowserState);
   const [deskSearch, setDeskSearch] = useState("");
   const [staffFilter, setStaffFilter] = useState<"pending" | "returned" | "all">("pending");
   const [historyFilter, setHistoryFilter] = useState<"all" | "returned" | "current">("all");
@@ -553,12 +693,9 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const receiptPanel = useRef<HTMLElement>(null);
   const selectionPanel = useRef<HTMLElement>(null);
   const restoreSelectionFocus = useRef(false);
-  const bookRail = useRef<HTMLDivElement>(null);
   const selectionBar = useRef<HTMLElement>(null);
   const pendingCardReveal = useRef<HTMLButtonElement | null>(null);
   const focusRevealFrame = useRef<number | undefined>(undefined);
-  const railScroll = useRef(0);
-  const railContentKey = useRef("");
   const selectedBooks = Object.values(basket);
   const selectedLoans = Object.values(deskBasket);
   const activeSelection = admin ? selectedLoans : selectedBooks;
@@ -572,7 +709,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
     setRows([]);
     async function load() {
       try {
-        const path = tab === "books" ? "/api/books?q=" + encodeURIComponent(query)
+        const path = tab === "books" ? "/api/books"
           : tab === "staff-loans" ? "/api/admin/loans"
           : tab === "staff-events" ? "/api/admin/events" : "/api/me/loans";
         const data = await api<(Book | ContactLoan | AuditEvent)[]>(sdk, path, { signal: controller.signal });
@@ -602,9 +739,9 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
         if (!controller.signal.aborted) setLoading(false);
       }
     }
-    const timer = window.setTimeout(() => void load(), tab === "books" && query ? 250 : 0);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [sdk, api, tab, query, revision, wanted]);
+    void load();
+    return () => controller.abort();
+  }, [sdk, api, tab, revision, wanted]);
 
   useEffect(() => {
     if (phase === "confirm") confirmation.current?.focus();
@@ -613,7 +750,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
 
   useEffect(() => {
     if (phase === "list" && restoreSelectionFocus.current) {
-      const target = bookRail.current ?? selectionPanel.current;
+      const target = selectionPanel.current;
       if (target) {
         target.focus({ preventScroll: true });
         restoreSelectionFocus.current = false;
@@ -637,7 +774,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
 
   function revealFocusedBook(button: HTMLButtonElement) {
     if (focusRevealFrame.current !== undefined) window.cancelAnimationFrame(focusRevealFrame.current);
-    // Let native keyboard focus reveal the card horizontally before checking the bag.
+    // Let native keyboard focus reveal the action before checking the floating bag.
     focusRevealFrame.current = window.requestAnimationFrame(() => revealBookAction(button));
   }
 
@@ -654,7 +791,6 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   }, []);
 
   const visibleRows = useMemo(() => rows.filter(row => {
-    if (tab === "books" && availableOnly) return "available" in row && row.available > 0;
     if (tab === "current") return "due_at" in row && !row.returned_at;
     if (tab === "history" && "due_at" in row) return historyFilter === "all" || (historyFilter === "returned" ? Boolean(row.returned_at) : !row.returned_at);
     if (tab !== "staff-loans" || !("due_at" in row)) return true;
@@ -663,45 +799,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
     if (onlyOverdue && !loanIsOverdue(row)) return false;
     const needle = deskSearch.trim().toLocaleLowerCase();
     return !needle || [row.title, row.book_id, row.contact_code, row.contact_name, row.member_id].some(value => value?.toLocaleLowerCase().includes(needle));
-  }), [rows, tab, historyFilter, staffFilter, onlyOverdue, deskSearch, availableOnly]);
-
-  function updateRailPosition() {
-    const rail = bookRail.current;
-    const first = rail?.firstElementChild as HTMLElement | null;
-    if (!rail || !first) return;
-    const gap = Number.parseFloat(getComputedStyle(rail).columnGap) || 0;
-    const step = first.offsetWidth + gap;
-    railScroll.current = rail.scrollLeft;
-    const next = {
-      index: Math.max(0, Math.min(visibleRows.length - 1, Math.round(rail.scrollLeft / step))),
-      atStart: rail.scrollLeft <= 2,
-      atEnd: rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2,
-    };
-    setRailPosition(previous => previous.index === next.index && previous.atStart === next.atStart && previous.atEnd === next.atEnd ? previous : next);
-  }
-
-  function moveRail(direction: number | "start" | "end") {
-    const rail = bookRail.current;
-    const first = rail?.firstElementChild as HTMLElement | null;
-    if (!rail || !first) return;
-    const step = first.offsetWidth + (Number.parseFloat(getComputedStyle(rail).columnGap) || 0);
-    const left = direction === "start" ? 0 : direction === "end" ? rail.scrollWidth : rail.scrollLeft + direction * step;
-    rail.scrollTo({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-  }
-
-  useEffect(() => {
-    const rail = bookRail.current;
-    if (!rail || bookView !== "slide") return;
-    const contentKey = `${query}|${availableOnly}|${visibleRows.map(row => row.id).join(",")}`;
-    const previousScroll = railContentKey.current === contentKey ? railScroll.current : 0;
-    railContentKey.current = contentKey;
-    rail.scrollTo({ left: previousScroll, behavior: "instant" });
-    updateRailPosition();
-    const resize = new ResizeObserver(updateRailPosition);
-    resize.observe(rail);
-    return () => resize.disconnect();
-  // Reset only when the displayed shelf changes; keep selections in the book bag.
-  }, [rows, availableOnly, bookView, tab, phase]);
+  }), [rows, tab, historyFilter, staffFilter, onlyOverdue, deskSearch]);
 
   function changeTab(next: Tab) {
     if (busy || checking) return;
@@ -873,31 +971,6 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const progressStep = phase === "success" ? 3 : phase === "confirm" ? 2 : 1;
   const showProgress = !admin && (tab === "books" || phase !== "list");
 
-  function bookCard(book: Book) {
-    const selected = Boolean(basket[book.id]);
-    const available = book.available > 0;
-    const roomOnly = /館內|現場閱讀/.test(book.status || "");
-    const status = available ? "現在可以借" : roomOnly ? "留在這裡看" : /出借|借閱中/.test(book.status || "") ? "有人借走了" : "這本先等等";
-    return <article className={styles.bookCard} data-selected={selected || undefined} key={book.id}>
-      <div className={styles.bookCover}>
-        <span className={styles.bookNumber}>書架 {book.id.replace("book-", "")}</span>
-        {book.cover && /^\/books\/assets\/covers\/\d+\.webp$/.test(book.cover)
-          ? <img src={basePath + book.cover} width={144} height={192} loading="lazy" alt="" />
-          : <span className={styles.coverPlaceholder}><ReaderIcon name="book" /><span>{book.title.slice(0, 6)}</span></span>}
-        {selected && <span className={styles.selectedMark}><ReaderIcon name="check" /><span className={styles.srOnly}>已選好</span></span>}
-      </div>
-      <div className={styles.bookInfo}>
-        <span className={styles.status} data-kind={available ? "available" : "neutral"}>{status}</span>
-        <h3 className={styles.bookTitle}>{book.title}</h3>
-        <p className={styles.bookAuthor}>{book.author || "日南稻站藏書"}</p>
-      </div>
-      <button type="button" className={styles.chooseBook} aria-pressed={selected} aria-label={selected ? `已放進書袋，按一下拿出《${book.title}》` : available ? `我想借《${book.title}》` : `${roomOnly ? "在稻站讀這本" : "暫時不能借"}：《${book.title}》`} disabled={locked || (!available && !selected) || (selectedBooks.length >= 20 && !selected)} onFocus={event => revealFocusedBook(event.currentTarget)} onClick={event => { if (!selected) pendingCardReveal.current = event.currentTarget; toggleBook(book); }}>
-        <span aria-hidden="true">{selected ? "✓" : available ? "＋" : "—"}</span>{selected ? "已放進書袋" : available ? "我想借" : roomOnly ? "在稻站讀這本" : "暫時不能借"}
-      </button>
-      <p className={styles.cardHint}>{selected ? "再按一下，就能拿出書袋" : available ? "先放進書袋，下一步再借" : roomOnly ? "可以在稻站閱讀，不能帶走" : "可以先看看別本書"}</p>
-    </article>;
-  }
-
   return (
     <div className={styles.workspace} data-reader={!admin || undefined} data-has-selection={phase === "list" && activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") || undefined}>
       <nav aria-label={admin ? "管理功能" : "借閱功能"} className={styles.tabs} data-admin={admin || undefined}>
@@ -989,13 +1062,25 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : tab === "books" ? "第 1 步・挑一本喜歡的書" : "你的閱讀小書袋"}</p><h2>{tab === "books" ? "今天想讀哪一本？" : tab === "current" ? "這些書，在你這裡" : tab === "history" ? "你看過的書，都在這裡" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2>{tab === "books" && <p className={styles.headingHelp}>找到和手上一樣的書，按「我想借」。</p>}</div>
             {tab !== "books" && <button type="button" className={styles.refreshButton} disabled={busy || loading} onClick={() => setRevision(value => value + 1)}>重新整理</button>}
           </div>
-          {tab === "books" && <>
-            <label className={styles.searchLabel}>知道書名嗎？在這裡找找看<div className={styles.searchWrap}><ReaderIcon name="search" /><input className={styles.search} aria-label="搜尋書名、作者或 ISBN" placeholder="輸入書名或作者" type="search" value={query} disabled={busy} onChange={event => setQuery(event.target.value)} /></div></label>
-            <div className={styles.bookTools}>
-              <div className={styles.bookFilters} aria-label="找哪一種書"><button type="button" aria-pressed={!availableOnly} onClick={() => setAvailableOnly(false)}>全部書</button><button type="button" aria-pressed={availableOnly} onClick={() => setAvailableOnly(true)}>現在可以借</button></div>
-              <button type="button" className={styles.viewButton} aria-pressed={bookView === "grid"} onClick={() => setBookView(value => value === "slide" ? "grid" : "slide")}>{bookView === "slide" ? "全部攤開 ↓" : "左右翻書 ↔"}</button>
-            </div>
-          </>}
+          {tab === "books" && <section ref={selectionPanel} tabIndex={-1} className={styles.shelf} aria-label="選一本想借的書">
+            <BookBrowser
+              books={rows.filter((row): row is Book => "available" in row)}
+              metadata={bookMetadata}
+              state={bookBrowserState}
+              onStateChange={setBookBrowserState}
+              selectedIds={selectedBooks.map(book => book.id)}
+              onToggle={(book, button) => {
+                if (!basket[book.id]) pendingCardReveal.current = button;
+                toggleBook(book);
+              }}
+              onActionFocus={revealFocusedBook}
+              disabled={locked}
+              capacityReached={selectedBooks.length >= 20}
+              loading={loading}
+              error={loadError}
+              onRetry={() => setRevision(value => value + 1)}
+            />
+          </section>}
           {tab === "current" && <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>想還書？把書交給工作人員。</strong><span>等他確認收到，這本會移到「借還紀錄」，顯示「還好了」。</span>{!preview && <a href={basePath + "/visit/"}>看看稻站在哪裡 ↗</a>}</p></div>}
           {tab === "history" && <label className={styles.filterLabel}>想看哪些書？<select value={historyFilter} onChange={event => setHistoryFilter(event.target.value as typeof historyFilter)}><option value="all">全部</option><option value="current">還在我這裡</option><option value="returned">已經還好了</option></select></label>}
           {admin && tab === "staff-loans" && <>
@@ -1005,23 +1090,8 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             </div>
             <label className={styles.searchLabel}>找這筆借閱<input className={styles.search} aria-label="查找面交書籍" placeholder="書名、借閱人、館藏編號或借閱碼" type="search" value={deskSearch} onChange={event => setDeskSearch(event.target.value)} /></label>
           </>}
-          <div className={styles.resultLine}><span role="status">{loading ? "正在找書…" : `找到 ${visibleRows.length} ${tab === "books" ? "本書" : "筆紀錄"}`}</span>{tab === "books" && query && <button type="button" onClick={() => setQuery("")}>清除搜尋</button>}{tab === "staff-loans" && (deskSearch || onlyOverdue) && <button type="button" onClick={() => { setDeskSearch(""); setOnlyOverdue(false); }}>清除篩選</button>}</div>
-          {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>再試一次</button></div> : loading ? <p className={styles.empty}>等一下，書單馬上就來…</p> : !visibleRows.length ? <section className={styles.empty}><ReaderIcon name="search" /><h3>{tab === "books" ? "還沒找到這本書" : tab === "current" ? "現在沒有借書" : "還沒有這樣的紀錄"}</h3><p>{tab === "books" ? "少打幾個字，或換作者名字試試。書袋裡的書都還在。" : tab === "staff-loans" ? "可換個關鍵字，或調整點收狀態篩選。" : "借書、還書後，就會記在這裡。"}</p>{tab === "current" && <button type="button" onClick={() => changeTab("books")}>去找一本書</button>}</section> : tab === "books" ? (
-            <section ref={selectionPanel} tabIndex={-1} className={styles.shelf} aria-label="選一本想借的書">
-              {bookView === "slide" && <div className={styles.shelfHeading}><p><strong>左右滑一滑，看看更多書</strong><span>也可以按箭頭，一本一本翻。</span></p><div className={styles.railButtons}><button type="button" aria-label="上一本書" disabled={railPosition.atStart} onClick={() => moveRail(-1)}>←</button><button type="button" aria-label="下一本書" disabled={railPosition.atEnd} onClick={() => moveRail(1)}>→</button></div></div>}
-              <div ref={bookRail} className={bookView === "slide" ? styles.bookRail : styles.bookGrid} tabIndex={bookView === "slide" ? 0 : -1} role={bookView === "slide" ? "region" : undefined} aria-label={bookView === "slide" ? "左右滑動選書，也可以用鍵盤左右鍵" : "全部書籍"} onScroll={bookView === "slide" ? updateRailPosition : undefined} onKeyDown={event => {
-                if (bookView !== "slide" || event.target !== event.currentTarget) return;
-                if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-                  event.preventDefault();
-                  moveRail(event.key === "Home" ? "start" : event.key === "End" ? "end" : event.key === "ArrowLeft" ? -1 : 1);
-                }
-              }}>
-                {visibleRows.filter((row): row is Book => "available" in row).map(bookCard)}
-              </div>
-              {bookView === "slide" && <div className={styles.railFooter}><span>第 {railPosition.index + 1} 本起，共 {visibleRows.length} 本</span><span aria-hidden="true">← 滑動看看 →</span></div>}
-              {selectedBooks.length >= 20 && <p className={styles.shelfHelp}>書袋滿了，這次先借這 20 本吧。</p>}
-            </section>
-          ) : (
+          {tab !== "books" && <><div className={styles.resultLine}><span role="status">{loading ? "正在讀取紀錄…" : `找到 ${visibleRows.length} 筆紀錄`}</span>{tab === "staff-loans" && (deskSearch || onlyOverdue) && <button type="button" onClick={() => { setDeskSearch(""); setOnlyOverdue(false); }}>清除篩選</button>}</div>
+          {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>再試一次</button></div> : loading ? <p className={styles.empty}>等一下，紀錄馬上就來…</p> : !visibleRows.length ? <section className={styles.empty}><ReaderIcon name="search" /><h3>{tab === "current" ? "現在沒有借書" : "還沒有這樣的紀錄"}</h3><p>{tab === "staff-loans" ? "可換個關鍵字，或調整點收狀態篩選。" : "借書、還書後，就會記在這裡。"}</p>{tab === "current" && <button type="button" onClick={() => changeTab("books")}>去找一本書</button>}</section> : (
             <section ref={selectionPanel} tabIndex={-1} aria-label={tabs[tab]} className={styles.recordList}>
               {visibleRows.map(row => {
                 if (!("title" in row)) return <article className={styles.record} key={row.id}><div className={styles.recordBody}><strong>{row.action === "renew" ? "自動續借" : row.action === "borrow" ? "借閱" : row.action === "return" ? "歸還" : row.action}</strong><small>{taipeiDate(row.created_at)} · {row.actor}</small></div></article>;
@@ -1051,6 +1121,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
               })}
             </section>
           )}
+          </>}
           {admin && tab === "staff-loans" && <details className={styles.advanced}><summary>進階工具與統計</summary>
             {preview ? <p>預覽不會開啟相機、修改館藏政策或外連聯絡方式。</p> : <><ScanBook onCode={code => { setDeskSearch(code); setStaffFilter("pending"); setOnlyOverdue(false); setMessage("請核對找到的借閱與手上的實體書，再加入點收清單。"); }} /><CatalogPolicies load={() => api(sdk, "/api/admin/catalog")} save={(ids, roomOnly) => api(sdk, "/api/admin/catalog", { body: { ids, roomOnly } })} /></>}
             {!loading && !loadError && <Metrics loans={rows.filter((row): row is ContactLoan => "borrowed_at" in row)} />}
