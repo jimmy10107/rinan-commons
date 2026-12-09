@@ -5,6 +5,7 @@ import { sitePath } from './site-path';
 import { articles, railwayStation, site } from './content';
 import { StoryPhoto } from './stories/story-photo';
 import { compareStories } from './stories/story-order';
+import { galleryUrl } from './exhibition/to-and-from/exhibit-data';
 
 export const metadata: Metadata = {
   alternates: { canonical: 'https://www.rinancommons.com/' },
@@ -25,12 +26,36 @@ export default function HomePage() {
         <p className="kicker">臺中・海線・日南 <span>RINAN COMMONS</span></p>
         <h1>在往返之間，<br /><em>認識日南。</em></h1>
         <p className="hero-deck">車站旁，一個可以停下來休息的地方。</p>
-        <a className="solid-link" href={sitePath('/about/')}>走進日南稻站 <span aria-hidden="true">↗</span></a>
+        <div className="home-hero-actions">
+          <a className="solid-link" href={sitePath('/about/')}>走進日南稻站 <span aria-hidden="true">↗</span></a>
+          <a className="underlined-link" href="#home-exhibition">看《往・返》策展</a>
+        </div>
         <div className="hero-footnote"><span>從這裡出發，也從這裡回來。</span><span>海線・日南車站旁</span></div>
       </div>
       <figure className="hero-photo"><ResponsivePhoto src="/images/commons-exterior-1200.webp" alt="日南稻站外側的舊守橋營房、休息平台與植栽" width={1200} height={900} priority /><figcaption>日南稻站外側｜舊守橋營房與休息平台</figcaption></figure>
     </section>
-    <a className="announcement home-latest" href={sitePath('/passport/#events')}><div className="announcement-copy"><span className="announcement-label">回顧活動的資訊</span><strong>走傱系到交流</strong><small>在日南，聊創作、談實踐、說地方的可能。</small></div><div className="announcement-events"><span className="announcement-event"><time dateTime="2026-11-21T19:00:00+08:00">11.21<small>六・19:00–21:00</small></time><span className="announcement-event-copy"><b>《走傱的日南人》紀錄片交流會</b><small>紀錄片放映、映後交流與地方故事交換。</small></span></span><span className="announcement-event"><time dateTime="2026-11-22T14:00:00+08:00">11.22<small>日・14:00–16:00</small></time><span className="announcement-event-copy"><b>從台東到日南：人生走傱的行動演繹</b><small>分享者｜鄭宜豪</small></span></span><span className="announcement-event"><time dateTime="2026-11-23T18:30:00+08:00">11.23<small>一・18:30–20:30</small></time><span className="announcement-event-copy"><b>從 AI 應用到走傱日南：地方活動實戰</b><small>分享者｜邱大澤</small></span></span></div><span className="announcement-cta">查看三場活動 <span aria-hidden="true">↗</span></span></a>
+    <section className="home-exhibition" id="home-exhibition" aria-labelledby="home-exhibition-title">
+      <div className="home-exhibition-copy">
+        <p className="kicker">日南稻站開館展</p>
+        <h2 id="home-exhibition-title">往<span>・</span>返</h2>
+        <p className="home-exhibition-chapters">往、走傱、返、生根</p>
+        <p>從日南車站出發，沿著地方地圖、人物影像與文史展板，看見人們如何離開、回來，在日南落腳。</p>
+        <a className="underlined-link" href={sitePath('/exhibition/to-and-from/')}>閱讀策展與現場展件</a>
+      </div>
+      <a className="home-gallery" href={galleryUrl} target="_blank" rel="noopener noreferrer">
+        <img
+          src={sitePath('/exhibit/gallery-1200.webp')}
+          srcSet={`${sitePath('/exhibit/gallery-640.webp')} 640w, ${sitePath('/exhibit/gallery-1200.webp')} 1200w`}
+          sizes="(max-width: 760px) 92vw, (max-width: 1450px) 52vw, 740px"
+          width={1200}
+          height={750}
+          loading="lazy"
+          decoding="async"
+          alt=""
+        />
+        <span>進入線上互動展廳 <span className="home-gallery-window">（另開分頁）</span></span>
+      </a>
+    </section>
     <nav className="start-here" aria-label="快速找到想看的內容"><a href={sitePath('/explore/')}><span>01 / 九里地圖</span><strong>從九里，看日南</strong><b aria-hidden="true">↗</b></a><a href={sitePath('/passport/#events')}><span>02 / 活動</span><strong>十一月稻站活動</strong><b aria-hidden="true">↗</b></a><a href={sitePath('/visit/')}><span>03 / 交通</span><strong>搭火車，來日南</strong><b aria-hidden="true">↗</b></a></nav>
     <section className="editorial-section home-introduction">
       <div className="section-mast"><p className="kicker">01 / 一個地方的入口</p><span>ABOUT THE COMMONS</span></div>
@@ -43,10 +68,13 @@ export default function HomePage() {
         <p>新場次的日期、報名方式、費用、訂金與輔助服務，請查看各場官方公告。</p>
         <p className="public-info-links"><a href="https://www.facebook.com/rinan.commons/">日南稻站 Facebook</a><a href="https://www.instagram.com/rinan.commons/">日南稻站 Instagram</a></p>
       </section>
-      <div className="feature-pair">
-        <a href={sitePath('/passport/#events')} className="event-feature home-events-feature"><div className="feature-meta"><span>回顧活動的資訊</span><span>2026.11.21—23</span></div><p className="feature-english">RINAN<br />EXCHANGE SERIES</p><h2>走傱系到交流<span>2026</span></h2><div className="home-event-list"><article><time dateTime="2026-11-21T19:00:00+08:00">11.21（六）19:00–21:00</time><h3>《走傱的日南人》紀錄片交流會</h3><p>紀錄片放映、映後交流與地方故事交換。</p></article><article><time dateTime="2026-11-22T14:00:00+08:00">11.22（日）14:00–16:00</time><h3>《從台東到日南：一場人生走傱的行動演繹》</h3><p>從演藝經紀、音樂節策辦到創生實踐。分享者｜鄭宜豪。</p></article><article><time dateTime="2026-11-23T18:30:00+08:00">11.23（一）18:30–20:30</time><h3>《從 AI 應用到走傱日南：一場地方活動的實戰練習》</h3><p>從主題曲製作、動畫影片到數位網站建置。分享者｜邱大澤。</p></article></div><p className="registration-status">地點｜日南稻站</p><b>查看三場活動資訊 ↗</b></a>
-        <a href={sitePath('/exhibition/to-and-from/')} className="exhibit-feature"><div className="feature-meta"><span>日南稻站開館展</span><span>TO AND FROM</span></div><div className="exhibit-title">往<span>・</span>返</div><p className="chapter-inline">往 / 走傱 / 返 / 生根</p><p>離開之後，怎麼看見家鄉？<br />在人的往返裡，閱讀日南。</p><b>進入展覽・閱讀手冊 ↗</b></a>
-      </div>
+      <a className="home-event-recap" href={sitePath('/passport/#events')}>
+        <div>
+          <p>2026/11/21–23</p>
+          <h3>走傱系到交流</h3>
+        </div>
+        <span>查看三場活動回顧</span>
+      </a>
     </section>
     <section className="editorial-section journal-section">
       <div className="section-mast"><p className="kicker">03 / 慢慢讀日南</p><a href={sitePath('/stories/')} className="underlined-link">地方筆記 ↗</a></div>
