@@ -1,105 +1,71 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from '../../../site-shell';
-import { SopFlow, SopLive, SopRules } from './sop-live';
-import { StatusBadge } from '../ui';
+import { EasyRules } from './sop-live';
 import '../booking.css';
 
 export const metadata: Metadata = {
-  title: '場地預約 SOP｜流程、規則與審核',
-  description: '日南稻站場地預約的完整流程：申請人如何用五個步驟借場地、稻站如何在 Gmail 審核、管理者如何把活動直接排進行事曆，以及預約規則與個資說明。',
+  title: '借場地說明｜跟著做就好',
+  description: '五個步驟借日南稻站的場地：選地方、選日子、選時間、說說要做什麼、留下聯絡方式。還有要記得的事和常見問題。',
   robots: { index: false, follow: false },
 };
 
-const FAQ = [
-  ['要怎麼借？', '到預約頁跟著五個步驟：選地方、選日子、選時間、說說要做什麼、留下聯絡方式。每一步只要點一點，最後確認再送出。'],
-  ['送出後就算預約成功了嗎？', '還不算。送出後時段會先保留為「審核中」，稻站確認人力與場地後才會核准，並以 Email 通知你。'],
-  ['為什麼有些時間不能點？', '灰色斜線的時間已經有人借了；畫面上沒有出現的日子，是太近（要 2 天前預約）、太遠，或當天不開放線上預約。急件請直接來信。'],
-  ['可以只借一小時嗎？', '可以。選好開始時間後，點「1 小時」就好。一次預約是同一天連續的一段時間；要借好幾段，請分開送出。'],
-  ['公開行事曆會顯示我的名字嗎？', '不會。公開行事曆只顯示哪段時間被預約；活動名稱要你勾選同意、而且核准後才會顯示，聯絡資料一律不公開。'],
-  ['要怎麼取消或改時間？', '到預約頁右上角「已經預約過？查詢或取消」，輸入預約編號和申請時的 Email 或電話即可取消，時段會立刻釋出。改時間請取消後重新申請，或回覆通知信和我們討論。'],
-  ['稻站自己的活動也要走審核嗎？', '不用。管理者登入後台在「新增活動」建立，送出就直接上行事曆並佔用時段。'],
+const STEPS = [
+  { icon: '🏠', title: '選地方', text: '室內、戶外，或兩個都要。' },
+  { icon: '📅', title: '選日子', text: '點一個可以借的日子。' },
+  { icon: '⏰', title: '選時間', text: '幾點開始，要用多久。' },
+  { icon: '🎉', title: '說說要做什麼', text: '點一個圖示，選大概幾個人。' },
+  { icon: '✉️', title: '留下聯絡方式', text: '名字、電話、Email，看一下再按送出。' },
 ] as const;
 
-export default function BookingSopPage() {
-  return <main className="commons-page bk-page" id="top">
+const FAQ = [
+  ['送出就借到了嗎？', '還沒喔。收到稻站寄來的確認信，才算借到。'],
+  ['要錢嗎？', '稻站會看你們要做什麼，在回信裡告訴你。'],
+  ['想取消怎麼辦？', '到借場地頁右上角「已經預約過？查詢或取消」，輸入預約號碼和 Email 或電話。活動開始前都可以取消。'],
+  ['想換時間怎麼辦？', '先取消，再重新借一次；或直接回信告訴我們。'],
+  ['別人看得到我的名字嗎？', '看不到。別人只會知道那段時間有人借了。'],
+  ['兩天內就要用，怎麼辦？', '線上來不及，請寫信到 rinancommons@gmail.com。'],
+] as const;
+
+export default function BookingGuidePage() {
+  return <main className="commons-page bk-page bk-easy-page" id="top">
     <SiteHeader active="booking" />
-    <header className="page-intro bk-intro" id="content">
-      <p className="kicker">SOP <span>場地預約流程</span></p>
-      <h1>借場地，五個步驟就好。</h1>
-      <p>這一頁整理日南稻站場地預約的完整流程：申請人怎麼預約、稻站怎麼審核、資料放在哪裡、信件怎麼寄。上方數字即時讀取預約資料庫，下方流程可以點選查看每一步。</p>
+    <header className="page-intro bk-intro bk-easy-intro" id="content">
+      <p className="kicker">HOW TO <span>借場地說明</span></p>
+      <h1>借場地，跟著做就好</h1>
+      <p>看完這一頁，你就知道怎麼借稻站的場地。</p>
     </header>
-    <nav className="bk-jump" aria-label="SOP 頁內導覽">
-      <a href="#live"><b>01</b>即時狀態</a>
-      <a href="#flow"><b>02</b>流程</a>
-      <a href="#rules"><b>03</b>規則</a>
-      <a href="#system"><b>04</b>系統</a>
-      <a href="#setup"><b>05</b>管理設定</a>
-      <Link href="/booking/test/"><b>→</b>立即預約</Link>
-    </nav>
 
-    <section className="bk-section" id="live" aria-labelledby="live-h"><div className="bk-wrap">
-      <div className="bk-sec-head"><span className="bk-no">01</span><div><h2 id="live-h">現在的預約狀態</h2><p>從預約資料庫即時讀取未來 30 天的時段，只計算公開資訊，不含任何個資。</p></div></div>
-      <SopLive />
-    </div></section>
-
-    <section className="bk-section" id="flow" aria-labelledby="flow-h"><div className="bk-wrap">
-      <div className="bk-sec-head"><span className="bk-no">02</span><div><h2 id="flow-h">預約流程</h2><p>切換「申請人」與「稻站管理者」，點選步驟看細節。</p></div></div>
-      <SopFlow />
-      <div className="bk-card" style={{ marginTop: 16 }}>
-        <h3 style={{ margin: 0, font: '600 18px var(--serif)', color: 'var(--ink)' }}>預約狀態怎麼變化</h3>
-        <div className="bk-states">
-          <StatusBadge status="pending" /><span className="arrow" aria-hidden="true">→</span><StatusBadge status="approved" /><span className="bk-muted">或</span><StatusBadge status="rejected" />
-          <span className="bk-muted">｜審核中或已核准的預約，活動開始前都可</span><StatusBadge status="cancelled" />
+    <div className="bk-sop">
+      <section aria-labelledby="sop-steps-h">
+        <h2 id="sop-steps-h">五個步驟</h2>
+        <ol className="bk-sop-steps">
+          {STEPS.map((s, i) => <li key={s.title}>
+            <span className="no" aria-hidden="true">{i + 1}</span>
+            <span className="ic" aria-hidden="true">{s.icon}</span>
+            <div><b>{s.title}</b><p>{s.text}</p></div>
+          </li>)}
+        </ol>
+        <div className="bk-sop-then">
+          <span aria-hidden="true">📩</span>
+          <div><b>然後呢？</b><p>稻站確認後，會寄 Email 給你。<strong>收到確認信，才算借到！</strong></p></div>
         </div>
-        <p className="bk-muted" style={{ margin: '10px 0 0' }}>審核中與已核准都會佔住時段；婉拒或取消後立即釋出。管理者建立的活動直接是「已核准」。</p>
-      </div>
-    </div></section>
+        <Link className="bk-easy-btn" href="/booking/test/">開始借場地 →</Link>
+      </section>
 
-    <section className="bk-section" id="rules" aria-labelledby="rules-h"><div className="bk-wrap">
-      <div className="bk-sec-head"><span className="bk-no">03</span><div><h2 id="rules-h">預約規則</h2><p>以下數字會跟著資料庫裡的設定更新。</p></div></div>
-      <SopRules />
-    </div></section>
+      <section aria-labelledby="sop-rules-h">
+        <h2 id="sop-rules-h">要記得的事</h2>
+        <EasyRules />
+      </section>
 
-    <section className="bk-section" id="system" aria-labelledby="system-h"><div className="bk-wrap">
-      <div className="bk-sec-head"><span className="bk-no">04</span><div><h2 id="system-h">系統怎麼運作</h2><p>靜態頁面負責說明與表單，動態資料都經過資料庫的權限檢查；同一個空間的時段在資料庫層就不允許重疊。</p></div></div>
-      <ol className="bk-arch">
-        <li><small className="static">靜態</small><b>網站頁面</b>預約頁、SOP 與後台都在 www.rinancommons.com，隨網站一起部署。</li>
-        <li><small className="dynamic">瀏覽器</small><b>五步驟預約</b>一個畫面只問一件事，只列出還能借的日子與時間。</li>
-        <li><small className="db">資料庫</small><b>預約資料庫</b>Supabase Postgres。資料表不對外公開，只能透過有權限檢查的函式讀寫；重疊時段直接被擋下。</li>
-        <li><small className="dynamic">自動</small><b>Gmail 通知</b>新預約、取消與審核結果由雲端函式透過 rinancommons@gmail.com 寄出，失敗可在後台重寄。</li>
-        <li><small className="static">審核</small><b>行事曆</b>Gmail 一鍵審核或後台處理；核准後出現在公開行事曆，也能訂閱到 Google 日曆。</li>
-      </ol>
-    </div></section>
+      <section aria-labelledby="sop-faq-h">
+        <h2 id="sop-faq-h">常見問題</h2>
+        <div className="bk-sop-faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </section>
 
-    <section className="bk-section" id="setup" aria-labelledby="setup-h"><div className="bk-wrap">
-      <div className="bk-sec-head"><span className="bk-no">05</span><div><h2 id="setup-h">管理設定（給稻站夥伴）</h2><p>平常不需要動；換人或調整規則時照這裡做。</p></div></div>
-      <div className="bk-rules">
-        <div className="bk-card"><h3>啟用 Gmail 寄信</h3><ul>
-          <li>登入 rinancommons@gmail.com，開啟兩步驟驗證。</li>
-          <li>到 Google 帳戶「安全性」→「應用程式密碼」，建立一組名為「稻站預約」的密碼。</li>
-          <li>在 Supabase 專案 → Edge Functions → Secrets 新增 <code>GMAIL_APP_PASSWORD</code>，貼上那組 16 碼密碼。</li>
-          <li>回到後台「通知與訂閱」，把寄送失敗的信按「重寄」。</li>
-        </ul></div>
-        <div className="bk-card"><h3>新增或移除管理者</h3><ul>
-          <li>管理者用 Supabase 帳號登入（與叫號系統相同）。</li>
-          <li>在 Supabase SQL Editor 執行 <code>insert into rinan_booking.admins (email) values (&apos;新夥伴@example.com&apos;);</code></li>
-          <li>移除：<code>delete from rinan_booking.admins where email = &apos;…&apos;;</code></li>
-        </ul></div>
-        <div className="bk-card"><h3>調整空間、時間與規則</h3><ul>
-          <li>空間與容量：<code>rinan_booking.spaces</code></li>
-          <li>每週可預約時間：<code>rinan_booking.hours</code>（刪掉某一天＝那天不開放線上預約）</li>
-          <li>提前時數、開放天數、活動類型、通知信箱：<code>rinan_booking.config</code></li>
-          <li>修改後網站會自動使用新設定，不需要重新部署。</li>
-        </ul></div>
-      </div>
-    </div></section>
-
-    <section className="bk-section" id="faq" aria-labelledby="faq-h"><div className="bk-wrap">
-      <div className="bk-sec-head"><span className="bk-no">?</span><div><h2 id="faq-h">常見問題</h2></div></div>
-      <div className="bk-card bk-faq">{FAQ.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<i aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
-      <p className="bk-more"><Link href="/booking/test/">回到預約頁 →</Link>　有其他問題請來信 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a></p>
-    </div></section>
+      <p className="bk-easy-foot">還有問題？寫信到 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a></p>
+      <p className="bk-sop-staff"><Link href="/booking/test/admin/">稻站夥伴：管理後台與操作說明</Link></p>
+    </div>
 
     <SiteFooter note="在往返之間，認識日南。" />
   </main>;

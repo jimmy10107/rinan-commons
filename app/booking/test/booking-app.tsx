@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { rpc, BookingError, type Booking, type BookingConfig, type CalendarEvent, type Space } from './lib/api';
-import { addDays, fromMinutes, parseYmd, rangeLabel, todayYmd, weekday, WEEK } from './lib/time';
+import { addDays, fromMinutes, parseYmd, rangeLabel, sayDate, sayTime, todayYmd, weekday, WEEK } from './lib/time';
 import { cellState, cellsFor, indexEvents } from './lib/availability';
 import { MonthCalendar } from './calendar';
 import { StatusBadge, Stepper, SubmitButton } from './ui';
@@ -37,22 +37,6 @@ const look = (c: string) => CATEGORY_LOOK[c] ?? { icon: '📌', label: c };
 type Form = { category: string; attendees: number; title: string; contact_name: string; phone: string; email: string; notes: string; consent: boolean; website: string };
 const EMPTY_FORM: Form = { category: '', attendees: 10, title: '', contact_name: '', phone: '', email: '', notes: '', consent: false, website: '' };
 
-/** 14:00 → 「下午 2 點」 */
-export function sayTime(min: number) {
-  const h = Math.floor(min / 60), m = min % 60;
-  const tail = m === 0 ? '點' : m === 30 ? '點半' : `點 ${m} 分`;
-  if (h === 0 || h === 24) return `晚上 12 ${tail}`;
-  if (h < 12) return `上午 ${h} ${tail}`;
-  if (h === 12) return `中午 12 ${tail}`;
-  if (h < 18) return `下午 ${h - 12} ${tail}`;
-  return `晚上 ${h - 12} ${tail}`;
-}
-/** 2026-12-12 →「12 月 12 日（星期六）」，今天／明天／後天另外標示 */
-export function sayDate(date: string, today?: string) {
-  const { m, d } = parseYmd(date);
-  const rel = today ? ({ 0: '今天', 1: '明天', 2: '後天' } as Record<number, string>)[Math.round((Date.parse(date) - Date.parse(today)) / 86400_000)] : undefined;
-  return `${m} 月 ${d} 日（星期${WEEK[weekday(date)]}）${rel ? `・${rel}` : ''}`;
-}
 const hours = (n: number) => (n % 60 === 0 ? `${n / 60} 小時` : `${(n / 60).toFixed(1)} 小時`);
 
 export function BookingApp() {
