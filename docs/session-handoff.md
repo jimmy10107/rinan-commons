@@ -179,4 +179,4 @@ Next actions: 正式資訊補入 seed.sql；如需雲端 CMS，另取得獨立�
 - 2026-12-09 預約說明頁 `/booking/test/sop/` 改成國小學生看得懂的「借場地說明」，管理者操作說明搬到後台頁最下方；`sayTime`／`sayDate` 移到 `app/booking/test/lib/time.ts`。修改前備份 `backup/pre-easy-sop-2026-12-09` 指向 `b2e9690`。
 - 2026-12-09 預約號碼改流水號（1001 起）、查詢分「有號碼／沒號碼（手機＋Email）」、活動名稱必填；資料庫 migration `rinan_booking_simple_numbers_and_lookup` 已套用並以 anon 角色在交易內驗證後回滾（流水號已重設回 1001）。修改前備份 `backup/pre-simple-lookup-2026-12-09` 指向 `cd5ba6c`。
 - 2026-12-09 預約第 1 步加入空間實景照片、平常座位與加椅子人數、設備；migration `rinan_booking_space_details`（004）在前端部署後套用。修改前備份 `backup/pre-space-photos-2026-12-09` 指向 `aa22f49`。
-- 2026-12-09 預約第 1 步照片改成左右滑動輪播（`app/booking/test/carousel.tsx`），新增室內 4 張、戶外 2 張實景照片（`public/images/booking/`）；migration `rinan_booking_space_photos`（005）在前端部署後套用。修改前備份 `backup/pre-space-carousel-2026-12-09` 指向 `92e4664`。
+- 2026-12-09 預約第 1 步照片改成左右滑動輪播（`app/booking/test/carousel.tsx`），新增室內 4 張、戶外 2 張實景照片（`public/images/booking/`）；migration `rinan_booking_space_photos`（005）在前端部署後套用。修改前備份 `backup/pre-space-carousel-2026-12-09` 指向 `c702b66`。
