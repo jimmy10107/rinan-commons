@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import { ResponsivePhoto } from './responsive-photo';
 import { SiteFooter, SiteHeader } from './site-shell';
 import { sitePath } from './site-path';
 import { articles, railwayStation, site } from './content';
 import { StoryPhoto } from './stories/story-photo';
 import { compareStories } from './stories/story-order';
+
+export const metadata: Metadata = {
+  alternates: { canonical: 'https://www.rinancommons.com/' },
+};
 
 export default function HomePage() {
   return <main className="commons-page" id="top">
