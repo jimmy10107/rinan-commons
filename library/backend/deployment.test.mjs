@@ -3,14 +3,27 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { passportMigrationSql } from './passport-migration.mjs';
 
-test('the default production release changes only code and the reviewed public switch', () => {
+const cases = [
+  { name:'default release verifies the existing passport table without a schema write', schema:passportMigrationSql },
+  { name:'explicit passport-v1 adds only the new table before code upload', migration:'passport-v1', schema:null, creates:1 },
+  { name:'repeated passport-v1 leaves existing schema and data intact', migration:'passport-v1', schema:passportMigrationSql },
+  { name:'default release with a missing table stops before Worker upload', schema:null, failure:'Passport schema is missing' },
+  { name:'an incompatible table stops default deployment without changing it', schema:'CREATE TABLE library_passport_stamps(loan_id TEXT)', failure:'Passport schema does not match' },
+  { name:'an explicit migration does not replace an incompatible table', migration:'passport-v1', schema:'CREATE TABLE library_passport_stamps(loan_id TEXT)', failure:'Passport schema does not match' },
+];
+
+for (const scenario of cases) test(scenario.name, () => {
   const deployUrl = new URL('./deploy-production.mjs', import.meta.url).href;
   const workerPath = fileURLToPath(new URL('./worker.js', import.meta.url));
   const { borrowingEnabled } = JSON.parse(readFileSync(new URL('../public-release.json', import.meta.url), 'utf8'));
   const script = `
     import assert from 'node:assert/strict';
-    let active = false, uploaded = false;
+    let active = false, uploaded = false, schemaWrites = 0;
+    let tableSchema = ${JSON.stringify(scenario.schema)};
+    const passportSql = ${JSON.stringify(passportMigrationSql)};
+    const expectedFailure = ${JSON.stringify(scenario.failure || null)};
     const borrowingEnabled = ${JSON.stringify(borrowingEnabled)};
     const calls = [];
     const origin = 'https://www.rinancommons.com';
@@ -21,6 +34,7 @@ test('the default production release changes only code and the reviewed public s
       {name:'DB',type:'d1',id:'7e1794a9-a5da-47ff-84a1-5466463b5cbd'},
       {name:'ADMIN_IDS',type:'secret_text'},
       {name:'PRESERVED_SECRET',type:'secret_text'},
+      {name:'LINE_MESSAGING_ACCESS_TOKEN',type:'secret_text'}, {name:'LIBRARY_REPORT_KEY',type:'secret_text'},
       binding('APP_ORIGIN',origin), binding('LINE_CHANNEL_ID','2012936362'),
       binding('LOAN_DAYS','14'), binding('LINE_REMINDERS_ENABLED','true'),
       binding('PUBLIC_BORROWING_ENABLED',String(!borrowingEnabled)),
@@ -45,7 +59,20 @@ test('the default production release changes only code and the reviewed public s
         if (path === worker + '/subdomain' && method === 'GET') return ok({enabled:true});
         if (path === '/workers/subdomain' && method === 'GET') return ok({subdomain:'jimmy10107-tw'});
         if (path === worker + '/schedules' && method === 'GET') return ok({schedules:crons.map(cron=>({cron}))});
+        if (path === '/d1/database/7e1794a9-a5da-47ff-84a1-5466463b5cbd/query' && method === 'POST') {
+          const {sql} = JSON.parse(init.body);
+          if (sql === "SELECT sql FROM sqlite_master WHERE type='table' AND name='library_passport_stamps'") {
+            return ok([{success:true,results:tableSchema ? [{sql:tableSchema}] : []}]);
+          }
+          assert.equal(process.env.LIBRARY_SCHEMA_MIGRATION,'passport-v1');
+          assert.equal(sql,passportSql,'Only the reviewed CREATE statement is allowed');
+          assert.equal(uploaded,false,'Migration must finish before Worker upload');
+          schemaWrites++;
+          tableSchema = passportSql;
+          return ok([{success:true,results:[]}]);
+        }
         if (path === worker + '/versions' && method === 'POST') {
+          assert.equal(tableSchema,passportSql,'Missing passport schema blocks publication');
           const metadata = JSON.parse(init.body.get('metadata'));
           assert.deepEqual(metadata.bindings,[binding('PUBLIC_BORROWING_ENABLED',String(borrowingEnabled))]);
           assert.deepEqual(metadata.keep_bindings,['d1','secret_text','plain_text']);
@@ -70,16 +97,28 @@ test('the default production release changes only code and the reviewed public s
       }});
       if (path === '/api/health') return live({ok:true,publicBorrowingEnabled:borrowingEnabled});
       if (path === '/api/shelf-status') return live([{id:'book-001',status:'已出借'}]);
+      if (path === '/api/catalog') return live({schemaVersion:1,publicBorrowingEnabled:borrowingEnabled,summary:{titles:1},
+        books:[{id:'book-001',title:'Test',author:'',isbn:'',cover:'',copies:1,borrowed:1,available:0,status:'已出借'}]});
       if (path === '/api/borrow') return borrowingEnabled ? live({error:'login required'},401) :
         live({code:'BORROWING_NOT_OPEN',error:'借閱服務尚未開放，開放時間將另行公告。'},503);
       return live({error:'login required'},401);
     };
     process.argv[2] = ${JSON.stringify(workerPath)};
-    await import(${JSON.stringify(deployUrl)});
-    assert.equal(active,true);
-    assert.equal(calls.filter(c=>c.method !== 'GET' && c.url.startsWith(base)).length,2);
-    assert.ok(calls.some(c=>c.url.endsWith('/api/borrow') && c.method === 'POST'));
-    console.log('Code-only release verified without D1, credentials or schedule mutations.');
+    let failure;
+    try { await import(${JSON.stringify(deployUrl)}); } catch (error) { failure = error; }
+    if (expectedFailure) {
+      assert.ok(failure && failure.message.includes(expectedFailure));
+      assert.equal(uploaded,false);
+      assert.equal(active,false);
+    } else {
+      if (failure) throw failure;
+      assert.equal(active,true);
+      assert.equal(calls.filter(c=>c.method === 'POST' && [base+worker+'/versions',base+worker+'/deployments'].includes(c.url)).length,2);
+      assert.ok(calls.some(c=>c.url.endsWith('/api/catalog') && c.method === 'GET'));
+      assert.ok(calls.some(c=>c.url.endsWith('/api/me/stamps') && c.method === 'POST'));
+    }
+    assert.equal(schemaWrites,${scenario.creates || 0});
+    console.log('Release scope and additive passport schema verified.');
   `;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
     encoding: 'utf8',
@@ -87,6 +126,7 @@ test('the default production release changes only code and the reviewed public s
       PATH: process.env.PATH,
       CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
       CLOUDFLARE_API_TOKEN: 'non-production-test-token',
+      LIBRARY_SCHEMA_MIGRATION: scenario.migration || 'none',
       // Poison integrations: a code-only release must ignore full-mode prerequisites.
       LIBRARY_MAIL_KEY: 'invalid-for-full-mode',
       LIBRARY_REPORT_KEY: 'must-not-be-applied-in-code-only',
@@ -96,6 +136,5 @@ test('the default production release changes only code and the reviewed public s
     timeout: 15000,
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /code-only release/);
-  assert.match(result.stdout, /without D1, credentials or schedule mutations/);
+  assert.match(result.stdout, /Release scope and additive passport schema verified/);
 });

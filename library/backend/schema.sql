@@ -94,3 +94,11 @@ CREATE INDEX IF NOT EXISTS followup_by_loan ON library_followups(loan_id,id DESC
 CREATE TABLE IF NOT EXISTS library_late_notices (
  loan_id TEXT PRIMARY KEY REFERENCES loans(id), retry_key TEXT NOT NULL UNIQUE, first_attempt_at INTEGER NOT NULL, next_attempt_at INTEGER NOT NULL, status TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS library_passport_stamps (
+  loan_id TEXT NOT NULL REFERENCES loans(id),
+  kind TEXT NOT NULL CHECK(kind IN ('borrow','return')),
+  design TEXT NOT NULL CHECK(design IN ('rice','river','rail')),
+  event_at TEXT NOT NULL,
+  stamped_at TEXT NOT NULL,
+  PRIMARY KEY(loan_id,kind)
+);

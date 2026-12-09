@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
+import { applyPassportMigration, assertPassportSchema } from './passport-migration.mjs';
 
 const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
 if (!/^[0-9a-f]{32}$/i.test(account ?? '') || !token) throw Error('Missing Cloudflare deployment credentials');
 const mode = process.env.LIBRARY_DEPLOY_MODE || 'code-only';
 if (!['code-only', 'full'].includes(mode)) throw Error('Unknown library deployment mode');
+const schemaMigration = process.env.LIBRARY_SCHEMA_MIGRATION || 'none';
+if (!['none', 'passport-v1'].includes(schemaMigration)) throw Error('Unknown library schema migration');
 const release = JSON.parse(readFileSync(new URL('../public-release.json', import.meta.url), 'utf8'));
 if (typeof release.borrowingEnabled !== 'boolean') throw Error('Invalid public borrowing release setting');
 const publicBorrowingEnabled = release.borrowingEnabled;
@@ -108,11 +111,12 @@ async function smokeTest() {
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
       for (const [path, method, status] of [
-        ['/api/health','GET',200], ['/api/shelf-status','GET',200],
+        ['/api/health','GET',200], ['/api/shelf-status','GET',200], ['/api/catalog','GET',200],
         ['/api/borrow','POST',publicBorrowingEnabled ? 401 : 503],
         ['/api/books','GET',401], ['/api/me/account','GET',401],
         ['/api/me/contact','GET',401], ['/api/me/contact','PUT',401], ['/api/admin/loans','GET',401],
         ['/api/admin/events','GET',401], ['/api/admin/monitor','GET',401],
+        ['/api/me/passport','GET',401], ['/api/me/stamps','POST',401],
         ['/api/integrations/library-report','GET',401], ['/api/me/contact','OPTIONS',204],
       ]) {
         const response = await fetch(production + path, {method, headers:{
@@ -131,6 +135,15 @@ async function smokeTest() {
           if (!Array.isArray(shelf) || !shelf.length || shelf.some(row =>
             Object.keys(row).sort().join(',') !== 'id,status' ||
             typeof row.id !== 'string' || typeof row.status !== 'string')) throw Error('Public shelf status unavailable');
+        }
+        if (path === '/api/catalog') {
+          const catalog = await response.json();
+          if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.books) || !catalog.books.length ||
+              catalog.summary?.titles !== catalog.books.length || catalog.publicBorrowingEnabled !== publicBorrowingEnabled ||
+              catalog.books.some(row => Object.keys(row).sort().join(',') !== 'author,available,borrowed,copies,cover,id,isbn,status,title' ||
+                !Number.isInteger(row.copies) || !Number.isInteger(row.borrowed) || !Number.isInteger(row.available))) {
+            throw Error('Shared public catalog unavailable');
+          }
         }
         if (path === '/api/borrow' && !publicBorrowingEnabled) {
           const closed = await response.json();
@@ -176,6 +189,14 @@ if (mode === 'full') {
   }
   await applySchema();
 }
+if (schemaMigration === 'passport-v1') {
+  const migration = await applyPassportMigration(query);
+  console.log('Passport schema: ' + (migration.created ? 'additive passport-v1 created and verified' : 'passport-v1 already present and verified'));
+} else {
+  // A code-only push must not publish routes that depend on an absent table.
+  // This reads only the schema; an explicit reviewed migration is required to add it.
+  await assertPassportSchema(query);
+}
 
 const metadata = {
   main_module:'worker.mjs', compatibility_date:settings.compatibility_date ?? '2026-05-01',
@@ -211,7 +232,7 @@ try {
   const binding = name => after.bindings.find(b => b.name === name);
   console.log('Production Worker ' + version.id + ': ' + mode + ' release; public shelf, protected endpoints and borrowing switch verified.');
   console.log('Public borrowing enabled: ' + publicBorrowingEnabled);
-  if (mode === 'code-only') console.log('D1 migrations, LINE/mail configuration and schedule changes were skipped; previous bindings and schedules preserved.');
+  if (mode === 'code-only') console.log((schemaMigration === 'passport-v1' ? 'Only the additive passport-v1 schema was permitted; ' : 'D1 migrations were skipped; ') + 'LINE/mail configuration and schedule changes were skipped; previous bindings and schedules preserved.');
   console.log('Official account configured: ' + Boolean(binding('LINE_OFFICIAL_ACCOUNT_ID')?.text));
   console.log('Messaging token configured: ' + (binding('LINE_MESSAGING_ACCESS_TOKEN')?.type === 'secret_text'));
   console.log('Reminder sending enabled: ' + (binding('LINE_REMINDERS_ENABLED')?.text === 'true'));
