@@ -2,10 +2,24 @@
   "timeZone": "Asia/Taipei",
   "dependencies": {
     "enabledAdvancedServices": [
-      { "userSymbol": "AnalyticsData", "serviceId": "analyticsdata", "version": "v1beta" },
-      { "userSymbol": "BigQuery", "serviceId": "bigquery", "version": "v2" }
+      {
+        "userSymbol": "AnalyticsData",
+        "serviceId": "analyticsdata",
+        "version": "v1beta"
+      },
+      {
+        "userSymbol": "BigQuery",
+        "serviceId": "bigquery",
+        "version": "v2"
+      }
     ]
   },
   "exceptionLogging": "STACKDRIVER",
-  "runtimeVersion": "V8"
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/cloud-platform.read-only",
+    "https://www.googleapis.com/auth/script.scriptapp"
+  ]
 }
