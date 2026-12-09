@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LineFriendLink } from "./line-friend";
 import style from "./contact.module.css";
 
 type Choices = { lineReminder: boolean; phone: string; email: string };
@@ -13,35 +14,86 @@ export type BorrowedBook = { title: string; contact_code?: string };
 
 const endpoint = "/api/me/contact";
 
-export function useReaderContact<S>(sdk: S, api: ContactApi<S>, enabled: boolean) {
+export function useReaderContact<S>(sdk: S, api: ContactApi<S>, enabled: boolean, refreshKey?: unknown) {
   const [preferences, setPreferences] = useState<Preferences | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-
+  const [checking, setChecking] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const saving = useRef(false);
+  const generation = useRef(0);
+  const identity = useRef<{ sdk: S; api: ContactApi<S> } | null>(null);
+  const current = useRef({ sdk, enabled });
+  current.current = { sdk, enabled };
 
   useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    api<Preferences>(sdk, endpoint, { signal: controller.signal })
-      .then(data => {
-        if (controller.signal.aborted) return;
+    if (!enabled) {
+      setPreferences(null);
+      setError("");
+      setChecking(false);
+      identity.current = null;
+      return;
+    }
+    if (identity.current?.sdk !== sdk || identity.current?.api !== api) {
+      setPreferences(null);
+      setError("");
+      identity.current = { sdk, api };
+    }
+    let disposed = false;
+    async function refresh() {
+      if (saving.current || disposed) return;
+      request.current?.abort();
+      const controller = new AbortController();
+      request.current = controller;
+      const version = ++generation.current;
+      setChecking(true);
+      try {
+        const data = await api<Preferences>(sdk, endpoint, { signal: controller.signal });
+        if (disposed || controller.signal.aborted || version !== generation.current) return;
         setPreferences(data);
         setError("");
-
-      })
-      .catch(reason => {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "暫時無法讀取聯絡設定。");
-      });
-    return () => controller.abort();
-  }, [enabled, sdk, api, revision]);
+      } catch (reason) {
+        if (disposed || controller.signal.aborted || version !== generation.current) return;
+        setError(reason instanceof Error ? reason.message : "暫時無法讀取提醒設定。");
+      } finally {
+        if (!disposed && !controller.signal.aborted && version === generation.current) setChecking(false);
+      }
+    }
+    const whenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void refresh();
+    window.addEventListener("focus", whenVisible);
+    window.addEventListener("pageshow", whenVisible);
+    document.addEventListener("visibilitychange", whenVisible);
+    return () => {
+      disposed = true;
+      request.current?.abort();
+      window.removeEventListener("focus", whenVisible);
+      window.removeEventListener("pageshow", whenVisible);
+      document.removeEventListener("visibilitychange", whenVisible);
+    };
+  }, [enabled, sdk, api, revision, refreshKey]);
 
   async function save(choices: Choices) {
-    const result = await api<Preferences>(sdk, endpoint, { method: "PUT", body: choices });
-    setPreferences(result);
-    return result;
+    // A focus-triggered GET must not overwrite a preference saved just afterwards.
+    request.current?.abort();
+    generation.current += 1;
+    saving.current = true;
+    setChecking(false);
+    try {
+      const result = await api<Preferences>(sdk, endpoint, { method: "PUT", body: choices });
+      if (current.current.sdk === sdk && current.current.enabled) {
+        setPreferences(result);
+        setError("");
+      }
+      return result;
+    } finally {
+      saving.current = false;
+    }
   }
 
-  return { preferences, error, retry: () => setRevision(n => n + 1), save };
+  return { preferences, error, checking, retry: () => setRevision(n => n + 1), save };
 }
 
 type ContactState = ReturnType<typeof useReaderContact>;
@@ -52,64 +104,66 @@ function oaChatUrl(id: string | null | undefined, text?: string) {
   return text ? base + "/?" + encodeURIComponent(text) : base;
 }
 
-export function ContactSettings({ state }: { state: ContactState }) {
-  const { preferences, error, retry } = state;
+export function ContactSettings({ state, linked = true, bindingUncertain = false }: { state: ContactState; linked?: boolean; bindingUncertain?: boolean }) {
+  const { preferences, error, checking, retry } = state;
   return <details className={style.settings}>
-    <summary>還書提醒與聯絡方式</summary>
-    {!preferences && (error
-      ? <div role="status"><p>{error}</p><button type="button" onClick={retry}>重試</button></div>
-      : <p role="status">正在讀取設定…</p>)}
-    {preferences && <ContactForm preferences={preferences} save={state.save} />}
+    <summary>LINE 還書提醒</summary>
+    <LineFriendLink accountId={preferences?.officialAccountId} />
+    {error && <div className={style.feedback} role="status">
+      <p>{preferences ? "暫時無法更新提醒狀態，以下保留上次確認的設定。" : "暫時無法確認提醒狀態。"}</p>
+      <p>{error}</p>
+      <button type="button" onClick={retry} disabled={checking}>{checking ? "確認中…" : "重新確認提醒狀態"}</button>
+    </div>}
+    {!preferences && !error && <p role="status">正在確認提醒狀態…</p>}
+    {preferences && <ReminderSettings preferences={preferences} linked={linked} bindingUncertain={bindingUncertain} save={state.save} />}
   </details>;
 }
 
-function ContactForm({ preferences, save }: {
-  preferences: Preferences; save: ContactState["save"];
+function ReminderSettings({ preferences, linked, bindingUncertain, save }: {
+  preferences: Preferences; linked: boolean; bindingUncertain: boolean; save: ContactState["save"];
 }) {
-  const [draft, setDraft] = useState<Choices>({ lineReminder: preferences.lineReminder, phone: preferences.phone, email: preferences.email });
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
-  const account = oaChatUrl(preferences.officialAccountId);
+  const savingNow = useRef(false);
+  const active = !bindingUncertain && linked && preferences.lineReminder && preferences.pushConfigured;
 
-  function change(update: Partial<Choices>) {
-    setDraft(previous => ({ ...previous, ...update }));
-    setNotice("");
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving) return;
+  async function toggle() {
+    if (savingNow.current || (!preferences.lineReminder && (bindingUncertain || !linked || !preferences.pushConfigured))) return;
+    savingNow.current = true;
     setSaving(true);
     setNotice("");
     try {
-      const result = await save({ lineReminder: draft.lineReminder, phone: draft.phone.trim(), email: draft.email.trim() });
-      setDraft({ lineReminder: result.lineReminder, phone: result.phone, email: result.email });
-      setNotice("已儲存聯絡設定。");
+      const result = await save({ lineReminder: !preferences.lineReminder, phone: preferences.phone, email: preferences.email });
+      setNotice(result.lineReminder ? "已開啟還書提醒。" : "已關閉還書提醒。");
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "儲存失敗，請再試一次。");
+      setNotice(reason instanceof Error ? reason.message : "設定沒有更新，請再試一次。");
     } finally {
+      savingNow.current = false;
       setSaving(false);
     }
   }
 
-  return <form className={style.form} onSubmit={submit}>
-    <fieldset disabled={saving}>
-      <legend>LINE 到期提醒</legend>
-      <label className={style.choice}>
-        <input type="checkbox" checked={draft.lineReminder} onChange={e => change({ lineReminder: e.target.checked })} />
-        我願意接收稻站的還書提醒
-      </label>
-      <p>{preferences.pushConfigured
-        ? "稻站預計在還書日前一天透過 LINE 官方帳號傳送提醒。請先加入稻站好友。"
-        : "自動提醒尚未開通。你可以先登記意願並加入稻站好友。開通後，稻站預計在還書日前一天透過官方帳號傳送提醒。"}</p>
-      {account && <a className={style.link} href={account}>開啟稻站 LINE 聊天 ↗</a>}
-    </fieldset>
-
-    <div className={style.actions}>
-      <button type="submit" disabled={saving}>{saving ? "儲存中…" : "儲存設定"}</button>
-      <span role="status" aria-live="polite">{notice}</span>
-    </div>
-  </form>;
+  return <div className={style.reminder}>
+    <p className={style.status} data-active={active}>
+      <span aria-hidden="true">{active ? "✓" : "○"}</span>
+      {bindingUncertain ? "LINE 綁定狀態待確認" : !linked ? "尚未完成 LINE 會員綁定" : active ? "已開啟還書提醒" : !preferences.lineReminder ? "還書提醒已關閉" : "已設定接收提醒，服務準備中"}
+    </p>
+    <p>{bindingUncertain
+      ? "提醒設定已保留，請到會員設定重新確認 LINE 綁定。"
+      : !linked
+      ? "加入好友後，在聊天室傳送「綁定借閱」，再開啟回覆的連結完成會員綁定。"
+      : !preferences.pushConfigured
+        ? "自動提醒服務尚未開通，請以借閱紀錄上的還書日為準。"
+        : active
+          ? "稻站預計在還書日前一天透過 LINE 提醒你。記得保持稻站好友，才能收到訊息。"
+          : "想收到還書日前一天的 LINE 提醒，可以按下方按鈕開啟。"}</p>
+    {(linked || preferences.lineReminder) && <div className={style.actions}>
+      <button className={style.preferenceButton} type="button" onClick={() => void toggle()} disabled={saving || (!preferences.lineReminder && (bindingUncertain || !linked || !preferences.pushConfigured))}>
+        {saving ? "更新中…" : preferences.lineReminder ? "關閉還書提醒" : "開啟還書提醒"}
+      </button>
+    </div>}
+    <div className={style.notice} role="status" aria-live="polite">{notice}</div>
+  </div>;
 }
 
 export function BorrowerChat({ books, date, accountId, receipt = false, autoRenew=false }: {

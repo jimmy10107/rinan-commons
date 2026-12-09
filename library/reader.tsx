@@ -4,6 +4,7 @@ import { ScanBook, CatalogPolicies, Metrics } from "./desk-tools";
 import Script from "next/script";
 import { MemberLogin, libraryApi, type Profile } from "./member-login";
 import { LibraryBrand } from "./brand";
+import { LineFriendLink } from "./line-friend";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./reader.module.css";
 import accountStyles from "./account.module.css";
@@ -252,6 +253,9 @@ function PhoneReader({ line }: { line: Liff | null }) {
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [profileChecking, setProfileChecking] = useState(false);
+  const [profileError, setProfileError] = useState("");
+  const profileAuth = useRef<Liff | null>(null);
   useEffect(() => {
     setToken(sessionStorage.getItem("library-member-session") || "");
     setTicket(new URLSearchParams(window.location.hash.slice(1)).get("chat") || "");
@@ -273,16 +277,25 @@ function PhoneReader({ line }: { line: Liff | null }) {
 
           }
         : null,
-    [token, line],
+    [token],
   );
   const auth = phoneSdk || (!hideLine && line?.isLoggedIn() ? line : null);
   useEffect(() => {
     if (!auth) {
       setState(null);
+      profileAuth.current = null;
+      setProfileChecking(false);
+      setProfileError("");
       return;
     }
     const abort = new AbortController();
-    setState(null);
+    // Returning from LINE must refresh the status without unmounting the book bag.
+    if (profileAuth.current !== auth) {
+      setState(null);
+      profileAuth.current = auth;
+    }
+    setProfileChecking(true);
+    setProfileError("");
     callApi<{ profile: Profile | null; linked: boolean; chat: boolean }>(
       auth,
       "/api/me/profile",
@@ -297,10 +310,30 @@ function PhoneReader({ line }: { line: Liff | null }) {
           sessionStorage.removeItem("library-member-session");
           setToken("");
         }
-        setNotice(e.message);
+        setProfileError(e instanceof Error ? e.message : "暫時無法確認會員資料，請再試一次。");
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setProfileChecking(false);
       });
     return () => abort.abort();
   }, [auth, revision, phoneSdk]);
+  useEffect(() => {
+    if (!auth) return;
+    let lastRefresh = 0;
+    function refreshWhenBack() {
+      if (document.visibilityState === "hidden" || Date.now() - lastRefresh < 1000) return;
+      lastRefresh = Date.now();
+      setRevision(value => value + 1);
+    }
+    window.addEventListener("focus", refreshWhenBack);
+    window.addEventListener("pageshow", refreshWhenBack);
+    document.addEventListener("visibilitychange", refreshWhenBack);
+    return () => {
+      window.removeEventListener("focus", refreshWhenBack);
+      window.removeEventListener("pageshow", refreshWhenBack);
+      document.removeEventListener("visibilitychange", refreshWhenBack);
+    };
+  }, [auth]);
   async function connect() {
     if (!phoneSdk || busy) return;
     if (!line?.isLoggedIn()) {
@@ -349,8 +382,8 @@ function PhoneReader({ line }: { line: Liff | null }) {
       <a href={basePath + "/books/index.html#collection"}>還想看看？先逛書架 ↗</a>
     </section>}
     {auth && !state && <div className={`${styles.loginIntro} ${shellStyles.loginIntro}`}>
-      <p role="status">{notice || "正在載入會員資料…"}</p>
-      {notice && <button type="button" onClick={() => { setNotice(""); setRevision(value => value + 1); }}>重新讀取會員資料</button>}
+      <p role="status">{profileError || notice || "正在載入會員資料…"}</p>
+      {profileError && <button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>重新讀取會員資料</button>}
     </div>}
     {(!auth || (state && !state.profile) || (ticket && !phoneSdk)) && <div className={shellStyles.loginForm}>
       {auth && state && !state.profile && <p className={styles.supporting}>你可在下方查看原有借閱。首次借書請先註冊稻站會員，或登入已建立的手機會員。</p>}
@@ -358,13 +391,36 @@ function PhoneReader({ line }: { line: Liff | null }) {
       {!auth && <p className={styles.supporting}><a href={"https://liff.line.me/" + liffId}>以 LINE 開啟，查看原有借閱 ↗</a></p>}
     </div>}
     {state?.profile && <details className={styles.memberSettings} open={Boolean(ticket) || undefined}>
-      <summary><span>{state.profile.name}</span><span>會員設定</span></summary>
+      <summary>
+        <span className={styles.memberIdentity}>
+          <span>{state.profile.name}</span>
+          <span className={styles.lineSummaryStatus} data-kind={profileError ? "unknown" : profileChecking ? "checking" : state.chat ? "linked" : "unlinked"}>
+            {profileError ? "LINE 狀態待確認" : profileChecking ? "確認 LINE 中…" : state.chat ? "LINE 已綁定" : "LINE 尚未綁定"}
+          </span>
+        </span>
+        <span>會員設定</span>
+      </summary>
       <p>{state.profile.phone} · {state.profile.email}</p>
-      <details className={styles.inlineDetails} open={Boolean(ticket) || undefined}>
-        <summary>LINE 連結與還書提醒</summary>
-        <p>加入 @914zikih，傳送「綁定借閱」，再開啟聊天室回覆的連結確認。完成後，下次可選好友借期。</p>
-        {phoneSdk && !state.linked && <button type="button" disabled={busy} onClick={() => void connect()}>連結原有 LINE 借閱紀錄</button>}
-        {ticket && phoneSdk ? <button type="button" disabled={busy} onClick={async () => {
+      <section className={styles.lineMembership} aria-label="LINE 會員綁定">
+        <div className={styles.lineStatusPanel} data-kind={profileError ? "unknown" : profileChecking ? "checking" : state.chat ? "linked" : "unlinked"} role="status" aria-live="polite">
+          <span className={styles.lineStatusIcon} aria-hidden="true">{!profileChecking && !profileError && state.chat ? "✓" : "i"}</span>
+          <div>
+            <h3>LINE 會員綁定</h3>
+            <strong>{profileError ? "暫時無法確認綁定狀態" : profileChecking ? "正在確認綁定狀態…" : state.chat ? "已綁定借書會員" : "尚未綁定借書會員"}</strong>
+            <p>{profileError ? "剛剛沒有讀到最新狀態，請按下方「重新確認綁定」。" : profileChecking ? "確認後會顯示這個會員的 LINE 綁定狀態。" : state.chat ? "這個借書會員已連結稻站 LINE 聊天室。" : "照下面 3 步，把借書會員和 LINE 連在一起。"}</p>
+          </div>
+        </div>
+        <LineFriendLink />
+        {!state.chat && <ol className={styles.lineSteps} aria-label="LINE 綁定步驟">
+          <li>點上方圖示，加入稻站 LINE 好友。</li>
+          <li>在聊天室傳送「<strong>綁定借閱</strong>」。</li>
+          <li>點開 LINE 回覆的連結，確認綁定會員與還書提醒。</li>
+        </ol>}
+        <div className={styles.lineStatusActions}>
+          <button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>{profileChecking ? "確認中…" : "重新確認綁定"}</button>
+          <span>從 LINE 回來時，也會自動確認。</span>
+        </div>
+        {ticket && phoneSdk && <button type="button" className={styles.primaryButton} disabled={busy} onClick={async () => {
           if (busy) return;
           setBusy(true);
           try {
@@ -372,12 +428,17 @@ function PhoneReader({ line }: { line: Liff | null }) {
             window.location.assign(result.url);
           } catch (error) { setNotice(error instanceof Error ? error.message : "請重新開啟聊天室連結。"); }
           finally { setBusy(false); }
-        }}>確認綁定會員並接收還書提醒</button> : state.chat ? <p>已綁定稻站聊天室</p> : <a href="https://line.me/R/oaMessage/%40914zikih/?%E7%B6%81%E5%AE%9A%E5%80%9F%E9%96%B1">加入稻站好友並傳送「綁定借閱」 ↗</a>}
-      </details>
+        }}>確認綁定會員並接收還書提醒</button>}
+        {phoneSdk && !state.linked && <details className={styles.inlineDetails}>
+          <summary>查看原有 LINE 借閱紀錄</summary>
+          <p>以前曾用 LINE 借書？連結後，可在這個會員查看原有紀錄。</p>
+          <button type="button" disabled={busy} onClick={() => void connect()}>連結原有 LINE 借閱紀錄</button>
+        </details>}
+      </section>
       <div className={styles.actions}>{phoneSdk ? <button type="button" disabled={busy} onClick={() => void logout()}>登出會員</button> : <button type="button" onClick={() => { setHideLine(true); setState(null); }}>改用手機號碼登入</button>}</div>
     </details>}
     {notice && state && <p role="status" className={styles.notice}>{notice}</p>}
-    {auth && state && <LibraryRecords key={state.profile?.phone || "existing"} wanted={wanted} sdk={auth} admin={false} registered={Boolean(state.profile)} linked={state.chat} />}
+    {auth && state && <LibraryRecords key={state.profile?.phone || "existing"} wanted={wanted} sdk={auth} admin={false} registered={Boolean(state.profile)} linked={state.chat} bindingUncertain={Boolean(profileError)} />}
   </>;
 }
 
@@ -446,11 +507,12 @@ function loanIsOverdue(loan: Loan) {
   return taipeiDate(effectiveDue) < taipeiDate(new Date().toISOString());
 }
 
-export function LibraryRecords({ sdk, admin, registered = true, linked = false, wanted = "", api = callApi, preview = false, initialTab }: {
+export function LibraryRecords({ sdk, admin, registered = true, linked = false, bindingUncertain = false, wanted = "", api = callApi, preview = false, initialTab }: {
   sdk: Liff;
   admin: boolean;
   registered?: boolean;
   linked?: boolean;
+  bindingUncertain?: boolean;
   wanted?: string;
   api?: LibraryTransport;
   preview?: boolean;
@@ -458,7 +520,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
 }) {
   const [tier, setTier] = useState<"general" | "friend" | null>(null);
   const term = linked ? (tier ?? "friend") : "general";
-  const contact = useReaderContact(sdk, api, !admin && !preview);
+  const contact = useReaderContact(sdk, api, !admin && !preview, linked);
   const [tab, setTab] = useState<Tab>(initialTab ?? (admin ? "staff-loans" : "books"));
   const [phase, setPhase] = useState<"list" | "confirm" | "success">("list");
   const [query, setQuery] = useState("");
@@ -993,7 +1055,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             {preview ? <p>預覽不會開啟相機、修改館藏政策或外連聯絡方式。</p> : <><ScanBook onCode={code => { setDeskSearch(code); setStaffFilter("pending"); setOnlyOverdue(false); setMessage("請核對找到的借閱與手上的實體書，再加入點收清單。"); }} /><CatalogPolicies load={() => api(sdk, "/api/admin/catalog")} save={(ids, roomOnly) => api(sdk, "/api/admin/catalog", { body: { ids, roomOnly } })} /></>}
             {!loading && !loadError && <Metrics loans={rows.filter((row): row is ContactLoan => "borrowed_at" in row)} />}
           </details>}
-          {!admin && linked && !preview && <aside className={styles.advanced}><ContactSettings state={contact} /></aside>}
+          {!admin && !preview && <aside className={styles.advanced}><ContactSettings state={contact} linked={linked} bindingUncertain={bindingUncertain} /></aside>}
           {activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") && <aside ref={selectionBar} className={styles.selectionBar} aria-label={admin ? "本次點收清單" : "我的書袋"}>
             {!admin && <span className={styles.bagIcon}><ReaderIcon name="bag" /></span>}
             <div><strong>{admin ? "待核對" : "書袋裡有"} {activeSelection.length} 本</strong><small>{admin ? activeSelection.slice(0, 2).map(item => item.title).join("、") : "還沒借出，下一步看一看。"}</small></div>
