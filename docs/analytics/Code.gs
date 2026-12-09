@@ -1,4 +1,6 @@
 const TZ = 'Asia/Taipei';
+const WEBSITE_PROPERTY = '568592996';
+const WEBSITE_PROJECT = 'rinan-commons-web-analytics';
 const DETAIL_DAYS = 7;
 const DETAIL_LIMIT = 25000;
 const SITE_HOSTS = ['www.rinancommons.com'];
@@ -14,10 +16,10 @@ function onOpen() {
 
 function installDailyAnalytics() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
-  refreshAnalytics();
   PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', book.getId());
   const existing = ScriptApp.getProjectTriggers().filter(trigger => trigger.getHandlerFunction() === 'refreshAnalytics');
   if (!existing.length) ScriptApp.newTrigger('refreshAnalytics').timeBased().everyDays(1).atHour(7).inTimezone(TZ).create();
+  refreshAnalytics();
 }
 
 function refreshAnalytics() {
@@ -51,18 +53,15 @@ function refreshAnalytics() {
       status.getRange('B4').setValue('同步失敗 · 參閱 Apps Script 執行記錄');
       console.error('GA4 refresh failed', error.message);
     }
-    if (!properties.getProperty('BQ_PROJECT')) {
-      status.getRange('B7').setValue('等待 BigQuery 連結與授權');
-    } else {
-      try {
-        const detail = readDetails(properties);
-        book.getSheetByName('逐筆事件').getRange('L5').setValue('元件所在頁面');
-        writeRows(book, '逐筆事件', 12, detail.rows);
-        status.getRange('B7:B8').setValues([[detail.truncated ? '已同步 · 試算表僅顯示最新 25,000 筆' : detail.rows.length ? '已同步' : '已同步 · 期間無回傳'],[timestamp()]]);
-      } catch (error) {
-        status.getRange('B7').setValue('同步失敗 · 參閱 Apps Script 執行記錄');
-        console.error('BigQuery refresh failed', error.message);
-      }
+    try {
+      const detail = readDetails(properties);
+      book.getSheetByName('逐筆事件').getRange('L5').setValue('元件所在頁面');
+      writeRows(book, '逐筆事件', 12, detail.rows);
+      status.getRange('B7:B8').setValues([[detail.truncated ? '已同步 · 試算表僅顯示最新 25,000 筆' : detail.rows.length ? '已同步' : '已同步 · 期間無回傳'],[timestamp()]]);
+    } catch (error) {
+      const missingExport = /not found: (dataset|table)|does not match any table/i.test(error.message);
+      status.getRange('B7').setValue(missingExport ? '等待官網首次每日匯出表' : '同步失敗 · 參閱 Apps Script 執行記錄');
+      console.error('BigQuery refresh failed', error.message);
     }
     SpreadsheetApp.flush();
     if (status.getRange('B4').getDisplayValue().startsWith('同步失敗') ||
@@ -73,8 +72,8 @@ function refreshAnalytics() {
 }
 
 function websiteProperty(properties) {
-  const property = properties.getProperty('GA4_PROPERTY_ID') || '';
-  if (!/^[1-9][0-9]+$/.test(property) || property === '568563472') {
+  const property = properties.getProperty('GA4_PROPERTY_ID') || WEBSITE_PROPERTY;
+  if (property !== WEBSITE_PROPERTY) {
     throw new Error('請設定獨立的官網 GA4_PROPERTY_ID');
   }
   return property;
@@ -110,9 +109,9 @@ function report(property, dateRange, dimensions, metrics, dimensionFilter, limit
 }
 
 function readDetails(properties) {
-  const project = properties.getProperty('BQ_PROJECT');
-  const region = properties.getProperty('BQ_LOCATION') || 'US';
-  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project) || !/^[a-z0-9-]+$/i.test(region)) {
+  const project = properties.getProperty('BQ_PROJECT') || WEBSITE_PROJECT;
+  const region = properties.getProperty('BQ_LOCATION') || 'asia-east1';
+  if (project !== WEBSITE_PROJECT || region !== 'asia-east1') {
     throw new Error('Invalid BigQuery project or location');
   }
   let salt = properties.getProperty('DETAIL_SALT');

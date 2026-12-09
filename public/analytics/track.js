@@ -13,7 +13,7 @@
   const campaignKeys = ['source', 'medium', 'campaign', 'id', 'content'];
   const campaignValue = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
   const gaId = 'G-N2GXJ430ME';
-  // Add the dedicated official website pixel before releasing this branch.
+  // An empty website pixel ID keeps Meta disabled for every consent choice.
   const pixelId = '';
   const actions = new Set([
     'book_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place',

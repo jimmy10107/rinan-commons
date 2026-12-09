@@ -1,6 +1,6 @@
 # 日南稻站網站量測
 
-正式官網為 `https://www.rinancommons.com/`，由 Vercel 的 `rinan-commons` 發布。無 www 網址及 `my-app-eight-kappa-72.vercel.app` 是獨立「種下日南」應用的別名。官網使用獨立 GA4 資源 `568592996` 與衡量 ID `G-N2GXJ430ME`。發布前須設定官網專用 Meta 像素。舊 Meta 像素 `1629458615865988` 屬於「種下日南」。既有「種下日南」GA4 事件使用小寫名稱，Meta 保留 Rinan 開頭的名稱。
+正式官網為 `https://www.rinancommons.com/`，由 Vercel 的 `rinan-commons` 發布。無 www 網址及 `my-app-eight-kappa-72.vercel.app` 是獨立「種下日南」應用的別名。官網使用獨立 GA4 資源 `568592996` 與衡量 ID `G-N2GXJ430ME`。官網目前停用 Meta，待取得已指派的專用像素 ID 後再啟用。舊 Meta 像素 `1629458615865988` 屬於「種下日南」。既有「種下日南」GA4 事件使用小寫名稱，Meta 保留 Rinan 開頭的名稱。
 
 ## 量測範圍
 
@@ -15,9 +15,9 @@
 
 ## 試算表接線
 
-1. 開啟「日南稻站｜全站瀏覽與互動分析」原生 Google 試算表。在「擴充功能 → Apps Script」貼上 `Code.gs`，並以 `appsscript.json` 設定時區和進階服務。設定指令碼屬性 `GA4_PROPERTY_ID` 為 `568592996`，並使用可查詢該資源的 Google 帳號。
+1. 開啟「日南稻站｜全站瀏覽與互動分析」原生 Google 試算表。在「擴充功能 → Apps Script」貼上 `Code.gs`，並以 `appsscript.json` 設定時區和進階服務。設定指令碼屬性 `GA4_PROPERTY_ID` 為 `568592996`，（預設值），並使用可查詢該資源的 Google 帳號。
 2. 執行 `refreshAnalytics` 驗證試算表能讀 GA4。透過 `installDailyAnalytics` 安裝臺灣時間每日七點時段更新。此排程只更新新試算表。
-3. 逐筆事件使用 GA4 管理中的 BigQuery 匯出。網站資料流開啟每日匯出後，設定指令碼屬性 `BQ_PROJECT` 為 Cloud Project ID、`BQ_LOCATION` 為資料集位置。查詢預設上限 1 GiB，可用 `BQ_MAX_BYTES` 設定。試算表存近七個完整日、上限 25,000 筆。BigQuery 保留較長紀錄依資料集保存設定，並須限制存取。原始使用者代碼留在 BigQuery；試算表只留加鹽工作階段代碼。新啟用匯出前的原始歷史無法由彙總還原。
+3. 逐筆事件使用 GA4 管理中的 BigQuery 匯出。網站資料流開啟每日匯出後，指令碼預設使用 `rinan-commons-web-analytics` 與臺灣 `asia-east1`。查詢預設上限 1 GiB，可用 `BQ_MAX_BYTES` 設定。試算表存近七個完整日、上限 25,000 筆。BigQuery 保留較長紀錄依資料集保存設定，並須限制存取。原始使用者代碼留在 BigQuery；試算表只留加鹽工作階段代碼。新啟用匯出前的原始歷史無法由彙總還原。
 4. Meta 日報使用事件管理工具的每日事件合計，填入「Meta 日報」，來源選用文字「事件管理工具」。廣告歸因可填「Ads Manager」以保留口徑，儀表板的 Meta 指標採官網資料集的事件管理工具計數。廣告成效 API 只提供廣告端統計，無法取代網站逐筆事件。
 5. 官網部署後，用 GA4 DebugView／即時報表和 Meta 測試事件驗收。核對網站資料流沒有啟用重複的歷史路徑 page_view，也檢查強化評估的網站搜尋和表單互動。網站分類、場域資訊與聯絡皆維持站內原有操作。
 
