@@ -163,6 +163,7 @@ function detailSql(project, property) {
       WHERE _TABLE_SUFFIX BETWEEN
         FORMAT_DATE('%Y%m%d',DATE_SUB(CURRENT_DATE('${TZ}'),INTERVAL ${DETAIL_DAYS+1} DAY))
         AND FORMAT_DATE('%Y%m%d',DATE_SUB(CURRENT_DATE('${TZ}'),INTERVAL 1 DAY))
+        AND stream_id='16515275352'
         AND (event_name IN ('page_view','user_engagement','session_start')
           OR REGEXP_CONTAINS(event_name,r'${EVENT_PATTERN}'))
     ), cleaned AS (

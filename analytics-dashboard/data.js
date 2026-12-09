@@ -1,4 +1,6 @@
 import { BigQuery } from '@google-cloud/bigquery';
+import { IdentityPoolClient } from 'google-auth-library';
+import { getVercelOidcToken } from '@vercel/oidc';
 
 const timezone = 'Asia/Taipei';
 const paths = '^/(?:about/|visit/|explore/|maps/|stories/(?:[a-z0-9-]+/)?|plants/|books/|passport/|copyright/|motion2026/(?:market/)?|walk/2026/|exhibition/to-and-from/|library/|rinan-game/|rinan-talk/)?$';
@@ -29,8 +31,25 @@ export function dataSource(env) {
       || !env.SESSION_HASH_SALT || env.SESSION_HASH_SALT.length < 32) {
     return async () => { throw new Error('BigQuery configuration missing'); };
   }
-  const credentials = env.GOOGLE_SERVICE_ACCOUNT_JSON ? JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON) : undefined;
-  const bigquery = new BigQuery({ projectId, credentials });
+  const options = { projectId };
+  if (env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+    options.credentials = JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON);
+  } else if (env.VERCEL_ENV === 'production') {
+    const provider = '//iam.googleapis.com/projects/64508055806/locations/global/workloadIdentityPools/website-dashboard/providers/vercel-production';
+    const serviceAccount = 'website-analytics-reader@rinan-commons-web-analytics.iam.gserviceaccount.com';
+    options.authClient = new IdentityPoolClient({
+      type: 'external_account',
+      audience: provider,
+      subject_token_type: 'urn:ietf:params:oauth:token-type:jwt',
+      token_url: 'https://sts.googleapis.com/v1/token',
+      service_account_impersonation_url: 'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/' + serviceAccount + ':generateAccessToken',
+      scopes: ['https://www.googleapis.com/auth/cloud-platform.read-only'],
+      subject_token_supplier: {
+        getSubjectToken: () => getVercelOidcToken({ audience: 'https:' + provider }),
+      },
+    });
+  }
+  const bigquery = new BigQuery(options);
   const tables = '\x60' + projectId + '.analytics_' + property + '.events_*\x60';
   return async (filter) => {
     // Daily tables supersede the same day's intraday table when both exist.
@@ -49,6 +68,7 @@ export function dataSource(env) {
         WHERE (_TABLE_SUFFIX BETWEEN @start AND @end
           OR (_TABLE_SUFFIX BETWEEN @intraday_start AND @intraday_end
             AND SUBSTR(_TABLE_SUFFIX,10) NOT IN (SELECT day FROM daily)))
+          AND stream_id='16515275352'
           AND REGEXP_CONTAINS(event_name,r'^(page_view|session_start|user_engagement|rinan_.*)$')
       ), cleaned AS (
         SELECT *, NET.HOST(url) AS host, REGEXP_REPLACE(REGEXP_REPLACE(
