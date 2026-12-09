@@ -55,6 +55,7 @@
 - 頁首改用本次提供的日南稻站正式 LOGO，原始 PNG 逐位元組保存在 `public/images/rinan-commons-library-logo.png`，沒有重繪、變色或增添外框。CSS 僅收掉外圍多餘留白，完整保留中文、英文、橘色圓點及藍色線條。
 - LOGO 容器桌面寬 140px、手機寬 112px；手機旁的標題簡化為「借書」，避免在 320px 螢幕擠壓預覽工具。
 - 原圖 SHA-256：`8e1fcfc54b2f7007104adbfeeebde9c23915f6ce146d6f1e0d108a4149fae6e4`。
+- 使用者在本次回饋中提供原圖並明確要求放入介面，依此授權將同一檔案雜湊登記到 `content/public-image-allowlist.json`；保留既有圖片來源檢查。
 - 此次調整通過 Next.js 建置／TypeScript 及小範圍瀏覽器檢查：320／390／1440px LOGO 完整載入且無水平溢出，390×844 初屏借書按鈕完整可見，確認與完成頁還書文句保留，指定句子移除，JavaScript 錯誤 0。
 
 ### 設計參考
