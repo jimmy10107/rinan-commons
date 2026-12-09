@@ -29,6 +29,7 @@
   let activeSince = null;
   let lastTime = null;
   let depths = new Set();
+  let privacyNotice;
   let preferences;
   let scrollQueued = false;
 
@@ -55,9 +56,6 @@
     const revoke = (choice?.analytics && !value.analytics) || (choice?.marketing && !value.marketing);
     choice = value;
     try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-    preferences?.close();
-    const button = document.querySelector('.rinan-analytics-settings');
-    if (button) button.textContent = '隱私設定';
     if (revoke) {
       if (!value.analytics) window['ga-disable-' + gaId] = true;
       if (metaStarted && !value.marketing) window.fbq('consent', 'revoke');
@@ -175,12 +173,11 @@
       gaPage = metaPage = previousPage = '';
       if (metaStarted) window.fbq('consent', 'revoke');
       if (gaStarted) window['ga-disable-' + gaId] = true;
-      if (preferences?.open) preferences.close();
-      const button = document.querySelector('.rinan-analytics-settings');
-      if (button) button.hidden = true;
+      if (preferences) preferences.open = false;
+      if (privacyNotice) privacyNotice.hidden = true;
       return;
     }
-    installPreferences();
+    installPreferences(path);
     if (choice?.analytics && gaPage !== path) {
       flush();
       previousPage = gaPage;
@@ -220,43 +217,69 @@
     return;
   }
 
-  function installPreferences() {
+  function installPreferences(path) {
     if (!document.body) return;
-    if (!preferences) {
+    if (!privacyNotice) {
       const css = document.createElement('link');
       css.rel = 'stylesheet';
       css.href = new URL('preferences.css', scriptUrl);
       document.head.append(css);
-      const button = document.createElement('button');
-      button.className = 'rinan-analytics-settings';
-      button.type = 'button';
-      button.textContent = choice ? '隱私設定' : '網站量測與隱私';
-      preferences = document.createElement('dialog');
-      preferences.className = 'rinan-analytics-preferences';
-      preferences.setAttribute('aria-label', '網站量測與隱私');
-      preferences.innerHTML = '<form method="dialog"><h2>網站量測與隱私</h2><p>你可選擇是否讓稻站使用 Google Analytics 了解網站使用情況，以及用 Meta Pixel 衡量推廣成效。隨時可在隱私設定變更。</p><label><input type="checkbox" name="analytics"> 網站分析（Google Analytics）</label><label><input type="checkbox" name="marketing"> 行銷衡量（Meta Pixel）</label><div><button type="button" data-action="reject">全部拒絕</button><button type="submit">儲存選擇</button><button type="button" data-action="accept">全部同意</button></div></form>';
-      const form = preferences.querySelector('form');
-      function open() {
-        form.elements.analytics.checked = choice?.analytics === true;
-        form.elements.marketing.checked = choice?.marketing === true;
-        if (!preferences.open) preferences.showModal();
-      }
-      button.addEventListener('click', open);
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        saveChoice({ analytics: form.elements.analytics.checked, marketing: form.elements.marketing.checked });
-      });
-      form.querySelector('[data-action="reject"]').addEventListener('click', () => saveChoice({ analytics: false, marketing: false }));
-      form.querySelector('[data-action="accept"]').addEventListener('click', () => saveChoice({ analytics: true, marketing: true }));
-      if (privacySignal()) {
-        form.elements.analytics.disabled = form.elements.marketing.disabled = true;
-        form.querySelector('[data-action="accept"]').hidden = true;
-        form.querySelector('p').textContent = '已依瀏覽器的隱私訊號停用網站分析及行銷衡量。';
-      }
-      document.body.append(preferences, button);
-      // Visiting and using the site is independent of making a tracking choice.
+
+      privacyNotice = document.createElement('aside');
+      privacyNotice.className = 'rinan-analytics-notice';
+      privacyNotice.setAttribute('aria-label', '網站量測與隱私');
+      const text = document.createElement('p');
+      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。';
+      const link = document.createElement('a');
+      link.href = new URL('../copyright/#website-privacy', scriptUrl);
+      link.textContent = '隱私設定';
+      text.append(' ', link);
+      privacyNotice.append(text);
     }
-    document.querySelector('.rinan-analytics-settings').hidden = !allowed(pathFor(location.pathname));
+
+    // The fullscreen experiences have a start card and a menu in place of a page footer.
+    const panel = path === '/rinan-game/' ? document.querySelector('#start .box')
+      : path === '/rinan-talk/' ? document.querySelector('#menu .in') : null;
+    const container = panel || document.body;
+    privacyNotice.classList.toggle('rinan-analytics-notice-compact', Boolean(panel));
+    if (privacyNotice.parentElement !== container) container.append(privacyNotice);
+    privacyNotice.hidden = false;
+
+    const section = path === '/copyright/' ? document.getElementById('website-privacy') : null;
+    if (!section) return;
+    if (!preferences) preferences = createPreferences();
+    if (preferences.parentElement !== section) section.append(preferences);
+  }
+
+  function createPreferences() {
+    const settings = document.createElement('details');
+    settings.className = 'rinan-analytics-preferences';
+    settings.innerHTML = '<summary>變更量測偏好</summary><form><label><input type="checkbox" name="analytics"> 網站分析（Google Analytics）</label><label><input type="checkbox" name="marketing"> 行銷衡量（Meta Pixel）</label><div><button type="button" data-action="reject">全部拒絕</button><button type="submit">儲存選擇</button><button type="button" data-action="accept">全部同意</button></div><p role="status"></p></form>';
+    const form = settings.querySelector('form');
+    function sync() {
+      form.elements.analytics.checked = choice?.analytics === true;
+      form.elements.marketing.checked = choice?.marketing === true;
+    }
+    settings.addEventListener('toggle', () => { if (settings.open) sync(); });
+    const accept = form.querySelector('[data-action="accept"]');
+    const status = form.querySelector('[role="status"]');
+    function persist(value) {
+      saveChoice(value);
+      status.textContent = '已儲存你的量測偏好。';
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      persist({ analytics: form.elements.analytics.checked, marketing: form.elements.marketing.checked });
+    });
+    form.querySelector('[data-action="reject"]').addEventListener('click', () => persist({ analytics: false, marketing: false }));
+    accept.addEventListener('click', () => persist({ analytics: true, marketing: true }));
+    if (privacySignal()) {
+      form.elements.analytics.disabled = form.elements.marketing.disabled = true;
+      accept.hidden = true;
+      status.textContent = '已依瀏覽器的隱私訊號停用網站分析及行銷衡量。';
+    }
+    sync();
+    return settings;
   }
 
   window.RinanAnalytics = Object.freeze({ track, page });
@@ -325,7 +348,7 @@
     const mark = target?.closest('[data-rinan-action]');
     if (mark) track(mark.dataset.rinanAction, mark.dataset.rinanItem);
     const anchor = target?.closest('a[href]');
-    if (!anchor || anchor.closest('.rinan-analytics-preferences')) return;
+    if (!anchor || anchor.closest('.rinan-analytics-notice')) return;
     let url;
     try { url = new URL(anchor.href); } catch { return; }
     const path = pathFor(url.pathname);

@@ -1,35 +1,43 @@
-.rinan-analytics-settings {
-  position: fixed;
-  inset: auto auto max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  z-index: 500;
-  padding: 5px 10px;
-  border: 1px solid #63765b;
-  border-radius: 4px;
+.rinan-analytics-notice {
+  padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: #fbf7ec;
-  color: #283a28;
-  font: 600 13px/1.5 system-ui, sans-serif;
-  cursor: pointer;
+  color: #364539;
+  text-align: center;
+  font: 13px/1.6 system-ui, sans-serif;
 }
+.rinan-analytics-notice[hidden] { display: none; }
+.rinan-analytics-notice p {
+  max-width: 62ch;
+  margin: 0 auto;
+  color: inherit;
+}
+.rinan-analytics-notice a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.rinan-analytics-notice-compact {
+  margin-top: 14px;
+  padding: 8px 0 0;
+  border-top: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+#website-privacy { scroll-margin-top: 112px; }
 .rinan-analytics-preferences {
-  position: fixed;
-  inset: auto auto 48px 12px;
-  width: min(440px, calc(100vw - 24px));
-  max-height: calc(100dvh - 64px);
-  overflow: auto;
-  margin: 0;
-  padding: 18px;
-  box-sizing: border-box;
-  border: 1px solid #63765b;
+  max-width: 38rem;
+  margin: 12px 0 20px;
+  padding: 12px 16px;
+  border: 1px solid #a4ac9b;
   border-radius: 8px;
   background: #fbf7ec;
   color: #283a28;
-  font: 16px/1.55 system-ui, sans-serif;
+  font: 15px/1.55 system-ui, sans-serif;
 }
-.rinan-analytics-preferences::backdrop { background: #14211955; }
-.rinan-analytics-preferences h2 { font-size: 20px; margin: 0 0 8px; color: inherit; }
-.rinan-analytics-preferences p { margin: 0 0 10px; }
+.rinan-analytics-preferences summary { color: inherit; cursor: pointer; }
 .rinan-analytics-preferences label { display: block; margin: 8px 0; }
-.rinan-analytics-preferences form > div { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.rinan-analytics-preferences form > div { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .rinan-analytics-preferences button {
   border: 1px solid #63765b;
   background: #fffdf5;
@@ -40,3 +48,4 @@
   cursor: pointer;
 }
 .rinan-analytics-preferences button[type="submit"] { background: #283a28; color: #fffdf5; }
+.rinan-analytics-preferences [role="status"]:empty { display: none; }
