@@ -189,6 +189,15 @@ figcaption a { text-decoration:underline; text-underline-offset:3px; }
 }
 .home-exhibition h2 span { color: var(--clay); }
 .home-exhibition-copy > p { max-width: 28em; }
+.home-exhibition-copy .home-exhibition-cta {
+  justify-content: center;
+  min-height: 68px;
+  margin-top: 16px;
+  padding: 14px 30px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
 .home-exhibition-chapters { font-weight: 700; }
 .home-gallery {
   display: block;
@@ -210,4 +219,5 @@ figcaption a { text-decoration:underline; text-underline-offset:3px; }
 .home-event-recap > span { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 760px) {
   .home-exhibition { grid-template-columns: 1fr; }
+  .home-exhibition-cta { width: 100%; }
 }

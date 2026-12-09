@@ -40,7 +40,7 @@ export default function HomePage() {
         <h2 id="home-exhibition-title">往<span>・</span>返</h2>
         <p className="home-exhibition-chapters">往、走傱、返、生根</p>
         <p>從日南車站出發，沿著地方地圖、人物影像與文史展板，看見人們如何離開、回來，在日南落腳。</p>
-        <a className="underlined-link" href={sitePath('/exhibition/to-and-from/')}>閱讀策展與現場展件</a>
+        <a className="solid-link home-exhibition-cta" href={sitePath('/exhibition/to-and-from/')}>閱讀策展與現場展件</a>
       </div>
       <a className="home-gallery" href={galleryUrl} target="_blank" rel="noopener noreferrer">
         <img
