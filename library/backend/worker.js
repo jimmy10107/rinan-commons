@@ -3,18 +3,10 @@ import { isLibraryAdmin, libraryAccount } from './account.mjs';
 import { parseContactPreferences, readContactPreferences, saveContactPreferences } from './contacts.mjs';
 import { lineOfficialAccountId, lineRemindersEnabled, sendDueReminders } from './reminders.mjs';
 import { libraryMonitor, libraryReport, matchesLibraryReportKey, parseReportPage } from './monitor.mjs';
+import { catalogBooks, publicCatalog, policyColumn, isRoomOnly } from './catalog.mjs';
+import { readingPassport, claimPassportStamp, parseStampInput } from './passport.mjs';
 
 import {chatWebhook, beginChatLink} from './chat.mjs';
-
-const roomOnly = new Set(['book-117','book-118','book-119','book-120','book-121','book-122','book-123','book-124','book-125','book-132']);
-
-const policyColumn = '(SELECT room_only FROM library_policy_log WHERE book_id=b.id ORDER BY id DESC LIMIT 1) AS override';
-function isRoomOnly(book){ return book.override == null ? roomOnly.has(book.id) : Boolean(book.override); }
-function circulation(book) {
-  if (book.borrowed > 0 && book.borrowed >= book.copies) return '已出借';
-  if (isRoomOnly(book)) return '限館內閱讀';
-  return book.active && book.copies > book.borrowed ? '可借閱' : '暫停借閱';
-}
 
 const routes = new Map([
   ['/api/line/webhook',['POST']], ['/api/me/chat',['POST']],
@@ -22,8 +14,11 @@ const routes = new Map([
   ['/api/me/profile',['GET']], ['/api/me/line',['POST']],
   ['/api/health', ['GET']],
   ['/api/shelf-status', ['GET']],
+  ['/api/catalog', ['GET']],
   ['/api/books', ['GET']],
   ['/api/me/loans', ['GET']],
+  ['/api/me/passport', ['GET']],
+  ['/api/me/stamps', ['POST']],
   ['/api/me/account', ['GET']],
   ['/api/me/contact', ['GET', 'PUT']],
   ['/api/borrow', ['POST']],
@@ -118,13 +113,8 @@ export default {
         return json({ ok: row.ready === 1, publicBorrowingEnabled }, row.ready === 1 ? 200 : 503);
       }
 
-      if (path === '/api/shelf-status') {
-        const { results } = await db.prepare(`
-          SELECT b.id,b.active,b.copies,${policyColumn},COUNT(l.id) AS borrowed FROM books b
-          LEFT JOIN loans l ON l.book_id=b.id AND l.returned_at IS NULL GROUP BY b.id
-        `).all();
-        return json(results.map(book => ({ id: book.id, status: circulation(book) })));
-      }
+      if (path === '/api/catalog') return json(await publicCatalog(env));
+      if (path === '/api/shelf-status') return json((await catalogBooks(db)).map(({ id, status }) => ({ id, status })));
       if (path === '/api/line/webhook') return await chatWebhook(request,env,json);
       if (path === '/api/auth/start' || path === '/api/auth/verify') return await emailAuth(request,env,ctx,path.endsWith('/verify'),json);
       const token = request.headers.get('Authorization')?.replace(/^Bearer /,'') ?? '';
@@ -172,27 +162,21 @@ export default {
             pushConfigured: lineRemindersEnabled(env),
           });
         }
-        case '/api/books': {
-          const escapedQuery = (url.searchParams.get('q') ?? '').trim().slice(0, 100)
-            .replace(/[!%_]/g, char => '!' + char);
-          const query = '%' + escapedQuery + '%';
-          const { results } = await db.prepare(`
-            SELECT b.id, b.title, b.author, b.isbn, b.cover, b.active, b.copies,${policyColumn},
-              (SELECT COUNT(*) FROM loans l WHERE l.book_id = b.id AND l.returned_at IS NULL) AS borrowed
-            FROM books b
-            WHERE active = 1 AND (title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!' OR isbn LIKE ? ESCAPE '!')
-            ORDER BY title, b.id LIMIT 200
-          `).bind(query, query, query).all();
-          return json(results.map(book => {
-            const status = circulation(book);
-            const {active, copies, borrowed, override, ...fields} = book;
-            return {...fields, status, available: status === '可借閱' ? copies - borrowed : 0};
-          }));
+        case '/api/books':
+          return json(await catalogBooks(db, url.searchParams.get('q') ?? ''));
+        case '/api/me/passport':
+          return json(await readingPassport(db, member));
+        case '/api/me/stamps': {
+          const input = parseStampInput(await request.json().catch(() => null));
+          if (input.error) return json({ error: input.error }, 400);
+          const result = await claimPassportStamp(db, member, input);
+          return json(result.body, result.status);
         }
         case '/api/me/loans': {
           const { results } = await db.prepare(`
             SELECT l.id, f.renewed, EXISTS(SELECT 1 FROM library_desk_receipts r WHERE r.loan_id=l.id
-              AND date(r.received_at,'+8 hours')<=date(l.due_at,'+8 hours')) AS stamp, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title
+              AND date(r.received_at,'+8 hours')<=date(l.due_at,'+8 hours')) AS stamp, upper(substr(l.id,1,8)) AS contact_code, l.book_id, l.borrowed_at, l.due_at, l.returned_at, b.title,b.author,b.cover,
+              (SELECT received_at FROM library_desk_receipts r WHERE r.loan_id=l.id) AS received_at
             FROM loans l JOIN books b ON b.id = l.book_id LEFT JOIN library_friend_loans f ON f.loan_id=l.id
             WHERE l.member_id = ? ORDER BY l.borrowed_at DESC, l.id
           `).bind(member).all();
@@ -233,7 +217,7 @@ export default {
           }
           return json({
             ok: true, due,
-            loans: loans.map(({ bookId, loanId }) => ({ book_id: bookId, contact_code: loanId.slice(0, 8).toUpperCase() })),
+            loans: loans.map(({ bookId, loanId }) => ({ id: loanId, book_id: bookId, contact_code: loanId.slice(0, 8).toUpperCase() })),
           });
         }
         case '/api/return':
