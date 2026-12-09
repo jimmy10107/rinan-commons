@@ -204,6 +204,46 @@
     send('rinan_' + action, value ? { rinan_item: value } : {});
   }
 
+  const controlSelector = [
+    'a[href]', 'button', 'summary', 'input[type="button"]', 'input[type="submit"]',
+    'input[type="reset"]', 'input[type="image"]', '[role="button"]', '[role="tab"]',
+    '[role="menuitem"]', '[data-rinan-action]', '[data-rinan-control]',
+  ].join(',');
+
+  function controlId(control) {
+    const explicit = control.dataset.rinanControl;
+    if (/^[a-z0-9_-]{1,64}$/i.test(explicit || '')) return explicit;
+    const parts = [];
+    for (let node = control; node && node !== document.body; node = node.parentElement) {
+      let index = 1;
+      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+        if (sibling.localName === node.localName) index++;
+      }
+      parts.unshift(node.localName + ':' + index);
+    }
+    // Use structural identifiers without collecting text, hrefs, form values or DOM IDs.
+    let hash = 2166136261;
+    for (const char of parts.join('/')) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    return 'control_' + (hash >>> 0).toString(36);
+  }
+
+  function clickedControl(event) {
+    const target = event.target instanceof Element ? event.target : null;
+    const control = target?.closest(controlSelector);
+    if (!control || control.closest('.rinan-analytics-notice,.rinan-analytics-preferences,[data-rinan-private]')) return;
+    const surface = pathFor(location.pathname);
+    if (!allowed(surface)) return;
+    return [controlId(control), surface];
+  }
+
+  function recordControl(id, surface) {
+    if (!/^[a-z0-9_-]{1,64}$/i.test(id || '') || !allowed(surface)) return;
+    send('rinan_control_click', { rinan_item: id, rinan_target: surface });
+    if (metaStarted && metaAllowed(pathFor(location.pathname)) && metaAllowed(surface)) {
+      window.fbq('trackSingleCustom', pixelId, 'RinanControlClick', { control_id: id, surface });
+    }
+  }
+
   if (embeddedMap) {
     // The same-origin map reports user actions through its host page's consent.
     if (pathFor(location.pathname) === '/maps/') {
@@ -213,6 +253,13 @@
           try { if (parent.location.origin === location.origin) parent.RinanAnalytics?.track(action, id); } catch {}
         },
       });
+      document.addEventListener('click', event => {
+        const control = clickedControl(event);
+        if (!control) return;
+        try {
+          if (parent.location.origin === location.origin) parent.RinanAnalytics?.recordControl(...control);
+        } catch {}
+      }, true);
     }
     return;
   }
@@ -282,7 +329,7 @@
     return settings;
   }
 
-  window.RinanAnalytics = Object.freeze({ track, page });
+  window.RinanAnalytics = Object.freeze({ track, page, recordControl });
   function handleVisibility() { if (document.hidden) flush(); else foreground(); }
   addEventListener('rinan:page', page);
   addEventListener('pagehide', flush);
@@ -344,6 +391,8 @@
     }
   }, true);
   document.addEventListener('click', event => {
+    const control = clickedControl(event);
+    if (control) recordControl(...control);
     const target = event.target instanceof Element ? event.target : null;
     const mark = target?.closest('[data-rinan-action]');
     if (mark) track(mark.dataset.rinanAction, mark.dataset.rinanItem);

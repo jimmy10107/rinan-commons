@@ -58,7 +58,8 @@ function refreshAnalytics() {
     } else {
       try {
         const detail = readDetails(properties);
-        writeRows(book, '逐筆事件', 11, detail.rows);
+        book.getSheetByName('逐筆事件').getRange('L5').setValue('元件所在頁面');
+        writeRows(book, '逐筆事件', 12, detail.rows);
         status.getRange('B7:B8').setValues([[detail.truncated ? '已同步 · 試算表僅顯示最新 25,000 筆' : detail.rows.length ? '已同步' : '已同步 · 期間無回傳'],[timestamp()]]);
       } catch (error) {
         status.getRange('B7').setValue('同步失敗 · 參閱 Apps Script 執行記錄');
@@ -152,6 +153,7 @@ function detailSql(project) {
           (SELECT value.string_value FROM UNNEST(event_params) WHERE key='plant_type')
         ) AS item,
         (SELECT value.string_value FROM UNNEST(event_params) WHERE key='surface') AS surface,
+        (SELECT value.string_value FROM UNNEST(event_params) WHERE key='rinan_target') AS target,
         (SELECT value.string_value FROM UNNEST(event_params) WHERE key='page_location') AS url
       FROM ${sources}
       WHERE _TABLE_SUFFIX BETWEEN
@@ -186,7 +188,8 @@ function detailSql(project) {
       IF(REGEXP_CONTAINS(item,r'^[a-zA-Z0-9_-]{1,64}$'),item,NULL) AS item,
       IF(user_pseudo_id IS NOT NULL AND sid IS NOT NULL
         AND occurred_ms-previous_ms BETWEEN 0 AND 1800000,occurred_ms-previous_ms,NULL) AS sequence_gap_ms,
-      active_ms,depth,client_gap
+      active_ms,depth,client_gap,
+      IF(event_name='rinan_control_click' AND REGEXP_CONTAINS(target,r'${PUBLIC_PATH.source}'),target,NULL) AS control_path
     FROM sequenced
     WHERE DATE(TIMESTAMP_MILLIS(occurred_ms),'${TZ}')
       BETWEEN DATE_SUB(CURRENT_DATE('${TZ}'),INTERVAL ${DETAIL_DAYS} DAY)

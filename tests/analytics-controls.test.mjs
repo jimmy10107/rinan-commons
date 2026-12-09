@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const source = readFileSync(new URL('../public/analytics/track.js', import.meta.url), 'utf8');
+
+function setup({ analytics, marketing, path = '/', embedded = false }) {
+  const ga = [];
+  const meta = [];
+  const listeners = new Map();
+  const forwarded = [];
+  const origin = 'https://www.rinancommons.com';
+  const window = {
+    gtag: (...args) => ga.push(args),
+    fbq: (...args) => meta.push(args),
+  };
+  const parent = embedded ? {
+    location: { origin },
+    RinanAnalytics: { recordControl: (...args) => forwarded.push(args) },
+  } : window;
+  window.parent = parent;
+  class Element {
+    constructor(localName, dataset = {}, parentElement = null, previousElementSibling = null) {
+      Object.assign(this, { localName, dataset, parentElement, previousElementSibling });
+      this.classList = { toggle() {} };
+    }
+    append() {}
+    setAttribute() {}
+    closest(selector) {
+      if (selector.startsWith('.rinan-analytics-notice') && this.dataset.private) return this;
+      if (selector.startsWith('a[href],button') && this.localName === 'button') return this;
+      return null;
+    }
+  }
+  const body = new Element('body');
+  runInNewContext(source, {
+    window, parent, Element, URL, URLSearchParams, performance,
+    location: { origin, hostname: 'www.rinancommons.com', pathname: path, search: '', hash: '' },
+    navigator: {}, localStorage: { getItem: () => JSON.stringify({ analytics, marketing }) },
+    addEventListener() {}, setInterval() {},
+    document: {
+      body, head: new Element('head'), referrer: '', hidden: false,
+      createElement: tag => new Element(tag), hasFocus: () => true,
+      addEventListener: (type, listener) => listeners.set(type, listener),
+    },
+  });
+  return {
+    ga, meta, forwarded, body, Element,
+    click: target => listeners.get('click')({ target }),
+  };
+}
+
+test('different public buttons receive independent click IDs and preserve explicit IDs', () => {
+  const { ga, meta, body, Element, click } = setup({ analytics: true, marketing: true });
+  const first = new Element('button', {}, body);
+  const second = new Element('button', {}, body, first);
+  click(first);
+  click(second);
+  click(new Element('button', { rinanControl: 'home-plan-visit' }, body, second));
+  click(new Element('button', { private: true }, body));
+  const clicks = ga.filter(([, name]) => name === 'rinan_control_click');
+  assert.equal(clicks.length, 3);
+  assert.notEqual(clicks[0][2].rinan_item, clicks[1][2].rinan_item);
+  assert.equal(clicks[2][2].rinan_item, 'home-plan-visit');
+  assert.equal(meta.filter(([, , name]) => name === 'RinanControlClick').length, 3);
+});
+
+test('analytics and marketing consent remain independent', () => {
+  const denied = setup({ analytics: false, marketing: false });
+  denied.click(new denied.Element('button', {}, denied.body));
+  assert.equal(denied.ga.length + denied.meta.length, 0);
+
+  const library = setup({ analytics: true, marketing: true, path: '/library/' });
+  library.click(new library.Element('button', {}, library.body));
+  assert.equal(library.ga.filter(([, name]) => name === 'rinan_control_click').length, 1);
+  assert.equal(library.meta.length, 0);
+});
+
+test('the same-origin embedded map forwards the click and its original surface', () => {
+  const map = setup({ analytics: false, marketing: false, path: '/maps/', embedded: true });
+  map.click(new map.Element('button', { rinanControl: 'map-zoom-in' }, map.body));
+  assert.deepEqual(map.forwarded, [['map-zoom-in', '/maps/']]);
+  assert.equal(map.ga.length + map.meta.length, 0);
+});

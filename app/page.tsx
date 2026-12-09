@@ -56,7 +56,7 @@ export default function HomePage() {
         <span>進入線上互動展廳 <span className="home-gallery-window">（另開分頁）</span></span>
       </a>
     </section>
-    <nav className="start-here" aria-label="快速找到想看的內容"><a href={sitePath('/explore/')}><span>01 / 九里地圖</span><strong>從九里，看日南</strong><b aria-hidden="true">↗</b></a><a href={sitePath('/passport/#events')}><span>02 / 活動</span><strong>十一月稻站活動</strong><b aria-hidden="true">↗</b></a><a href={sitePath('/visit/')}><span>03 / 交通</span><strong>搭火車，來日南</strong><b aria-hidden="true">↗</b></a></nav>
+    <nav className="start-here" aria-label="快速找到想看的內容"><a href={sitePath('/explore/')}><span>01 / 九里地圖</span><strong>從九里，看日南</strong><b aria-hidden="true">↗</b></a><a href={sitePath('/passport/#events')}><span>02 / 活動</span><strong>十一月稻站活動</strong><b aria-hidden="true">↗</b></a><a href={sitePath('/visit/')} data-rinan-control="home-quick-visit"><span>03 / 交通</span><strong>搭火車，來日南</strong><b aria-hidden="true">↗</b></a></nav>
     <section className="editorial-section home-introduction">
       <div className="section-mast"><p className="kicker">01 / 一個地方的入口</p><span>ABOUT THE COMMONS</span></div>
       <div className="introduction-grid"><h2>下了火車，<br />還有好多日南。</h2><div><p>木造車站、田野與聚落，海邊的風、工業區裡的日常，還有廟口延續的信仰。每天為生活走傱的人，讓熟悉的日南，也有你還沒遇見的樣子。</p><p>這裡原本是關著的舊軍營，曾是一般人不能自由踏入的禁區。現在，我們把門慢慢打開，讓地方故事、展覽與交流走進來，也讓離開、回來、留下與初次抵達的人，有一個可以相遇的地方。</p><a className="underlined-link" href={sitePath('/about/#place')}>空間的故事與願景 ↗</a></div></div>
@@ -80,7 +80,7 @@ export default function HomePage() {
       <div className="section-mast"><p className="kicker">03 / 慢慢讀日南</p><a href={sitePath('/stories/')} className="underlined-link">地方筆記 ↗</a></div>
       <div className="story-teasers">{[...articles].sort(compareStories).map((article,index)=><a href={sitePath(`/stories/${article.slug}/`)} key={article.id} className="story-teaser">{article.cover ? <StoryPhoto photo={article.cover} sizes="(max-width: 760px) calc(100vw - 46px), 640px" /> : article.image ? <ResponsivePhoto src={article.image} alt={article.imageAlt} width={640} height={420} /> : <div className="type-cover" aria-hidden="true"><span>COMMONS / NOTES</span><strong>坐一下，<br />休息一下。</strong><small>日南稻站</small></div>}<div className="teaser-copy"><p className="kicker">{article.category} <span>約 {article.readingMinutes} 分鐘・0{index+1}</span></p><h3>{article.title}</h3><p>{article.summary}</p><span className="read-story">閱讀筆記 ↗</span></div></a>)}</div>
     </section>
-    <section className="visit-invitation"><p className="kicker">下一站，日南。</p><h2>來坐一下。</h2><div><p><strong>日南稻站｜地方文化據點</strong><br />{site.address}<br />固定開放：{site.opening}<br /><small>鄰近的{railwayStation.name}是另一處，地址為{railwayStation.address}。</small></p><a className="solid-link light" href={sitePath('/visit/')}>安排到訪 <span>↗</span></a></div></section>
+    <section className="visit-invitation"><p className="kicker">下一站，日南。</p><h2>來坐一下。</h2><div><p><strong>日南稻站｜地方文化據點</strong><br />{site.address}<br />固定開放：{site.opening}<br /><small>鄰近的{railwayStation.name}是另一處，地址為{railwayStation.address}。</small></p><a className="solid-link light" href={sitePath('/visit/')} data-rinan-control="home-plan-visit">安排到訪 <span>↗</span></a></div></section>
     <SiteFooter note="在往返之間，認識日南。" />
   </main>;
 }
