@@ -8,6 +8,8 @@
 
 > **2026-12-09 號碼與查詢。** 預約號碼改成流水號（sequence `rinan_booking.request_no`，從 1001 開始；舊的 RN 格式號碼照常可查）。查詢改兩種：①「我有預約號碼」只輸入號碼→ `booking_status`（只回傳狀態、時間、空間、類型，不含個資；取消仍需 Email 或電話）；②「我沒有號碼」手機＋Email 都對→ `booking_find` 列出最多 20 筆並可直接取消。號碼輸入容錯（空白、#、全形數字）。活動名稱改為必填（第 4 步最上方）。見 `supabase/booking/003_simple_numbers_and_lookup.sql`（migration `rinan_booking_simple_numbers_and_lookup`）。
 
+> **2026-12-09 空間細節與照片。** `rinan_booking.spaces` 新增 `details` jsonb（seats、seats_text、extra_text、gear、photos），`booking_config` 一併回傳；室內 capacity 改為 100（加租椅子上限），平常座位 30–45 人。第 1 步改成有實景照片的空間卡片；第 4 步人數超過平常座位會提醒要租椅子。照片沿用網站已公開的 `/images/commons-interior-800.webp`、`/exhibit/panels.webp`、`/images/commons-exterior-800.webp`。見 `supabase/booking/004_space_details.sql`。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構

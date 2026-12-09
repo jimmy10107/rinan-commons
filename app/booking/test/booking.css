@@ -621,3 +621,25 @@
 /* 必填標示 */
 .bk-easy-field em.must { color: var(--clay); font-weight: 700; }
 .bk-easy-field.first { margin-top: 4px; }
+
+/* 第 1 步：空間卡片＋實景照片（2026-12-09） */
+.bk-easy-space { overflow: hidden; border: 2px solid var(--line); border-radius: 22px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.bk-easy-space.on { border-color: var(--ink); box-shadow: 0 0 0 3px var(--bk-soft2); }
+.bk-easy-space .ph { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: pointer; background: var(--bk-soft); }
+.bk-easy-space .ph::-webkit-scrollbar { display: none; }
+.bk-easy-space .ph img { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; scroll-snap-align: start; }
+.bk-easy-space .swipe { margin: 8px 18px 0; font-size: 14px; color: var(--muted); }
+.bk-easy-space .tx { padding: 14px 18px 0; }
+.bk-easy-space h3 { margin: 0 0 8px; font-size: 22px; font-weight: 700; color: var(--ink); }
+.bk-easy-space .facts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.55; color: var(--ink); }
+.bk-easy-space .facts li { display: flex; gap: 10px; align-items: flex-start; }
+.bk-easy-space .facts li > span { flex: none; width: 24px; text-align: center; }
+.bk-easy-space .desc { margin: 10px 0 0; font-size: 15px; line-height: 1.7; color: var(--muted); }
+.bk-easy-space .bk-easy-btn.pick { width: calc(100% - 36px); margin: 16px 18px 18px; }
+@media (min-width: 640px) {
+  .bk-easy-space .ph.n2 { grid-auto-columns: calc(50% - 3px); }
+  .bk-easy-space .ph.n3 { grid-auto-columns: calc(33.333% - 4px); }
+  .bk-easy-space .ph.n2 img, .bk-easy-space .ph.n3 img { aspect-ratio: 1 / 1; }
+  .bk-easy-space .ph.n1 img { aspect-ratio: 16 / 9; }
+  .bk-easy-space .swipe { display: none; }
+}
