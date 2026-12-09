@@ -10,6 +10,8 @@
 
 > **2026-12-09 空間細節與照片。** `rinan_booking.spaces` 新增 `details` jsonb（seats、seats_text、extra_text、gear、photos），`booking_config` 一併回傳；室內 capacity 改為 100（加租椅子上限），平常座位 30–45 人。第 1 步改成有實景照片的空間卡片；第 4 步人數超過平常座位會提醒要租椅子。照片沿用網站已公開的 `/images/commons-interior-800.webp`、`/exhibit/panels.webp`、`/images/commons-exterior-800.webp`。見 `supabase/booking/004_space_details.sql`。
 
+> **2026-12-09 實景照片輪播。** 第 1 步空間卡片的照片改成左右滑動輪播（`app/booking/test/carousel.tsx`）：手機露出下一張的邊緣提示可以滑，旁邊有上一張／下一張按鈕、「n / N」張數、圓點，鍵盤左右鍵也能切換；手機載 640px、桌機載 1280px。新增稻站提供的 6 張照片於 `public/images/booking/`（已去除 EXIF／GPS，列入 `content/public-image-allowlist.json`）：室內 4 張（大廳、放映、長椅、沙發區）＋原有 2 張；戶外 2 張（車站旁活動、團體）＋原有 1 張。照片清單存在資料庫 `rinan_booking.spaces.details.photos`，要換順序或拿掉一張只要改那個陣列。見 `supabase/booking/005_space_photos.sql`。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構

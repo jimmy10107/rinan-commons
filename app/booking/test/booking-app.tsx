@@ -7,7 +7,7 @@ import { rpc, BookingError, type Booking, type BookingConfig, type BookingStatus
 import { addDays, fromMinutes, parseYmd, rangeLabel, sayDate, sayTime, todayYmd, weekday, WEEK } from './lib/time';
 import { cellState, cellsFor, indexEvents } from './lib/availability';
 import { peopleOf, seatsLine } from './lib/space';
-import { sitePath } from '../../site-path';
+import { Carousel } from './carousel';
 import { MonthCalendar } from './calendar';
 import { StatusBadge, Stepper, SubmitButton } from './ui';
 
@@ -435,10 +435,7 @@ function SpaceCard({ s, on, onClick }: { s: Space; on: boolean; onClick: () => v
   const d = s.details ?? {};
   const photos = d.photos ?? [];
   return <div className={`bk-easy-space ${on ? 'on' : ''}`}>
-    {photos.length > 0 && <div className={`ph n${Math.min(photos.length, 3)}`} onClick={onClick}>
-      {photos.map((p, i) => <img key={p.src} src={sitePath(p.src)} alt={p.alt} width={800} height={600} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />)}
-    </div>}
-    {photos.length > 1 && <p className="swipe" aria-hidden="true">← 滑一下看更多照片（共 {photos.length} 張）</p>}
+    {photos.length > 0 && <Carousel photos={photos} label={`${s.name}的照片`} />}
     <div className="tx">
       <h3><span aria-hidden="true">{SPACE_ICON[s.id] ?? '📍'}</span> {s.name}</h3>
       <ul className="facts">
