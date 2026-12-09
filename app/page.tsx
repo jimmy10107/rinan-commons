@@ -37,7 +37,12 @@ export default function HomePage() {
       <div className="introduction-grid"><h2>下了火車，<br />還有好多日南。</h2><div><p>木造車站、田野與聚落，海邊的風、工業區裡的日常，還有廟口延續的信仰。每天為生活走傱的人，讓熟悉的日南，也有你還沒遇見的樣子。</p><p>這裡原本是關著的舊軍營，曾是一般人不能自由踏入的禁區。現在，我們把門慢慢打開，讓地方故事、展覽與交流走進來，也讓離開、回來、留下與初次抵達的人，有一個可以相遇的地方。</p><a className="underlined-link" href={sitePath('/about/#place')}>空間的故事與願景 ↗</a></div></div>
     </section>
     <section className="editorial-section current-section">
-      <div className="section-mast"><p className="kicker">02 / 近期活動</p><span>WHAT&apos;S ON</span></div>
+      <div className="section-mast"><p className="kicker">02 / 活動與回顧</p><span>WHAT&apos;S ON</span></div>
+      <section className="public-info home-event-info" id="upcoming-events" aria-labelledby="upcoming-events-title">
+        <h3 id="upcoming-events-title">近期場次與報名</h3>
+        <p>新場次的日期、報名方式、費用、訂金與輔助服務，請查看各場官方公告。</p>
+        <p className="public-info-links"><a href="https://www.facebook.com/rinan.commons/">日南稻站 Facebook</a><a href="https://www.instagram.com/rinan.commons/">日南稻站 Instagram</a></p>
+      </section>
       <div className="feature-pair">
         <a href={sitePath('/passport/#events')} className="event-feature home-events-feature"><div className="feature-meta"><span>回顧活動的資訊</span><span>2026.11.21—23</span></div><p className="feature-english">RINAN<br />EXCHANGE SERIES</p><h2>走傱系到交流<span>2026</span></h2><div className="home-event-list"><article><time dateTime="2026-11-21T19:00:00+08:00">11.21（六）19:00–21:00</time><h3>《走傱的日南人》紀錄片交流會</h3><p>紀錄片放映、映後交流與地方故事交換。</p></article><article><time dateTime="2026-11-22T14:00:00+08:00">11.22（日）14:00–16:00</time><h3>《從台東到日南：一場人生走傱的行動演繹》</h3><p>從演藝經紀、音樂節策辦到創生實踐。分享者｜鄭宜豪。</p></article><article><time dateTime="2026-11-23T18:30:00+08:00">11.23（一）18:30–20:30</time><h3>《從 AI 應用到走傱日南：一場地方活動的實戰練習》</h3><p>從主題曲製作、動畫影片到數位網站建置。分享者｜邱大澤。</p></article></div><p className="registration-status">地點｜日南稻站</p><b>查看三場活動資訊 ↗</b></a>
         <a href={sitePath('/exhibition/to-and-from/')} className="exhibit-feature"><div className="feature-meta"><span>日南稻站開館展</span><span>TO AND FROM</span></div><div className="exhibit-title">往<span>・</span>返</div><p className="chapter-inline">往 / 走傱 / 返 / 生根</p><p>離開之後，怎麼看見家鄉？<br />在人的往返裡，閱讀日南。</p><b>進入展覽・閱讀手冊 ↗</b></a>

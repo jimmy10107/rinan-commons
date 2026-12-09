@@ -144,3 +144,25 @@ figcaption a { text-decoration:underline; text-underline-offset:3px; }
 /* Ensure footer copyright text and links remain legible on the light site footer. */
 .commons-footer:not(.motion-footer) .copyright-line,
 .commons-footer:not(.motion-footer) .copyright-line * { color:#000 !important; }
+
+.public-info h2, .public-info h3 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  line-height: 1.4;
+}
+.public-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 16px;
+  margin: 20px 0 0;
+}
+.public-info-grid > div, .home-event-info {
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.public-info-grid dt { margin-bottom: 6px; font-weight: 700; }
+.public-info-grid dd { margin: 0 0 4px; }
+.home-event-info { margin-bottom: 22px; }
+.public-info a { text-decoration: underline; text-underline-offset: 4px; }
+.public-info-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
