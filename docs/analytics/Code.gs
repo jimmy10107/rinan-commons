@@ -1,10 +1,8 @@
-const PROPERTY_ID = '568563472';
 const TZ = 'Asia/Taipei';
 const DETAIL_DAYS = 7;
 const DETAIL_LIMIT = 25000;
 const SITE_HOSTS = ['www.rinancommons.com'];
-const PLANT_HOSTS = ['rinancommons.com','my-app-eight-kappa-72.vercel.app'];
-const EVENT_PATTERN = '^(rinan_.*|Rinan.*|play_view|line_login_click|line_ready|plant_select|plant_story_view|plant_submit|plant_success|plant_error|share_intent|share_sheet_complete|wall_open|plant_again)$';
+const EVENT_PATTERN = '^rinan_.*$';
 const PUBLIC_PATH = /^\/(?:about\/|visit\/|explore\/|maps\/|stories\/(?:[a-z0-9-]+\/)?|plants\/|books\/|passport\/|copyright\/|motion2026\/(?:market\/)?|walk\/2026\/|exhibition\/to-and-from\/|library\/|rinan-game\/|rinan-talk\/)?$/;
 
 function onOpen() {
@@ -27,20 +25,20 @@ function refreshAnalytics() {
   if (!lock.tryLock(1000)) return;
   try {
     const properties = PropertiesService.getScriptProperties();
+    const property = websiteProperty(properties);
     const id = properties.getProperty('SPREADSHEET_ID');
     const book = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
     const status = book.getSheetByName('更新狀態');
     const from = daysAgo(30);
     const until = daysAgo(1);
     const host = {filter:{fieldName:'hostName', inListFilter:{values:SITE_HOSTS, caseSensitive:false}}};
-    const allHosts = {filter:{fieldName:'hostName', inListFilter:{values:[...SITE_HOSTS, ...PLANT_HOSTS], caseSensitive:false}}};
     const events = {filter:{fieldName:'eventName',stringFilter:{matchType:'FULL_REGEXP',value:EVENT_PATTERN}}};
     const range = {startDate:from, endDate:until};
     try {
-      const days = report(range, ['date'], ['screenPageViews','sessions','engagedSessions','userEngagementDuration'], host, 100);
-      const paths = report(range, ['pagePath'], ['screenPageViews','userEngagementDuration'], host, 10000, 'screenPageViews');
-      const interactions = report(range, ['hostName','eventName'], ['eventCount'], {andGroup:{expressions:[allHosts,events]}}, 5000, 'eventCount');
-      const acquisition = report(range, ['sessionDefaultChannelGroup','deviceCategory'], ['sessions','engagedSessions'], host, 500, 'sessions');
+      const days = report(property, range, ['date'], ['screenPageViews','sessions','engagedSessions','userEngagementDuration'], host, 100);
+      const paths = report(property, range, ['pagePath'], ['screenPageViews','userEngagementDuration'], host, 10000, 'screenPageViews');
+      const interactions = report(property, range, ['hostName','eventName'], ['eventCount'], {andGroup:{expressions:[host,events]}}, 5000, 'eventCount');
+      const acquisition = report(property, range, ['sessionDefaultChannelGroup','deviceCategory'], ['sessions','engagedSessions'], host, 500, 'sessions');
       // The four queries finish before any source tab is rewritten.
       writeRows(book,'流量日報',5,days.map(([date,views,sessions,engaged,seconds])=>[
         date.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'),+views,+sessions,+engaged,+seconds,
@@ -74,6 +72,14 @@ function refreshAnalytics() {
   } finally { lock.releaseLock(); }
 }
 
+function websiteProperty(properties) {
+  const property = properties.getProperty('GA4_PROPERTY_ID') || '';
+  if (!/^[1-9][0-9]+$/.test(property) || property === '568563472') {
+    throw new Error('請設定獨立的官網 GA4_PROPERTY_ID');
+  }
+  return property;
+}
+
 function normalizePath(path) {
   const value = path.replace(/^\/rinan-commons(?=\/|$)/, '').replace(/\/index\.html$/, '/');
   return value.endsWith('/') ? value : value+'/';
@@ -91,14 +97,14 @@ function summarizePages(paths) {
     .sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
 }
 
-function report(dateRange, dimensions, metrics, dimensionFilter, limit, order) {
+function report(property, dateRange, dimensions, metrics, dimensionFilter, limit, order) {
   const response = AnalyticsData.Properties.runReport({
     dateRanges:[dateRange],
     dimensions:dimensions.map(name=>({name})),
     metrics:metrics.map(name=>({name})),
     dimensionFilter, limit,
     ...(order ? {orderBys:[{metric:{metricName:order},desc:true}]} : {}),
-  },'properties/'+PROPERTY_ID);
+  },'properties/'+property);
   if (Number(response.rowCount) > limit) throw new Error('GA4 report exceeded configured limit');
   return (response.rows || []).map(row=>[...row.dimensionValues,...row.metricValues].map(cell=>cell.value));
 }
@@ -115,7 +121,7 @@ function readDetails(properties) {
     properties.setProperty('DETAIL_SALT', salt);
   }
   const request = {
-    query: detailSql(project), useLegacySql:false, location:region, timeoutMs:10000,
+    query: detailSql(project, websiteProperty(properties)), useLegacySql:false, location:region, timeoutMs:10000,
     maximumBytesBilled: properties.getProperty('BQ_MAX_BYTES') || '1073741824',
     parameterMode:'NAMED',
     queryParameters:[{name:'salt',parameterType:{type:'STRING'},parameterValue:{value:salt}}],
@@ -137,8 +143,8 @@ function readDetails(properties) {
   return {rows:detail.slice(0,DETAIL_LIMIT),truncated:detail.length>DETAIL_LIMIT};
 }
 
-function detailSql(project) {
-  const sources = '\x60'+project+'.analytics_'+PROPERTY_ID+'.events_*\x60';
+function detailSql(project, property) {
+  const sources = '\x60'+project+'.analytics_'+property+'.events_*\x60';
   return `
     WITH raw AS (
       SELECT event_name, event_timestamp, user_pseudo_id, batch_event_index,
@@ -152,7 +158,6 @@ function detailSql(project) {
           (SELECT value.string_value FROM UNNEST(event_params) WHERE key='rinan_item'),
           (SELECT value.string_value FROM UNNEST(event_params) WHERE key='plant_type')
         ) AS item,
-        (SELECT value.string_value FROM UNNEST(event_params) WHERE key='surface') AS surface,
         (SELECT value.string_value FROM UNNEST(event_params) WHERE key='rinan_target') AS target,
         (SELECT value.string_value FROM UNNEST(event_params) WHERE key='page_location') AS url
       FROM ${sources}
@@ -170,7 +175,7 @@ function detailSql(project) {
       FROM raw
     ), selected AS (
       SELECT * EXCEPT(path),IF(ENDS_WITH(path,'/'),path,CONCAT(path,'/')) AS page_path
-      FROM cleaned WHERE host IN ('www.rinancommons.com','${PLANT_HOSTS.join("','")}')
+      FROM cleaned WHERE host='www.rinancommons.com'
     ), sequenced AS (
       SELECT *,
         LAG(occurred_ms) OVER(
@@ -178,8 +183,7 @@ function detailSql(project) {
           ORDER BY occurred_ms,event_timestamp,batch_page_id,batch_ordering_id,batch_event_index,event_name
         ) AS previous_ms
       FROM selected
-      WHERE (host IN ('${PLANT_HOSTS.join("','")}') AND page_path='/' AND surface='grounded_play')
-        OR (host='www.rinancommons.com' AND REGEXP_CONTAINS(page_path,r'${PUBLIC_PATH.source}'))
+      WHERE REGEXP_CONTAINS(page_path,r'${PUBLIC_PATH.source}')
     )
     SELECT FORMAT_TIMESTAMP('%F %H:%M:%E3S',TIMESTAMP_MILLIS(occurred_ms),'${TZ}') AS happened_at,
       host,page_path,event_name,device_type,

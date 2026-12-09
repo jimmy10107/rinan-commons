@@ -114,8 +114,7 @@ app.use(async (req, res, next) => {
   next();
 });
 
-const stages = [['viewed', '開啟種植'], ['ready', 'LINE 就緒'], ['selected', '選取植物'],
-  ['submitted', '送出種植'], ['completed', '種植成功']];
+const stages = [['home', '瀏覽首頁'], ['visit', '瀏覽到訪頁'], ['directions', '點擊地圖導航']];
 const rankColumns = ['頁面', '元件代碼', '點擊次數'];
 const rankRows = data => data.ranking.map(row => [row.page, row.item, Number(row.clicks)]);
 const eventRows = data => data.events.map(row => rowKeys.map(key => row[key]));
@@ -137,7 +136,7 @@ async function read(req, res, next) {
 app.get('/', read, (req, res) => {
   const { filter, data } = res.locals;
   const query = new URLSearchParams(filter);
-  const filtered = filter.page ? '<p class="muted">種植漏斗需檢視全站。清除頁面篩選即可顯示。</p>' :
+  const filtered = filter.page ? '<p class="muted">到訪漏斗需檢視全站。清除頁面篩選即可顯示。</p>' :
     `<div class="funnel">${funnelRows(data).map(([name, count]) => `<div><span>${escape(name)}</span><strong>${count.toLocaleString('zh-TW')}</strong></div>`).join('')}</div>`;
   res.send(layout('網站分析', `<header><div><p class="eyebrow">日南稻站</p><h1>網站分析</h1></div>
 <form action="/logout" method="post"><button type="submit">登出</button></form></header>
@@ -145,7 +144,7 @@ app.get('/', read, (req, res) => {
 <label>迄日<input type="date" name="to" value="${escape(filter.to)}" required></label>
 <label>公開頁面路徑<input name="page" placeholder="所有頁面" value="${escape(filter.page)}"></label>
 <button type="submit">套用</button><a class="button" href="/export.xlsx?${escape(query)}">匯出 Excel</a></form>
-<section><h2>種植漏斗</h2>${filtered}</section>
+<section><h2>到訪漏斗</h2>${filtered}</section>
 <section><h2>點擊排行</h2>${data.ranking.length ? table(rankColumns, rankRows(data)) : '<p>這段期間沒有點擊資料。</p>'}</section>
 <section><h2>逐筆操作</h2><p class="muted">臺灣時間，最新事件在前。${data.truncated ? ' 這段期間僅顯示與匯出最新 5,000 筆。' : ''}</p>
 ${data.events.length ? table(columns, eventRows(data)) : '<p>這段期間沒有事件。</p>'}</section>`));
@@ -161,7 +160,7 @@ export function createWorkbook(data, filter) {
   };
   add('逐筆操作', columns, eventRows(data));
   add('點擊排行', rankColumns, rankRows(data));
-  if (!filter.page) add('種植漏斗', ['步驟', '工作階段'], funnelRows(data));
+  if (!filter.page) add('到訪漏斗', ['步驟', '工作階段'], funnelRows(data));
   add('匯出條件', ['欄位', '值'], [['起日', filter.from], ['迄日', filter.to], ['頁面', filter.page || '全站'],
     ['逐筆資料', data.truncated ? '最新 5,000 筆' : '全部結果']]);
   return writeExcelFile(sheets).toBuffer();

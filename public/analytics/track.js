@@ -12,8 +12,9 @@
   const scriptUrl = document.currentScript?.src || location.origin + '/analytics/track.js';
   const campaignKeys = ['source', 'medium', 'campaign', 'id', 'content'];
   const campaignValue = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
-  const gaId = 'G-3Z5DDYMHT7';
-  const pixelId = '1629458615865988';
+  const gaId = 'G-N2GXJ430ME';
+  // Add the dedicated official website pixel before releasing this branch.
+  const pixelId = '';
   const actions = new Set([
     'book_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place',
     'map_route', 'map_filter', 'map_search', 'map_toggle', 'plant_model', 'plant_stage',
@@ -110,7 +111,7 @@
     return out;
   }
   function metaAllowed(path) {
-    if (!choice?.marketing || path === '/library/' || location.hash) return false;
+    if (!pixelId || !choice?.marketing || path === '/library/' || location.hash) return false;
     for (const [name, value] of new URLSearchParams(location.search)) {
       const valid = name === 'fbclid'
         ? /^[a-z0-9_-]{10,200}$/i.test(value)
@@ -178,7 +179,7 @@
       return;
     }
     installPreferences(path);
-    if (choice?.analytics && gaPage !== path) {
+    if (gaId && choice?.analytics && gaPage !== path) {
       flush();
       previousPage = gaPage;
       lastTime = null;

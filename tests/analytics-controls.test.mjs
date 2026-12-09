@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const source = readFileSync(new URL('../public/analytics/track.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../public/analytics/track.js', import.meta.url), 'utf8')
+  .replace("const pixelId = '';", "const pixelId = '100000000000001';");
 
 function setup({ analytics, marketing, path = '/', embedded = false }) {
   const ga = [];

@@ -44,7 +44,7 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   const workbook = Buffer.from(await createWorkbook({
     events: [{ occurred: '2026-12-10 02:16:00', path: '/', event: 'rinan_control_click', item: 'home-plan-visit' }],
     ranking: [{ page: '/', item: 'home-plan-visit', clicks: '1' }],
-    funnel: { viewed: 1, ready: 1, selected: 1, submitted: 1, completed: 0 },
+    funnel: { home: 1, visit: 1, directions: 0 },
   }, { from: '2026-12-10', to: '2026-12-10', page: '' }));
   assert.equal(workbook.subarray(0, 4).toString('hex'), '504b0304');
   assert.ok(workbook.includes(Buffer.from('xl/worksheets/sheet4.xml')));

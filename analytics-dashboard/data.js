@@ -1,9 +1,7 @@
 import { BigQuery } from '@google-cloud/bigquery';
 
 const timezone = 'Asia/Taipei';
-const property = '568563472';
 const paths = '^/(?:about/|visit/|explore/|maps/|stories/(?:[a-z0-9-]+/)?|plants/|books/|passport/|copyright/|motion2026/(?:market/)?|walk/2026/|exhibition/to-and-from/|library/|rinan-game/|rinan-talk/)?$';
-const funnel = ['play_view', 'line_ready', 'plant_select', 'plant_submit', 'plant_success'];
 export const columns = ['臺灣時間', '頁面', '事件', '元件代碼', '元件所在頁面', '工作階段代碼', '裝置'];
 export const rowKeys = ['occurred', 'path', 'event', 'item', 'surface', 'session', 'device'];
 
@@ -25,7 +23,9 @@ export function filters(query, now = new Date()) {
 
 export function dataSource(env) {
   const projectId = env.BQ_PROJECT;
+  const property = env.GA4_PROPERTY_ID;
   if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId || '') || !env.BQ_LOCATION
+      || !/^[1-9][0-9]+$/.test(property || '') || property === '568563472'
       || !env.SESSION_HASH_SALT || env.SESSION_HASH_SALT.length < 32) {
     return async () => { throw new Error('BigQuery configuration missing'); };
   }
@@ -44,13 +44,12 @@ export function dataSource(env) {
           (SELECT value.int_value FROM UNNEST(event_params) WHERE key='ga_session_id' LIMIT 1) AS sid,
           (SELECT value.string_value FROM UNNEST(event_params) WHERE key='page_location' LIMIT 1) AS url,
           (SELECT value.string_value FROM UNNEST(event_params) WHERE key='rinan_item' LIMIT 1) AS item,
-          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='rinan_target' LIMIT 1) AS surface,
-          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='surface' LIMIT 1) AS plant_surface
+          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='rinan_target' LIMIT 1) AS surface
         FROM ${tables}
         WHERE (_TABLE_SUFFIX BETWEEN @start AND @end
           OR (_TABLE_SUFFIX BETWEEN @intraday_start AND @intraday_end
             AND SUBSTR(_TABLE_SUFFIX,10) NOT IN (SELECT day FROM daily)))
-          AND REGEXP_CONTAINS(event_name,r'^(page_view|session_start|user_engagement|rinan_.*|play_view|line_ready|plant_select|plant_submit|plant_success)$')
+          AND REGEXP_CONTAINS(event_name,r'^(page_view|session_start|user_engagement|rinan_.*)$')
       ), cleaned AS (
         SELECT *, NET.HOST(url) AS host, REGEXP_REPLACE(REGEXP_REPLACE(
           COALESCE(REGEXP_EXTRACT(url,r'^https?://[^/?#]+(/[^?#]*)'),'/'),
@@ -66,28 +65,25 @@ export function dataSource(env) {
             CONCAT(@salt,':',user_pseudo_id,':',CAST(sid AS STRING)))),1,20)) AS session,
           host
         FROM cleaned
-        WHERE (host='www.rinancommons.com' AND REGEXP_CONTAINS(path,@paths))
-          OR (host IN ('rinancommons.com','my-app-eight-kappa-72.vercel.app') AND path='/' AND plant_surface='grounded_play')
+        WHERE host='www.rinancommons.com' AND REGEXP_CONTAINS(path,@paths)
       ), scoped AS (
         SELECT * FROM safe WHERE DATE(TIMESTAMP_MICROS(micros),@timezone) BETWEEN DATE(@from) AND DATE(@to)
           AND (@page='' OR IFNULL(surface,path)=@page)
       ), sequences AS (
-        SELECT session, ARRAY_AGG(event ORDER BY micros,batch_page_id,batch_ordering_id,batch_event_index LIMIT 10000) AS steps
+        SELECT session, ARRAY_AGG(
+          CASE WHEN event='rinan_outbound' THEN 'directions'
+               WHEN path='/visit/' THEN 'visit' ELSE 'home' END
+          ORDER BY micros,batch_page_id,batch_ordering_id,batch_event_index LIMIT 10000) AS steps
         FROM scoped
-        WHERE session IS NOT NULL AND event IN UNNEST(@funnel)
+        WHERE session IS NOT NULL AND ((event='page_view' AND path IN ('/','/visit/'))
+          OR (event='rinan_outbound' AND item='map_navigation'))
         GROUP BY session
-      ), positions AS (
-        SELECT session, steps, (SELECT MIN(i) FROM UNNEST(steps) AS step WITH OFFSET i WHERE step='play_view') AS viewed
+      ), entries AS (
+        SELECT steps, (SELECT MIN(i) FROM UNNEST(steps) AS step WITH OFFSET i WHERE step='home') AS home
         FROM sequences
-      ), ready AS (
-        SELECT *, (SELECT MIN(i) FROM UNNEST(steps) AS step WITH OFFSET i WHERE i>viewed AND step='line_ready') AS authenticated
-        FROM positions
-      ), chosen AS (
-        SELECT *, (SELECT MIN(i) FROM UNNEST(steps) AS step WITH OFFSET i WHERE i>authenticated AND step='plant_select') AS selected
-        FROM ready
-      ), sent AS (
-        SELECT *, (SELECT MIN(i) FROM UNNEST(steps) AS step WITH OFFSET i WHERE i>selected AND step='plant_submit') AS submitted
-        FROM chosen
+      ), visits AS (
+        SELECT *, (SELECT MIN(i) FROM UNNEST(steps) AS step WITH OFFSET i WHERE i>home AND step='visit') AS visit
+        FROM entries
       )
       SELECT
         ARRAY(SELECT AS STRUCT occurred,path,event,item,surface,session,device FROM scoped
@@ -95,17 +91,16 @@ export function dataSource(env) {
         ARRAY(SELECT AS STRUCT COALESCE(surface,path) AS page,item,CAST(COUNT(*) AS STRING) AS clicks
           FROM scoped WHERE event='rinan_control_click' AND item IS NOT NULL GROUP BY page,item
           ORDER BY COUNT(*) DESC,page,item LIMIT 1000) AS ranking,
-        (SELECT AS STRUCT COUNTIF(viewed IS NOT NULL) AS viewed,COUNTIF(authenticated IS NOT NULL) AS ready,
-          COUNTIF(selected IS NOT NULL) AS selected,COUNTIF(submitted IS NOT NULL) AS submitted,
-          COUNTIF(EXISTS(SELECT 1 FROM UNNEST(steps) step WITH OFFSET i WHERE i>submitted AND step='plant_success')) AS completed
-          FROM sent) AS funnel
+        (SELECT AS STRUCT COUNTIF(home IS NOT NULL) AS home, COUNTIF(visit IS NOT NULL) AS visit,
+          COUNTIF(EXISTS(SELECT 1 FROM UNNEST(steps) step WITH OFFSET i WHERE i>visit AND step='directions')) AS directions
+          FROM visits) AS funnel
     `;
     const start = new Date(Date.parse(filter.from) - 864e5).toISOString().slice(0, 10).replaceAll('-', '');
     const end = new Date(Date.parse(filter.to) + 864e5).toISOString().slice(0, 10).replaceAll('-', '');
     const [[result]] = await bigquery.query({
       query, location: env.BQ_LOCATION, maximumBytesBilled: env.BQ_MAX_BYTES ?? '1073741824',
       params: { ...filter, start, end, intraday_start: 'intraday_' + start, intraday_end: 'intraday_' + end,
-        salt: env.SESSION_HASH_SALT, timezone, paths, funnel },
+        salt: env.SESSION_HASH_SALT, timezone, paths },
     });
     return { ...result, truncated: result.events.length > 5000, events: result.events.slice(0, 5000) };
   };
