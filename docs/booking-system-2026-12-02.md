@@ -18,6 +18,8 @@
 
 > **2026-12-09 照片恢復。** 使用者決定照片都保留：`public/images/booking/` 的 4 個檔案與公開圖片清單已還原，資料庫套用 migration `rinan_booking_restore_space_photos`（`supabase/booking/007_restore_space_photos.sql`），照片清單恢復成 005 的內容與順序（室內 6 張、戶外 3 張）。
 
+> **2026-12-09 戶外照片少一張。** 使用者要求戶外休憩區的輪播拿掉「木棧板平台、長椅和樹」那張（`/images/commons-exterior-800.webp`），資料庫套用 migration `rinan_booking_remove_outdoor_deck_photo`（`supabase/booking/008_remove_outdoor_deck_photo.sql`），現在室內 6 張、戶外 2 張。這張照片首頁也有用，所以檔案保留不刪。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構
