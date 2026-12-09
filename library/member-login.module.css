@@ -1,0 +1,27 @@
+.settings { margin: 18px 0; padding: 30px; background: #fff; border: 1px solid #d8d3cb; border-radius: 28px; color: #231f20; font: 16px/1.8 system-ui, -apple-system, "Noto Sans TC", sans-serif; }
+.settings * { box-sizing: border-box; }
+.settings .step { margin: 0 0 8px; color: #875014; font-size: 14px; font-weight: 700; }
+.settings h2 { margin: 0; color: #231f20; font: 750 clamp(24px, 5vw, 30px)/1.5 "Noto Sans TC", system-ui, sans-serif; }
+.intro { margin: 10px 0 16px; color: #625c57; }
+.help { margin: 0 0 22px; padding: 14px 16px; background: #f7f3eb; border-radius: 16px; color: #625c57; font-size: 14px; }
+.form { margin-top: 22px; }
+.fields { display: grid; gap: 20px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields label { display: grid; gap: 7px; font-weight: 650; }
+.fields input { display: block; width: 100%; min-width: 0; min-height: 56px; padding: 12px 16px; border: 1.5px solid #b7b0a5; border-radius: 16px; background: #fff; color: #231f20; font: inherit; font-size: 17px; font-weight: 400; }
+.fields input::placeholder { color: #746d63; font-size: 15px; opacity: 1; }
+.fields .codeInput { min-height: 72px; padding-inline: 14px; font-size: 28px; font-weight: 650; letter-spacing: .2em; font-variant-numeric: tabular-nums; text-align: center; background: #faf8f3; }
+.fields .codeInput::placeholder { letter-spacing: .04em; font-size: 18px; font-weight: 400; }
+.codeHelp { margin: 0; overflow-wrap: anywhere; color: #625c57; font-size: 15px; }
+.privacy { margin: 16px 0 0; color: #625c57; font-size: 13px; }
+.actions { display: grid; gap: 10px; margin-top: 24px; }
+.settings .actions button { width: 100%; min-height: 52px; padding: 12px 18px; border: 1px solid #b7b0a5; border-radius: 99px; background: #fff; color: #231f20; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: transform .2s cubic-bezier(.22,1,.36,1), background .2s; }
+.settings .actions .primary { display: flex; justify-content: center; align-items: center; gap: 12px; background: #231f20; border-color: #231f20; color: #fff; }
+.settings .actions .secondary { border-color: transparent; background: transparent; font-size: 15px; text-decoration: underline; text-underline-offset: 5px; }
+.settings .actions button:not(:disabled):active { transform: scale(.98); }
+.settings .actions button:disabled { cursor: default; opacity: .55; }
+.settings button:focus-visible, .settings input:focus-visible { outline: 3px solid #a15b13; outline-offset: 4px; }
+.notice, .error { margin: 20px 0 0; padding: 16px; border-radius: 16px; font-size: 15px; }
+.notice { background: #f4f0e6; color: #494139; border: 1px solid #d8cdb7; }
+.error { background: #fff0e9; color: #8a361f; border: 1px solid #dca38d; }
+@media (max-width: 480px) { .settings { padding: 22px 18px; border-radius: 24px; } .fields { gap: 18px; } .settings .actions button { padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .settings * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

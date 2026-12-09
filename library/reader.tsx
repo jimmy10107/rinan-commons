@@ -44,9 +44,9 @@ type AuditEvent = { id: number; actor: string; action: string; created_at: strin
 export type Tab = "books" | "current" | "history" | "staff-loans" | "staff-events";
 
 const tabs: Record<Tab, string> = {
-  books: "找書",
-  current: "我的借閱",
-  history: "借閱紀錄",
+  books: "我要借書",
+  current: "我借的書",
+  history: "借還紀錄",
   "staff-loans": "全部借閱",
   "staff-events": "異動日誌",
 };
@@ -108,6 +108,23 @@ function taipeiDate(value: string) {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date(iso));
+}
+
+function friendlyDate(value: string) {
+  const iso = value.includes("T") ? value : value.replace(" ", "T") + "Z";
+  return new Intl.DateTimeFormat("zh-TW", {
+    timeZone: "Asia/Taipei", month: "long", day: "numeric", weekday: "short",
+  }).format(new Date(iso));
+}
+
+function ReaderIcon({ name }: { name: "book" | "bag" | "check" | "search" | "return" }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {name === "book" && <><path d="M12 5c-3-2-7-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-2-1-6-1-9 1Z"/><path d="M12 5v15"/></>}
+    {name === "bag" && <><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></>}
+    {name === "check" && <path d="m5 12 4 4L19 6"/>}
+    {name === "search" && <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>}
+    {name === "return" && <><path d="m8 3-5 5 5 5"/><path d="M3 8h11a7 7 0 0 1 0 14"/></>}
+  </svg>;
 }
 
 let liffInitialization: Promise<Liff> | undefined;
@@ -432,6 +449,9 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const [tab, setTab] = useState<Tab>(initialTab ?? (admin ? "staff-loans" : "books"));
   const [phase, setPhase] = useState<"list" | "confirm" | "success">("list");
   const [query, setQuery] = useState("");
+  const [bookView, setBookView] = useState<"slide" | "grid">("slide");
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [railPosition, setRailPosition] = useState({ index: 0, atStart: true, atEnd: false });
   const [deskSearch, setDeskSearch] = useState("");
   const [staffFilter, setStaffFilter] = useState<"pending" | "returned" | "all">("pending");
   const [historyFilter, setHistoryFilter] = useState<"all" | "returned" | "current">("all");
@@ -456,6 +476,14 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const wantedApplied = useRef("");
   const confirmation = useRef<HTMLElement>(null);
   const receiptPanel = useRef<HTMLElement>(null);
+  const selectionPanel = useRef<HTMLElement>(null);
+  const restoreSelectionFocus = useRef(false);
+  const bookRail = useRef<HTMLDivElement>(null);
+  const selectionBar = useRef<HTMLElement>(null);
+  const pendingCardReveal = useRef<HTMLButtonElement | null>(null);
+  const focusRevealFrame = useRef<number | undefined>(undefined);
+  const railScroll = useRef(0);
+  const railContentKey = useRef("");
   const selectedBooks = Object.values(basket);
   const selectedLoans = Object.values(deskBasket);
   const activeSelection = admin ? selectedLoans : selectedBooks;
@@ -508,7 +536,50 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
     if (phase === "success") receiptPanel.current?.focus();
   }, [phase]);
 
+  useEffect(() => {
+    if (phase === "list" && restoreSelectionFocus.current) {
+      const target = bookRail.current ?? selectionPanel.current;
+      if (target) {
+        target.focus({ preventScroll: true });
+        restoreSelectionFocus.current = false;
+      }
+    }
+  }, [phase, loading]);
+
+  function revealBookAction(button: HTMLButtonElement) {
+    const bar = selectionBar.current;
+    if (!bar || !button.isConnected) return;
+    const buttonRect = button.getBoundingClientRect();
+    const hint = button.nextElementSibling;
+    const actionBottom = Math.max(buttonRect.bottom, hint?.getBoundingClientRect().bottom ?? 0);
+    const clearBottom = bar.getBoundingClientRect().top - 14;
+    // Keep the just-used control and its undo hint above the floating book bag.
+    // Only adjust a control that is already on screen; do not jump to off-screen books.
+    if (buttonRect.top < window.innerHeight && buttonRect.bottom > 0 && actionBottom > clearBottom) {
+      window.scrollBy({ top: Math.ceil(actionBottom - clearBottom), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    }
+  }
+
+  function revealFocusedBook(button: HTMLButtonElement) {
+    if (focusRevealFrame.current !== undefined) window.cancelAnimationFrame(focusRevealFrame.current);
+    // Let native keyboard focus reveal the card horizontally before checking the bag.
+    focusRevealFrame.current = window.requestAnimationFrame(() => revealBookAction(button));
+  }
+
+  useEffect(() => {
+    const button = pendingCardReveal.current;
+    if (!button || phase !== "list" || !selectedBooks.length) return;
+    pendingCardReveal.current = null;
+    const frame = window.requestAnimationFrame(() => revealBookAction(button));
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedBooks.length, phase]);
+
+  useEffect(() => () => {
+    if (focusRevealFrame.current !== undefined) window.cancelAnimationFrame(focusRevealFrame.current);
+  }, []);
+
   const visibleRows = useMemo(() => rows.filter(row => {
+    if (tab === "books" && availableOnly) return "available" in row && row.available > 0;
     if (tab === "current") return "due_at" in row && !row.returned_at;
     if (tab === "history" && "due_at" in row) return historyFilter === "all" || (historyFilter === "returned" ? Boolean(row.returned_at) : !row.returned_at);
     if (tab !== "staff-loans" || !("due_at" in row)) return true;
@@ -517,7 +588,45 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
     if (onlyOverdue && !loanIsOverdue(row)) return false;
     const needle = deskSearch.trim().toLocaleLowerCase();
     return !needle || [row.title, row.book_id, row.contact_code, row.contact_name, row.member_id].some(value => value?.toLocaleLowerCase().includes(needle));
-  }), [rows, tab, historyFilter, staffFilter, onlyOverdue, deskSearch]);
+  }), [rows, tab, historyFilter, staffFilter, onlyOverdue, deskSearch, availableOnly]);
+
+  function updateRailPosition() {
+    const rail = bookRail.current;
+    const first = rail?.firstElementChild as HTMLElement | null;
+    if (!rail || !first) return;
+    const gap = Number.parseFloat(getComputedStyle(rail).columnGap) || 0;
+    const step = first.offsetWidth + gap;
+    railScroll.current = rail.scrollLeft;
+    const next = {
+      index: Math.max(0, Math.min(visibleRows.length - 1, Math.round(rail.scrollLeft / step))),
+      atStart: rail.scrollLeft <= 2,
+      atEnd: rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2,
+    };
+    setRailPosition(previous => previous.index === next.index && previous.atStart === next.atStart && previous.atEnd === next.atEnd ? previous : next);
+  }
+
+  function moveRail(direction: number | "start" | "end") {
+    const rail = bookRail.current;
+    const first = rail?.firstElementChild as HTMLElement | null;
+    if (!rail || !first) return;
+    const step = first.offsetWidth + (Number.parseFloat(getComputedStyle(rail).columnGap) || 0);
+    const left = direction === "start" ? 0 : direction === "end" ? rail.scrollWidth : rail.scrollLeft + direction * step;
+    rail.scrollTo({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+
+  useEffect(() => {
+    const rail = bookRail.current;
+    if (!rail || bookView !== "slide") return;
+    const contentKey = `${query}|${availableOnly}|${visibleRows.map(row => row.id).join(",")}`;
+    const previousScroll = railContentKey.current === contentKey ? railScroll.current : 0;
+    railContentKey.current = contentKey;
+    rail.scrollTo({ left: previousScroll, behavior: "instant" });
+    updateRailPosition();
+    const resize = new ResizeObserver(updateRailPosition);
+    resize.observe(rail);
+    return () => resize.disconnect();
+  // Reset only when the displayed shelf changes; keep selections in the book bag.
+  }, [rows, availableOnly, bookView, tab, phase]);
 
   function changeTab(next: Tab) {
     if (busy || checking) return;
@@ -526,6 +635,11 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
     setReceipt(null);
     if (!uncertain) { setMessage(""); setActionError(""); }
     if (tab === next) setRevision(value => value + 1);
+  }
+
+  function backToSelection() {
+    restoreSelectionFocus.current = true;
+    setPhase("list");
   }
 
   function toggleBook(book: Book) {
@@ -681,87 +795,134 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   }
 
   const selectionUnavailable = admin ? selectedLoans.some(loan => Boolean(loan.returned_at)) : selectedBooks.some(book => book.available <= 0);
+  const progressStep = phase === "success" ? 3 : phase === "confirm" ? 2 : 1;
+  const showProgress = !admin && (tab === "books" || phase !== "list");
+
+  function bookCard(book: Book) {
+    const selected = Boolean(basket[book.id]);
+    const available = book.available > 0;
+    const roomOnly = /館內|現場閱讀/.test(book.status || "");
+    const status = available ? "現在可以借" : roomOnly ? "留在這裡看" : /出借|借閱中/.test(book.status || "") ? "有人借走了" : "這本先等等";
+    return <article className={styles.bookCard} data-selected={selected || undefined} key={book.id}>
+      <div className={styles.bookCover}>
+        <span className={styles.bookNumber}>書架 {book.id.replace("book-", "")}</span>
+        {book.cover && /^\/books\/assets\/covers\/\d+\.webp$/.test(book.cover)
+          ? <img src={basePath + book.cover} width={144} height={192} loading="lazy" alt="" />
+          : <span className={styles.coverPlaceholder}><ReaderIcon name="book" /><span>{book.title.slice(0, 6)}</span></span>}
+        {selected && <span className={styles.selectedMark}><ReaderIcon name="check" /><span className={styles.srOnly}>已選好</span></span>}
+      </div>
+      <div className={styles.bookInfo}>
+        <span className={styles.status} data-kind={available ? "available" : "neutral"}>{status}</span>
+        <h3 className={styles.bookTitle}>{book.title}</h3>
+        <p className={styles.bookAuthor}>{book.author || "日南稻站藏書"}</p>
+      </div>
+      <button type="button" className={styles.chooseBook} aria-pressed={selected} aria-label={selected ? `已放進書袋，按一下拿出《${book.title}》` : available ? `我想借《${book.title}》` : `${roomOnly ? "在稻站讀這本" : "暫時不能借"}：《${book.title}》`} disabled={locked || (!available && !selected) || (selectedBooks.length >= 20 && !selected)} onFocus={event => revealFocusedBook(event.currentTarget)} onClick={event => { if (!selected) pendingCardReveal.current = event.currentTarget; toggleBook(book); }}>
+        <span aria-hidden="true">{selected ? "✓" : available ? "＋" : "—"}</span>{selected ? "已放進書袋" : available ? "我想借" : roomOnly ? "在稻站讀這本" : "暫時不能借"}
+      </button>
+      <p className={styles.cardHint}>{selected ? "再按一下，就能拿出書袋" : available ? "先放進書袋，下一步再借" : roomOnly ? "可以在稻站閱讀，不能帶走" : "可以先看看別本書"}</p>
+    </article>;
+  }
+
   return (
-    <div className={styles.workspace} data-has-selection={phase === "list" && activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") || undefined}>
-      <nav aria-label={admin ? "管理功能" : "借閱功能"} className={styles.tabs}>
+    <div className={styles.workspace} data-reader={!admin || undefined} data-has-selection={phase === "list" && activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") || undefined}>
+      <nav aria-label={admin ? "管理功能" : "借閱功能"} className={styles.tabs} data-admin={admin || undefined}>
+        <span className={styles.tabIndicator} aria-hidden="true" style={{ transform: `translateX(${(admin ? ["staff-loans", "staff-events"] : ["books", "current", "history"]).indexOf(tab) * 100}%)` }} />
         {(admin ? ["staff-loans", "staff-events"] as const : ["books", "current", "history"] as const).map(name => (
           <button type="button" key={name} aria-pressed={tab === name} disabled={busy || checking} onClick={() => changeTab(name)}>
-            {name === "staff-loans" ? "還書點收" : tabs[name]}
+            {!admin && <ReaderIcon name={name === "books" ? "book" : name === "current" ? "bag" : "return"} />}
+            <span>{name === "staff-loans" ? "還書點收" : tabs[name]}</span>
             {name === "books" && selectedBooks.length > 0 && <span className={styles.tabCount}>{selectedBooks.length}</span>}
           </button>
         ))}
       </nav>
 
+      {showProgress && <ol className={styles.progress} aria-label="借書三步驟">
+        {["選書", "看一下", "借好了"].map((label, index) => <li key={label} aria-current={progressStep === index + 1 ? "step" : undefined} data-complete={progressStep > index + 1 || undefined}><span aria-hidden="true">{progressStep > index + 1 ? "✓" : index + 1}</span><strong>{label}</strong></li>)}
+      </ol>}
+      {!admin && <p className={styles.srOnly} role="status">書袋裡有 {selectedBooks.length} 本書。{selectedBooks.length > 0 ? "還沒借出，請按下一步。" : ""}</p>}
       {uncertain && <section className={styles.alert} aria-label="結果待確認">
-        <strong>結果待確認</strong>
-        <p>送出後的回應沒有完整收到。已保留本次書單，確認前先不要再次借閱或點收。</p>
-        <button type="button" className={styles.primaryButton} disabled={busy} onClick={() => void reconcile()}>{busy ? "正在核對…" : admin ? "重新讀取並核對點收紀錄" : "查看並核對我的借閱"}</button>
+        <strong>{admin ? "結果待確認" : "先等等，幫你查一下"}</strong>
+        <p>{admin ? "送出後的回應沒有完整收到。已保留本次書單，確認前先不要再次點收。" : "剛才的結果還沒收到。書單還在，我們先查有沒有借成功，請不要再借一次。"}</p>
+        <button type="button" className={styles.primaryButton} disabled={busy} onClick={() => void reconcile()}>{busy ? "正在查詢…" : admin ? "重新讀取並核對點收紀錄" : "幫我查有沒有借到"}</button>
       </section>}
       {actionError && <p className={styles.error} role="alert">{actionError}</p>}
       {message && <p className={styles.notice} role="status">{message}</p>}
 
       {phase === "success" && receipt ? (
         <section ref={receiptPanel} tabIndex={-1} className={styles.receipt} aria-labelledby="receipt-title">
-          <p className={styles.eyebrow}>{preview ? "流程預覽" : "本次紀錄"}</p>
-          <h2 id="receipt-title">{receipt.kind === "borrow" ? receipt.reconciled ? "借閱紀錄已確認" : "借閱完成" : "點收已完成"}</h2>
-          <p>{receipt.kind === "borrow" ? `共 ${receipt.books.length} 本書，已記錄在你的借閱中。` : `本次更新 ${receipt.changed ?? 0} 筆歸還紀錄。`}</p>
+          <div className={styles.receiptMark}><ReaderIcon name="check" /></div>
+          <p className={styles.eyebrow}>{preview ? "這是練習，不會真的借出" : "已經幫你記好了"}</p>
+          <h2 id="receipt-title">{receipt.kind === "borrow" ? receipt.reconciled ? "查到了，借好了！" : "借好了，開心閱讀！" : "點收已完成"}</h2>
+          <p>{receipt.kind === "borrow" ? `這 ${receipt.books.length} 本書，已放進「我借的書」。` : `本次更新 ${receipt.changed ?? 0} 筆歸還紀錄。`}</p>
           {receipt.kind === "return" && receipt.changed !== receipt.books.length && <p>部分書籍可能先前已點收，請到點收紀錄確認。</p>}
           <ol className={styles.receiptList}>
             {receipt.books.map((book, index) => <li key={book.contact_code ?? `${book.title}-${index}`}>
               <strong>{book.title}</strong>
-              {receipt.kind === "borrow" && <span>還書日 <b>{book.due_at ? taipeiDate(book.due_at) : receipt.date}</b></span>}
-              <span>借閱碼 <code>{book.contact_code || "請在借閱紀錄查看"}</code></span>
+              {receipt.kind === "borrow" && <span>記得在 <b>{book.due_at ? friendlyDate(book.due_at) : receipt.date}</b> 前還書</span>}
+              <details className={styles.receiptCode}><summary>查看這本書的借閱碼</summary><code>{book.contact_code || "請在借還紀錄查看"}</code></details>
             </li>)}
           </ol>
-          {receipt.kind === "borrow" && <p className={styles.supporting}>{receipt.autoRenew ? "本次使用好友借期；到期仍未歸還，依原規則自動續借一次。" : "請於還書日前將書籍面交稻站工作人員，點收後即更新紀錄。"}</p>}
+          {receipt.kind === "borrow" && <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span></p></div>}
+          {receipt.kind === "borrow" && receipt.autoRenew && <p className={styles.supporting}>這次使用 LINE 好友借期。到期還沒還，依原規則自動續借一次。</p>}
           <div className={styles.actions}>
-            <button type="button" className={styles.primaryButton} onClick={() => changeTab(admin ? "staff-loans" : "current")}>{admin ? "繼續點收" : "查看我的借閱"}</button>
-            {!admin && <button type="button" onClick={() => changeTab("books")}>繼續找書</button>}
+            <button type="button" className={styles.primaryButton} onClick={() => changeTab(admin ? "staff-loans" : "current")}>{admin ? "繼續點收" : "看看我借的書"}</button>
+            {!admin && <button type="button" onClick={() => changeTab("books")}>再找別本書</button>}
           </div>
           {!admin && !preview && <BorrowerChat books={receipt.books} date={receipt.date || (receipt.books[0]?.due_at ? taipeiDate(receipt.books[0].due_at) : "借閱紀錄所示日期")} autoRenew={receipt.autoRenew} accountId={contact.preferences?.officialAccountId} />}
-          {preview && <p className={styles.supporting}>這是流程預覽，未建立正式借閱或歸還紀錄。</p>}
+          {preview && <p className={styles.supporting}>練習完成。正式借閱與歸還紀錄都不會改變。</p>}
         </section>
       ) : phase === "confirm" ? (
         <section ref={confirmation} tabIndex={-1} className={styles.confirmation} aria-labelledby="confirm-title">
-          <button type="button" className={styles.backButton} disabled={busy || checking} onClick={() => setPhase("list")}>← {admin ? "返回點收清單" : "繼續選書"}</button>
-          <p className={styles.eyebrow}>最後確認</p>
-          <h2 id="confirm-title">{admin ? "核對手上的實體書" : "這次帶走的書"}</h2>
-          <p>{admin ? "確認書名、借閱人與借閱碼，逐本點收。" : `共 ${selectedBooks.length} 本。請確認與手上的書一致，再完成借閱。`}</p>
+          <button type="button" className={styles.backButton} disabled={busy || checking} onClick={backToSelection}>← {admin ? "返回點收清單" : "回去選書"}</button>
+          <p className={styles.eyebrow}>{admin ? "最後確認" : "第 2 步・對一對書名"}</p>
+          <h2 id="confirm-title">{admin ? "核對手上的實體書" : "是手上的這幾本嗎？"}</h2>
+          <p>{admin ? "確認書名、借閱人與借閱碼，逐本點收。" : `你的書袋有 ${selectedBooks.length} 本書。對好了，再按下面的「借這 ${selectedBooks.length} 本」。`}</p>
           <ol className={styles.confirmList}>
             {activeSelection.map(item => <li key={item.id}>
+              {"cover" in item && /^\/books\/assets\/covers\/\d+\.webp$/.test(item.cover) && <img src={basePath + item.cover} width={44} height={62} alt="" />}
               <div><strong>{item.title}</strong>
-                {"available" in item ? <small>{item.author} · {item.available > 0 ? "可借閱" : item.status || "暫無可借館藏"}</small> : <small>借閱人 {item.contact_name || item.member_id || "請核對借閱碼"} · 借閱碼 {item.contact_code || item.id.slice(0, 8).toUpperCase()}{item.returned_at ? " · 已歸還或紀錄已變更" : ""}</small>}
+                {"available" in item ? <small>{item.author} · {item.available > 0 ? "可以借" : item.status || "這本暫時不能借"}</small> : <small>借閱人 {item.contact_name || item.member_id || "請核對借閱碼"} · 借閱碼 {item.contact_code || item.id.slice(0, 8).toUpperCase()}{item.returned_at ? " · 已歸還或紀錄已變更" : ""}</small>}
               </div>
-              <button type="button" disabled={locked} aria-label={`移除《${item.title}》`} onClick={() => "available" in item ? toggleBook(item) : toggleLoan(item)}>移除</button>
+              <button type="button" disabled={locked} aria-label={`${admin ? "移除" : "先不借"}《${item.title}》`} onClick={() => "available" in item ? toggleBook(item) : toggleLoan(item)}>{admin ? "移除" : "先不借"}</button>
             </li>)}
           </ol>
-          {!activeSelection.length && <p>這次沒有選書，請返回清單選擇。</p>}
+          {!activeSelection.length && <p>書袋空了，按「回去選書」再挑一本吧。</p>}
           {!admin && <>
-            <fieldset className={styles.termChoice} disabled={locked}>
-              <legend>本次借期</legend>
-              <label><input type="radio" name="term" checked={term === "general"} onChange={() => setTier("general")} /><span>一般借閱<strong>14 天</strong></span></label>
-              <label><input type="radio" name="term" checked={term === "friend"} disabled={!linked} onChange={() => setTier("friend")} /><span>LINE 好友<strong>18 天</strong><small>{linked ? "到期仍未還，自動續借一次" : "尚未完成好友資格確認"}</small></span></label>
-            </fieldset>
-            <p className={styles.dueSummary}>預計還書日 <strong>{expectedDate}</strong><span>實際日期以借閱完成後的紀錄為準。</span></p>
-            <p className={styles.supporting}>還書時請面交工作人員；確認點收後，系統才會更新為已歸還。</p>
-            {!registered && <p className={styles.error}>首次借書請先完成上方會員登記，再確認這份書單。</p>}
+            <div className={styles.dueSummary}><span>這次可以借 {term === "friend" ? 18 : 14} 天</span><p>記得在 <strong>{friendlyDate(new Date(Date.now() + (term === "friend" ? 18 : 14) * 86400000).toISOString())}</strong> 前還書</p><small>日期：{expectedDate}。借好後會再幫你記一次。</small></div>
+            {linked && <details className={styles.termDetails}>
+              <summary>調整借書天數</summary>
+              <fieldset className={styles.termChoice} disabled={locked}>
+                <legend>這次要借幾天？</legend>
+                <label><input type="radio" name="term" checked={term === "general"} onChange={() => setTier("general")} /><span>一般借閱<strong>14 天</strong></span></label>
+                <label><input type="radio" name="term" checked={term === "friend"} onChange={() => setTier("friend")} /><span>LINE 好友<strong>18 天</strong><small>到期還沒還，自動續借一次</small></span></label>
+              </fieldset>
+            </details>}
+            <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span></p></div>
+            {!registered && <p className={styles.error}>第一次借書，要先完成登入。看不懂的地方，可以請工作人員幫忙。</p>}
           </>}
           {admin && <label className={styles.deskConfirm}><input type="checkbox" checked={deskConfirmed} disabled={locked} onChange={event => setDeskConfirmed(event.target.checked)} /><span>我已收到上述實體書，並逐本核對書名與借閱人。</span></label>}
-          {checking && <p role="status">正在核對最新館藏與借閱紀錄…</p>}
-          {selectionUnavailable && <p className={styles.error}>部分書籍狀態已變更，請移除後再確認。</p>}
-          {checkError && <div className={styles.alert}><p role="alert">{checkError}</p><button type="button" disabled={locked} onClick={() => void startConfirmation()}>重新核對</button></div>}
+          {checking && <p role="status">{admin ? "正在核對最新館藏與借閱紀錄…" : "等一下，看看這幾本還能不能借…"}</p>}
+          {selectionUnavailable && <p className={styles.error}>{admin ? "部分書籍狀態已變更，請移除後再確認。" : "有一本書現在不能借了。請按它旁邊的「先不借」，再借其他本。"}</p>}
+          {checkError && <div className={styles.alert}><p role="alert">{checkError}</p><button type="button" disabled={locked} onClick={() => void startConfirmation()}>再確認一次</button></div>}
           <button type="button" className={styles.submit} disabled={locked || !activeSelection.length || Boolean(checkError) || selectionUnavailable || (!admin && !registered) || (admin && !deskConfirmed)} onClick={() => void submit()}>
-            {busy ? "正在記錄…" : admin ? `確認點收 ${selectedLoans.length} 本` : `確認借閱 ${selectedBooks.length} 本`}
+            {busy ? "等一下，正在記錄…" : admin ? `確認點收 ${selectedLoans.length} 本` : `借這 ${selectedBooks.length} 本`}<span aria-hidden="true"> →</span>
           </button>
+          {!admin && <p className={styles.submitHint}>看到「借好了」，才算借書完成喔。</p>}
         </section>
       ) : (
         <>
-          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : "稻站書架"}</p><h2>{tab === "books" ? "找一本，想帶走的書。" : tab === "current" ? "正在陪你閱讀的書" : tab === "history" ? "你的閱讀足跡" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2></div>
-            <button type="button" className={styles.refreshButton} disabled={busy || loading} onClick={() => setRevision(value => value + 1)}>重新整理</button>
+          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : tab === "books" ? "第 1 步・挑一本喜歡的書" : "你的閱讀小書袋"}</p><h2>{tab === "books" ? "今天想讀哪一本？" : tab === "current" ? "這些書，在你這裡" : tab === "history" ? "你看過的書，都在這裡" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2>{tab === "books" && <p className={styles.headingHelp}>找到和手上一樣的書，按「我想借」。</p>}</div>
+            {tab !== "books" && <button type="button" className={styles.refreshButton} disabled={busy || loading} onClick={() => setRevision(value => value + 1)}>重新整理</button>}
           </div>
-          {tab === "books" && <label className={styles.searchLabel}>搜尋館藏<input className={styles.search} aria-label="搜尋書名、作者或 ISBN" placeholder="書名、作者或 ISBN" type="search" value={query} disabled={busy} onChange={event => setQuery(event.target.value)} /></label>}
-          {tab === "current" && <p className={styles.supporting}>還書請面交日南稻站工作人員，點收後會更新為已歸還。{!preview && <a href={basePath + "/visit/"}>查看到訪資訊 ↗</a>}</p>}
-          {tab === "history" && <label className={styles.filterLabel}>顯示紀錄<select value={historyFilter} onChange={event => setHistoryFilter(event.target.value as typeof historyFilter)}><option value="all">全部紀錄</option><option value="current">借閱中</option><option value="returned">已歸還</option></select></label>}
+          {tab === "books" && <>
+            <label className={styles.searchLabel}>知道書名嗎？在這裡找找看<div className={styles.searchWrap}><ReaderIcon name="search" /><input className={styles.search} aria-label="搜尋書名、作者或 ISBN" placeholder="輸入書名或作者" type="search" value={query} disabled={busy} onChange={event => setQuery(event.target.value)} /></div></label>
+            <div className={styles.bookTools}>
+              <div className={styles.bookFilters} aria-label="找哪一種書"><button type="button" aria-pressed={!availableOnly} onClick={() => setAvailableOnly(false)}>全部書</button><button type="button" aria-pressed={availableOnly} onClick={() => setAvailableOnly(true)}>現在可以借</button></div>
+              <button type="button" className={styles.viewButton} aria-pressed={bookView === "grid"} onClick={() => setBookView(value => value === "slide" ? "grid" : "slide")}>{bookView === "slide" ? "全部攤開 ↓" : "左右翻書 ↔"}</button>
+            </div>
+          </>}
+          {tab === "current" && <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>想還書？把書交給工作人員。</strong><span>等他確認收到，這本會移到「借還紀錄」，顯示「還好了」。</span>{!preview && <a href={basePath + "/visit/"}>看看稻站在哪裡 ↗</a>}</p></div>}
+          {tab === "history" && <label className={styles.filterLabel}>想看哪些書？<select value={historyFilter} onChange={event => setHistoryFilter(event.target.value as typeof historyFilter)}><option value="all">全部</option><option value="current">還在我這裡</option><option value="returned">已經還好了</option></select></label>}
           {admin && tab === "staff-loans" && <>
             <div className={styles.deskFilters}>
               <label className={styles.filterLabel}>點收狀態<select value={staffFilter} onChange={event => setStaffFilter(event.target.value as typeof staffFilter)}><option value="pending">待點收</option><option value="returned">已歸還</option><option value="all">全部紀錄</option></select></label>
@@ -769,32 +930,44 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             </div>
             <label className={styles.searchLabel}>找這筆借閱<input className={styles.search} aria-label="查找面交書籍" placeholder="書名、借閱人、館藏編號或借閱碼" type="search" value={deskSearch} onChange={event => setDeskSearch(event.target.value)} /></label>
           </>}
-          <div className={styles.resultLine}><span role="status">{loading ? "讀取中…" : `找到 ${visibleRows.length} ${tab === "books" ? "本書" : "筆紀錄"}`}</span>{tab === "books" && query && <button type="button" onClick={() => setQuery("")}>清除搜尋</button>}{tab === "staff-loans" && (deskSearch || onlyOverdue) && <button type="button" onClick={() => { setDeskSearch(""); setOnlyOverdue(false); }}>清除篩選</button>}</div>
-          {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>重新讀取</button></div> : loading ? <p className={styles.empty}>正在整理書單…</p> : !visibleRows.length ? <section className={styles.empty}><h3>{tab === "books" ? "還沒找到這本書" : tab === "current" ? "目前沒有借閱中的書" : "沒有符合的紀錄"}</h3><p>{tab === "books" ? "試試書名的一部分，或用作者搜尋。已選書單會保留。" : tab === "staff-loans" ? "可換個關鍵字，或調整點收狀態篩選。" : "紀錄更新後，會顯示在這裡。"}</p>{tab === "current" && <button type="button" onClick={() => changeTab("books")}>去找一本書</button>}</section> : (
-            <section aria-label={tabs[tab]} className={styles.recordList}>
+          <div className={styles.resultLine}><span role="status">{loading ? "正在找書…" : `找到 ${visibleRows.length} ${tab === "books" ? "本書" : "筆紀錄"}`}</span>{tab === "books" && query && <button type="button" onClick={() => setQuery("")}>清除搜尋</button>}{tab === "staff-loans" && (deskSearch || onlyOverdue) && <button type="button" onClick={() => { setDeskSearch(""); setOnlyOverdue(false); }}>清除篩選</button>}</div>
+          {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>再試一次</button></div> : loading ? <p className={styles.empty}>等一下，書單馬上就來…</p> : !visibleRows.length ? <section className={styles.empty}><ReaderIcon name="search" /><h3>{tab === "books" ? "還沒找到這本書" : tab === "current" ? "現在沒有借書" : "還沒有這樣的紀錄"}</h3><p>{tab === "books" ? "少打幾個字，或換作者名字試試。書袋裡的書都還在。" : tab === "staff-loans" ? "可換個關鍵字，或調整點收狀態篩選。" : "借書、還書後，就會記在這裡。"}</p>{tab === "current" && <button type="button" onClick={() => changeTab("books")}>去找一本書</button>}</section> : tab === "books" ? (
+            <section ref={selectionPanel} tabIndex={-1} className={styles.shelf} aria-label="選一本想借的書">
+              {bookView === "slide" && <div className={styles.shelfHeading}><p><strong>左右滑一滑，看看更多書</strong><span>也可以按箭頭，一本一本翻。</span></p><div className={styles.railButtons}><button type="button" aria-label="上一本書" disabled={railPosition.atStart} onClick={() => moveRail(-1)}>←</button><button type="button" aria-label="下一本書" disabled={railPosition.atEnd} onClick={() => moveRail(1)}>→</button></div></div>}
+              <div ref={bookRail} className={bookView === "slide" ? styles.bookRail : styles.bookGrid} tabIndex={bookView === "slide" ? 0 : -1} role={bookView === "slide" ? "region" : undefined} aria-label={bookView === "slide" ? "左右滑動選書，也可以用鍵盤左右鍵" : "全部書籍"} onScroll={bookView === "slide" ? updateRailPosition : undefined} onKeyDown={event => {
+                if (bookView !== "slide" || event.target !== event.currentTarget) return;
+                if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+                  event.preventDefault();
+                  moveRail(event.key === "Home" ? "start" : event.key === "End" ? "end" : event.key === "ArrowLeft" ? -1 : 1);
+                }
+              }}>
+                {visibleRows.filter((row): row is Book => "available" in row).map(bookCard)}
+              </div>
+              {bookView === "slide" && <div className={styles.railFooter}><span>第 {railPosition.index + 1} 本起，共 {visibleRows.length} 本</span><span aria-hidden="true">← 滑動看看 →</span></div>}
+              <p className={styles.shelfHelp}>找不到書？請工作人員陪你找。{selectedBooks.length >= 20 ? "書袋滿了，這次先借這 20 本吧。" : ""}</p>
+            </section>
+          ) : (
+            <section ref={selectionPanel} tabIndex={-1} aria-label={tabs[tab]} className={styles.recordList}>
               {visibleRows.map(row => {
                 if (!("title" in row)) return <article className={styles.record} key={row.id}><div className={styles.recordBody}><strong>{row.action === "renew" ? "自動續借" : row.action === "borrow" ? "借閱" : row.action === "return" ? "歸還" : row.action}</strong><small>{taipeiDate(row.created_at)} · {row.actor}</small></div></article>;
-                const book = "available" in row ? row : undefined;
                 const loan = "due_at" in row ? row : undefined;
-                const selected = book ? Boolean(basket[book.id]) : Boolean(loan && deskBasket[loan.id]);
-                const status = book ? book.status === "已出借" ? "借閱中" : book.status || (book.available > 0 ? "可借閱" : "暫無可借館藏") : loan?.returned_at ? "已歸還" : loan && loanIsOverdue(loan) ? "逾期未還" : "借閱中";
+                const selected = Boolean(loan && deskBasket[loan.id]);
+                const status = loan?.returned_at ? admin ? "已歸還" : "還好了" : loan && loanIsOverdue(loan) ? admin ? "逾期未還" : "該還書囉" : admin ? "借閱中" : "還在你這裡";
                 return <article className={styles.record} data-selected={selected || undefined} key={row.id}>
-                  {(book || (admin && loan && !loan.returned_at)) && <label className={styles.recordChoice}><input type="checkbox" aria-label={row.title + (loan?.contact_code ? `，借閱碼 ${loan.contact_code}` : "")} checked={selected} disabled={locked || Boolean(book && book.available <= 0 && !selected) || (activeSelection.length >= 20 && !selected)} onChange={() => book ? toggleBook(book) : loan && toggleLoan(loan)} /></label>}
-                  {book?.cover && /^\/books\/assets\/covers\/\d+\.webp$/.test(book.cover) && <img src={basePath + book.cover} width={54} height={76} loading="lazy" alt="" />}
+                  {admin && loan && !loan.returned_at && <label className={styles.recordChoice}><input type="checkbox" aria-label={row.title + (loan.contact_code ? `，借閱碼 ${loan.contact_code}` : "")} checked={selected} disabled={locked || (activeSelection.length >= 20 && !selected)} onChange={() => toggleLoan(loan)} /></label>}
+                  {!admin && <span className={styles.loanIcon}><ReaderIcon name={loan?.returned_at ? "check" : "book"} /></span>}
                   <div className={styles.recordBody}>
-                    <span className={styles.status} data-kind={loan?.returned_at ? "returned" : status === "可借閱" ? "available" : loan && loanIsOverdue(loan) ? "overdue" : "neutral"}>{status}</span>
+                    <span className={styles.status} data-kind={loan?.returned_at ? "returned" : loan && loanIsOverdue(loan) ? "overdue" : "neutral"}>{status}</span>
                     <strong className={styles.bookTitle}>{row.title}</strong>
-                    {book && <small>{book.author || "日南稻站館藏"}</small>}
-                    {book && <small>館藏 {book.id.replace("book-", "")}</small>}
-                    {loan && <p className={styles.loanDate}>{loan.returned_at ? "歸還日" : "還書日"}<strong>{taipeiDate(loan.returned_at || loan.due_at)}</strong></p>}
+                    {loan && <p className={styles.loanDate}>{loan.returned_at ? "還好的日子" : "還書日"}<strong>{admin ? taipeiDate(loan.returned_at || loan.due_at) : friendlyDate(loan.returned_at || loan.due_at)}</strong></p>}
                     {loan && <small>借出於 {taipeiDate(loan.borrowed_at)}</small>}
-                    {loan && !loan.returned_at && loan.renewed != null && <small>{loan.renewed ? "已自動續借一次" : "到期仍未歸還，自動續借 18 天一次"}</small>}
+                    {loan && !loan.returned_at && loan.renewed != null && <small>{loan.renewed ? "已自動續借一次" : "到期還沒還，自動續借 18 天一次"}</small>}
                     {loan?.stamp === 1 && <small>準時還書章 ＋1</small>}
-                    {loan && <small>借閱碼 <code>{loan.contact_code || loan.id.slice(0, 8).toUpperCase()}</code></small>}
+                    {loan && <details className={styles.inlineDetails}><summary>查看借閱碼</summary><code>{loan.contact_code || loan.id.slice(0, 8).toUpperCase()}</code></details>}
                     {loan && admin && <small>借閱人 {loan.contact_name || loan.member_id || "請核對借閱碼"}</small>}
                     {loan && admin && loan.followups && <details className={styles.inlineDetails}><summary>聯絡紀錄</summary><p className={styles.followupText}>{loan.followups}</p></details>}
                     {loan && admin && loanIsOverdue(loan) && <div className={styles.followup}>
-                      {noteFor === loan.id ? <><label>聯絡結果<textarea value={note} maxLength={300} rows={3} onChange={event => setNote(event.target.value)} /></label><div className={styles.actions}><button type="button" disabled={busy || !note.trim()} onClick={() => void saveFollowup(loan)}>儲存聯絡紀錄</button><button type="button" disabled={busy} onClick={() => { setNoteFor(""); setNote(""); }}>取消</button></div></> : <button type="button" onClick={() => { setNoteFor(loan.id); setNote(""); }}>登記聯絡結果</button>}
+                      {noteFor === loan.id ? <><label>聯絡結果<textarea value={note} maxLength={300} rows={3} onChange={event => setNote(event.target.value)} /></label><div className={styles.actions}><button type="button" disabled={busy || !note.trim()} onClick={() => void saveFollowup(loan)}>儲存聯絡紀錄</button><button type="button" disabled={busy} onClick={() => { setNoteFor(loan.id); setNote(""); }}>取消</button></div></> : <button type="button" onClick={() => { setNoteFor(loan.id); setNote(""); }}>登記聯絡結果</button>}
                     </div>}
                     {loan && admin && !preview && <details className={styles.inlineDetails}><summary>查看聯絡方式</summary><StaffContact loan={loan} /></details>}
                     {loan && !admin && tab === "current" && !preview && <BorrowerChat books={[loan]} date={taipeiDate(loan.due_at)} autoRenew={loan.renewed === 0} accountId={contact.preferences?.officialAccountId} />}
@@ -808,9 +981,10 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             {!loading && !loadError && <Metrics loans={rows.filter((row): row is ContactLoan => "borrowed_at" in row)} />}
           </details>}
           {!admin && linked && !preview && <aside className={styles.advanced}><ContactSettings state={contact} /></aside>}
-          {activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") && <aside className={styles.selectionBar} aria-label={admin ? "本次點收清單" : "已選書單"}>
-            <div><strong>{admin ? "待核對" : "已選"} {activeSelection.length} 本</strong><small>{activeSelection.slice(0, 2).map(item => item.title).join("、")}{activeSelection.length > 2 ? "…" : ""}</small></div>
-            <button type="button" className={styles.primaryButton} disabled={locked} onClick={() => void startConfirmation()}>{admin ? "核對點收" : "確認書單"}<span aria-hidden="true"> →</span></button>
+          {activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") && <aside ref={selectionBar} className={styles.selectionBar} aria-label={admin ? "本次點收清單" : "我的書袋"}>
+            {!admin && <span className={styles.bagIcon}><ReaderIcon name="bag" /></span>}
+            <div><strong>{admin ? "待核對" : "書袋裡有"} {activeSelection.length} 本</strong><small>{admin ? activeSelection.slice(0, 2).map(item => item.title).join("、") : "還沒借出，下一步看一看。"}</small></div>
+            <button type="button" className={styles.primaryButton} disabled={locked} onClick={() => void startConfirmation()}>{admin ? "核對點收" : "下一步"}<span aria-hidden="true"> →</span></button>
           </aside>}
         </>
       )}

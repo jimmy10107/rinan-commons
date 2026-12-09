@@ -1,25 +1,64 @@
-.page { min-height: 100svh; background: #f5f1e7; color: #233b51; }
-.skip { position: absolute; top: -100px; left: 20px; z-index: 20; padding: 12px; background: #fffdf7; }
+.page { min-height: 100svh; background: #ebebe8; color: #231f20; }
+.page button, .page summary, .page a { -webkit-tap-highlight-color: transparent; }
+.skip { position: absolute; top: -100px; left: 20px; z-index: 20; padding: 14px 20px; border-radius: 16px; background: #fff; color: #231f20; }
 .skip:focus { top: 12px; }
-.previewBar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px max(20px, calc((100vw - 1040px) / 2)); border-bottom: 1px solid #dacda9; background: #ebe4d4; font-size: 12px; line-height: 1.7; }
-.previewBar strong { font-size: 13px; letter-spacing: .08em; }
-.previewBar p { margin: 3px 0 0; color: #5d6463; }
-.previewBar button { flex-shrink: 0; padding: 8px 14px; border: 1px solid #a7a28f; border-radius: 4px; min-height: 44px; background: transparent; color: #233b51; font: inherit; cursor: pointer; }
-.edition { display: block; margin-top: 8px; font-size: 10px; letter-spacing: .2em; opacity: .8; }
-.brandName { display: block; color: inherit; font-size: 14px; letter-spacing: .08em; }
-.controls { margin: 26px 0; padding-bottom: 24px; border-bottom: 1px solid #d5d3c9; }
-.controlLabel { margin: 0 0 12px; font-size: 13px; color: #626c70; }
+.previewBar { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 9px 20px; background: #f8ead8; font: 13px/1.6 system-ui, -apple-system, "Noto Sans TC", sans-serif; }
+.previewBar strong { flex-shrink: 0; border: 1px solid #a56828; border-radius: 99px; color: #76420e; padding: 1px 9px; font-size: 12px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 0 22px; border-bottom: 1px solid #d1d0ca; margin-bottom: 26px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brandIcon { display: grid; place-items: center; flex: 0 0 50px; width: 50px; height: 50px; background: #e08a2c; border-radius: 18px; color: #231f20; }
+.brandIcon svg { width: 30px; height: 30px; }
+.brand h1 { margin: 0; color: #231f20; font: 800 24px/1.35 "Noto Serif TC", "Songti TC", serif; letter-spacing: .03em; }
+.edition { display: block; margin-top: 4px; font-size: 12px; color: #625c57; }
+.page .toolsShortcut { flex-shrink: 0; min-height: 48px; padding: 10px 15px; border-radius: 99px; background: transparent; border-color: #b9b4ab; font-size: 13px; }
+.flow { scroll-margin-top: 20px; }
+.flow:focus { outline: none; }
+.controls { margin-top: 38px; border: 1px solid #cac5bc; border-radius: 24px; background: #f6f5f1; scroll-margin-block: 24px; }
+.controls > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 66px; padding: 16px 22px; font-size: 16px; font-weight: 700; list-style: none; }
+.controls > summary::-webkit-details-marker { display: none; }
+.controls > summary::after { content: "+"; margin-left: auto; font-size: 24px; font-weight: 400; }
+.controls[open] > summary::after { content: "−"; }
+.controls > summary span { font-weight: 400; font-size: 13px; color: #625c57; }
+.controlBody { border-top: 1px solid #d7d2ca; padding: 22px; }
+.controlLabel { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
 .viewButtons { display: flex; flex-wrap: wrap; gap: 8px; }
-.viewButtons button { font-size: 13px; }
-.helper { margin: 12px 0 0; color: #626c70; font-size: 12px; line-height: 1.9; }
-.scenarios { margin-top: 16px; font-size: 13px; }
-.scenarios summary { cursor: pointer; padding-block: 10px; }
-.scenarios label { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 12px; }
-.scenarios input { width: 20px; height: 20px; flex-shrink: 0; }
-.notice { padding: 14px 16px; border-left: 3px solid #b79757; background: #fffdf7; font-size: 14px; line-height: 1.8; }
-.demoCode { padding: 18px; background: #e9eee6; line-height: 1.9; font-size: 14px; }
+.page .viewButtons button { min-height: 48px; border-radius: 99px; font-size: 14px; background: #fff; color: #231f20; border: 1px solid #b9b4ab; transition: background .2s, color .2s, transform .2s; }
+.page .viewButtons button[aria-pressed="true"] { background: #231f20; border-color: #231f20; color: #fff; }
+.page .viewButtons button:active { transform: scale(.97); }
+.helper { margin: 12px 0 0; color: #625c57; font-size: 13px; line-height: 1.9; }
+.scenarios { margin-top: 18px; font-size: 14px; border-top: 1px solid #d7d2ca; }
+.scenarios summary { cursor: pointer; min-height: 48px; padding-block: 12px; }
+.scenarios label { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 12px; cursor: pointer; }
+.scenarios input { width: 24px; height: 24px; flex-shrink: 0; accent-color: #231f20; }
+.resetRow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.page .resetRow button { min-height: 48px; border-radius: 99px; font-size: 14px; }
+.resetRow p { margin: 0; color: #625c57; font-size: 13px; }
+.notice { padding: 16px 20px; border: 1px solid #d8bb8d; border-radius: 18px; background: #fff3df; font-size: 15px; line-height: 1.8; }
+.demoCode { padding: 22px; margin-bottom: 18px; background: #f8ead8; border: 1px solid #d8bb8d; border-radius: 24px; line-height: 1.8; font-size: 15px; }
+.demoCode > strong { font-size: 17px; }
+.demoCode p { margin: 5px 0 14px; color: #625c57; }
+.demoCode dl { display: grid; gap: 8px; margin: 0; }
+.demoCode dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.demoCode dt { min-width: 4em; color: #625c57; }
+.demoCode dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.demoCode dl > div:last-child dd { padding: 2px 12px; background: #fff; border-radius: 10px; font-size: 21px; letter-spacing: .14em; }
 .loginPreview { max-width: 600px; margin: 0 auto; }
-.footer { display: block; margin-top: 40px; padding: 24px 0 0; border-top: 1px solid #d5d3c9; background: transparent; color: #626c70; font-size: 12px; line-height: 1.9; }
-.footer p { margin: 0 0 8px; }
-.footer a { color: #233b51; display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
-@media(max-width:480px) { .previewBar { padding: 12px 16px; gap: 12px; align-items: flex-start; } .previewBar div { min-width: 0; } .previewBar p { font-size: 11px; } .viewButtons { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); } .viewButtons button { padding: 10px 8px; } .demoCode { overflow-wrap: anywhere; } }
+.footer { display: block; margin-top: 30px; padding: 22px 0 0; border-top: 1px solid #d1d0ca; background: transparent; color: #625c57; font-size: 13px; line-height: 1.9; }
+.footer p { margin: 0 0 10px; max-width: 62em; }
+.footer a { color: #231f20; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; text-decoration: underline; text-underline-offset: 4px; }
+.page a:focus-visible, .page button:focus-visible, .page summary:focus-visible, .page input:focus-visible { outline: 3px solid #a15b13; outline-offset: 4px; }
+@media (max-width: 480px) {
+  .previewBar { justify-content: flex-start; gap: 8px; padding: 9px 16px; font-size: 12px; }
+  .header { gap: 10px; margin-bottom: 22px; padding-bottom: 18px; }
+  .brand { gap: 9px; }
+  .brandIcon { width: 44px; height: 44px; flex-basis: 44px; border-radius: 15px; }
+  .brand h1 { font-size: 22px; }
+  .edition { font-size: 10px; }
+  .page .toolsShortcut { font-size: 12px; padding-inline: 12px; }
+  .controls > summary { gap: 8px; padding: 16px; }
+  .controls > summary span { font-size: 12px; }
+  .controlBody, .demoCode { padding: 18px; }
+  .viewButtons { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .page .viewButtons button { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .page *, .page *::before, .page *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
