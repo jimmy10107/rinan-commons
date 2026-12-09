@@ -1,0 +1,25 @@
+.page { min-height: 100svh; background: #f5f1e7; color: #233b51; }
+.skip { position: absolute; top: -100px; left: 20px; z-index: 20; padding: 12px; background: #fffdf7; }
+.skip:focus { top: 12px; }
+.previewBar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px max(20px, calc((100vw - 1040px) / 2)); border-bottom: 1px solid #dacda9; background: #ebe4d4; font-size: 12px; line-height: 1.7; }
+.previewBar strong { font-size: 13px; letter-spacing: .08em; }
+.previewBar p { margin: 3px 0 0; color: #5d6463; }
+.previewBar button { flex-shrink: 0; padding: 8px 14px; border: 1px solid #a7a28f; border-radius: 4px; min-height: 44px; background: transparent; color: #233b51; font: inherit; cursor: pointer; }
+.edition { display: block; margin-top: 8px; font-size: 10px; letter-spacing: .2em; opacity: .8; }
+.brandName { display: block; color: inherit; font-size: 14px; letter-spacing: .08em; }
+.controls { margin: 26px 0; padding-bottom: 24px; border-bottom: 1px solid #d5d3c9; }
+.controlLabel { margin: 0 0 12px; font-size: 13px; color: #626c70; }
+.viewButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.viewButtons button { font-size: 13px; }
+.helper { margin: 12px 0 0; color: #626c70; font-size: 12px; line-height: 1.9; }
+.scenarios { margin-top: 16px; font-size: 13px; }
+.scenarios summary { cursor: pointer; padding-block: 10px; }
+.scenarios label { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 12px; }
+.scenarios input { width: 20px; height: 20px; flex-shrink: 0; }
+.notice { padding: 14px 16px; border-left: 3px solid #b79757; background: #fffdf7; font-size: 14px; line-height: 1.8; }
+.demoCode { padding: 18px; background: #e9eee6; line-height: 1.9; font-size: 14px; }
+.loginPreview { max-width: 600px; margin: 0 auto; }
+.footer { display: block; margin-top: 40px; padding: 24px 0 0; border-top: 1px solid #d5d3c9; background: transparent; color: #626c70; font-size: 12px; line-height: 1.9; }
+.footer p { margin: 0 0 8px; }
+.footer a { color: #233b51; display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+@media(max-width:480px) { .previewBar { padding: 12px 16px; gap: 12px; align-items: flex-start; } .previewBar div { min-width: 0; } .previewBar p { font-size: 11px; } .viewButtons { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); } .viewButtons button { padding: 10px 8px; } .demoCode { overflow-wrap: anywhere; } }
