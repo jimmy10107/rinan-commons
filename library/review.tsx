@@ -41,8 +41,8 @@ export function LibraryReview({ catalog }: { catalog: ReviewBook[] }) {
     <main id="content" className={readerStyles.container}>
       <header className={styles.header}>
         <div className={styles.brand}>
-          <span className={styles.brandIcon} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 9c-4-3-8-3-12-2v19c4-1 8-1 12 2 4-3 8-3 12-2V7c-4-1-8-1-12 2Zm0 0v19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-          <div><h1>稻站借書</h1><span className={styles.edition}>日南稻站 Rinan Commons</span></div>
+          <span className={styles.brandLogo}><img src={`${basePath}/images/rinan-commons-library-logo.png`} alt="日南稻站 Rinan Commons" width={2048} height={2048} /></span>
+          <h1><span className={styles.brandPlace}>稻站</span>借書</h1>
         </div>
         <button type="button" className={styles.toolsShortcut} onClick={() => {
           setToolsOpen(true);

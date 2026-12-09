@@ -944,7 +944,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
                 {visibleRows.filter((row): row is Book => "available" in row).map(bookCard)}
               </div>
               {bookView === "slide" && <div className={styles.railFooter}><span>第 {railPosition.index + 1} 本起，共 {visibleRows.length} 本</span><span aria-hidden="true">← 滑動看看 →</span></div>}
-              <p className={styles.shelfHelp}>找不到書？請工作人員陪你找。{selectedBooks.length >= 20 ? "書袋滿了，這次先借這 20 本吧。" : ""}</p>
+              {selectedBooks.length >= 20 && <p className={styles.shelfHelp}>書袋滿了，這次先借這 20 本吧。</p>}
             </section>
           ) : (
             <section ref={selectionPanel} tabIndex={-1} aria-label={tabs[tab]} className={styles.recordList}>

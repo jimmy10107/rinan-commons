@@ -6,10 +6,10 @@
 .previewBar strong { flex-shrink: 0; border: 1px solid #a56828; border-radius: 99px; color: #76420e; padding: 1px 9px; font-size: 12px; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 0 22px; border-bottom: 1px solid #d1d0ca; margin-bottom: 26px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brandIcon { display: grid; place-items: center; flex: 0 0 50px; width: 50px; height: 50px; background: #e08a2c; border-radius: 18px; color: #231f20; }
-.brandIcon svg { width: 30px; height: 30px; }
+.brandLogo { position: relative; display: block; flex: 0 0 140px; width: 140px; aspect-ratio: 1888 / 1160; overflow: hidden; border-radius: 12px; background: #fff; }
+/* Frame only the outer whitespace of the original 2048px square; keep the entire official mark. */
+.brandLogo img { position: absolute; display: block; width: 108.474576%; max-width: none; height: auto; left: -4.237288%; top: -37.068966%; }
 .brand h1 { margin: 0; color: #231f20; font: 800 24px/1.35 "Noto Serif TC", "Songti TC", serif; letter-spacing: .03em; }
-.edition { display: block; margin-top: 4px; font-size: 12px; color: #625c57; }
 .page .toolsShortcut { flex-shrink: 0; min-height: 48px; padding: 10px 15px; border-radius: 99px; background: transparent; border-color: #b9b4ab; font-size: 13px; }
 .flow { scroll-margin-top: 20px; }
 .flow:focus { outline: none; }
@@ -51,9 +51,9 @@
   .previewBar { justify-content: flex-start; gap: 8px; padding: 9px 16px; font-size: 12px; }
   .header { gap: 10px; margin-bottom: 22px; padding-bottom: 18px; }
   .brand { gap: 9px; }
-  .brandIcon { width: 44px; height: 44px; flex-basis: 44px; border-radius: 15px; }
+  .brandLogo { width: 112px; flex-basis: 112px; }
   .brand h1 { font-size: 22px; }
-  .edition { font-size: 10px; }
+  .brandPlace { display: none; }
   .page .toolsShortcut { font-size: 12px; padding-inline: 12px; }
   .controls > summary { gap: 8px; padding: 16px; }
   .controls > summary span { font-size: 12px; }
