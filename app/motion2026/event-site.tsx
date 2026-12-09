@@ -45,7 +45,7 @@ export default function EventSite() {
     <section ref={panel} id="event-program" className="content-panel" tabIndex={-1} aria-live="polite" aria-label={view === "1024" ? "10月25日節目" : view === "1025" ? "10月31日節目" : "日南在地資訊"}>
       {view === "1024" && <DayOne />}{view === "1025" && <DayTwo />}{view === "local" && <LocalInfo />}
     </section>
-    <section id="registration" className="registration-panel registration-standalone" aria-labelledby="registration-title"><span>REGISTRATION</span><div><h3 id="registration-title">走傱報名</h3><p>報名已截止。請依各節目現場公告與邀請資訊參與；活動內容以最終公告為準。</p></div><b>報名已截止</b></section>
+    <section id="registration" className="registration-panel registration-standalone" aria-labelledby="registration-title"><span>REGISTRATION</span><div><h3 id="registration-title">走傱報名</h3><p>「走傱日南 2026」十月系列已結束，報名已截止。其他場次的報名、候補和費用，請看<a href="https://www.facebook.com/rinan.commons/">日南稻站粉絲專頁</a>或稻站官方帳號發布的當場公告。</p></div><b>報名已截止</b></section>
     <div className="event-visit-link"><a className="underlined-link" href={sitePath("/visit/")}>交通方式・安排到訪 ↗</a><br /><a className="underlined-link" href={sitePath("/explore/?place=rinan-plaza")}>在九里地圖看活動場地 ↗</a><br /><a className="underlined-link" href={sitePath("/plants/")}>日南植物形態室 ↗</a></div>
     <EventFooter />
   </main>;
