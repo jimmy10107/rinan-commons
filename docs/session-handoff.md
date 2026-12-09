@@ -181,3 +181,4 @@ Next actions: 正式資訊補入 seed.sql；如需雲端 CMS，另取得獨立�
 - 2026-12-09 預約第 1 步加入空間實景照片、平常座位與加椅子人數、設備；migration `rinan_booking_space_details`（004）在前端部署後套用。修改前備份 `backup/pre-space-photos-2026-12-09` 指向 `aa22f49`。
 - 2026-12-09 預約第 1 步照片改成左右滑動輪播（`app/booking/test/carousel.tsx`），新增室內 4 張、戶外 2 張實景照片（`public/images/booking/`）；migration `rinan_booking_space_photos`（005）在前端部署後套用。修改前備份 `backup/pre-space-carousel-2026-12-09` 指向 `c702b66`。
 - 2026-12-09 管理後台 `/booking/test/admin/` 改成簡易版：四個分頁（等你確認／行事曆／排活動／全部紀錄）、大按鈕、白話時間、婉拒與取消需再確認、沒寄出的通知信置頂可重寄；操作說明改為 8 個可展開問答。RPC 與資料庫未變動。修改前備份 `backup/pre-easy-admin-2026-12-09` 指向 `290502b`。另：`290502b`（首頁改版）後 `tests/pages.test.mjs` 有 2 項仍找舊字「回顧活動的資訊」，GitHub Pages 工作流因此失敗，與預約無關、尚未修改。
+- 2026-12-09 空間照片輪播拿掉兩張有兒童臉部的照片（室內放映、戶外團體大合照）：資料庫先套用 migration `rinan_booking_remove_child_photos`（006），再刪除 `public/images/booking/` 的 4 個檔案並移出公開圖片清單；室內剩 5 張、戶外 2 張。舊檔仍在公開 repo 的 git 歷史裡。修改前備份 `backup/pre-remove-child-photos-2026-12-09` 指向 `d38613b`。
