@@ -375,3 +375,13 @@ test('library notice and staff routes opt out of indexing; shelf stays read-only
     assert.doesNotMatch(notice, /<form|<input|static\.line-scdn\.net|確認借閱|首次借書・加入會員/);
   }
 });
+
+test('approved visitor guidance separates past events, official registration and facility status', () => {
+  const html = slug => readFileSync(path.join(root, slug, 'index.html'), 'utf8');
+  assert.match(html(''), /下一場[^<]*[\s\S]{0,120}facebook\.com\/rinan\.commons/);
+  assert.match(html('motion2026'), /十月系列已結束/);
+  assert.match(html('passport'), /十一月活動回顧/);
+  assert.match(html('about'), /visit\/#services/);
+  assert.match(html('visit'), /id="services"/);
+  assert.match(html('visit'), /無障礙廁所的當日使用情況尚未確認/);
+});
