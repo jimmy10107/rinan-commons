@@ -3,9 +3,11 @@
 import { ScanBook, CatalogPolicies, Metrics } from "./desk-tools";
 import Script from "next/script";
 import { MemberLogin, libraryApi, type Profile } from "./member-login";
+import { LibraryBrand } from "./brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./reader.module.css";
 import accountStyles from "./account.module.css";
+import shellStyles from "./shell.module.css";
 import { BorrowerChat, ContactSettings, StaffContact, useReaderContact, type BorrowedBook, type LoanContactFields } from "./contact";
 
 
@@ -339,22 +341,22 @@ function PhoneReader({ line }: { line: Liff | null }) {
   }
   if (!ready) return <p role="status">載入會員登入…</p>;
   return <>
-    {!auth && <section className={styles.loginIntro}>
+    {!auth && <section className={`${styles.loginIntro} ${shellStyles.loginIntro}`}>
       <p className={styles.eyebrow}>接著，完成你的借閱</p>
       <h2>登入稻站會員</h2>
       <p>用手機號碼找到帳號，驗證碼會寄到註冊信箱。</p>
       {wanted && <p>已保留館藏 {wanted.slice(5)}，登入後可核對書名與借期。</p>}
       <a href={basePath + "/books/index.html#collection"}>還想看看？先逛書架 ↗</a>
     </section>}
-    {auth && !state && <div className={styles.loginIntro}>
+    {auth && !state && <div className={`${styles.loginIntro} ${shellStyles.loginIntro}`}>
       <p role="status">{notice || "正在載入會員資料…"}</p>
       {notice && <button type="button" onClick={() => { setNotice(""); setRevision(value => value + 1); }}>重新讀取會員資料</button>}
     </div>}
-    {(!auth || (state && !state.profile) || (ticket && !phoneSdk)) && <>
+    {(!auth || (state && !state.profile) || (ticket && !phoneSdk)) && <div className={shellStyles.loginForm}>
       {auth && state && !state.profile && <p className={styles.supporting}>你可在下方查看原有借閱。首次借書請先註冊稻站會員，或登入已建立的手機會員。</p>}
       <MemberLogin onLogin={value => { sessionStorage.setItem("library-member-session", value); setToken(value); setNotice(""); }} />
       {!auth && <p className={styles.supporting}><a href={"https://liff.line.me/" + liffId}>以 LINE 開啟，查看原有借閱 ↗</a></p>}
-    </>}
+    </div>}
     {state?.profile && <details className={styles.memberSettings} open={Boolean(ticket) || undefined}>
       <summary><span>{state.profile.name}</span><span>會員設定</span></summary>
       <p>{state.profile.phone} · {state.profile.email}</p>
@@ -384,33 +386,44 @@ export function LibraryReader({ admin = false }: { admin?: boolean }) {
   const [loginError, setLoginError] = useState("");
   const liffUrl = "https://liff.line.me/" + liffId + (admin ? "/admin/" : "");
   return (
-    <main id="content" className={styles.container}>
-      <header className={styles.header}>
-        <a href={basePath + "/books/index.html"}>← 稻站書架</a>
-        <h1>{admin ? "借閱管理" : "稻站書架借閱"}</h1>
-        {!admin && <p>在往返之間，認識日南。</p>}
-      </header>
-      {!admin && <details className={styles.privacy}>
-        <summary>借閱與還書說明</summary>
-        <p>一般借期 14 天；已完成資格確認的 LINE 好友可借 18 天，到期仍未歸還則免費續借一次。還書請面交工作人員，LINE 提醒可自行選擇。</p>
-      </details>}
-      <Script
-        src="https://static.line-scdn.net/liff/edge/2/sdk.js"
-        onReady={() => {
-          void initializeLiff().then(setSdk).catch(() => setLoginError("LINE 登入暫時無法連線。"));
-        }}
-        onError={() => setLoginError("LINE 登入元件載入失敗。")}
-      />
-      {!admin && <PhoneReader line={sdk}/>}
-      {!sdk && admin && <section className={accountStyles.account} aria-label="LINE 登入帳戶">
-        <p role="status">{loginError || "正在連線至 LINE…"}</p>
-        <div className={accountStyles.actions}>
-          <a href={liffUrl}>{admin ? "以 LINE 開啟管理後台" : "以 LINE 開啟借閱頁"}</a>
-          {loginError && <button type="button" onClick={() => window.location.reload()}>重新載入</button>}
-        </div>
-      </section>}
-      {sdk && admin && <AccountSession sdk={sdk} admin={admin} liffUrl={liffUrl} />}
-    </main>
+    <div className={shellStyles.page} id="top">
+      <a href="#content" className={shellStyles.skip}>跳至主要內容</a>
+      <main id="content" className={styles.container}>
+        <header className={shellStyles.header}>
+          <LibraryBrand admin={admin} />
+          <a className={shellStyles.back} href={basePath + "/books/index.html"}>← 逛書架</a>
+        </header>
+        {!admin && <details className={styles.privacy}>
+          <summary>借閱與還書說明</summary>
+          <p>一般借期 14 天。已完成資格確認的 LINE 好友可選 18 天；選擇好友方案，到期尚未歸還會自動延長 18 天一次。還書請面交工作人員，LINE 提醒可自行選擇。</p>
+        </details>}
+        <Script
+          src="https://static.line-scdn.net/liff/edge/2/sdk.js"
+          onReady={() => {
+            void initializeLiff().then(setSdk).catch(() => setLoginError("LINE 登入暫時無法連線。"));
+          }}
+          onError={() => setLoginError("LINE 登入元件載入失敗。")}
+        />
+        {!admin && <PhoneReader line={sdk}/>}
+        {!sdk && admin && <section className={accountStyles.account} aria-label="LINE 登入帳戶">
+          <p role="status">{loginError || "正在連線至 LINE…"}</p>
+          <div className={accountStyles.actions}>
+            <a href={liffUrl}>{admin ? "以 LINE 開啟管理後台" : "以 LINE 開啟借閱頁"}</a>
+            {loginError && <button type="button" onClick={() => window.location.reload()}>重新載入</button>}
+          </div>
+        </section>}
+        {sdk && admin && <AccountSession sdk={sdk} admin={admin} liffUrl={liffUrl} />}
+        <footer className={shellStyles.footer}>
+          <p>在往返之間，認識日南。</p>
+          <nav aria-label="借書頁尾導覽">
+            <a href={`${basePath}/books/index.html`}>稻站書架</a>
+            <a href={`${basePath}/`}>回到官網</a>
+            <a href={`${basePath}/copyright/`}>版權聲明</a>
+          </nav>
+          <small>© 2026 日南稻站 Rinan Commons</small>
+        </footer>
+      </main>
+    </div>
   );
 }
 

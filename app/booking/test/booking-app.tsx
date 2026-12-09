@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { rpc, BookingError, type Booking, type BookingConfig, type BookingStatus, type CalendarEvent, type SlotOut, type Space } from './lib/api';
 import { addDays, fromMinutes, parseYmd, rangeLabel, sayDate, sayTime, todayYmd, weekday, WEEK } from './lib/time';
 import { cellState, cellsFor, indexEvents } from './lib/availability';
+import { peopleOf, seatsLine } from './lib/space';
+import { Carousel } from './carousel';
 import { MonthCalendar } from './calendar';
 import { StatusBadge, Stepper, SubmitButton } from './ui';
 
@@ -123,7 +125,8 @@ export function BookingApp() {
     }
     return out;
   }, [config, ids, today, freeStarts]);
-  const capacity = config ? config.spaces.filter(s => ids.includes(s.id)).reduce((n, s) => n + s.capacity, 0) : 0;
+  const people = peopleOf(config ? config.spaces.filter(s => ids.includes(s.id)) : []);
+  const capacity = people.max;
   const spaceLabel = (sp: string) => (!config ? '' : sp === 'all' ? `${config.spaces.map(s => s.name).join('＋')}（包場）` : config.spaces.find(s => s.id === sp)?.name ?? sp);
 
   // ── 前進後退 ──
@@ -261,7 +264,7 @@ export function BookingApp() {
           {config.spaces.map(s => <SpaceCard key={s.id} s={s} on={space === s.id} onClick={() => chooseSpace(s.id)} />)}
           {config.spaces.length > 1 && <button type="button" className={`bk-easy-choice ${space === 'all' ? 'on' : ''}`} onClick={() => chooseSpace('all')}>
             <span className="ic" aria-hidden="true">✨</span>
-            <span className="tx"><b>兩個都要（包場）</b><small>可以坐約 {config.spaces.reduce((n, s) => n + s.capacity, 0)} 人</small></span>
+            <span className="tx"><b>兩個都要（包場）</b><small>{config.spaces.map(s => s.short_name).join('＋')}一起用，最多約 {config.spaces.reduce((n, s) => n + s.capacity, 0)} 人</small></span>
           </button>}
         </div>
       </>}
@@ -326,10 +329,12 @@ export function BookingApp() {
         <h3 className="bk-easy-sub">大概幾個人？</h3>
         <div className="bk-easy-people">
           <Stepper id="bk-attendees" label="人數" value={form.attendees} onChange={n => set('attendees', n)} />
-          <div className="bk-easy-chips small">{[5, 10, 20, 30, 50].filter(n => n <= Math.max(capacity, 5)).map(n =>
+          <div className="bk-easy-chips small">{[5, 10, 20, 30, 50, 80].filter(n => n <= Math.max(capacity, 5)).map(n =>
             <button type="button" key={n} className={form.attendees === n ? 'on' : ''} onClick={() => set('attendees', n)}>{n} 人</button>)}</div>
         </div>
-        <p className="bk-easy-hint">{capacity ? `這裡最多約 ${capacity} 人。` : ''}不確定就寫大概的數字。</p>
+        <p className="bk-easy-hint">{capacity ? people.text : ''}不確定就寫大概的數字。</p>
+        {people.seats < capacity && form.attendees > people.seats && form.attendees <= capacity &&
+          <p className="bk-easy-note">🪑 超過 {people.seats} 人，要額外租借椅子。稻站會在回信裡跟你確認。</p>}
         {errors.attendees && <p className="bk-easy-err">{errors.attendees}</p>}
         <button type="button" className="bk-easy-btn" onClick={checkWhat}>好，下一步 →</button>
       </>}
@@ -427,10 +432,21 @@ function friendly(msg: string) {
 }
 
 function SpaceCard({ s, on, onClick }: { s: Space; on: boolean; onClick: () => void }) {
-  return <button type="button" className={`bk-easy-choice ${on ? 'on' : ''}`} onClick={onClick}>
-    <span className="ic" aria-hidden="true">{SPACE_ICON[s.id] ?? '📍'}</span>
-    <span className="tx"><b>{s.name}</b><small>可以坐約 {s.capacity} 人</small><em>{s.description}</em></span>
-  </button>;
+  const d = s.details ?? {};
+  const photos = d.photos ?? [];
+  return <div className={`bk-easy-space ${on ? 'on' : ''}`}>
+    {photos.length > 0 && <Carousel photos={photos} label={`${s.name}的照片`} />}
+    <div className="tx">
+      <h3><span aria-hidden="true">{SPACE_ICON[s.id] ?? '📍'}</span> {s.name}</h3>
+      <ul className="facts">
+        <li><span aria-hidden="true">👥</span>{seatsLine(s)}</li>
+        {d.extra_text && <li><span aria-hidden="true">🪑</span>{d.extra_text}</li>}
+        {d.gear && d.gear.length > 0 && <li><span aria-hidden="true">📽️</span>可以用：{d.gear.join('、')}等</li>}
+      </ul>
+      {s.description && <p className="desc">{s.description}</p>}
+    </div>
+    <button type="button" className="bk-easy-btn pick" onClick={onClick} aria-pressed={on}>選{s.name} →</button>
+  </div>;
 }
 
 function TimeGrid({ starts, isFree, value, onPick }: { starts: number[]; isFree: (t: number) => boolean; value: number | null; onPick: (t: number) => void }) {

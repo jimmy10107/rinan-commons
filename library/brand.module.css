@@ -1,0 +1,12 @@
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.logo { display: block; flex: 0 0 88px; width: 88px; height: 88px; overflow: hidden; border-radius: 50%; background: #f7ede2; }
+/* The supplied circle is centered in a 1638 × 2048 original. Keep the artwork intact and crop its outer margins. */
+.logo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: center; }
+.title { margin: 0; color: #231f20; font: 800 26px/1.35 "Noto Serif TC", "Songti TC", serif; letter-spacing: .03em; }
+.logo:focus-visible { outline: 3px solid #a15b13; outline-offset: 4px; }
+@media (max-width: 480px) {
+  .brand { gap: 10px; }
+  .logo { width: 72px; height: 72px; flex-basis: 72px; }
+  .title { font-size: 22px; }
+  .place { display: none; }
+}

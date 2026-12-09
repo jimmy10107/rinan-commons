@@ -8,7 +8,14 @@ import { compareStories } from './stories/story-order';
 export default function HomePage() {
   return <main className="commons-page" id="top">
     <SiteHeader active="home" />
-    <section className="commons-hero" id="content">
+    <section className="home-redemption-notice" id="content" aria-labelledby="home-redemption-title">
+      <div>
+        <h2 id="home-redemption-title">現場換章與徽章兌換，皆於 <time dateTime="2026-12-24">12/24（四）</time>截止</h2>
+        <p>請攜帶走傱護照，依日南稻站服務時段到站辦理。</p>
+      </div>
+      <a href={sitePath('/passport/#reward')}>查看走傱護照與兌換規則</a>
+    </section>
+    <section className="commons-hero">
       <div className="hero-editorial">
         <p className="kicker">臺中・海線・日南 <span>RINAN COMMONS</span></p>
         <h1>在往返之間，<br /><em>認識日南。</em></h1>

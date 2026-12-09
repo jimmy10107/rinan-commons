@@ -4,7 +4,9 @@ export const SUPABASE_URL = process.env.NEXT_PUBLIC_BOOKING_SUPABASE_URL || 'htt
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_BOOKING_SUPABASE_KEY || 'sb_publishable_XkT2ZydYy0XZlNry4s1h4g_1DxCGdDk';
 export const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/rinan-booking`;
 
-export type Space = { id: string; name: string; short_name: string; description: string; capacity: number };
+/** 空間細節（資料庫 rinan_booking.spaces.details）：平常座位、加椅子的說明、設備、實景照片 */
+export type SpaceDetails = { seats?: number; seats_text?: string; extra_text?: string; gear?: string[]; photos?: { src: string; alt: string }[] };
+export type Space = { id: string; name: string; short_name: string; description: string; capacity: number; details?: SpaceDetails };
 export type Hours = { weekday: number; opens: string; closes: string };
 export type BookingConfig = {
   now: string;

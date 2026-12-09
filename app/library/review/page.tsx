@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function LibraryReviewPage() {
   // The review is generated only on a Vercel preview deployment or an explicit local build.
-  // Production continues to show the closed notice and has no route into this sandbox.
+  // Production uses the real reader at /library/ and has no route into this sandbox.
   if (process.env.VERCEL_ENV !== "preview" && process.env.LIBRARY_UX_PREVIEW !== "true") notFound();
   return <LibraryReview catalog={readReviewCatalog()} />;
 }

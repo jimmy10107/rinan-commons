@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { LibraryRecords } from "./reader";
 import { MemberLogin } from "./member-login";
+import { LibraryBrand } from "./brand";
 import { createReviewLibrary, reviewSdk, type ReviewBook } from "./review-memory";
 import readerStyles from "./reader.module.css";
 import styles from "./review.module.css";
@@ -40,10 +41,7 @@ export function LibraryReview({ catalog }: { catalog: ReviewBook[] }) {
     </aside>
     <main id="content" className={readerStyles.container}>
       <header className={styles.header}>
-        <div className={styles.brand}>
-          <span className={styles.brandLogo}><img src={`${basePath}/images/rinan-commons-library-logo.png`} alt="日南稻站 Rinan Commons" width={2048} height={2048} /></span>
-          <h1><span className={styles.brandPlace}>稻站</span>借書</h1>
-        </div>
+        <LibraryBrand />
         <button type="button" className={styles.toolsShortcut} onClick={() => {
           setToolsOpen(true);
           window.requestAnimationFrame(() => {
@@ -107,7 +105,7 @@ export function LibraryReview({ catalog }: { catalog: ReviewBook[] }) {
       </details>
       <footer className={styles.footer}>
         <p>書目與封面沿用館藏；會員、庫存與借閱紀錄都是示範。此頁不會連線到正式借閱系統，也不會寄信或傳送 LINE 訊息。</p>
-        <a href={`${basePath}/library/`}>離開預覽，查看目前對外的未開放頁面 <span aria-hidden="true">↗</span></a>
+        <a href={`${basePath}/library/`}>離開預覽，前往正式借書 <span aria-hidden="true">↗</span></a>
       </footer>
     </main>
   </div>;
