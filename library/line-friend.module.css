@@ -13,6 +13,9 @@
   color: #173d27;
   background: #eff9f0;
   text-decoration: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
   box-shadow: 0 3px 0 #163d2706;
   touch-action: manipulation;
   transition: border-color .2s, background .2s, box-shadow .2s;
@@ -38,7 +41,6 @@
 }
 .copy strong { font-size: 21px; font-weight: 750; }
 .keepTogether { white-space: nowrap; }
-.desktopHelp { margin: -5px 2px 14px; font-size: 13px; line-height: 1.6; color: #63665d; }
 .action { color: #28663e; font-size: 16px; font-weight: 600; }
 .copy small { color: #52715b; font-size: 13px; }
 @media (hover: hover) {
