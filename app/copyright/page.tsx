@@ -21,9 +21,11 @@ export default function CopyrightPage() {
       <p>新聞報導、教學、評論等合理範圍內之引用，請註明出處「日南稻站 Rinan Commons」並附上原文網址。</p>
       <p>轉載、授權或媒體合作請洽：<a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a></p>
       <p>活動資訊以官方公告為準。</p>
-      <h2>網站量測與隱私</h2>
-      <p>日南稻站透過網站瀏覽與互動統計改善網站。你可在網站左下角的「隱私設定」選擇 Google Analytics 網站分析與 Meta Pixel 行銷衡量，並隨時變更。</p>
-      <p>量測包含頁面、互動類型、裝置及時間資訊。稻站的量測事件不會帶入表單內容、書架搜尋字詞、LINE 帳號或借閱內容。</p>
+      <section id="website-privacy" aria-labelledby="website-privacy-title">
+        <h2 id="website-privacy-title">網站量測與隱私</h2>
+        <p>你可選擇是否讓稻站使用 Google Analytics 了解網站使用情況，以及用 Meta Pixel 衡量推廣成效。你可以隨時回到這裡變更偏好。</p>
+        <p>量測包含頁面、互動類型、裝置及時間資訊。稻站的量測事件不會帶入表單內容、書架搜尋字詞、LINE 帳號或借閱內容。</p>
+      </section>
       <p className="copyright-updated">最後更新：2026 年 10 月</p>
     </section>
     <SiteFooter note="在往返之間，認識日南。" />
