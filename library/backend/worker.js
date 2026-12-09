@@ -2,6 +2,7 @@ import { emailAuth, sessionMember, endSession, memberForLine, linkLine, renewAnd
 import { isLibraryAdmin, libraryAccount } from './account.mjs';
 import { parseContactPreferences, readContactPreferences, saveContactPreferences } from './contacts.mjs';
 import { lineOfficialAccountId, lineRemindersEnabled, sendDueReminders } from './reminders.mjs';
+import { libraryMonitor, libraryReport, matchesLibraryReportKey, parseReportPage } from './monitor.mjs';
 
 import {chatWebhook, beginChatLink} from './chat.mjs';
 
@@ -31,6 +32,8 @@ const routes = new Map([
   ['/api/admin/loans', ['GET']],
   ['/api/admin/catalog',['GET','POST']], ['/api/admin/followup',['POST']],
   ['/api/admin/events', ['GET']],
+  ['/api/admin/monitor', ['GET']],
+  ['/api/integrations/library-report', ['GET']],
 ]);
 
 async function verifiedMember(request, channelId) {
@@ -98,14 +101,23 @@ export default {
       }, 503);
     }
 
-    const db = env.DB;
     try {
+      const path = url.pathname;
+      if (path === '/api/integrations/library-report') {
+        if (!await matchesLibraryReportKey(request, env)) return json({ error: '需要有效的報表存取金鑰。' }, 401);
+        const page = parseReportPage(url.searchParams);
+        if (page.error) return json({ error: page.error }, 400);
+        return json(await libraryReport(env, page));
+      }
+      // A report credential grants only the GET report above. Never forward it
+      // to LINE verification or let it authorize an admin/member write.
+      if (await matchesLibraryReportKey(request, env)) return json({ error: '此金鑰僅能讀取借閱報表。' }, 401);
+      const db = env.DB;
       if (url.pathname === '/api/health') {
         const row = await db.prepare('SELECT EXISTS(SELECT 1 FROM books WHERE active = 1) AS ready').first();
         return json({ ok: row.ready === 1, publicBorrowingEnabled }, row.ready === 1 ? 200 : 503);
       }
 
-      const path = url.pathname;
       if (path === '/api/shelf-status') {
         const { results } = await db.prepare(`
           SELECT b.id,b.active,b.copies,${policyColumn},COUNT(l.id) AS borrowed FROM books b
@@ -272,6 +284,8 @@ export default {
           const { results } = await db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT 1000').all();
           return json(results);
         }
+        case '/api/admin/monitor':
+          return json(await libraryMonitor(env));
       }
     } catch {
       console.error('Library request failed', request.method, url.pathname);

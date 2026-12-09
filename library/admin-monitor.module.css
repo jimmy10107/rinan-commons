@@ -1,0 +1,57 @@
+.panel { margin: 20px 0 26px; padding: 24px; border: 1px solid #d3decf; border-radius: 26px; background: #fcfdf8; color: #273c2e; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.heading h2 { margin: 0; font-size: 25px; line-height: 1.4; }
+.eyebrow { margin: 0 0 4px; color: #65705b; font-size: 13px; }
+.panel .heading button { flex: 0 0 auto; padding-inline: 16px; border-color: #bacbb9; background: white; color: #35563d; }
+.intro { margin: 12px 0 20px; color: #5e6956; font-size: 15px; }
+.metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 0 0 20px; }
+.metrics > div { min-width: 0; padding: 16px 18px; border: 1px solid #dce5d5; border-radius: 19px; background: #f0f5e9; }
+.metrics > div[data-alert="true"] { background: #fff4df; border-color: #e7c895; }
+.metrics dt { color: #56674e; font-size: 14px; }
+.metrics dd { margin: 4px 0 0; font-size: 34px; font-weight: 750; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.metrics small { margin-left: 6px; font-size: 13px; font-weight: 500; }
+.service { display: flex; align-items: flex-start; gap: 13px; padding: 18px; border: 1px solid #e1d7ba; border-radius: 19px; background: #fff8e9; }
+.service[data-ready="true"] { border-color: #bdd8c3; background: #edf7ed; }
+.service strong { font-size: 18px; }
+.service p { margin: 4px 0; }
+.service small { color: #626b58; font-size: 13px; }
+.mark { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: #e1e9d5; font-size: 22px; font-weight: 750; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.counts span { padding: 5px 12px; border: 1px solid #dbe4d4; border-radius: 99px; background: white; font-size: 13px; }
+.counts b { margin-left: 5px; font-variant-numeric: tabular-nums; }
+.details { border-top: 1px solid #dbe3d2; }
+.details summary { display: list-item; min-height: 50px; padding: 12px 0; font-weight: 650; cursor: pointer; }
+.details > p { margin: 6px 0 14px; color: #667059; font-size: 14px; }
+.filter { display: flex; align-items: center; gap: 12px; margin: 12px 0 16px; font-size: 14px; }
+.filter select { min-width: 0; min-height: 48px; padding: 8px 14px; border: 1px solid #b9c9b6; border-radius: 14px; background: white; color: #294832; font: inherit; }
+.attempts { display: grid; gap: 10px; max-height: 440px; margin: 0 0 16px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.attempts li { padding: 14px 16px; border: 1px solid #d9e3d3; border-radius: 16px; background: white; }
+.attemptTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.attemptTop strong { min-width: 0; font-size: 16px; }
+.attempts p { margin: 5px 0 2px; font-size: 14px; }
+.attempts small { display: block; color: #6b705f; font-size: 12px; }
+.status { flex: 0 0 auto; padding: 3px 9px; border-radius: 99px; background: #f4eddb; color: #7a5c23; font-size: 12px; }
+.status[data-kind="accepted"] { background: #e7f2e3; color: #3c653b; }
+.status[data-kind="failed"], .status[data-kind="expired"], .status[data-kind="unknown"] { background: #fff0e4; color: #8c4b23; }
+.empty { padding: 14px; border-radius: 14px; background: #f2f3ed; }
+.integration { margin: 16px 0; padding: 18px; border: 1px solid #c9d8c4; border-radius: 17px; background: #f3f7ee; }
+.integration strong { font-size: 17px; }
+.integration p { margin: 8px 0; font-size: 14px; }
+.integration a { display: inline-block; min-height: 44px; padding-block: 10px; font-weight: 650; font-size: 14px; }
+.updated { margin: 12px 0 0; color: #6b745f; font-size: 12px; }
+.error { padding: 12px 16px; border: 1px solid #dfc097; border-radius: 14px; background: #fff4df; color: #794b28; }
+@media(max-width:700px) { .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) {
+  .panel { padding: 18px 15px; border-radius: 22px; }
+  .heading { align-items: flex-start; gap: 10px; }
+  .heading h2 { font-size: 21px; }
+  .panel .heading button { padding-inline: 12px; font-size: 13px; }
+  .metrics { gap: 9px; }
+  .metrics > div { padding: 13px; }
+  .metrics dt { font-size: 12px; }
+  .metrics dd { font-size: 29px; }
+  .service { padding: 14px; gap: 10px; }
+  .service strong { font-size: 16px; }
+  .service p { font-size: 14px; }
+  .attemptTop { flex-direction: column; gap: 5px; }
+}

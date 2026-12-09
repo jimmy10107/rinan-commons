@@ -112,7 +112,8 @@ async function smokeTest() {
         ['/api/borrow','POST',publicBorrowingEnabled ? 401 : 503],
         ['/api/books','GET',401], ['/api/me/account','GET',401],
         ['/api/me/contact','GET',401], ['/api/me/contact','PUT',401], ['/api/admin/loans','GET',401],
-        ['/api/admin/events','GET',401], ['/api/me/contact','OPTIONS',204],
+        ['/api/admin/events','GET',401], ['/api/admin/monitor','GET',401],
+        ['/api/integrations/library-report','GET',401], ['/api/me/contact','OPTIONS',204],
       ]) {
         const response = await fetch(production + path, {method, headers:{
           Origin: origin, 'Access-Control-Request-Method':'PUT',
@@ -168,6 +169,11 @@ if (mode === 'full') {
   }
   if (!overrides.some(b=>b.name==='LIBRARY_MAIL_KEY') && !settings.bindings.some(b=>b.name==='LIBRARY_MAIL_KEY')) throw Error('Configure the library email verification relay before deploying membership');
   if (process.env.LIBRARY_LINE_CHANNEL_SECRET) overrides.push({name:'LINE_MESSAGING_CHANNEL_SECRET',type:'secret_text',text:process.env.LIBRARY_LINE_CHANNEL_SECRET});
+  if (process.env.LIBRARY_REPORT_KEY) {
+    const key = process.env.LIBRARY_REPORT_KEY;
+    if (key.length < 32 || key.length > 4096 || /\s/.test(key)) throw Error('Invalid read-only library report key');
+    overrides.push({name:'LIBRARY_REPORT_KEY',type:'secret_text',text:key});
+  }
   await applySchema();
 }
 
@@ -209,6 +215,7 @@ try {
   console.log('Official account configured: ' + Boolean(binding('LINE_OFFICIAL_ACCOUNT_ID')?.text));
   console.log('Messaging token configured: ' + (binding('LINE_MESSAGING_ACCESS_TOKEN')?.type === 'secret_text'));
   console.log('Reminder sending enabled: ' + (binding('LINE_REMINDERS_ENABLED')?.text === 'true'));
+  console.log('Read-only report key configured: ' + (binding('LIBRARY_REPORT_KEY')?.type === 'secret_text'));
 } catch (error) {
   const live = await getDeployment();
   if (live.versions.length === 1 && live.versions[0].version_id === version.id) {
