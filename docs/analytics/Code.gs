@@ -15,8 +15,8 @@ function onOpen() {
 }
 
 function installDailyAnalytics() {
-  const book = SpreadsheetApp.getActiveSpreadsheet();
-  PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', book.getId());
+  const book = websiteWorkbook();
+  PropertiesService.getScriptProperties().setProperty('WEBSITE_WORKBOOK_ID', book.getId());
   const existing = ScriptApp.getProjectTriggers().filter(trigger => trigger.getHandlerFunction() === 'refreshAnalytics');
   if (!existing.length) ScriptApp.newTrigger('refreshAnalytics').timeBased().everyDays(1).atHour(7).inTimezone(TZ).create();
   refreshAnalytics();
@@ -27,9 +27,8 @@ function refreshAnalytics() {
   if (!lock.tryLock(1000)) return;
   try {
     const properties = PropertiesService.getScriptProperties();
-    const property = websiteProperty(properties);
-    const id = properties.getProperty('SPREADSHEET_ID');
-    const book = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+    const property = WEBSITE_PROPERTY;
+    const book = websiteWorkbook();
     const status = book.getSheetByName('更新狀態');
     const from = daysAgo(30);
     const until = daysAgo(1);
@@ -71,12 +70,11 @@ function refreshAnalytics() {
   } finally { lock.releaseLock(); }
 }
 
-function websiteProperty(properties) {
-  const property = properties.getProperty('GA4_PROPERTY_ID') || WEBSITE_PROPERTY;
-  if (property !== WEBSITE_PROPERTY) {
-    throw new Error('請設定獨立的官網 GA4_PROPERTY_ID');
-  }
-  return property;
+function websiteWorkbook() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const boundId = PropertiesService.getScriptProperties().getProperty('WEBSITE_WORKBOOK_ID');
+  if (!book || (boundId && book.getId() !== boundId)) throw new Error('請從官網專屬試算表執行');
+  return book;
 }
 
 function normalizePath(path) {
@@ -109,18 +107,15 @@ function report(property, dateRange, dimensions, metrics, dimensionFilter, limit
 }
 
 function readDetails(properties) {
-  const project = properties.getProperty('BQ_PROJECT') || WEBSITE_PROJECT;
-  const region = properties.getProperty('BQ_LOCATION') || 'asia-east1';
-  if (project !== WEBSITE_PROJECT || region !== 'asia-east1') {
-    throw new Error('Invalid BigQuery project or location');
-  }
-  let salt = properties.getProperty('DETAIL_SALT');
+  const project = WEBSITE_PROJECT;
+  const region = 'asia-east1';
+  let salt = properties.getProperty('WEBSITE_DETAIL_SALT');
   if (!salt) {
     salt = Utilities.getUuid();
-    properties.setProperty('DETAIL_SALT', salt);
+    properties.setProperty('WEBSITE_DETAIL_SALT', salt);
   }
   const request = {
-    query: detailSql(project, websiteProperty(properties)), useLegacySql:false, location:region, timeoutMs:10000,
+    query: detailSql(project, WEBSITE_PROPERTY), useLegacySql:false, location:region, timeoutMs:10000,
     maximumBytesBilled: properties.getProperty('BQ_MAX_BYTES') || '1073741824',
     parameterMode:'NAMED',
     queryParameters:[{name:'salt',parameterType:{type:'STRING'},parameterValue:{value:salt}}],

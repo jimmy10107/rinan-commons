@@ -15,7 +15,7 @@
 
 ## 試算表接線
 
-1. 開啟「日南稻站｜全站瀏覽與互動分析」原生 Google 試算表。在「擴充功能 → Apps Script」貼上 `Code.gs`，並以 `appsscript.json` 設定時區和進階服務。設定指令碼屬性 `GA4_PROPERTY_ID` 為 `568592996`，（預設值），並使用可查詢該資源的 Google 帳號。
+1. 開啟「日南稻站｜全站瀏覽與互動分析」原生 Google 試算表。在「擴充功能 → Apps Script」貼上 `Code.gs`，並以 `appsscript.json` 設定時區和進階服務。指令碼綁定這份試算表及官網資源 `568592996`。使用可查詢該資源的 Google 帳號。
 2. 執行 `refreshAnalytics` 驗證試算表能讀 GA4。透過 `installDailyAnalytics` 安裝臺灣時間每日七點時段更新。此排程只更新新試算表。
 3. 逐筆事件使用 GA4 管理中的 BigQuery 匯出。網站資料流開啟每日匯出後，指令碼預設使用 `rinan-commons-web-analytics` 與臺灣 `asia-east1`。查詢預設上限 1 GiB，可用 `BQ_MAX_BYTES` 設定。試算表存近七個完整日、上限 25,000 筆。BigQuery 保留較長紀錄依資料集保存設定，並須限制存取。原始使用者代碼留在 BigQuery；試算表只留加鹽工作階段代碼。新啟用匯出前的原始歷史無法由彙總還原。
 4. Meta 日報使用事件管理工具的每日事件合計，填入「Meta 日報」，來源選用文字「事件管理工具」。廣告歸因可填「Ads Manager」以保留口徑，儀表板的 Meta 指標採官網資料集的事件管理工具計數。廣告成效 API 只提供廣告端統計，無法取代網站逐筆事件。
