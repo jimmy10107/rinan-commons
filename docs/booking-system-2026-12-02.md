@@ -16,6 +16,8 @@
 
 > **2026-12-09 拿掉有兒童臉部的照片。** 使用者確認後，空間照片輪播拿掉室內放映（`indoor-screening`）和戶外團體大合照（`outdoor-group`）兩張：先套用 migration `rinan_booking_remove_child_photos`（`supabase/booking/006_remove_child_photos.sql`，以 src 篩掉，其他照片與順序不變），再從 `public/images/booking/` 刪除 640／1280 檔案並移出 `content/public-image-allowlist.json`。現在室內 5 張、戶外 2 張。注意：repo 是公開的，舊版檔案仍留在 git 歷史（commit `8cd6f7c`）。
 
+> **2026-12-09 照片恢復。** 使用者決定照片都保留：`public/images/booking/` 的 4 個檔案與公開圖片清單已還原，資料庫套用 migration `rinan_booking_restore_space_photos`（`supabase/booking/007_restore_space_photos.sql`），照片清單恢復成 005 的內容與順序（室內 6 張、戶外 3 張）。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構
