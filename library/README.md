@@ -1,5 +1,21 @@
 # 稻站書架 LIFF 借閱
 
+## 目前公開狀態（2026-12-09）
+
+依使用者本次指示，正式公告前先暫停對外借閱。`library/public-release.json` 的 `borrowingEnabled` 目前為 `false`。
+
+- `/books/index.html` 繼續展示完整書目、搜尋、簡介、分享及只讀館藏狀態，移除登入、借書和 LINE 借閱連結。標示「可借閱」代表館藏狀態，頁面另註明線上借閱尚未開放。
+- `/library/` 顯示未開放說明及返回書架入口；一般讀者與書籍深連結不啟動登入或借閱操作。
+- `/library/admin/` 保留原有管理員驗證、歷史紀錄及實體書點收。僅帶有精確管理員 `liff.state` 路徑的 LIFF 初次轉址會初始化 SDK，完成既有後台轉接；權限仍由後端驗證。
+- Worker `PUBLIC_BORROWING_ENABLED` 預設關閉，只有字串 `true` 才接受新借閱。關閉時 `POST /api/borrow` 在認證或讀寫資料庫之前回傳 `503` / `BORROWING_NOT_OPEN`。
+- 本次不重建或清除 D1，也不更改既有借閱、庫存、管理員、LINE/mail 憑證或提醒排程。
+
+正式 Worker 工作流會讀取版本庫的發布設定。一般 push 預設使用 `code-only`：僅發布程式和公開借閱開關，保留既有 bindings、資料庫及排程。若未來需要新增 schema 或更新 LINE/mail 整合，需明確以 `workflow_dispatch` 選擇 `full`，並先檢查所需變更。
+
+重新開放前，應取得使用者的發布指示，再修改 `public-release.json`、核對前台入口及借閱公告，驗收後一併部署官網與 Worker。單獨變更前台不會開啟後端借閱。此次接手與驗證紀錄見 [書架展示與借閱暫停](../docs/library-public-pause-2026-12-09.md)。
+
+## 既有借閱設定（暫停期間保留）
+
 LINE 借閱入口為 https://liff.line.me/2012936362-g8hruTYz，LINE Developers 的 Endpoint URL 為 https://www.rinancommons.com/library/，權限勾選 `openid`。管理入口位於官網 `/library/admin`，由 Worker 驗證登入及管理員名單。
 
 ## 書目

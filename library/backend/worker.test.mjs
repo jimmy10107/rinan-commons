@@ -39,7 +39,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     scriptPath: fileURLToPath(new URL('./worker.js', import.meta.url)),
     compatibilityDate: '2026-05-01',
     d1Databases: { DB: 'rinan-library-test' },
-    bindings: { APP_ORIGIN: appOrigin, LINE_CHANNEL_ID: channelId, LOAN_DAYS: '14', ADMIN_IDS: 'test-admin' },
+    bindings: { APP_ORIGIN: appOrigin, LINE_CHANNEL_ID: channelId, LOAN_DAYS: '14', ADMIN_IDS: 'test-admin', PUBLIC_BORROWING_ENABLED: 'true' },
     outboundService: async request => {
       assert.equal(request.url, 'https://api.line.me/oauth2/v2.1/verify');
       assert.equal(request.method, 'POST');
@@ -74,7 +74,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
   await t.test('health, origin policy and LINE verification on protected routes', async () => {
     const health = await api('/api/health');
     assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), { ok: true });
+    assert.deepEqual(await health.json(), { ok: true, publicBorrowingEnabled: true });
     assert.equal(health.headers.get('cache-control'), 'no-store');
     const preflight = await api('/api/borrow', null, { method: 'OPTIONS' });
     assert.equal(preflight.status, 204);

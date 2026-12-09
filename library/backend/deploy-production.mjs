@@ -1,8 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { isDeepStrictEqual } from 'node:util';
 
 const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
 if (!/^[0-9a-f]{32}$/i.test(account ?? '') || !token) throw Error('Missing Cloudflare deployment credentials');
+const mode = process.env.LIBRARY_DEPLOY_MODE || 'code-only';
+if (!['code-only', 'full'].includes(mode)) throw Error('Unknown library deployment mode');
+const release = JSON.parse(readFileSync(new URL('../public-release.json', import.meta.url), 'utf8'));
+if (typeof release.borrowingEnabled !== 'boolean') throw Error('Invalid public borrowing release setting');
+const publicBorrowingEnabled = release.borrowingEnabled;
 const code = readFileSync(process.argv[2]);
 const api = 'https://api.cloudflare.com/client/v4/accounts/' + account;
 const worker = '/workers/scripts/rinan-library';
@@ -35,12 +41,16 @@ async function cloudflare(path, method = 'GET', body) {
   return data.result;
 }
 
-function validateWorker(bindings) {
+function validateWorker(bindings, checkRelease = false) {
   if (!bindings.some(b => b.name === 'DB' && b.type === 'd1' && b.id === databaseId) ||
       !bindings.some(b => b.name === 'ADMIN_IDS' && b.type === 'secret_text') ||
       !bindings.some(b => b.name === 'APP_ORIGIN' && b.text === origin) ||
       !bindings.some(b => b.name === 'LINE_CHANNEL_ID' && b.text === '2012936362') ||
       !bindings.some(b => b.name === 'LOAN_DAYS' && b.text === '14')) throw Error('Unexpected borrowing Worker configuration');
+  if (checkRelease && !bindings.some(b => b.name === 'PUBLIC_BORROWING_ENABLED' &&
+      b.type === 'plain_text' && b.text === String(publicBorrowingEnabled))) {
+    throw Error('The public borrowing switch was not applied');
+  }
 }
 
 async function query(sql) {
@@ -98,7 +108,9 @@ async function smokeTest() {
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
       for (const [path, method, status] of [
-        ['/api/health','GET',200], ['/api/books','GET',401], ['/api/me/account','GET',401],
+        ['/api/health','GET',200], ['/api/shelf-status','GET',200],
+        ['/api/borrow','POST',publicBorrowingEnabled ? 401 : 503],
+        ['/api/books','GET',401], ['/api/me/account','GET',401],
         ['/api/me/contact','GET',401], ['/api/me/contact','PUT',401], ['/api/admin/loans','GET',401],
         ['/api/admin/events','GET',401], ['/api/me/contact','OPTIONS',204],
       ]) {
@@ -108,8 +120,23 @@ async function smokeTest() {
         }, redirect:'error', signal:AbortSignal.timeout(7000)});
         if (response.status !== status || response.headers.get('cache-control') !== 'no-store' ||
             response.headers.get('access-control-allow-origin') !== origin ||
-            (method === 'OPTIONS' && !response.headers.get('access-control-allow-methods')?.includes('PUT')) ||
-            (path === '/api/health' && !(await response.json()).ok)) throw Error(path + ': ' + response.status);
+            (method === 'OPTIONS' && !response.headers.get('access-control-allow-methods')?.includes('PUT'))) throw Error(path + ': ' + response.status);
+        if (path === '/api/health') {
+          const health = await response.json();
+          if (!health.ok || health.publicBorrowingEnabled !== publicBorrowingEnabled) throw Error('Public release health mismatch');
+        }
+        if (path === '/api/shelf-status') {
+          const shelf = await response.json();
+          if (!Array.isArray(shelf) || !shelf.length || shelf.some(row =>
+            Object.keys(row).sort().join(',') !== 'id,status' ||
+            typeof row.id !== 'string' || typeof row.status !== 'string')) throw Error('Public shelf status unavailable');
+        }
+        if (path === '/api/borrow' && !publicBorrowingEnabled) {
+          const closed = await response.json();
+          if (closed.code !== 'BORROWING_NOT_OPEN' || closed.error !== '借閱服務尚未開放，開放時間將另行公告。') {
+            throw Error('New borrowing is not safely suspended');
+          }
+        }
       }
       return;
     } catch (error) {
@@ -127,18 +154,22 @@ const settings = await cloudflare(worker + '/settings');
 validateWorker(settings.bindings);
 const subdomain = await cloudflare(worker + '/subdomain');
 if (!subdomain.enabled || (await cloudflare('/workers/subdomain')).subdomain !== 'jimmy10107-tw') throw Error('Unexpected Worker URL');
-const overrides = await lineBindings(settings.bindings);
-if (process.env.LIBRARY_MAIL_KEY) {
-  if (process.env.LIBRARY_MAIL_KEY.length<32) throw Error('Invalid mail relay configuration');
-  const relay = await fetch('https://oikecalsogotyqtbivhw.supabase.co/functions/v1/rinan-library-mail', {
-    headers:{Authorization:'Bearer '+process.env.LIBRARY_MAIL_KEY}, redirect:'error', signal:AbortSignal.timeout(20000),
-  });
-  if (relay.status !== 204) throw Error('Email relay or Gmail SMTP is not ready; borrowing Worker was not changed');
-  overrides.push({name:'LIBRARY_MAIL_KEY',type:'secret_text',text:process.env.LIBRARY_MAIL_KEY});
+const beforeCrons = await schedules();
+const overrides = [{name:'PUBLIC_BORROWING_ENABLED',type:'plain_text',text:String(publicBorrowingEnabled)}];
+if (mode === 'full') {
+  overrides.push(...await lineBindings(settings.bindings));
+  if (process.env.LIBRARY_MAIL_KEY) {
+    if (process.env.LIBRARY_MAIL_KEY.length<32) throw Error('Invalid mail relay configuration');
+    const relay = await fetch('https://oikecalsogotyqtbivhw.supabase.co/functions/v1/rinan-library-mail', {
+      headers:{Authorization:'Bearer '+process.env.LIBRARY_MAIL_KEY}, redirect:'error', signal:AbortSignal.timeout(20000),
+    });
+    if (relay.status !== 204) throw Error('Email relay or Gmail SMTP is not ready; borrowing Worker was not changed');
+    overrides.push({name:'LIBRARY_MAIL_KEY',type:'secret_text',text:process.env.LIBRARY_MAIL_KEY});
+  }
+  if (!overrides.some(b=>b.name==='LIBRARY_MAIL_KEY') && !settings.bindings.some(b=>b.name==='LIBRARY_MAIL_KEY')) throw Error('Configure the library email verification relay before deploying membership');
+  if (process.env.LIBRARY_LINE_CHANNEL_SECRET) overrides.push({name:'LINE_MESSAGING_CHANNEL_SECRET',type:'secret_text',text:process.env.LIBRARY_LINE_CHANNEL_SECRET});
+  await applySchema();
 }
-if (!overrides.some(b=>b.name==='LIBRARY_MAIL_KEY') && !settings.bindings.some(b=>b.name==='LIBRARY_MAIL_KEY')) throw Error('Configure the library email verification relay before deploying membership');
-if (process.env.LIBRARY_LINE_CHANNEL_SECRET) overrides.push({name:'LINE_MESSAGING_CHANNEL_SECRET',type:'secret_text',text:process.env.LIBRARY_LINE_CHANNEL_SECRET});
-await applySchema();
 
 const metadata = {
   main_module:'worker.mjs', compatibility_date:settings.compatibility_date ?? '2026-05-01',
@@ -156,19 +187,25 @@ if (!version.id || (await getDeployment()).id !== previous.id) throw Error('Conc
 await deployVersions([{version_id:version.id, percentage:100}]);
 try {
   const after = await cloudflare(worker + '/settings');
-  validateWorker(after.bindings);
-  for (const {name,type} of settings.bindings) {
-    if (!after.bindings.some(b => b.name === name && b.type === type)) throw Error('A previous binding was not preserved');
+  validateWorker(after.bindings, true);
+  for (const binding of settings.bindings) {
+    const retained = after.bindings.find(b => b.name === binding.name && b.type === binding.type);
+    if (!retained) throw Error('A previous binding was not preserved');
+    if (mode === 'code-only' && binding.name !== 'PUBLIC_BORROWING_ENABLED' &&
+        !isDeepStrictEqual(binding, retained)) throw Error('An existing binding changed during a code-only release');
   }
   await smokeTest();
-  const beforeCrons = await schedules();
-  if (!beforeCrons.includes(reminderCron)) {
+  if (mode === 'full' && !beforeCrons.includes(reminderCron)) {
     await cloudflare(worker + '/schedules','PUT',[...beforeCrons.filter(c=>c!=='*/15 2-11 * * *'),reminderCron].map(cron => ({cron})));
   }
   const liveCrons = await schedules();
-  if (![...beforeCrons.filter(c=>c!=='*/15 2-11 * * *'),reminderCron].every(c => liveCrons.includes(c))) throw Error('Cron verification failed');
+  if (mode === 'code-only') {
+    if (!isDeepStrictEqual([...beforeCrons].sort(), [...liveCrons].sort())) throw Error('A schedule changed during a code-only release');
+  } else if (![...beforeCrons.filter(c=>c!=='*/15 2-11 * * *'),reminderCron].every(c => liveCrons.includes(c))) throw Error('Cron verification failed');
   const binding = name => after.bindings.find(b => b.name === name);
-  console.log('Production Worker ' + version.id + ': migrated D1; protected reader/admin endpoints, ADMIN_IDS and reminder schedule verified.');
+  console.log('Production Worker ' + version.id + ': ' + mode + ' release; public shelf, protected endpoints and borrowing switch verified.');
+  console.log('Public borrowing enabled: ' + publicBorrowingEnabled);
+  if (mode === 'code-only') console.log('D1 migrations, LINE/mail configuration and schedule changes were skipped; previous bindings and schedules preserved.');
   console.log('Official account configured: ' + Boolean(binding('LINE_OFFICIAL_ACCOUNT_ID')?.text));
   console.log('Messaging token configured: ' + (binding('LINE_MESSAGING_ACCESS_TOKEN')?.type === 'secret_text'));
   console.log('Reminder sending enabled: ' + (binding('LINE_REMINDERS_ENABLED')?.text === 'true'));
