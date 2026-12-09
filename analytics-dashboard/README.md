@@ -4,7 +4,7 @@
 
 | 環境變數 | 內容 |
 | --- | --- |
-| `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` | Google Web OAuth client，重新導向 URI 為 `https://analytics.rinancommons.com/oauth/callback` |
+| `GOOGLE_OAUTH_CLIENT_ID` | Google Identity Services 網頁用戶端的公開 ID。已授權 JavaScript 來源為 `https://analytics.rinancommons.com`，重新導向 URI 為 `https://analytics.rinancommons.com/oauth/callback` |
 | `ANALYTICS_ALLOWED_EMAILS` | 逗號分隔的核准 Google 帳號。由帳號管理端要求兩步驟驗證 |
 | `ANALYTICS_AUTH_SECRET` | 至少 32 字元的獨立隨機密鑰 |
 | `SESSION_HASH_SALT` | 至少 32 字元的另一組獨立隨機密鑰，用於工作階段摘要 |
