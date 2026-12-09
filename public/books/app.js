@@ -40,11 +40,13 @@ function closeBook(){if($('detail').open)$('detail').close();}
 $('detail').addEventListener('close',()=>{document.body.style.overflow='';if(location.hash.startsWith('#book-'))history.replaceState(null,'',location.pathname+location.search);if(lastFocus instanceof HTMLElement&&lastFocus.isConnected)lastFocus.focus();});
 $('detail').querySelector('.close').addEventListener('click',closeBook);
 $('detail').addEventListener('click',ev=>{if(ev.target===$('detail')){const r=$('detail').getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeBook();}});
-$('books').addEventListener('click',ev=>{const el=ev.target.closest('[data-book]');if(el)openBook(Number(el.dataset.book));});
-$('topics').addEventListener('click',ev=>{const el=ev.target.closest('[data-topic]');if(el){topic=el.dataset.topic;render();const fresh=[...$('topics').querySelectorAll('button')].find(x=>x.dataset.topic===topic);fresh?.focus();}});
-$('search').addEventListener('input',render);$('reset').addEventListener('click',reset);$('empty-reset').addEventListener('click',reset);
+$('books').addEventListener('click',ev=>{const el=ev.target.closest('[data-book]');if(el){window.RinanAnalytics?.track('book_open','book-'+el.dataset.book);openBook(Number(el.dataset.book));}});
+$('topics').addEventListener('click',ev=>{const el=ev.target.closest('[data-topic]');if(el){window.RinanAnalytics?.track('book_filter',categories.includes(el.dataset.topic)?'topic-'+(categories.indexOf(el.dataset.topic)+1):'all');topic=el.dataset.topic;render();const fresh=[...$('topics').querySelectorAll('button')].find(x=>x.dataset.topic===topic);fresh?.focus();}});
+$('search').addEventListener('input',render);
+$('search').addEventListener('change',()=>{if($('search').value.trim())window.RinanAnalytics?.track('book_search',$('empty').hidden?'results':'no_results');});
+$('reset').addEventListener('click',reset);$('empty-reset').addEventListener('click',reset);
 document.querySelectorAll('.random').forEach(el=>el.addEventListener('click',()=>openBook(BASE[Math.floor(Math.random()*BASE.length)].number)));
-$('detail').addEventListener('click',async ev=>{const el=ev.target.closest('[data-share]');if(!el)return;const url=location.href;try{await navigator.clipboard.writeText(url);$('share-status').textContent='已複製連結，可以分享這本書了。';}catch{ $('share-status').innerHTML=`請複製下方連結：<input class="share-url" readonly aria-label="書籍分享連結" value="${esc(url)}">`;$('share-status').querySelector('input').select();}});
+$('detail').addEventListener('click',async ev=>{const el=ev.target.closest('[data-share]');if(!el)return;const url=location.href;try{await navigator.clipboard.writeText(url);window.RinanAnalytics?.track('book_share');$('share-status').textContent='已複製連結，可以分享這本書了。';}catch{ $('share-status').innerHTML=`請複製下方連結：<input class="share-url" readonly aria-label="書籍分享連結" value="${esc(url)}">`;$('share-status').querySelector('input').select();}});
 function readHash(){const m=location.hash.match(/^#book-(\d+)$/);if(m)openBook(Number(m[1]));else if($('detail').open)closeBook();}
 window.addEventListener('hashchange',readHash);render();readHash();
 

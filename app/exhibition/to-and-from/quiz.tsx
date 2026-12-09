@@ -1,6 +1,7 @@
 'use client';
 
 import {useCallback, useEffect, useState} from 'react';
+import {trackInteraction} from '../../analytics-navigation';
 import {sitePath} from '../../site-path';
 import s from './exhibit.module.css';
 
@@ -18,7 +19,7 @@ export function Quiz({floating=false}:{floating?:boolean}){
  const [challenge,setChallenge]=useState(''),[question,setQuestion]=useState<Question|null>(null),[complete,setComplete]=useState(false),[claimed,setClaimed]=useState(false),[wrong,setWrong]=useState<QuizReply|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState('');
  const startNew=useCallback(async()=>{setBusy(true);setError('');setWrong(null);setQuestion(null);setComplete(false);setClaimed(false);try{const data=await post('start',{});if(!data.challenge)throw new Error('無法建立測驗');localStorage.setItem(storageKey,data.challenge);setChallenge(data.challenge);setQuestion(asQuestion(data))}catch(e){setError(e instanceof Error?e.message:'無法開始測驗')}finally{setBusy(false)}},[]);
  useEffect(()=>{let active=true;(async()=>{const saved=localStorage.getItem(storageKey);if(!saved){await startNew();return}try{const data=await post('status',{challenge:saved});if(!active)return;setChallenge(saved);if(data.complete){setComplete(true);setClaimed(!!data.claimed);setQuestion(null)}else setQuestion(asQuestion(data))}catch(e){if(e instanceof ApiError&&[400,410].includes(e.status)){localStorage.removeItem(storageKey);if(active)await startNew()}else if(active)setError(e instanceof Error?e.message:'無法恢復測驗')}finally{if(active)setBusy(false)}})();return()=>{active=false}},[startNew]);
- const choose=async(option:number)=>{if(!question||busy)return;setBusy(true);setError('');try{const data=await post('answer',{challenge,option,step:question.position});if(!data.correct){setWrong(data);return}setWrong(null);if(data.complete){setComplete(true);setClaimed(false);setQuestion(null)}else setQuestion(asQuestion(data))}catch(e){setError(e instanceof Error?e.message:'答案送出失敗')}finally{setBusy(false)}};
+ const choose=async(option:number)=>{if(!question||busy)return;setBusy(true);setError('');try{const data=await post('answer',{challenge,option,step:question.position});trackInteraction('quiz_answer',data.correct?'correct':'incorrect');if(!data.correct){setWrong(data);return}setWrong(null);if(data.complete){trackInteraction('quiz_complete');setComplete(true);setClaimed(false);setQuestion(null)}else setQuestion(asQuestion(data))}catch(e){setError(e instanceof Error?e.message:'答案送出失敗')}finally{setBusy(false)}};
  const openLine=async()=>{if(busy)return;setBusy(true);setError('');try{if(claimed){location.assign(liffUrl);return}const data=await post('status',{challenge});if(data.claimed){setClaimed(true);location.assign(liffUrl);return}if(!data.proof)throw new Error('尚未取得完成證明');location.assign(`${liffUrl}#proof=${data.proof}`)}catch(e){setError(e instanceof Error?e.message:'無法開啟 LINE 驗證')}finally{setBusy(false)}};
  const reset=()=>{localStorage.removeItem(storageKey);void startNew()};
  const answered=complete?8:(question?.position||0),total=question?.total||8;
@@ -33,7 +34,7 @@ export function Quiz({floating=false}:{floating?:boolean}){
    {complete?<div className={s.quizFinish}><div className={s.quizCompletionHero}>
      <img className={s.quizShellPreview} src={sitePath('/quiz/quiz-complete-shell.webp')} width={480} height={672} decoding="async" alt="走傱日南電子活動章預覽：珍珠色卡面上的金色傱字，非兌換憑證" />
      <p>{claimed?'電子活動章已收藏。開啟 LINE 即可儲存印有你個人編號的卡片。想在紙本護照蓋一枚活動章，再開啟 LINE 查看兌換狀態。':'登入 LINE 就能收藏電子活動章，不必到場。想再集一枚紙本活動章？帶護照到稻站即可，不限已有章數。'}</p>
-   </div><div className={s.quizActions}>{claimed&&<a href={`${liffUrl}?view=souvenir`}>儲存電子活動章</a>}<button type="button" disabled={busy} onClick={openLine}>{claimed?'開啟 LINE 查看兌換資格':'登入 LINE，收藏電子活動章'} ↗</button></div><button className={s.quizReset} type="button" onClick={reset}>重新挑戰</button></div>:
+   </div><div className={s.quizActions}>{claimed&&<a href={`${liffUrl}?view=souvenir`}>儲存電子活動章</a>}<button type="button" disabled={busy} data-rinan-action="quiz_line_open" onClick={openLine}>{claimed?'開啟 LINE 查看兌換資格':'登入 LINE，收藏電子活動章'} ↗</button></div><button className={s.quizReset} type="button" onClick={reset}>重新挑戰</button></div>:
    question?<div className={s.quizOptions} key={question.position}>{question.options.map((option,i)=><button type="button" disabled={busy} key={option} onClick={()=>void choose(i)}><span>{'ABCD'[i]}</span>{option}</button>)}</div>:error?<button className={s.quizReset} type="button" onClick={reset}>重新建立測驗</button>:null}
  </section>;
 }

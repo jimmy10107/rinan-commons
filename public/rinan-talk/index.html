@@ -22,6 +22,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible{outline:3px solid var(--must);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script defer src="../analytics/track.js"></script>
 </head>
 <body>
 
@@ -1410,7 +1411,7 @@ function render(){
  (HOOK[id(cur)]||{}).step?.(step);
  try{localStorage.setItem('rinan-deck',JSON.stringify({cur,step}))}catch(e){}
  tick()}
-function go(i,st){i=Math.max(0,Math.min(slides.length-1,i));if(i!==cur){(HOOK[id(cur)]||{}).leave?.();const o=slides[cur];o.classList.toggle('out',i>cur);o.classList.add('leaving');o.style.removeProperty('--px');o.style.removeProperty('--py');moving=Date.now()+650;setTimeout(()=>o.classList.remove('leaving'),700);cur=i;step=st??0;(HOOK[id(cur)]||{}).enter?.()}else step=st??step;render()}
+function go(i,st){i=Math.max(0,Math.min(slides.length-1,i));if(i!==cur){window.RinanAnalytics?.track('talk_navigation','slide-'+(i+1));(HOOK[id(cur)]||{}).leave?.();const o=slides[cur];o.classList.toggle('out',i>cur);o.classList.add('leaving');o.style.removeProperty('--px');o.style.removeProperty('--py');moving=Date.now()+650;setTimeout(()=>o.classList.remove('leaving'),700);cur=i;step=st??0;(HOOK[id(cur)]||{}).enter?.()}else step=st??step;render()}
 function next(){if(cur===0&&t0===null)t0=Date.now();if(step<steps(cur)){step++;render()}else if(cur<slides.length-1)go(cur+1,0)}
 function prev(){if(step>0){step--;render()}else if(cur>0){const i=cur-1;go(i,steps(i))}}
 

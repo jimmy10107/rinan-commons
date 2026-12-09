@@ -140,6 +140,7 @@
   }
   function openPlace(id, options = {}) {
     if (!placesById.has(id)) return;
+    window.RinanAnalytics?.track('map_place', id);
     cancelPendingSearch();
     state.place = id;
     if (!options.keepRoute) state.route = null;
@@ -164,12 +165,14 @@
   }
   function openRoute(id) {
     if (!routesById.has(id)) return;
+    window.RinanAnalytics?.track('map_route', id);
     cancelPendingSearch();
     state.view = 'routes'; state.route = id; state.place = null;
     render({focusRoute:true}); writeURL(); reportState(); revealSelection();
   }
   function changeView(view) {
     if (!views.includes(view)) return;
+    window.RinanAnalytics?.track('map_view', view);
     cancelPendingSearch();
     state.view = view; state.place = null; state.route = null; state.page = 1;
     state.query = ''; state.category = 'all'; state.area = 'all';
@@ -402,8 +405,11 @@
     $('clear-search').hidden=!state.query;
     queryTimer=setTimeout(()=>{queryTimer=undefined;render();writeURL(true);reportState();},120);
   });
+  $('place-search').addEventListener('change', event => {
+    if (event.target.value.trim()) window.RinanAnalytics?.track('map_search', filteredPlaces().length || filteredRoutes().length ? 'results' : 'no_results');
+  });
   $('clear-search').addEventListener('click',()=>{cancelPendingSearch();state.query='';state.page=1;render();writeURL(true);reportState();$('place-search').focus();});
-  for(const key of ['category','area']) $(key).addEventListener('change',event=>{cancelPendingSearch();state[key]=event.target.value;state.page=1;state.place=null;state.route=null;render();writeURL();reportState();});
+  for(const key of ['category','area']) $(key).addEventListener('change',event=>{window.RinanAnalytics?.track('map_filter', key);cancelPendingSearch();state[key]=event.target.value;state.page=1;state.place=null;state.route=null;render();writeURL();reportState();});
   for(const [id,delta] of [['previous-page',-1],['next-page',1]]) $(id).addEventListener('click',()=>{
     cancelPendingSearch();state.page += delta;render();writeURL(true);reportState();
     document.querySelector('.directory-head').scrollIntoView({block:'nearest',behavior:reduced?'auto':'smooth'});

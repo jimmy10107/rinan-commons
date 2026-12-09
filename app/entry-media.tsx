@@ -35,7 +35,7 @@ export function EntryMedia({autoOpen: _autoOpen = true}: {autoOpen?: boolean}) {
       </div>
       <Quiz floating/>
     </div> : <div className="entry-media-launchers entry-quiz-card" role="group" aria-label="開始日南八題互動問答">
-      <button type="button" className="entry-quiz-card-main" onClick={() => setOpen(true)}>
+      <button type="button" className="entry-quiz-card-main" data-rinan-action="quiz_open" data-rinan-item="floating" onClick={() => setOpen(true)}>
         <span className="entry-quiz-eyebrow">到站互動・約 2–3 分鐘</span>
         <strong>你搭上車了嗎？</strong>
         <p>沒有護照也能玩。八題全對，用 LINE 收藏電子活動章。</p>

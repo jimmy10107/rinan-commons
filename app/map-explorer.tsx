@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackInteraction } from './analytics-navigation';
 import { sitePath } from './site-path';
 import './map-explorer.css';
 
@@ -137,6 +138,7 @@ export function MapExplorer({ primary = false }: { primary?: boolean }) {
   }, [rememberSelection, sendSelection]);
 
   const chooseView = (view: MapView) => {
+    trackInteraction('map_view', view);
     const nextSelection: MapSelection = { view };
     rememberSelection(nextSelection);
     syncPageLocation(nextSelection);
@@ -147,6 +149,7 @@ export function MapExplorer({ primary = false }: { primary?: boolean }) {
   };
 
   const closeMap = () => {
+    trackInteraction('map_toggle', 'close');
     readyRef.current = false;
     setReady(false);
     setMeasured(false);
@@ -156,6 +159,7 @@ export function MapExplorer({ primary = false }: { primary?: boolean }) {
   const toggleMap = () => {
     if (open) closeMap();
     else {
+      trackInteraction('map_toggle', 'open');
       setFrameSource(mapHref(selectionRef.current));
       setOpen(true);
     }
