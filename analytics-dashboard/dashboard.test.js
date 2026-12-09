@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
+import { OAuth2Client } from 'google-auth-library';
 import { filters } from './data.js';
 
 test('filters use Taiwan dates and reject invalid or excessive query ranges', () => {
@@ -14,7 +15,6 @@ test('filters use Taiwan dates and reject invalid or excessive query ranges', ()
 test('dashboard and Excel require a signed session even when OAuth is configured', async t => {
   process.env.VERCEL = '1';
   process.env.GOOGLE_OAUTH_CLIENT_ID = 'test-client';
-  process.env.GOOGLE_OAUTH_CLIENT_SECRET = 'test-client-secret';
   process.env.ANALYTICS_ALLOWED_EMAILS = 'allowed@example.com';
   process.env.ANALYTICS_AUTH_SECRET = 'a'.repeat(32);
   const { default: app, createWorkbook } = await import('./server.js');
@@ -31,14 +31,40 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   assert.equal((await visit('/export.xlsx')).status, 401);
   assert.equal((await visit('/export.xlsx', { headers: { Cookie: '__Host-rinan_session=fake' } })).status, 401);
 
-  const start = await visit('/oauth/start');
-  assert.equal(start.status, 302);
-  assert.match(start.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Lax/);
-  const authorize = new URL(start.headers.get('location'));
-  assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
-  assert.ok(authorize.searchParams.get('state'));
-  assert.ok(authorize.searchParams.get('nonce'));
-  assert.equal((await visit('/oauth/callback?state=wrong&code=wrong')).status, 400);
+  const login = await visit('/login');
+  assert.equal(login.status, 200);
+  const html = await login.text();
+  const nonce = html.match(/data-nonce="([A-Za-z0-9_-]+)"/)[1];
+  assert.match(html, /data-login_uri="https:\/\/analytics\.rinancommons\.com\/oauth\/callback"/);
+  const cookie = login.headers.get('set-cookie');
+  assert.match(cookie, /HttpOnly; Secure; SameSite=None/);
+  const cookieHeader = cookie.split(';')[0] + '; g_csrf_token=csrf-test';
+  const submit = (csrf = 'csrf-test') => visit('/oauth/callback', {
+    method: 'POST', headers: { Cookie: cookieHeader },
+    body: new URLSearchParams({ g_csrf_token: csrf, credential: 'test-credential' }),
+  });
+  const user = { sub: 'test-user', email: 'allowed@example.com', email_verified: true, nonce };
+  const verifier = t.mock.method(OAuth2Client.prototype, 'verifyIdToken', async ({ idToken, audience }) => {
+    assert.equal(audience, 'test-client');
+    assert.equal(idToken, 'test-credential');
+    return { getPayload: () => user };
+  });
+  assert.equal((await submit('wrong')).status, 400);
+  assert.equal(verifier.mock.callCount(), 0);
+  const success = await submit();
+  assert.equal(success.status, 303);
+  assert.equal(success.headers.get('location'), '/');
+  assert.match(success.headers.getSetCookie().find(value => value.startsWith('__Host-rinan_session=')), /HttpOnly; Secure; SameSite=Lax/);
+  user.email = 'outside@example.com';
+  assert.equal((await submit()).status, 403);
+  user.email = 'allowed@example.com';
+  user.email_verified = false;
+  assert.equal((await submit()).status, 403);
+  user.email_verified = true;
+  user.nonce = 'unrelated';
+  assert.equal((await submit()).status, 403);
+  verifier.mock.mockImplementation(async () => { throw new Error('test token verification failed'); });
+  assert.equal((await submit()).status, 401);
   assert.equal((await visit('/logout', { method: 'POST' })).status, 403);
 
   const workbook = Buffer.from(await createWorkbook({

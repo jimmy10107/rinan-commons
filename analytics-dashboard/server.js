@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import helmet from 'helmet';
 import { OAuth2Client } from 'google-auth-library';
@@ -12,9 +12,11 @@ const allowed = new Set((env.ANALYTICS_ALLOWED_EMAILS || '').split(',').map(emai
 const hostCookie = '__Host-rinan_session';
 const flowCookie = '__Host-rinan_oauth';
 const cookieOptions = { secure: true, httpOnly: true, sameSite: 'lax', path: '/' };
-const authReady = env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET
+// Google posts the credential from its own site. Only the temporary nonce cookie is cross-site.
+const flowOptions = { ...cookieOptions, sameSite: 'none' };
+const authReady = env.GOOGLE_OAUTH_CLIENT_ID
   && (env.ANALYTICS_AUTH_SECRET || '').length >= 32 && allowed.size;
-const oauth = new OAuth2Client(env.GOOGLE_OAUTH_CLIENT_ID, env.GOOGLE_OAUTH_CLIENT_SECRET, origin + '/oauth/callback');
+const oauth = new OAuth2Client(env.GOOGLE_OAUTH_CLIENT_ID);
 const secret = new TextEncoder().encode(env.ANALYTICS_AUTH_SECRET || '');
 const readData = dataSource(env);
 const app = express();
@@ -32,12 +34,16 @@ function token(type, payload, age) {
     .setAudience(type).setIssuedAt().setExpirationTime(age).sign(secret);
 }
 
-async function verify(req, cookie, type) {
-  if (!authReady) return null;
+function readCookie(req, cookie) {
   const value = (req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith(cookie + '='));
-  if (!value) return null;
+  return value?.slice(cookie.length + 1);
+}
+
+async function verify(req, cookie, type) {
+  const value = readCookie(req, cookie);
+  if (!authReady || !value) return null;
   try {
-    return (await jwtVerify(value.slice(cookie.length + 1), secret, {
+    return (await jwtVerify(value, secret, {
       issuer: origin, audience: type, algorithms: ['HS256'],
     })).payload;
   } catch { return null; }
@@ -61,43 +67,54 @@ function table(headers, rows) {
 <tbody>${rows.map(row => '<tr>' + row.map(item => `<td>${escape(item)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
 }
 
-app.get('/login', (req, res) => {
+const googleSignInPolicy = helmet.contentSecurityPolicy({ directives: {
+  scriptSrc: ["'self'", 'https://accounts.google.com/gsi/client'],
+  frameSrc: ['https://accounts.google.com/gsi/'],
+  connectSrc: ["'self'", 'https://accounts.google.com/gsi/'],
+  styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
+  formAction: ["'self'", 'https://accounts.google.com'],
+} });
+
+app.get('/login', googleSignInPolicy, async (req, res) => {
+  let signIn = '<p>登入服務尚未設定。</p>';
+  if (authReady) {
+    const nonce = randomBytes(32).toString('base64url');
+    res.cookie(flowCookie, await token('oauth', { nonce }, '10m'), { ...flowOptions, maxAge: 600000 });
+    res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    signIn = `<div id="g_id_onload" data-client_id="${escape(env.GOOGLE_OAUTH_CLIENT_ID)}"
+      data-login_uri="${origin}/oauth/callback" data-ux_mode="redirect" data-auto_prompt="false"
+      data-nonce="${nonce}"></div><div class="g_id_signin" data-type="standard" data-locale="zh_TW"></div>
+      <noscript>請啟用 JavaScript 以使用 Google 帳號登入。</noscript>
+      <script src="https://accounts.google.com/gsi/client" async></script>`;
+  }
   res.status(authReady ? 200 : 503).send(layout('登入', `<section class="login"><p class="eyebrow">日南稻站</p>
-<h1>網站分析</h1>${authReady ? '<a class="button" href="/oauth/start">使用 Google 帳號登入</a>' : '<p>登入服務尚未設定。</p>'}</section>`));
+<h1>網站分析</h1>${signIn}</section>`));
 });
 
-app.get('/oauth/start', async (req, res) => {
-  if (!authReady) return res.redirect('/login');
-  const state = randomBytes(32).toString('base64url');
-  const nonce = randomBytes(32).toString('base64url');
-  const verifier = randomBytes(48).toString('base64url');
-  const challenge = createHash('sha256').update(verifier).digest('base64url');
-  res.cookie(flowCookie, await token('oauth', { state, nonce, verifier }, '10m'), { ...cookieOptions, maxAge: 600000 });
-  res.redirect(oauth.generateAuthUrl({
-    scope: ['openid', 'email'], state, nonce, code_challenge: challenge, code_challenge_method: 'S256',
-  }));
-});
+app.get('/oauth/start', (req, res) => res.redirect('/login'));
 
-app.get('/oauth/callback', async (req, res) => {
+app.post('/oauth/callback', express.urlencoded({ extended: false, limit: '16kb', parameterLimit: 12 }), async (req, res) => {
   const flow = await verify(req, flowCookie, 'oauth');
-  res.clearCookie(flowCookie, cookieOptions);
-  if (!flow || req.query.state !== flow.state || typeof req.query.code !== 'string') {
+  const csrf = readCookie(req, 'g_csrf_token');
+  const credential = req.body?.credential;
+  res.clearCookie(flowCookie, flowOptions);
+  if (!flow?.nonce || !csrf || csrf !== req.body?.g_csrf_token || typeof credential !== 'string' || !credential) {
     return res.status(400).send(layout('登入逾時', '<p>請重新<a href="/login">登入</a>。</p>'));
   }
+  let user;
   try {
-    const { tokens } = await oauth.getToken({ code: req.query.code, codeVerifier: flow.verifier });
-    const ticket = await oauth.verifyIdToken({ idToken: tokens.id_token, audience: env.GOOGLE_OAUTH_CLIENT_ID });
-    const user = ticket.getPayload();
-    const email = user?.email?.toLowerCase();
-    if (!user?.email_verified || user.nonce !== flow.nonce || !allowed.has(email)) {
-      return res.status(403).send(layout('無存取權限', '<p>這個帳號沒有儀表板存取權限。</p>'));
-    }
-    console.info('analytics_login', { subject: user.sub });
-    res.cookie(hostCookie, await token('session', { sub: user.sub, email }, '4h'), { ...cookieOptions, maxAge: 14400000 });
-    res.redirect('/');
+    const ticket = await oauth.verifyIdToken({ idToken: credential, audience: env.GOOGLE_OAUTH_CLIENT_ID });
+    user = ticket.getPayload();
   } catch {
-    res.status(502).send(layout('登入失敗', '<p>Google 登入未完成。請重新<a href="/login">登入</a>。</p>'));
+    return res.status(401).send(layout('登入失敗', '<p>Google 登入未完成。請重新<a href="/login">登入</a>。</p>'));
   }
+  const email = user?.email?.toLowerCase();
+  if (!user?.sub || user.email_verified !== true || user.nonce !== flow.nonce || !allowed.has(email)) {
+    return res.status(403).send(layout('無存取權限', '<p>這個帳號沒有儀表板存取權限。</p>'));
+  }
+  console.info('analytics_login', { subject: user.sub });
+  res.cookie(hostCookie, await token('session', { sub: user.sub, email }, '4h'), { ...cookieOptions, maxAge: 14400000 });
+  res.redirect(303, '/');
 });
 
 app.post('/logout', (req, res) => {
