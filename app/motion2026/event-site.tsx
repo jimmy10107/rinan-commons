@@ -46,6 +46,18 @@ export default function EventSite() {
       {view === "1024" && <DayOne />}{view === "1025" && <DayTwo />}{view === "local" && <LocalInfo />}
     </section>
     <section id="registration" className="registration-panel registration-standalone" aria-labelledby="registration-title"><span>REGISTRATION</span><div><h3 id="registration-title">走傱報名</h3><p>報名已截止。請依各節目現場公告與邀請資訊參與；活動內容以最終公告為準。</p></div><b>報名已截止</b></section>
+    <section id="event-updates" className="event-visit-link" aria-labelledby="event-updates-title">
+      <h2 id="event-updates-title">場次異動與官方報名</h2>
+      <p>走傱日南 2026 原訂 10/24–25 舉行，調整後為 10/25 開幕系列活動、10/31 音樂演出與走傱市集。</p>
+      <p><a className="underlined-link" href="https://www.facebook.com/rinan.commons/posts/122123712429416673/">查看日南稻站官方延期公告</a></p>
+      <h3>延期、取消與退費</h3>
+      <dl>
+        <dt>延期</dt><dd>走傱日南 2026 的改期結果見上方場次對照。</dd>
+        <dt>取消</dt><dd></dd>
+        <dt>退費</dt><dd></dd>
+      </dl>
+      <p>各場活動的報名方式與異動資訊，請以日南稻站<a className="underlined-link" href="https://www.facebook.com/rinan.commons/">官方 Facebook 粉絲專頁</a>或<a className="underlined-link" href="https://www.instagram.com/rinan.commons/">官方 Instagram 帳號</a>發布的活動公告為準。</p>
+    </section>
     <div className="event-visit-link"><a className="underlined-link" href={sitePath("/visit/")}>交通方式・安排到訪 ↗</a><br /><a className="underlined-link" href={sitePath("/explore/?place=rinan-plaza")}>在九里地圖看活動場地 ↗</a><br /><a className="underlined-link" href={sitePath("/plants/")}>日南植物形態室 ↗</a></div>
     <EventFooter />
   </main>;
