@@ -89,6 +89,7 @@ test('the default production release changes only code and the reviewed public s
       CLOUDFLARE_API_TOKEN: 'non-production-test-token',
       // Poison integrations: a code-only release must ignore full-mode prerequisites.
       LIBRARY_MAIL_KEY: 'invalid-for-full-mode',
+      LIBRARY_REPORT_KEY: 'must-not-be-applied-in-code-only',
       LIBRARY_LINE_CHANNEL_SECRET: 'must-not-be-used',
       LIBRARY_LINE_MESSAGING_ACCESS_TOKEN: 'must-not-be-used',
     },

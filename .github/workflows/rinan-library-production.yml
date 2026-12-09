@@ -9,6 +9,7 @@ on:
       - library/backend/account.mjs
       - library/backend/contacts.mjs
       - library/backend/reminders.mjs
+      - library/backend/monitor.mjs
       - library/backend/schema.sql
       - library/backend/*.test.mjs
       - library/backend/deploy-production.mjs
@@ -68,6 +69,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           LIBRARY_MAIL_KEY: ${{ secrets.LIBRARY_MAIL_KEY }}
+          LIBRARY_REPORT_KEY: ${{ secrets.LIBRARY_REPORT_KEY }}
           LIBRARY_LINE_CHANNEL_SECRET: ${{ secrets.LIBRARY_LINE_CHANNEL_SECRET }}
           LIBRARY_LINE_OFFICIAL_ACCOUNT_ID: ${{ vars.LIBRARY_LINE_OFFICIAL_ACCOUNT_ID }}
           LIBRARY_LINE_PUSH_ENABLED: ${{ vars.LIBRARY_LINE_PUSH_ENABLED }}

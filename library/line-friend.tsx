@@ -1,6 +1,6 @@
 "use client";
 
-import { LineChatAction, libraryLineAccountId } from "./line-chat";
+import { LineChatAction, libraryLineAccountId, lineChatUrl } from "./line-chat";
 import styles from "./line-friend.module.css";
 
 export { libraryLineAccountId } from "./line-chat";
@@ -15,15 +15,35 @@ export function LineIcon() {
 
 export function LineFriendLink({ accountId, linked = false, bind = false }: { accountId?: string | null; linked?: boolean; bind?: boolean }) {
   const account = accountId ?? libraryLineAccountId;
-  if (!/^@[A-Za-z0-9._-]+$/.test(account)) return null;
-  return <div className={styles.entry}><LineChatAction className={styles.card} accountId={account} message={bind && !linked ? "綁定借閱" : undefined}>{mobile => <>
-    <span className={styles.icon} aria-hidden="true">
-      <LineIcon />
-    </span>
-    <span className={styles.copy}>
-      <strong>{!mobile ? <>在 LINE <span className={styles.keepTogether}>聯絡稻站</span></> : linked ? <>開啟稻站 <span className={styles.keepTogether}>LINE 聊天室</span></> : <>開啟 LINE，<span className={styles.keepTogether}>加入稻站好友</span></>}</strong>
-      <span className={styles.action}>{!mobile ? "點一下，查看電腦與手機的開啟方式。" : bind && !linked ? "已幫你填好「綁定借閱」，開啟後按傳送。" : "點一下，直接前往稻站聊天室。"} <span aria-hidden="true">{mobile ? "↗" : "→"}</span></span>
-      <small>{linked ? "你的會員綁定已保留。" : "還不是好友？可在 LINE 裡加入。"}</small>
-    </span>
-  </>}</LineChatAction></div>;
+  const needsBinding = bind && !linked;
+  const mobileUrl = lineChatUrl(account, needsBinding ? "綁定借閱" : undefined);
+  if (!mobileUrl) return null;
+  return <section className={styles.entry} aria-label="選擇開啟稻站 LINE 的方式">
+    <div className={styles.heading}>
+      <span className={styles.icon} aria-hidden="true"><LineIcon /></span>
+      <div className={styles.copy}>
+        <strong>用 LINE <span className={styles.keepTogether}>聯絡稻站</span></strong>
+        <span>{linked ? "✓ 聊天室已綁定" : "還不是好友？開啟後就能加入。"}</span>
+      </div>
+    </div>
+    <p className={styles.intro}>選你正在使用的裝置。</p>
+    <div className={styles.choices}>
+      <a className={`${styles.choice} ${styles.mobile}`} href={mobileUrl} aria-label="手機直接開啟 LINE">
+        <span className={styles.deviceIcon} aria-hidden="true"><DeviceIcon /></span>
+        <strong><span>手機直接</span><span>開啟 LINE</span></strong>
+        <small>前往 LINE <span aria-hidden="true">↗</span></small>
+      </a>
+      <LineChatAction className={`${styles.choice} ${styles.desktop}`} accountId={account} bind={needsBinding} ariaLabel="電腦版操作說明">
+        <span className={styles.deviceIcon} aria-hidden="true"><DeviceIcon desktop /></span>
+        <strong><span>電腦版</span><span>操作說明</span></strong>
+        <small>查看步驟 <span aria-hidden="true">→</span></small>
+      </LineChatAction>
+    </div>
+  </section>;
+}
+
+function DeviceIcon({ desktop = false }: { desktop?: boolean }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
+    {desktop ? <><rect x="2.5" y="3.5" width="19" height="13" rx="2" /><path d="M12 16.5v4M7.5 20.5h9" /></> : <><rect x="6.5" y="2" width="11" height="20" rx="2.5" /><path d="M10 5h4M11 18.5h2" /></>}
+  </svg>;
 }

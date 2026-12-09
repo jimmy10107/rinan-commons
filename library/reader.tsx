@@ -7,12 +7,13 @@ import { LibraryBrand } from "./brand";
 import { LineFriendLink, LineIcon } from "./line-friend";
 import { LoginChoices, LineMemberBanner } from "./entry";
 import { BookBrowser, createInitialBookBrowserState } from "./book-browser";
+import { AdminMonitor } from "./admin-monitor";
 import type { BookMetadataMap } from "./book-categories";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./reader.module.css";
 import accountStyles from "./account.module.css";
 import shellStyles from "./shell.module.css";
-import { BorrowerChat, ContactSettings, StaffContact, useReaderContact, type BorrowedBook, type LoanContactFields } from "./contact";
+import { ContactSettings, StaffContact, useReaderContact, type BorrowedBook, type LoanContactFields } from "./contact";
 
 
 const liffId = "2012936362-g8hruTYz";
@@ -749,6 +750,22 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   }, [phase]);
 
   useEffect(() => {
+    if (!admin || preview) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || phase !== "list" || locked || selectedLoans.length > 0) return;
+      setRevision(value => value + 1);
+    };
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [admin, preview, phase, locked, selectedLoans.length]);
+
+  useEffect(() => {
     if (phase === "list" && restoreSelectionFocus.current) {
       const target = selectionPanel.current;
       if (target) {
@@ -984,6 +1001,8 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
         ))}
       </nav>
 
+      {admin && !preview && phase === "list" && <AdminMonitor sdk={sdk} api={api} revision={revision} onRefresh={() => setRevision(value => value + 1)} />}
+
       {showProgress && <ol className={styles.progress} aria-label="借書三步驟">
         {["選書", "看一下", "借好了"].map((label, index) => <li key={label} aria-current={progressStep === index + 1 ? "step" : undefined} data-complete={progressStep > index + 1 || undefined}><span aria-hidden="true">{progressStep > index + 1 ? "✓" : index + 1}</span><strong>{label}</strong></li>)}
       </ol>}
@@ -1002,6 +1021,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           <p className={styles.eyebrow}>{preview ? "這是練習，不會真的借出" : "已經幫你記好了"}</p>
           <h2 id="receipt-title">{receipt.kind === "borrow" ? receipt.reconciled ? "查到了，借好了！" : "借好了，開心閱讀！" : "點收已完成"}</h2>
           <p>{receipt.kind === "borrow" ? `這 ${receipt.books.length} 本書，已放進「我借的書」。` : `本次更新 ${receipt.changed ?? 0} 筆歸還紀錄。`}</p>
+          {receipt.kind === "borrow" && !preview && <p className={styles.supporting}>借閱紀錄已自動儲存，稻站工作人員也能查看。</p>}
           {receipt.kind === "return" && receipt.changed !== receipt.books.length && <p>部分書籍可能先前已點收，請到點收紀錄確認。</p>}
           <ol className={styles.receiptList}>
             {receipt.books.map((book, index) => <li key={book.contact_code ?? `${book.title}-${index}`}>
@@ -1016,7 +1036,6 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             <button type="button" className={styles.primaryButton} onClick={() => changeTab(admin ? "staff-loans" : "current")}>{admin ? "繼續點收" : "看看我借的書"}</button>
             {!admin && <button type="button" onClick={() => changeTab("books")}>再找別本書</button>}
           </div>
-          {!admin && !preview && <BorrowerChat books={receipt.books} date={receipt.date || (receipt.books[0]?.due_at ? taipeiDate(receipt.books[0].due_at) : "借閱紀錄所示日期")} autoRenew={receipt.autoRenew} accountId={contact.preferences?.officialAccountId} />}
           {preview && <p className={styles.supporting}>練習完成。正式借閱與歸還紀錄都不會改變。</p>}
         </section>
       ) : phase === "confirm" ? (
@@ -1115,7 +1134,6 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
                       {noteFor === loan.id ? <><label>聯絡結果<textarea value={note} maxLength={300} rows={3} onChange={event => setNote(event.target.value)} /></label><div className={styles.actions}><button type="button" disabled={busy || !note.trim()} onClick={() => void saveFollowup(loan)}>儲存聯絡紀錄</button><button type="button" disabled={busy} onClick={() => { setNoteFor(loan.id); setNote(""); }}>取消</button></div></> : <button type="button" onClick={() => { setNoteFor(loan.id); setNote(""); }}>登記聯絡結果</button>}
                     </div>}
                     {loan && admin && !preview && <details className={styles.inlineDetails}><summary>查看聯絡方式</summary><StaffContact loan={loan} /></details>}
-                    {loan && !admin && tab === "current" && !preview && <BorrowerChat books={[loan]} date={taipeiDate(loan.due_at)} autoRenew={loan.renewed === 0} accountId={contact.preferences?.officialAccountId} />}
                   </div>
                 </article>;
               })}

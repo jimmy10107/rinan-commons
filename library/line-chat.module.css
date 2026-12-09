@@ -17,19 +17,17 @@
 .dialog::backdrop { background: #12271d88; backdrop-filter: blur(3px); }
 .dialog * { box-sizing: border-box; }
 .dialog button { min-height: 48px; padding: 10px 18px; border: 1px solid #bacdbe; border-radius: 99px; background: white; color: #254831; font: inherit; font-weight: 650; cursor: pointer; touch-action: manipulation; }
-.dialog button:focus-visible, .dialog input:focus-visible, .dialog textarea:focus-visible { outline: 3px solid #246b42; outline-offset: 3px; }
-.header { position: relative; display: flex; align-items: center; gap: 14px; padding: 24px 78px 20px 28px; border-bottom: 1px solid #e2e7dc; background: #f4f6ec; }
+.dialog button:focus-visible, .dialog input:focus-visible { outline: 3px solid #246b42; outline-offset: 3px; }
+.header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 24px 78px 20px 28px; border-bottom: 1px solid #e2e7dc; background: #f4f6ec; }
 .header h2 { margin: 0; color: #203b2b; font-size: 25px; font-weight: 800; line-height: 1.4; }
+.keepTogether { white-space: nowrap; }
 .eyebrow { margin: 0 0 3px; color: #52634f; font-size: 13px; }
 .logo { display: block; width: 64px; height: 64px; flex: 0 0 64px; overflow: hidden; border-radius: 50%; background: #f7ede2; }
 .logo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: center; }
 .dialog .close { position: absolute; right: 20px; top: 24px; width: 44px; min-height: 44px; padding: 0; border-color: #d5ded1; font-size: 28px; font-weight: 400; line-height: 1; }
 .body { padding: 22px 28px 18px; }
 .intro { margin: 0 0 18px; color: #57624f; font-size: 15px; }
-.modes { display: flex; gap: 5px; margin-bottom: 24px; padding: 5px; border-radius: 99px; background: #e8eee4; }
-.modes button { flex: 1 1 0; min-width: 0; padding-inline: 10px; border-color: transparent; background: transparent; }
-.modes button[aria-pressed="true"] { background: #244f35; color: white; box-shadow: 0 3px 7px #173e2715; }
-.instructions h3, .draft h3 { margin: 0 0 14px; color: #203b2b; font-size: 19px; font-weight: 750; line-height: 1.5; }
+.instructions h3 { margin: 0 0 14px; color: #203b2b; font-size: 19px; font-weight: 750; line-height: 1.5; }
 .accountRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; padding: 16px; border: 1px solid #bed6c3; border-radius: 18px; background: #eff8ef; }
 .accountRow label { grid-column: 1 / -1; font-size: 13px; color: #52664f; }
 .accountRow input { width: 100%; min-width: 0; min-height: 48px; padding: 4px 0; border: 0; border-radius: 4px; background: transparent; color: #173d27; font: 750 24px/1.4 system-ui, sans-serif; }
@@ -38,16 +36,10 @@
 .steps li { display: flex; align-items: flex-start; gap: 12px; }
 .steps li > span { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: #e9efdf; color: #345138; font-size: 14px; font-weight: 750; }
 .steps li > div { padding-top: 1px; }
+.steps strong { white-space: nowrap; }
 .tip { margin: 16px 0 0; padding: 13px 16px; border-radius: 14px; background: #f4f1e7; color: #615c45; font-size: 14px; }
-.phone { display: flex; align-items: center; gap: 24px; }
-.phone p { margin: 0 0 8px; }
-.phone strong { display: block; margin-top: 12px; font-size: 20px; }
-.qr { display: block; flex: 0 0 246px; width: 246px; height: 246px; max-width: 100%; border: 1px solid #e0e6dc; border-radius: 18px; background: white; }
-.draft { margin-top: 22px; padding-top: 20px; border-top: 1px solid #dce4d6; }
-.draft h3 { margin-bottom: 5px; }
-.draft label { color: #58634f; font-size: 14px; }
-.draft textarea { display: block; width: 100%; min-width: 0; margin: 9px 0 12px; padding: 12px; border: 1px solid #bacdbe; border-radius: 12px; background: white; color: #253a2e; resize: vertical; font: inherit; }
-.dialog .secondary { background: #edf5e9; }
+.bindingHint { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #dce4d6; font-size: 14px; color: #456347; }
+.bindingHint strong { display: block; margin-bottom: 4px; color: #254831; }
 .feedback { margin: 12px 0 0; color: #245b3a; font-size: 14px; }
 .feedback:empty { display: none; }
 @media (hover: hover) { .dialog button:hover { filter: brightness(.96); } }
@@ -60,6 +52,7 @@
   .body { padding: 20px 18px; }
   .accountRow { grid-template-columns: minmax(0, 1fr); }
   .accountRow button { width: 100%; }
-  .phone { flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-  .qr { flex-basis: auto; width: min(246px, 100%); height: auto; }
+}
+@media (max-width: 360px) {
+  .header h2 { font-size: 18px; }
 }

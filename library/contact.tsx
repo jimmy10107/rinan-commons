@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LineFriendLink } from "./line-friend";
-import { LineChatAction, lineChatUrl } from "./line-chat";
 import style from "./contact.module.css";
 
 type Choices = { lineReminder: boolean; phone: string; email: string };
@@ -159,34 +158,6 @@ function ReminderSettings({ preferences, linked, bindingUncertain, save }: {
     </div>}
     <div className={style.notice} role="status" aria-live="polite">{notice}</div>
   </div>;
-}
-
-export function BorrowerChat({ books, date, accountId, receipt = false, autoRenew=false }: {
-  books: BorrowedBook[]; date: string; accountId?: string | null; receipt?: boolean; autoRenew?:boolean;
-}) {
-  const [feedback, setFeedback] = useState<"idle" | "copied" | "select">("idle");
-  const text = "我在日南稻站借了" + books.map(book => "《" + book.title + "》" + (book.contact_code ? "（借閱碼 " + book.contact_code + "）" : "")).join("、") + (autoRenew ? "，首期借到 " + date + "，到期仍未歸還會免費續借一次。" : "，預計 " + date + " 前歸還。");
-  const url = lineChatUrl(accountId ?? "", text);
-  const needsPaste = url === lineChatUrl(accountId ?? "");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setFeedback("copied");
-    } catch {
-      setFeedback("select");
-    }
-  }
-
-  return <details className={style.chat} open={receipt || undefined}>
-    <summary>聯絡稻站</summary>
-    <p>{!url ? "複製借閱訊息，貼到稻站 LINE 官方帳號的聊天室。若尚未加入好友，請向現場人員確認帳號。" : needsPaste ? "請先複製借閱訊息，再開啟稻站聊天室貼上並傳送。" : "把借閱訊息傳給稻站，方便我們找到這筆借閱。訊息由你確認後再傳送。"}</p>
-    <div className={style.actions}>
-      {url && <LineChatAction className={style.link} accountId={accountId!} message={text}>{mobile => mobile ? "開啟稻站 LINE 聊天 ↗" : "用 LINE 聯絡稻站"}</LineChatAction>}
-      <button type="button" onClick={copy}>複製借閱訊息</button>
-    </div>
-    {feedback === "copied" && <p role="status">已複製，請到稻站聊天室貼上。</p>}
-    {feedback === "select" && <label className={style.fallback}>請選取並複製這段訊息<textarea readOnly rows={3} value={text} onFocus={e => e.target.select()} /></label>}
-  </details>;
 }
 
 export function StaffContact({ loan }: { loan: LoanContactFields & { returned_at: string | null } }) {
