@@ -25,6 +25,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
     bindings: {
       APP_ORIGIN: "https://www.rinancommons.com",
       LINE_CHANNEL_ID: channel, ADMIN_IDS:"desk-staff",
+      PUBLIC_BORROWING_ENABLED: "true",
       LIBRARY_MAIL_KEY: "test-only-mail-key-with-more-than-32-characters",
       LINE_MESSAGING_CHANNEL_SECRET:"test-secret", LINE_MESSAGING_ACCESS_TOKEN:"test-token",
     },

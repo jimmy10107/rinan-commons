@@ -12,8 +12,16 @@ on:
       - library/backend/schema.sql
       - library/backend/*.test.mjs
       - library/backend/deploy-production.mjs
+      - library/public-release.json
       - .github/workflows/rinan-library-production.yml
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'code-only preserves D1 schema, credentials and schedules; full also applies schema and integrations'
+        type: choice
+        options: [code-only, full]
+        default: code-only
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -27,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -48,12 +56,15 @@ jobs:
           try {
             const response = await runtime.dispatchFetch('https://borrowing.test/api/me/contact');
             if (response.status !== 401) throw Error('The contact endpoint did not require authentication');
+            const closed = await runtime.dispatchFetch('https://borrowing.test/api/borrow', {method:'POST'});
+            if (closed.status !== 503 || (await closed.json()).code !== 'BORROWING_NOT_OPEN') throw Error('Borrowing must be closed unless explicitly enabled');
           } finally {
             await runtime.dispose();
           }
           JS
-      - name: Migrate D1, publish Worker and verify the production endpoints
+      - name: Publish Worker and verify the selected release mode
         env:
+          LIBRARY_DEPLOY_MODE: ${{ github.event.inputs.mode || 'code-only' }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           LIBRARY_MAIL_KEY: ${{ secrets.LIBRARY_MAIL_KEY }}

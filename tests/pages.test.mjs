@@ -352,7 +352,7 @@ test('booking system is deployed only at the unlisted /booking/test/ path', () =
   }
 });
 
-test('library member and staff routes opt out of indexing', () => {
+test('library notice and staff routes opt out of indexing; shelf stays read-only', () => {
   for (const route of ['library', 'library/admin']) {
     const html = readFileSync(path.join(root, route, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="noindex, nofollow"/);
@@ -363,5 +363,15 @@ test('library member and staff routes opt out of indexing', () => {
   const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   assert.doesNotMatch(sitemap, /\/library\//);
   const shelf = readFileSync(path.join(root, 'books', 'index.html'), 'utf8');
-  assert.match(shelf, /https:\/\/liff\.line\.me\/2012936362-g8hruTYz/);
+  const shelfApp = readFileSync(path.join(root, 'books', 'app.js'), 'utf8');
+  assert.doesNotMatch(shelf, /href="[^"]*(?:\/library\/|liff\.line\.me)/);
+  assert.doesNotMatch(shelfApp, /data-borrow|href="[^"]*\/library\//);
+  assert.match(shelfApp, /\/api\/shelf-status/);
+  const release = JSON.parse(readFileSync(new URL('../library/public-release.json', import.meta.url), 'utf8'));
+  if (!release.borrowingEnabled) {
+    const notice = readFileSync(path.join(root, 'library', 'index.html'), 'utf8');
+    assert.match(notice, /借閱服務(?:<br[^>]*\/?>)?尚未開放/);
+    assert.match(notice, /繼續逛書架/);
+    assert.doesNotMatch(notice, /<form|<input|static\.line-scdn\.net|確認借閱|首次借書・加入會員/);
+  }
 });

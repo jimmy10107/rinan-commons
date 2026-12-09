@@ -88,11 +88,21 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (!methods.includes(request.method)) return json({ error: 'method not allowed' }, 405);
 
+    // Keep old tabs and direct clients from creating loans before the public launch.
+    // Closing borrowing must not touch authentication, inventory or existing loans.
+    const publicBorrowingEnabled = env.PUBLIC_BORROWING_ENABLED === 'true';
+    if (url.pathname === '/api/borrow' && !publicBorrowingEnabled) {
+      return json({
+        code: 'BORROWING_NOT_OPEN',
+        error: '借閱服務尚未開放，開放時間將另行公告。',
+      }, 503);
+    }
+
     const db = env.DB;
     try {
       if (url.pathname === '/api/health') {
         const row = await db.prepare('SELECT EXISTS(SELECT 1 FROM books WHERE active = 1) AS ready').first();
-        return json({ ok: row.ready === 1 }, row.ready === 1 ? 200 : 503);
+        return json({ ok: row.ready === 1, publicBorrowingEnabled }, row.ready === 1 ? 200 : 503);
       }
 
       const path = url.pathname;
