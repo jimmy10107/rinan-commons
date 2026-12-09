@@ -1,5 +1,6 @@
 // Private transactional mail endpoint. Both services hold a dedicated shared key.
 import nodemailer from "npm:nodemailer@6.9.16";
+import { verificationMail } from "./template.mjs";
 const user = Deno.env.get("GMAIL_USER") || "rinancommons@gmail.com";
 const password = (Deno.env.get("GMAIL_APP_PASSWORD") || "").replace(/\s+/g, "");
 const key = Deno.env.get("LIBRARY_MAIL_KEY") || "";
@@ -22,19 +23,20 @@ Deno.serve(async (req) => {
       await transport.verify();
       return new Response(null, { status: 204 });
     }
-    const { email, code } = await req.json();
+    const { email, code, purpose = "login" } = await req.json();
     if (
       typeof email !== "string" ||
       email.length > 254 ||
       !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) ||
-      !/^\d{6}$/.test(code)
+      typeof code !== "string" ||
+      !/^\d{6}$/.test(code) ||
+      !["register", "login"].includes(purpose)
     )
       return new Response(null, { status: 400 });
     await transport.sendMail({
-      from: `"稻站書架" <${user}>`,
+      from: `"日南稻站｜借書會員" <${user}>`,
       to: email,
-      subject: "稻站書架會員驗證碼",
-      text: `你的驗證碼是 ${code}，10 分鐘內有效。若你沒有申請，請忽略這封信。`,
+      ...verificationMail(code, purpose),
     });
     return new Response(null, { status: 204 });
   } catch (error) {

@@ -218,6 +218,14 @@
 .lineSteps li::marker { color: #237146; font-weight: 750; }
 .lineStatusActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 18px 0; }
 .lineStatusActions span { color: var(--muted); font-size: 13px; }
+.lineLoginPanel { max-width: 700px; margin: 30px auto; padding: 30px; border: 1px solid var(--line); border-radius: 28px; background: white; outline: none; }
+.lineLoginPanel h2 { margin: 16px 0 8px; font-size: 27px; line-height: 1.5; font-weight: 800; }
+.lineLoginPanel p { margin: 8px 0; color: var(--muted); }
+.lineLoginIcon { display: block; width: 64px; height: 64px; }
+.lineLoginIcon svg { display: block; width: 100%; height: 100%; }
+.lineLinkIntro { margin: 20px 0; padding: 22px; border-radius: 22px; background: #eaf5ee; }
+.lineLinkIntro h2 { margin: 0 0 10px; font-size: 24px; line-height: 1.5; }
+.lineLinkIntro p { margin: 8px 0; color: #375a40; }
 @keyframes selectedPop { from { transform: scale(.8); } to { transform: scale(1); } }
 @keyframes panelIn { from { opacity: .6; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes bagIn { from { opacity: .6; } to { opacity: 1; } }

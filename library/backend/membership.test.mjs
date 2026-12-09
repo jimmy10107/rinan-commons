@@ -37,6 +37,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
       if (req.url.endsWith("/oauth2/v2.1/verify")) {
         const id = new URLSearchParams(await req.text()).get("id_token");
         if (id === "desk-token") return Response.json({aud:channel,sub:"desk-staff"});
+        if (id === "chat-only-line-test") return Response.json({aud:channel,sub:recipient});
         return id === "line-test"
           ? Response.json({ aud: channel, sub: "line-reader" })
           : Response.json({}, { status: 400 });
@@ -90,6 +91,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
   const { id } = await start.json();
   await waitForMail(1);
   assert.equal(mail[0].email, email);
+  assert.equal(mail[0].purpose, "register");
   const verify = () => api("auth/verify", null, { id, code: mail[0].code });
   assert.equal((await api("me/profile")).status, 401);
   const session = await verify();
@@ -112,6 +114,7 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
   assert.deepEqual(Object.keys(unknown), Object.keys(known));
   await waitForMail(2);
   assert.equal(mail[1].email, email);
+  assert.equal(mail[1].purpose, "login");
   for (let i = 0; i < 5; i++)
     assert.equal(
       (
@@ -138,6 +141,11 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
   assert.ok(
     Math.abs(Date.parse(general.due) - Date.now() - 14 * 86400000) < 5000,
   );
+  // A LINE token alone or a claimed display identity must never link a phone member.
+  assert.equal((await (await api("me/profile", "line-test")).json()).profile, null);
+  assert.equal((await api("me/line", "line-test", {}, { "X-Library-Line": "line-test" })).status, 403);
+  assert.equal((await api("me/line", token, {}, { "X-Library-Line": "not-a-verified-token" })).status, 401);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM library_line_links").first()).n, 0);
   assert.equal(
     (await api("me/line", token, {}, { "X-Library-Line": "line-test" })).status,
     200,
@@ -165,6 +173,11 @@ test("registered phone member, verified LINE friend and one renewal", async (t) 
   assert.equal((await webhook(success)).status,200);
   assert.equal((await webhook(success)).status,200);
   assert.equal((await (await api("me/profile",token)).json()).chat,true);
+  // Chat recipients may belong to a different provider; only the explicit login link grants access.
+  assert.equal((await (await api("me/profile", "chat-only-line-test")).json()).profile, null);
+  assert.deepEqual(await (await api("me/loans", "chat-only-line-test")).json(), []);
+  assert.equal((await api("me/line", token, {}, { "X-Library-Line": "chat-only-line-test" })).status, 409);
+  assert.equal((await (await api("me/profile", "line-test")).json()).profile.name, "小禾");
   const borrow = await api(
     "borrow",
     token,

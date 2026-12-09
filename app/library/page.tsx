@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import release from "../../library/public-release.json";
 import styles from "./notice.module.css";
 import { StaffHandoff } from "./staff-handoff";
+import { readBookMetadata } from "../../library/book-categories";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default async function LibraryPage() {
   if (release.borrowingEnabled) {
     const { LibraryReader } = await import("../../library/reader");
-    return <LibraryReader />;
+    return <LibraryReader bookMetadata={readBookMetadata()} />;
   }
 
   return (

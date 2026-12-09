@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { LibraryRecords } from "./reader";
 import { MemberLogin } from "./member-login";
 import { LibraryBrand } from "./brand";
+import type { BookMetadataMap } from "./book-categories";
 import { createReviewLibrary, reviewSdk, type ReviewBook } from "./review-memory";
 import readerStyles from "./reader.module.css";
 import styles from "./review.module.css";
@@ -11,7 +12,7 @@ import styles from "./review.module.css";
 type View = "reader" | "staff" | "login";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-export function LibraryReview({ catalog }: { catalog: ReviewBook[] }) {
+export function LibraryReview({ catalog, bookMetadata }: { catalog: ReviewBook[]; bookMetadata?: BookMetadataMap }) {
   const [view, setView] = useState<View>("reader");
   const [revision, setRevision] = useState(0);
   const [friend, setFriend] = useState(false);
@@ -70,6 +71,7 @@ export function LibraryReview({ catalog }: { catalog: ReviewBook[] }) {
           api={view === "staff" ? memory.staffApi : memory.readerApi}
           admin={view === "staff"}
           registered
+          bookMetadata={bookMetadata}
           linked={friend}
           initialTab={view === "staff" ? "staff-loans" : "books"}
           preview

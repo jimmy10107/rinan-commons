@@ -1,0 +1,120 @@
+.browser { min-width: 0; }
+.controls { padding: 22px; border: 1px solid #d5d4cf; border-radius: 26px; background: #fff; }
+.searchLabel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: #231f20; font-weight: 750; font-size: 18px; }
+.searchLabel > span { color: #62605c; font-size: 14px; font-weight: 400; }
+.searchWrap { position: relative; margin-top: 8px; }
+.searchWrap > svg { position: absolute; top: 50%; left: 17px; width: 23px; height: 23px; transform: translateY(-50%); color: #6b675f; pointer-events: none; }
+.browser .search { display: block; width: 100%; min-width: 0; min-height: 56px; margin: 0; padding: 12px 16px 12px 50px; border: 1.5px solid #aaa79e; border-radius: 16px; color: #231f20; background: #fafaf7; font: inherit; font-size: 17px; }
+.search::placeholder { color: #767167; opacity: 1; }
+.filterRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: end; gap: 16px; margin-top: 18px; }
+.categoryLabel, .availability legend { color: #5d584e; font-size: 14px; font-weight: 600; }
+.categoryLabel { display: block; min-width: 0; }
+.categoryLabel select { display: block; width: 100%; min-width: 0; min-height: 54px; margin-top: 6px; padding: 10px 38px 10px 14px; border: 1.5px solid #aaa79e; border-radius: 16px; color: #231f20; background: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.availability { min-width: 0; border: 0; margin: 0; padding: 0; }
+.availability legend { margin: 0 0 6px; padding: 0; }
+.availability > div { display: flex; gap: 4px; min-height: 54px; padding: 4px; border-radius: 16px; background: #eeeee8; }
+.browser .availability button { display: flex; align-items: center; justify-content: center; flex: 1 1 0; gap: 5px; min-width: 0; min-height: 46px; margin: 0; padding: 8px; border: 0; border-radius: 12px; background: transparent; color: #625b4f; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.browser .availability button[aria-pressed="true"] { color: #fff; background: #31553b; box-shadow: 0 2px 6px #1c3d2022; }
+.availability button small { font-size: 12px; opacity: .85; font-variant-numeric: tabular-nums; }
+.randomPrompt { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e6e3da; }
+.randomPrompt strong, .randomPrompt > div > span { display: block; }
+.randomPrompt strong { color: #231f20; font-size: 16px; font-weight: 700; }
+.randomPrompt > div > span { margin-top: 3px; color: #726b60; font-size: 13px; line-height: 1.6; }
+.browser .randomButton { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin: 0; padding: 12px 19px; border: 1px solid #d2ab65; border-radius: 16px; background: #f4ddb2; color: #4b371b; font-size: 16px; font-weight: 750; }
+.randomButton svg, .pickAgain svg { width: 24px; height: 24px; flex-shrink: 0; }
+.resultLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 14px; min-height: 50px; margin: 12px 0 0; color: #696357; font-size: 14px; }
+.resultLine p { margin: 0; }
+.resultLine strong { color: #231f20; font-size: 17px; }
+.browser .resultLine button { padding: 8px 12px; min-height: 44px; background: transparent; border: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.browseHint { margin: 0 0 14px; color: #686154; font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.card { display: flex; flex-direction: column; min-width: 0; padding: 17px; border: 2px solid transparent; border-radius: 25px; background: #fff; box-shadow: 0 2px 9px #231f2007; scroll-margin-block-start: 20px; scroll-margin-block-end: calc(150px + env(safe-area-inset-bottom)); }
+.card[data-selected="true"] { border-color: #47734b; background: #f5faf1; }
+.cardTop { min-width: 0; }
+.cover { display: flex; align-items: center; justify-content: center; position: relative; height: 210px; padding: 13px; border-radius: 18px; background: #f3f2ed; }
+.cover img { display: block; width: auto; max-width: 100%; height: 100%; object-fit: contain; box-shadow: 0 4px 9px #231f2018; }
+.coverPlaceholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; max-width: 80%; color: #9b927e; text-align: center; }
+.coverPlaceholder svg { width: 42px; height: 42px; }
+.coverPlaceholder > span { font-size: 17px; color: #6b604a; }
+.selectedMark { display: grid; place-items: center; position: absolute; top: 9px; right: 9px; width: 30px; height: 30px; color: white; border-radius: 50%; background: #3f6843; box-shadow: 0 2px 6px #231f2022; }
+.selectedMark svg { width: 20px; height: 20px; }
+.bookInfo { min-width: 0; padding-top: 12px; }
+.cardMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; margin-bottom: 7px; color: #6c6455; font-size: 12px; }
+.cardMeta > span { color: #6d6250; font-weight: 600; }
+.cardMeta small { font-size: 11px; }
+.status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; color: #6c675f; background: #eeeae3; border-radius: 99px; font-size: 12px; line-height: 1.7; }
+.status[data-available="true"] { color: #3d6130; background: #e8efdd; }
+.status > span { font-size: 9px; }
+.title { margin: 9px 0 5px; color: #231f20; font-size: 21px; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
+.author { margin: 0; color: #746e64; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.bookDescription { margin: 8px 0 0; border-top: 1px solid #e6e3da; color: #625e55; font-size: 14px; line-height: 1.8; }
+.bookDescription summary { min-height: 44px; padding: 10px 0 8px; cursor: pointer; font-size: 13px; }
+.bookDescription > strong { display: block; margin: 4px 0; color: #423b30; font-size: 14px; font-weight: 600; }
+.bookDescription p { margin: 5px 0 14px; }
+.cardAction { margin-top: auto; padding-top: 12px; }
+.browser .chooseButton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 11px 12px; border: 1px solid #231f20; border-radius: 16px; background: #231f20; color: white; font-size: 16px; font-weight: 750; }
+.browser .chooseButton[aria-pressed="true"] { border-color: #a3b894; background: #e7efdf; color: #34502a; }
+.browser .chooseButton:disabled { color: #767164; border-color: #dedbd2; background: #efeee8; }
+.cardHint { margin: 6px 0 0; color: #706a60; font-size: 11px; text-align: center; line-height: 1.6; }
+.more { display: grid; justify-items: center; gap: 8px; margin: 24px 0 8px; }
+.browser .more button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: min(100%, 280px); min-height: 56px; border: 1px solid #b4ae9f; border-radius: 18px; background: #fff; color: #353024; font-size: 17px; font-weight: 700; }
+.more p { margin: 0; color: #5f5b51; font-size: 15px; }
+.more small { color: #7c7569; font-size: 13px; }
+.recommendation { margin: 22px 0; padding: 20px; border: 2px solid #d8bc84; border-radius: 26px; background: #f7ebd6; scroll-margin-block: 20px 140px; }
+.recommendationHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.recommendationHeading > div > span { color: #7a6640; font-size: 13px; }
+.recommendationHeading h3 { margin: 3px 0 0; color: #42351d; font-size: 25px; line-height: 1.4; }
+.browser .dismissButton { min-height: 44px; padding: 8px 10px; border: 0; color: #786441; background: transparent; font-size: 13px; white-space: nowrap; }
+.recommendation .cardTop { display: flex; align-items: flex-start; gap: 20px; }
+.recommendation .cover { width: 140px; height: 190px; flex: 0 0 140px; }
+.recommendation .bookInfo { padding-top: 5px; flex: 1; }
+.recommendation .title { font-size: 23px; }
+.recommendation .cardMeta { justify-content: flex-start; }
+.browser .pickAgain { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; margin-top: 12px; border-color: #d2bc93; border-radius: 16px; color: #6d562d; background: #fff9ee; }
+.empty { padding: 30px 22px; border: 1px dashed #b8b3a5; border-radius: 24px; background: #fffaf0; text-align: center; }
+.empty > svg { display: block; width: 35px; height: 35px; margin: 0 auto 12px; color: #8a7a60; }
+.empty h3 { margin: 0 0 8px; font-size: 21px; color: #3c3529; }
+.empty p { margin: 0 0 16px; color: #746953; font-size: 15px; }
+.empty > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.loading { display: grid; justify-items: center; padding: 36px 20px; color: #716955; }
+.loading > span { display: block; width: 30px; height: 30px; border: 3px solid #e1dacb; border-top-color: #9f895e; border-radius: 50%; animation: turn 1s linear infinite; }
+.capacity { margin-top: 18px; padding: 12px 16px; border-radius: 16px; color: #6b542a; background: #f7e8c8; font-size: 15px; }
+.browser button:focus-visible, .browser input:focus-visible, .browser select:focus-visible, .browser summary:focus-visible, .card:focus-visible, .recommendation:focus-visible { outline: 3px solid #31553b; outline-offset: 4px; }
+.srOnly { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (max-width: 850px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .controls { padding: 17px; border-radius: 23px; }
+  .searchLabel { display: block; font-size: 17px; }
+  .searchLabel > span { display: block; margin-top: 2px; font-size: 13px; }
+  .filterRow { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .randomPrompt { flex-direction: column; align-items: stretch; gap: 13px; }
+  .browser .randomButton { width: 100%; min-height: 54px; }
+  .randomPrompt strong { font-size: 16px; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .card { padding: 15px; border-radius: 22px; }
+  .cardTop, .recommendation .cardTop { display: flex; align-items: flex-start; gap: 15px; }
+  .cover, .recommendation .cover { width: 88px; height: 128px; flex: 0 0 88px; padding: 8px; border-radius: 13px; }
+  .cover img { max-height: 100%; max-width: 100%; width: auto; height: auto; }
+  .bookInfo, .recommendation .bookInfo { flex: 1; padding: 0; }
+  .title, .recommendation .title { font-size: 19px; margin-top: 8px; }
+  .cardMeta { justify-content: flex-start; gap: 2px 8px; margin-bottom: 6px; }
+  .cardMeta small { font-size: 11px; }
+  .author { font-size: 12px; }
+  .bookDescription summary { min-height: 44px; }
+  .selectedMark { width: 25px; height: 25px; top: 5px; right: 5px; }
+  .selectedMark svg { width: 17px; height: 17px; }
+  .recommendation { padding: 15px; border-radius: 23px; }
+  .recommendationHeading h3 { font-size: 22px; }
+}
+@media (max-width: 360px) {
+  .controls { padding: 15px; }
+  .browser .availability button { gap: 3px; padding-inline: 4px; font-size: 13px; }
+  .availability button small { font-size: 11px; }
+  .cardTop, .recommendation .cardTop { gap: 11px; }
+  .cover, .recommendation .cover { width: 76px; height: 114px; flex-basis: 76px; }
+  .card, .recommendation .card { padding: 13px; }
+  .title, .recommendation .title { font-size: 18px; }
+  .status { font-size: 11px; padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .loading > span { animation: none; } }
