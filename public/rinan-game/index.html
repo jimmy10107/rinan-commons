@@ -27,6 +27,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--soft)
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script defer src="../analytics/track.js"></script>
 </head>
 <body class="menu">
 
@@ -61,7 +62,7 @@ body.talk #joy,body.talk #act,body.talk #btns{display:none}
 <div id="labels"></div>
 <div id="hud">
   <div class="chip"><div id="era"></div><div id="chain"></div><div id="hint"></div></div>
-  <div id="btns"><button id="bMusic">音樂</button><button id="bBag">背包</button><button id="bPanel">我的能力</button><button id="bQ">畫質：高</button></div>
+  <div id="btns"><button id="bMusic">音樂</button><button id="bBag" data-rinan-action="game_action" data-rinan-item="bag">背包</button><button id="bPanel" data-rinan-action="game_action" data-rinan-item="panel">我的能力</button><button id="bQ">畫質：高</button></div>
 </div>
 <div id="toast" role="status"></div>
 <div id="joy" aria-label="移動搖桿"><div id="knob"></div></div>
@@ -129,7 +130,7 @@ body.cine #hud,body.cine #joy,body.cine #act,body.cine #labels,body.menu #hud,bo
     <h1>從日南新手村出發</h1>
     <p class="lead">人生是一連串的選擇。一個在日南長大的學長，把自己這十幾年的故事做成一款遊戲。從他家門口出發，每一站先換你做選擇，再看他當時選了什麼、後來變成怎樣。每走完一站，你會多學到一招、多一個夥伴、背包多一樣道具，地圖會變大，音樂也會多一種樂器。</p>
     <p class="how">手機：左下角搖桿走路，手指拖畫面可以轉方向，走到發光的地方按右下角按鈕。<br>電腦：WASD 或方向鍵走路，按 E 對話，滾輪拉遠拉近。<br>有背景音樂，記得開聲音。</p>
-    <div class="rowb"><button id="bNew" class="pri">開始</button><button id="bCont" hidden>接著上次玩</button></div>
+    <div class="rowb"><button id="bNew" data-rinan-action="game_action" data-rinan-item="start" class="pri">開始</button><button id="bCont" data-rinan-action="game_action" data-rinan-item="resume" hidden>接著上次玩</button></div>
   </div>
 </div>
 <div id="create" class="scr" hidden>
@@ -698,7 +699,7 @@ $('#bNew').onclick=()=>{auInit();const m=S.music;if(S.name){S=fresh();S.music=m;
 $('#bCont').onclick=()=>{auInit();$('#start').hidden=true;playing=true;hud();startCut('swoop',2.4)};
 $('#bReset').onclick=()=>{STATS.forEach(k=>S.stats[k]=5);sliders()};
 $('#bGo').onclick=()=>{auInit();S.name=$('#nm').value.trim()||'日南冒險者';save();$('#create').hidden=true;playing=true;hud();titleCard('第 0 站','從日南新手村出發','跟著學長，走一次他走過的路',3000);startCut('swoop',3.2,()=>run('intro'))};
-function showEnd(){const a=S.ans;$('#endCard').innerHTML=`<h2>${esc(S.name)}</h2><div style="margin-top:8px">${bars(0)}</div>${chainList()}<h3 style="font-size:18px;margin:12px 0 4px">我的選擇路線</h3><table class="route"><tbody>${CH.map((c2,i)=>`<tr><td>${c2.era}</td><td>${esc((a.pick||{})[i]||'—')}</td></tr>`).join('')}</tbody></table><dl><dt>夥伴</dt><dd>${esc([...S.got.map(i=>FR[i].n),...(a.char?[a.char.n]:[])].join('、')||'—')}</dd><dt>舊軍營想變成</dt><dd>${esc(a.house||'—')}</dd><dt>我的角色</dt><dd>${a.char?esc(a.char.n+'｜'+a.char.j):'—'}</dd><dt>這學期加兩點</dt><dd>${a.grow?esc(a.grow.st):'—'}</dd><dt>先做的小事</dt><dd>${a.grow?esc(a.grow.act):'—'}</dd></dl>`;$('#end').hidden=false}
+function showEnd(){window.RinanAnalytics?.track('game_action','complete');const a=S.ans;$('#endCard').innerHTML=`<h2>${esc(S.name)}</h2><div style="margin-top:8px">${bars(0)}</div>${chainList()}<h3 style="font-size:18px;margin:12px 0 4px">我的選擇路線</h3><table class="route"><tbody>${CH.map((c2,i)=>`<tr><td>${c2.era}</td><td>${esc((a.pick||{})[i]||'—')}</td></tr>`).join('')}</tbody></table><dl><dt>夥伴</dt><dd>${esc([...S.got.map(i=>FR[i].n),...(a.char?[a.char.n]:[])].join('、')||'—')}</dd><dt>舊軍營想變成</dt><dd>${esc(a.house||'—')}</dd><dt>我的角色</dt><dd>${a.char?esc(a.char.n+'｜'+a.char.j):'—'}</dd><dt>這學期加兩點</dt><dd>${a.grow?esc(a.grow.st):'—'}</dd><dt>先做的小事</dt><dd>${a.grow?esc(a.grow.act):'—'}</dd></dl>`;$('#end').hidden=false}
 $('#bBack').onclick=()=>{$('#end').hidden=true};
 $('#bCopy').onclick=()=>{const a=S.ans;const t=`【${S.name} 的角色卡】\n${STATS.map(k=>k+' '+S.stats[k]).join('｜')}\n技能串：${CH.slice(0,S.ch).map(c2=>c2.skill).join(' → ')}\n夥伴：${[...S.got.map(i=>FR[i].n),...(a.char?[a.char.n]:[])].join('、')||'—'}\n舊軍營想變成：${a.house||'—'}\n我的角色：${a.char?a.char.n+'｜'+a.char.j:'—'}\n這學期加兩點：${a.grow?a.grow.st+'，'+a.grow.act:'—'}\n我的選擇：${CH.map((c2,i)=>(S.ans.pick||{})[i]||'—').join(' → ')}\n下一個選擇，輪到我了。`;
  navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$('#bCopy').textContent='複製好了'},()=>{$('#bCopy').textContent='沒辦法複製，請截圖'})};

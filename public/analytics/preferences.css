@@ -1,0 +1,42 @@
+.rinan-analytics-settings {
+  position: fixed;
+  inset: auto auto max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  z-index: 500;
+  padding: 5px 10px;
+  border: 1px solid #63765b;
+  border-radius: 4px;
+  background: #fbf7ec;
+  color: #283a28;
+  font: 600 13px/1.5 system-ui, sans-serif;
+  cursor: pointer;
+}
+.rinan-analytics-preferences {
+  position: fixed;
+  inset: auto auto 48px 12px;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 64px);
+  overflow: auto;
+  margin: 0;
+  padding: 18px;
+  box-sizing: border-box;
+  border: 1px solid #63765b;
+  border-radius: 8px;
+  background: #fbf7ec;
+  color: #283a28;
+  font: 16px/1.55 system-ui, sans-serif;
+}
+.rinan-analytics-preferences::backdrop { background: #14211955; }
+.rinan-analytics-preferences h2 { font-size: 20px; margin: 0 0 8px; color: inherit; }
+.rinan-analytics-preferences p { margin: 0 0 10px; }
+.rinan-analytics-preferences label { display: block; margin: 8px 0; }
+.rinan-analytics-preferences form > div { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.rinan-analytics-preferences button {
+  border: 1px solid #63765b;
+  background: #fffdf5;
+  color: #283a28;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.rinan-analytics-preferences button[type="submit"] { background: #283a28; color: #fffdf5; }

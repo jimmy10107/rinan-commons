@@ -1,3 +1,4 @@
+import { AnalyticsNavigation } from "./analytics-navigation";
 import { AmbientTools } from "./ambient-tools";
 import type { Metadata } from "next";
 import "./globals.css";
@@ -20,5 +21,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="zh-Hant"><body>{children}<AmbientTools/></body></html>;
+  return <html lang="zh-Hant"><body>{children}<AmbientTools/><AnalyticsNavigation/><script defer src={`${basePath}/analytics/track.js`}/></body></html>;
 }

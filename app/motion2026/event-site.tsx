@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { chapters, organizations, placeMapUrl, places, programs, site, vendors } from "../content";
+import { trackInteraction } from "../analytics-navigation";
 import { sitePath } from "../site-path";
 import { CopyrightLine } from "../site-shell";
 
@@ -19,6 +20,7 @@ export default function EventSite() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   const switchView = (next: View) => {
+    trackInteraction("event_tab", next === "1024" ? "opening" : next === "1025" ? "market" : "local");
     setView(next);
     if (location.hash !== `#${next}`) history.pushState(null, "", `#${next}`);
     requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));

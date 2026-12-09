@@ -42,7 +42,7 @@ export function WallView() {
     return () => window.clearTimeout(id);
   }, [mode, session]);
   return <div ref={host} className={s.viewer}>
-    <div className={s.toolrow}><strong>稻站植生牆</strong><button type="button" onClick={() => mode === 'watch' ? setMode('paused') : start()}>
+    <div className={s.toolrow}><strong>稻站植生牆</strong><button type="button" data-rinan-action="wall_mode" data-rinan-item={mode === 'watch' ? 'pause' : 'open'} onClick={() => mode === 'watch' ? setMode('paused') : start()}>
       {mode === 'watch' ? '暫停畫面' : mode === 'idle' ? '載入花園' : mode === 'paused' ? '繼續觀看' : '重新載入'}</button>
       <a href={wallUrl} target="_blank" rel="noopener noreferrer">操作完整花園 ↗</a></div>
     {mode === 'watch' ? <div className={s.frame}><iframe key={session} src={wallUrl} title="日南稻站互動植生牆" referrerPolicy="strict-origin-when-cross-origin" /></div> :

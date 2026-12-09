@@ -1,0 +1,356 @@
+(() => {
+  const owner = ['www.rinancommons.com'];
+  const embeddedMap = window.parent !== window;
+  if (!owner.includes(location.hostname) || window.RinanAnalytics) return;
+  const publicPages = new Set([
+    '/', '/about/', '/visit/', '/explore/', '/maps/', '/stories/', '/plants/',
+    '/books/', '/passport/', '/copyright/', '/motion2026/', '/motion2026/market/',
+    '/walk/2026/', '/exhibition/to-and-from/', '/library/', '/rinan-game/', '/rinan-talk/',
+  ]);
+  const story = /^\/stories\/[a-z0-9-]{1,80}\/$/;
+  const key = 'rinan-analytics-consent-v1';
+  const scriptUrl = document.currentScript?.src || location.origin + '/analytics/track.js';
+  const campaignKeys = ['source', 'medium', 'campaign', 'id', 'content'];
+  const campaignValue = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
+  const gaId = 'G-3Z5DDYMHT7';
+  const pixelId = '1629458615865988';
+  const actions = new Set([
+    'book_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place',
+    'map_route', 'map_filter', 'map_search', 'map_toggle', 'plant_model', 'plant_stage',
+    'plant_mode', 'plant_controls', 'event_tab', 'quiz_open', 'quiz_answer', 'quiz_complete',
+    'quiz_line_open', 'wall_mode', 'game_action', 'talk_navigation',
+  ]);
+  let choice = readChoice();
+  let gaStarted = false;
+  let metaStarted = false;
+  let gaPage = '';
+  let metaPage = '';
+  let previousPage = '';
+  let activeSince = null;
+  let lastTime = null;
+  let depths = new Set();
+  let preferences;
+  let scrollQueued = false;
+
+  function pathFor(pathname) {
+    const path = pathname.replace(/^\/rinan-commons(?=\/|$)/, '').replace(/\/index\.html$/, '/');
+    return path.endsWith('/') ? path : path + '/';
+  }
+  function allowed(path) {
+    return publicPages.has(path) || story.test(path);
+  }
+  function privacySignal() {
+    return navigator.globalPrivacyControl === true || ['1', 'yes'].includes(navigator.doNotTrack);
+  }
+  function readChoice() {
+    if (privacySignal()) return { analytics: false, marketing: false };
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      if (value && typeof value.analytics === 'boolean' && typeof value.marketing === 'boolean') return value;
+    } catch {}
+    return null;
+  }
+  function saveChoice(value) {
+    if (privacySignal()) value = { analytics: false, marketing: false };
+    const revoke = (choice?.analytics && !value.analytics) || (choice?.marketing && !value.marketing);
+    choice = value;
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    preferences?.close();
+    const button = document.querySelector('.rinan-analytics-settings');
+    if (button) button.textContent = '隱私設定';
+    if (revoke) {
+      if (!value.analytics) window['ga-disable-' + gaId] = true;
+      if (metaStarted && !value.marketing) window.fbq('consent', 'revoke');
+      location.reload();
+      return;
+    }
+    page();
+  }
+  function load(src) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = src;
+    script.referrerPolicy = 'no-referrer';
+    document.head.append(script);
+  }
+  function beginGA() {
+    if (gaStarted) return;
+    gaStarted = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    window.gtag('consent', 'default', {
+      analytics_storage: 'denied', ad_storage: 'denied',
+      ad_user_data: 'denied', ad_personalization: 'denied',
+    });
+    window.gtag('consent', 'update', { analytics_storage: 'granted' });
+    window.gtag('js', new Date());
+    window.gtag('config', gaId, {
+      send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+      page_location: location.origin + gaPage, page_referrer: referrer(), page_title: gaPage,
+    });
+    load('https://www.googletagmanager.com/gtag/js?id=' + gaId);
+  }
+  function referrer() {
+    try {
+      const url = new URL(document.referrer);
+      if (!['http:', 'https:'].includes(url.protocol)) return '';
+      return owner.includes(url.hostname) && allowed(pathFor(url.pathname))
+        ? url.origin + pathFor(url.pathname) : url.origin + '/';
+    } catch { return ''; }
+  }
+  function attribution() {
+    const query = new URLSearchParams(location.search);
+    const out = {};
+    for (const name of campaignKeys) {
+      const value = query.get('utm_' + name);
+      if (value && campaignValue.test(value) && !/\d{8}/.test(value)) out['campaign_' + name] = value;
+    }
+    if (out.campaign_campaign) {
+      out.campaign_name = out.campaign_campaign;
+      delete out.campaign_campaign;
+    }
+    return out;
+  }
+  function metaAllowed(path) {
+    if (!choice?.marketing || path === '/library/' || location.hash) return false;
+    for (const [name, value] of new URLSearchParams(location.search)) {
+      const valid = name === 'fbclid'
+        ? /^[a-z0-9_-]{10,200}$/i.test(value)
+        : campaignKeys.some(key => name === 'utm_' + key) && campaignValue.test(value) && !/\d{8}/.test(value);
+      if (!valid) return false;
+    }
+    if (!document.referrer) return true;
+    try {
+      const ref = new URL(document.referrer);
+      return !ref.search && !ref.hash && (owner.includes(ref.hostname) ? allowed(pathFor(ref.pathname)) : ref.pathname === '/');
+    } catch { return false; }
+  }
+  function beginMeta() {
+    if (metaStarted) return;
+    metaStarted = true;
+    if (!window.fbq) {
+      const queue = function () {
+        if (queue.callMethod) queue.callMethod.apply(queue, arguments);
+        else queue.queue.push(arguments);
+      };
+      queue.push = queue;
+      queue.loaded = true;
+      queue.version = '2.0';
+      queue.queue = [];
+      window.fbq = window._fbq = queue;
+    }
+    window.fbq('set', 'autoConfig', false, pixelId);
+    window.fbq('consent', 'grant');
+    window.fbq('init', pixelId);
+    load('https://connect.facebook.net/en_US/fbevents.js');
+  }
+  function send(name, params = {}) {
+    if (!gaStarted || !choice?.analytics || !gaPage || !allowed(pathFor(location.pathname))) return;
+    const now = Date.now();
+    window.gtag('event', name, {
+      send_to: gaId, page_location: location.origin + gaPage,
+      page_title: gaPage, page_referrer: previousPage ? location.origin + previousPage : referrer(),
+      rinan_event_ms: now,
+      ...(lastTime !== null && now - lastTime >= 0 && now - lastTime < 1800000
+        ? { rinan_gap_ms: now - lastTime } : {}),
+      ...params,
+    });
+    lastTime = now;
+  }
+  function flush() {
+    if (activeSince === null) return;
+    const active = Math.round(performance.now() - activeSince);
+    activeSince = null;
+    if (active > 0) send('rinan_page_engagement', { rinan_active_ms: active });
+  }
+  function foreground() {
+    if (choice?.analytics && gaPage && !document.hidden && document.hasFocus() && activeSince === null) {
+      activeSince = performance.now();
+    }
+  }
+  function page() {
+    const path = pathFor(location.pathname);
+    if (!allowed(path)) {
+      flush();
+      gaPage = metaPage = previousPage = '';
+      if (metaStarted) window.fbq('consent', 'revoke');
+      if (gaStarted) window['ga-disable-' + gaId] = true;
+      if (preferences?.open) preferences.close();
+      const button = document.querySelector('.rinan-analytics-settings');
+      if (button) button.hidden = true;
+      return;
+    }
+    installPreferences();
+    if (choice?.analytics && gaPage !== path) {
+      flush();
+      previousPage = gaPage;
+      lastTime = null;
+      gaPage = path;
+      depths = new Set();
+      window['ga-disable-' + gaId] = false;
+      beginGA();
+      window.gtag('set', { page_location: location.origin + path, page_title: path,
+        page_referrer: previousPage ? location.origin + previousPage : referrer() });
+      send('page_view', previousPage ? {} : attribution());
+      foreground();
+    }
+    if (metaPage !== path && metaAllowed(path)) {
+      beginMeta();
+      window.fbq('consent', 'grant');
+      window.fbq('trackSingle', pixelId, 'PageView');
+      metaPage = path;
+    }
+  }
+  function track(action, id) {
+    if (!actions.has(action)) return;
+    const value = typeof id === 'string' && /^[a-z0-9_-]{1,64}$/i.test(id) ? id : undefined;
+    send('rinan_' + action, value ? { rinan_item: value } : {});
+  }
+
+  if (embeddedMap) {
+    // The same-origin map reports user actions through its host page's consent.
+    if (pathFor(location.pathname) === '/maps/') {
+      window.RinanAnalytics = Object.freeze({
+        track(action, id) {
+          if (!action.startsWith('map_')) return;
+          try { if (parent.location.origin === location.origin) parent.RinanAnalytics?.track(action, id); } catch {}
+        },
+      });
+    }
+    return;
+  }
+
+  function installPreferences() {
+    if (!document.body) return;
+    if (!preferences) {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = new URL('preferences.css', scriptUrl);
+      document.head.append(css);
+      const button = document.createElement('button');
+      button.className = 'rinan-analytics-settings';
+      button.type = 'button';
+      button.textContent = choice ? '隱私設定' : '網站量測與隱私';
+      preferences = document.createElement('dialog');
+      preferences.className = 'rinan-analytics-preferences';
+      preferences.setAttribute('aria-label', '網站量測與隱私');
+      preferences.innerHTML = '<form method="dialog"><h2>網站量測與隱私</h2><p>你可選擇是否讓稻站使用 Google Analytics 了解網站使用情況，以及用 Meta Pixel 衡量推廣成效。隨時可在隱私設定變更。</p><label><input type="checkbox" name="analytics"> 網站分析（Google Analytics）</label><label><input type="checkbox" name="marketing"> 行銷衡量（Meta Pixel）</label><div><button type="button" data-action="reject">全部拒絕</button><button type="submit">儲存選擇</button><button type="button" data-action="accept">全部同意</button></div></form>';
+      const form = preferences.querySelector('form');
+      function open() {
+        form.elements.analytics.checked = choice?.analytics === true;
+        form.elements.marketing.checked = choice?.marketing === true;
+        if (!preferences.open) preferences.showModal();
+      }
+      button.addEventListener('click', open);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        saveChoice({ analytics: form.elements.analytics.checked, marketing: form.elements.marketing.checked });
+      });
+      form.querySelector('[data-action="reject"]').addEventListener('click', () => saveChoice({ analytics: false, marketing: false }));
+      form.querySelector('[data-action="accept"]').addEventListener('click', () => saveChoice({ analytics: true, marketing: true }));
+      if (privacySignal()) {
+        form.elements.analytics.disabled = form.elements.marketing.disabled = true;
+        form.querySelector('[data-action="accept"]').hidden = true;
+        form.querySelector('p').textContent = '已依瀏覽器的隱私訊號停用網站分析及行銷衡量。';
+      }
+      document.body.append(preferences, button);
+      // Visiting and using the site is independent of making a tracking choice.
+    }
+    document.querySelector('.rinan-analytics-settings').hidden = !allowed(pathFor(location.pathname));
+  }
+
+  window.RinanAnalytics = Object.freeze({ track, page });
+  function handleVisibility() { if (document.hidden) flush(); else foreground(); }
+  addEventListener('rinan:page', page);
+  addEventListener('pagehide', flush);
+  addEventListener('pageshow', event => { if (event.persisted) { choice = readChoice(); page(); foreground(); } });
+  addEventListener('storage', event => {
+    if (event.key !== key) return;
+    const next = readChoice();
+    if ((choice?.analytics && !next?.analytics) || (choice?.marketing && !next?.marketing)) {
+      if (!next?.analytics) window['ga-disable-' + gaId] = true;
+      if (metaStarted && !next?.marketing) window.fbq('consent', 'revoke');
+      location.reload();
+    } else { choice = next; page(); }
+  });
+  addEventListener('focus', foreground);
+  addEventListener('blur', flush);
+  document.addEventListener('visibilitychange', handleVisibility);
+  setInterval(() => { flush(); foreground(); }, 30000);
+
+  addEventListener('scroll', () => {
+    if (scrollQueued || !choice?.analytics || document.hidden) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => {
+      scrollQueued = false;
+      const height = document.documentElement.scrollHeight;
+      if (height <= innerHeight + 120 || scrollY <= 0) return;
+      const depth = (scrollY + innerHeight) * 100 / height;
+      for (const step of [25, 50, 75, 90]) {
+        if (depth >= step && !depths.has(step)) {
+          depths.add(step);
+          send('rinan_scroll', { rinan_depth: step });
+        }
+      }
+    });
+  }, { passive: true });
+
+  const videoProgress = new WeakMap();
+  document.addEventListener('play', event => {
+    if (choice?.analytics && event.target instanceof HTMLVideoElement && !videoProgress.has(event.target)) {
+      videoProgress.set(event.target, new Set());
+      send('rinan_video', { rinan_item: 'start' });
+    }
+  }, true);
+  document.addEventListener('timeupdate', event => {
+    const video = event.target;
+    if (!choice?.analytics || !(video instanceof HTMLVideoElement) || !Number.isFinite(video.duration) || !video.duration) return;
+    const seen = videoProgress.get(video);
+    if (!seen) return;
+    for (const step of [25, 50, 75]) {
+      if (!seen.has(step) && video.currentTime / video.duration >= step / 100) {
+        seen.add(step);
+        send('rinan_video', { rinan_item: 'progress', rinan_depth: step });
+      }
+    }
+  }, true);
+  document.addEventListener('ended', event => {
+    if (choice?.analytics && event.target instanceof HTMLVideoElement) {
+      send('rinan_video', { rinan_item: 'complete' });
+      videoProgress.delete(event.target);
+    }
+  }, true);
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const mark = target?.closest('[data-rinan-action]');
+    if (mark) track(mark.dataset.rinanAction, mark.dataset.rinanItem);
+    const anchor = target?.closest('a[href]');
+    if (!anchor || anchor.closest('.rinan-analytics-preferences')) return;
+    let url;
+    try { url = new URL(anchor.href); } catch { return; }
+    const path = pathFor(url.pathname);
+    if (anchor.hasAttribute('download') || /\.(pdf|glb|gltf|zip)$/i.test(url.pathname)) {
+      send('rinan_download', { rinan_item: url.pathname.split('.').at(-1)?.toLowerCase().match(/^[a-z0-9]{1,8}$/)?.[0] || 'file' });
+    } else if (owner.includes(url.hostname)) {
+      if (allowed(path) && path !== pathFor(location.pathname)) send('rinan_navigation', { rinan_target: path });
+      else if (path === pathFor(location.pathname) && /^#(?:reward|rules|events|places|top|quiz)$/.test(url.hash)) {
+        send('rinan_section', { rinan_item: url.hash.slice(1) });
+      }
+    } else {
+      const h = url.hostname;
+      const channel = h === 'liff.line.me' || h === 'line.me' || h === 'lin.ee'
+        ? (url.pathname === '/2011673526-qXbEyZzn' ? 'plant_liff' : 'line')
+        : ['my-app-eight-kappa-72.vercel.app','rinancommons.com'].includes(h) ? 'plant_wall'
+          : ['maps.google.com', 'maps.app.goo.gl', 'www.google.com'].includes(h) ? 'map_navigation'
+            : h === 'forms.gle' || h === 'docs.google.com' ? 'form'
+              : ['www.facebook.com', 'www.instagram.com', 'www.threads.com'].includes(h) ? 'social'
+                : ['https:', 'http:'].includes(url.protocol) ? 'other' : '';
+      if (channel) send('rinan_outbound', { rinan_item: channel });
+      const marketingEvent = { plant_liff: 'RinanPlantEntry', map_navigation: 'RinanVisitDirections' }[channel];
+      if (marketingEvent && metaStarted && metaAllowed(pathFor(location.pathname))) {
+        window.fbq('trackSingleCustom', pixelId, marketingEvent);
+      }
+    }
+  });
+  page();
+})();

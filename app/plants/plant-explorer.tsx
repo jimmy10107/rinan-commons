@@ -1,4 +1,5 @@
 'use client';
+import { trackInteraction } from '../analytics-navigation';
 import {useEffect,useRef,useState} from 'react';
 import assets from './assets.json';
 import {sitePath} from '../site-path';
@@ -63,9 +64,9 @@ export default function PlantExplorer(){
  useEffect(()=>{viewer.current?.backlight(backlit);},[backlit,status]);
  useEffect(()=>{viewer.current?.wireframe(wire);},[wire,status]);
  useEffect(()=>{viewer.current?.background(dark);},[dark,status]);
- function select(i:number){setHandoff(false);setIndex(i);setWarmed([]);setFrame(0);setElapsed(0);setReplay(n=>n+1);setPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);setDark(i===4);setMode('whole');setStage(4);setZoomed(false);setShown('');setRotating(false);setBacklit(false);setReferences(false);setQuality('auto');const u=new URL(location.href);u.searchParams.set('plant',assets[i].id);u.searchParams.delete('stage');u.searchParams.delete('mode');history.replaceState(null,'',u);}
- function selectStage(s:number){setHandoff(false);setPlaying(false);setQuality('auto');setStage(s);setMode('whole');setZoomed(false);setShown('');setRotating(false);const u=new URL(location.href);u.searchParams.set('plant',plant.id);u.searchParams.set('stage',String(s+1));u.searchParams.delete('mode');history.replaceState(null,'',u);}
- function stop(){setHandoff(false);setPlaying(false);setActive(false);setStatus('idle');setRotating(false);setBacklit(false);}
+ function select(i:number){trackInteraction('plant_model',assets[i].id);setHandoff(false);setIndex(i);setWarmed([]);setFrame(0);setElapsed(0);setReplay(n=>n+1);setPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);setDark(i===4);setMode('whole');setStage(4);setZoomed(false);setShown('');setRotating(false);setBacklit(false);setReferences(false);setQuality('auto');const u=new URL(location.href);u.searchParams.set('plant',assets[i].id);u.searchParams.delete('stage');u.searchParams.delete('mode');history.replaceState(null,'',u);}
+ function selectStage(s:number){trackInteraction('plant_stage',plant.id+'-'+(s+1));setHandoff(false);setPlaying(false);setQuality('auto');setStage(s);setMode('whole');setZoomed(false);setShown('');setRotating(false);const u=new URL(location.href);u.searchParams.set('plant',plant.id);u.searchParams.set('stage',String(s+1));u.searchParams.delete('mode');history.replaceState(null,'',u);}
+ function stop(){trackInteraction('plant_mode','static');setHandoff(false);setPlaying(false);setActive(false);setStatus('idle');setRotating(false);setBacklit(false);}
  function retry(){stop();requestAnimationFrame(()=>setActive(true));}
  async function snapshot(){if(!viewer.current)return;setSnapshotting(true);try{const blob=await viewer.current.snapshot();if(blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=plant.id+'-3D.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);}}finally{setSnapshotting(false);}}
  const modelReady=active&&['ready','refining','refine-error'].includes(status);
@@ -85,7 +86,7 @@ export default function PlantExplorer(){
      {!ready&&!playing&&!handoff&&<img className="plant-poster" src={poster} srcSet={mode==='macro'?`${assetURL(`previews/${plant.id}-480.webp`)} 480w, ${poster} 960w`:undefined} sizes="(max-width:760px) 100vw, 65vw" alt={`${plant.name}｜${mode==='macro'?'器官特寫':plant.stages[stage].label}的三維模型渲染預覽`} width={960} height={960} fetchPriority="high"/>}
      {(playing||handoff)&&<div className={`plant-film${!playing&&modelReady?' plant-film-release':''}`} aria-label="植物生長影格動畫">{plant.stages.map((s,i)=><img key={s.label} src={frameURL(i)} className={i===frame?'current':''} alt={i===frame?`${plant.name}・${s.label}`:''} aria-hidden={i!==frame} width={1000} height={1040} fetchPriority={i===0?'high':'auto'}/>)}</div>}
      <div className="plant-scene-label"><span>{mode==='macro'?'CLOSE-UP / 器官特寫':'GROWTH / 全株生長'}</span><strong>{plant.name}</strong><small>{plant.latin}</small></div>
-     {!active&&<div className="plant-start"><button onClick={()=>setActive(true)}><span aria-hidden="true">◌</span> 啟動 3D・旋轉看看</button><p>載入這一株，約 {mb(asset.bytes)}</p></div>}
+     {!active&&<div className="plant-start"><button data-rinan-action="plant_mode" data-rinan-item="3d" onClick={()=>setActive(true)}><span aria-hidden="true">◌</span> 啟動 3D・旋轉看看</button><p>載入這一株，約 {mb(asset.bytes)}</p></div>}
      {active&&status==='loading'&&!playing&&<div className="plant-load-badge" role="status">正在準備這個階段的 3D，可先切換影格。<button onClick={stop}>使用靜態模式</button></div>}
      {active&&status==='error'&&!playing&&<div className="plant-loading" role="alert"><p>暫時無法開啟 3D，仍可瀏覽預覽與植物資料。</p><div><button onClick={retry}>重新載入</button><button onClick={stop}>回到預覽</button></div></div>}
      {playing&&<div className="plant-film-caption"><strong>{plant.stages[frame].label}</strong><span>生長影格 · {frame+1} / 5</span><div className="plant-film-track" role="progressbar" aria-label="動畫播放進度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed*100)}><i style={{transform:`scaleX(${elapsed})`}}/></div><small>{warmCount===5?'五個階段的 3D 已準備好':`3D 準備中 · ${warmCount} / 5 個階段`}</small><button onClick={()=>selectStage(frame)}>{modelReady?'直接操作 3D':'略過動畫，選擇階段'}</button></div>}
@@ -94,14 +95,14 @@ export default function PlantExplorer(){
      <span className="plant-image-caption">{playing?'約 12 秒，慢慢走過五個生長姿態':ready?'拖曳旋轉 · 雙指縮放':'植物形態靜態影格'}</span>
     </div>
     <div className="plant-view-controls" aria-label="模型觀察工具">
-     <div><button disabled={!ready} onClick={()=>viewer.current?.view('front')}>正面</button><button disabled={!ready} onClick={()=>viewer.current?.view('back')}>葉背</button><button disabled={!ready} onClick={()=>viewer.current?.view('side')}>側面</button></div>
+     <div><button disabled={!ready} data-rinan-action="plant_controls" data-rinan-item="front" onClick={()=>viewer.current?.view('front')}>正面</button><button disabled={!ready} data-rinan-action="plant_controls" data-rinan-item="back" onClick={()=>viewer.current?.view('back')}>葉背</button><button disabled={!ready} data-rinan-action="plant_controls" data-rinan-item="side" onClick={()=>viewer.current?.view('side')}>側面</button></div>
      <div><button disabled={!ready} aria-label="放大模型" onClick={()=>viewer.current?.zoom(.78)}>＋</button><button disabled={!ready} aria-label="縮小模型" onClick={()=>viewer.current?.zoom(1.28)}>－</button></div>
      <div><button aria-pressed={dark} onClick={()=>setDark(!dark)}>{dark?'淺色背景':'深色背景'}</button><button disabled={!ready} aria-pressed={wire} onClick={()=>setWire(!wire)}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>setBacklit(!backlit)}>逆光</button><button disabled={!ready} aria-pressed={rotating} onClick={()=>setRotating(!rotating)}>{rotating?'停止旋轉':'慢慢轉'}</button></div>
     </div>
     <p className="plant-live" role="status" aria-live="polite">{playing?`先看${plant.name}的生長姿態，3D 同時準備中。`:ready?`${plant.name}・${mode==='macro'?'器官特寫':plant.stages[stage].label}，可以開始觀察。`:active&&status==='loading'?'模型載入中，可先閱讀下方介紹。':'預覽模式，可隨時回到 3D。'}</p>
-    <div className="plant-modes" aria-label="觀察範圍"><button aria-pressed={mode==='macro'} onClick={()=>{setHandoff(false);setPlaying(false);setMode('macro');setZoomed(false);setShown('');const u=new URL(location.href);u.searchParams.delete('stage');u.searchParams.set('mode','macro');history.replaceState(null,'',u);}}>葉與花果特寫</button><button aria-pressed={mode==='whole'} onClick={()=>selectStage(stage)}>全株生長</button></div>
+    <div className="plant-modes" aria-label="觀察範圍"><button data-rinan-action="plant_mode" data-rinan-item="macro" aria-pressed={mode==='macro'} onClick={()=>{setHandoff(false);setPlaying(false);setMode('macro');setZoomed(false);setShown('');const u=new URL(location.href);u.searchParams.delete('stage');u.searchParams.set('mode','macro');history.replaceState(null,'',u);}}>葉與花果特寫</button><button aria-pressed={mode==='whole'} onClick={()=>selectStage(stage)}>全株生長</button></div>
     <div className="plant-stages" aria-label={`${plant.name}的生長狀態`}>{plant.stages.map((s,i)=><button key={s.label} aria-pressed={mode==='whole'&&onStage===i} onClick={()=>selectStage(i)}><small>0{i+1}{warmed.includes(s.lite.file)?' · 3D':''}</small>{s.label}</button>)}</div>
-    <div className="plant-film-replay"><button onClick={()=>{setHandoff(false);setMode('whole');setStage(4);setQuality('auto');setZoomed(false);setRotating(false);viewer.current?.view('front');setFrame(0);setElapsed(0);setReplay(n=>n+1);setPlaying(true);}}>重播生長動畫</button><span>動畫為五個觀察姿態，並非等長生長時間。</span></div>
+    <div className="plant-film-replay"><button data-rinan-action="plant_mode" data-rinan-item="replay" onClick={()=>{setHandoff(false);setMode('whole');setStage(4);setQuality('auto');setZoomed(false);setRotating(false);viewer.current?.view('front');setFrame(0);setElapsed(0);setReplay(n=>n+1);setPlaying(true);}}>重播生長動畫</button><span>動畫為五個觀察姿態，並非等長生長時間。</span></div>
 
    </div>
    <div className="plant-info">
