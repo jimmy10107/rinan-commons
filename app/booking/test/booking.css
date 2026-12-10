@@ -555,6 +555,30 @@
 .bk-easy-foot { margin: 22px 0 0; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.8; }
 .bk-easy-foot a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
+/* 時間格：鎖住的原因用顏色分開（已借出／審核中／來不及） */
+.bk-easy-times button.booked:disabled small { color: var(--bk-booked); font-weight: 700; }
+.bk-easy-times button.pending:disabled small { color: var(--bk-pending-ink); font-weight: 600; }
+
+/* 場地行事曆（公開，2026-12-10）：只有時間、地方、活動名稱，沒有任何個資 */
+.bk-shared { margin-top: 18px; }
+.bk-shared .bk-easy-cal .bk-cal-grid button:not(:disabled) .n { background: transparent; font-weight: 600; }
+.bk-shared .bk-easy-cal .bk-cal-grid button.sel .n { font-weight: 700; }
+.bk-shared .bk-cal-grid .dots { height: 7px; }
+.bk-shared .bk-cal-grid .dots i { width: 7px; height: 7px; }
+.bk-shared .bk-legend { font-size: 14px; }
+.bk-shared-privacy { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); line-height: 1.7; }
+.bk-agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bk-agenda li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-left: 6px solid var(--bk-booked); border-radius: 16px; background: #fff; }
+.bk-agenda li.pending { border-left-color: var(--bk-pending); background: #fffdf6; }
+.bk-agenda .when { font-size: 15px; line-height: 1.5; color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
+.bk-agenda .what { display: grid; gap: 3px; min-width: 0; }
+.bk-agenda .what b { font-size: 18px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.bk-agenda .what b.quiet { font-weight: 500; color: var(--muted); }
+.bk-agenda .what small { font-size: 14px; color: var(--muted); }
+.bk-agenda .tag { padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; white-space: nowrap; color: #fff; background: var(--bk-booked); }
+.bk-agenda .tag.pending { color: var(--bk-pending-ink); background: color-mix(in srgb, var(--bk-pending) 32%, #fff); }
+.bk-easy-taken { margin-top: 8px; }
+
 @media (max-width: 520px) {
   .bk-easy { padding-top: 12px; }
   .bk-easy-choice { min-height: 88px; padding: 14px 16px; gap: 14px; }
@@ -562,6 +586,9 @@
   .bk-easy-row { grid-template-columns: 4.6em 1fr auto; }
   .bk-easy-chips button { min-width: calc(50% - 5px); }
   .bk-easy-chips.small button { min-width: 64px; }
+  .bk-agenda li { grid-template-columns: auto 1fr; gap: 6px 12px; padding: 12px 14px; }
+  .bk-agenda .when { grid-row: span 2; }
+  .bk-agenda .tag { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bk-easy-btn, .bk-easy-choice, .bk-easy-day, .bk-easy-times button, .bk-easy-chips button, .bk-easy-cats button { transition: none; }
@@ -696,6 +723,9 @@
 .bk-adm-contact { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .bk-adm-contact .bk-easy-btn { flex: 1 1 auto; gap: 8px; margin-top: 0; min-height: 54px; padding-inline: 14px; font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bk-adm-small { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+.bk-adm-public { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; line-height: 1.6; }
+.bk-adm-public .bk-adm-inline { color: var(--ink); font-weight: 600; }
+.bk-adm-public .bk-adm-inline:disabled { opacity: .5; cursor: default; }
 .bk-adm-mails { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .bk-adm-mails li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bk-soft); font-size: 15px; color: var(--ink); }
 .bk-adm-mails li.failed { background: #fbeee9; color: #7d2a1d; }

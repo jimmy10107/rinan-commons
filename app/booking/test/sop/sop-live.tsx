@@ -41,6 +41,7 @@ export function EasyRules() {
       : `${s.name}約 ${s.capacity} 人`)).join('；')}。` },
     ...c.spaces.filter(s => s.details?.gear?.length).map(s => ({ icon: '📽️', title: `${s.name}有${s.details!.gear!.join('、')}等可以用`, text: '需要什麼設備，在預約時的「還有想說的嗎？」寫下來。' })),
     { icon: '📩', title: '收到確認信，才算借到', text: '要不要付錢、可以用哪些設備，稻站會在信裡告訴你。' },
+    { icon: '📅', title: '借到的時間會放上場地行事曆', text: '大家看得到時間、地方和活動名稱，看不到你的名字、電話和 Email。已經借出的時間會鎖住，別人不能再借。' },
     ...(c.regular_hours.length ? [{ icon: '🚪', title: `${hoursText(c.regular_hours)}，稻站本來就開著`, text: '這段時間其他人也可能在裡面。' }] : []),
   ];
   return <ul className="bk-sop-rules">

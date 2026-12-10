@@ -18,7 +18,7 @@ type Call = <T>(name: string, args?: Record<string, unknown>) => Promise<T>;
 type Action = 'approve' | 'reject' | 'cancel';
 type DecideFn = (b: Booking, action: Action, note: string, notify: boolean) => Promise<boolean>;
 type Notif = NonNullable<Booking['notifications']>[number];
-type Shared = { config: BookingConfig; today: string; onDecide: DecideFn; onRetry: (id: number) => void };
+type Shared = { config: BookingConfig; today: string; onDecide: DecideFn; onRetry: (id: number) => void; onPublic: (b: Booking, value: boolean) => Promise<boolean> };
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'pending', icon: '📬', label: '等你確認' },
@@ -111,6 +111,15 @@ export function AdminApp() {
       return true;
     } catch (e) { toast.push(errText(e, '沒有成功，請再試一次'), 'error'); return false; }
   };
+  // 公開行事曆上要不要顯示這筆的活動名稱（名字、電話、Email 本來就不會公開）
+  const setPublic = async (b: Booking, value: boolean) => {
+    try {
+      const updated = await call<Booking>('booking_admin_set_public_title', { p_code: b.code, p_public: value });
+      setList(l => l.map(x => (x.code === b.code ? updated : x)));
+      toast.push(`No. ${b.code} ${value ? '的活動名稱會顯示在場地行事曆上' : '在場地行事曆上只顯示「已借出」'}。`);
+      return true;
+    } catch (e) { toast.push(errText(e, '沒有成功，請再試一次'), 'error'); return false; }
+  };
   const retry = async (id: number) => {
     try { await call('booking_admin_retry', { p_notification: id }); toast.push('已經重新寄出，過一下按「重新整理」看結果。'); window.setTimeout(reload, 4000); }
     catch (e) { toast.push(errText(e, '重寄失敗'), 'error'); }
@@ -122,7 +131,7 @@ export function AdminApp() {
   if (!ready) return <div className="bk-easy bk-adm"><div className="bk-easy-card"><p className="bk-easy-lead">載入中，請稍等…</p></div></div>;
   if (!session) return <div className="bk-easy bk-adm"><Toasts items={toast.items} /><Login onDone={s => { setSession(s); saveSession(s); }} /></div>;
 
-  const shared = config ? { config, today, onDecide: decide, onRetry: retry } : null;
+  const shared = config ? { config, today, onDecide: decide, onRetry: retry, onPublic: setPublic } : null;
   const goCreate = (date: string | null) => { setCreateDate(date); setTab('create'); };
 
   return <div className="bk-easy bk-adm">
@@ -236,10 +245,11 @@ function whenLines(b: Booking, config: BookingConfig) {
 }
 
 /** 一筆預約的完整卡片：時間、地點、人、聯絡方式，下面是核准／婉拒／取消 */
-function BookingCard({ b, config, today, onDecide, onRetry }: { b: Booking } & Shared) {
+function BookingCard({ b, config, today, onDecide, onRetry, onPublic }: { b: Booking } & Shared) {
   const [note, setNote] = useState('');
   const [notify, setNotify] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [busyPublic, setBusyPublic] = useState(false);
   const [confirm, setConfirm] = useState<'' | 'reject' | 'cancel'>('');
   const lines = whenLines(b, config);
   const upcoming = isUpcoming(b);
@@ -279,7 +289,15 @@ function BookingCard({ b, config, today, onDecide, onRetry }: { b: Booking } & S
       {tel && <a className="bk-easy-btn ghost" href={`tel:${tel}`}><span aria-hidden="true">📞</span>{b.phone}</a>}
       {b.email && <a className="bk-easy-btn ghost" href={`mailto:${b.email}?subject=${encodeURIComponent(`日南稻站借場地 No. ${b.code}`)}`}><span aria-hidden="true">✉️</span>寫信</a>}
     </div>}
-    <p className="bk-adm-small">{b.public_title ? '🔓 行事曆上會顯示活動名稱' : '🔒 行事曆上只顯示「已預約」'}</p>
+    {(b.status === 'pending' || b.status === 'approved') && <p className="bk-adm-small bk-adm-public">
+      <span>{b.public_title
+        ? `🔓 ${b.status === 'pending' ? '核准後，' : ''}公開的場地行事曆會顯示活動名稱`
+        : '🔒 公開的場地行事曆只顯示「已借出」，不顯示活動名稱'}</span>
+      <button type="button" className="bk-adm-inline" disabled={busyPublic}
+        onClick={async () => { setBusyPublic(true); await onPublic(b, !b.public_title); setBusyPublic(false); }}>
+        {b.public_title ? '改成不公開' : '改成公開'}
+      </button>
+    </p>}
     <Mails list={b.notifications ?? []} onRetry={onRetry} />
 
     {canAct && <div className="bk-adm-act">

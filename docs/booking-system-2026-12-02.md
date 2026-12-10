@@ -20,6 +20,8 @@
 
 > **2026-12-09 戶外照片少一張。** 使用者要求戶外休憩區的輪播拿掉「木棧板平台、長椅和樹」那張（`/images/commons-exterior-800.webp`），資料庫套用 migration `rinan_booking_remove_outdoor_deck_photo`（`supabase/booking/008_remove_outdoor_deck_photo.sql`），現在室內 6 張、戶外 2 張。這張照片首頁也有用，所以檔案保留不刪。
 
+> **2026-12-10 公開的場地行事曆。** 借場地頁第一個畫面下方加上「📅 場地行事曆」（`app/booking/test/shared-calendar.tsx`，整理邏輯在 `lib/agenda.ts`，測試 `tests/booking-calendar.test.mjs`），上方有「看場地行事曆」連結，網址加 `#calendar` 可以直接打開。資料來源仍是 `booking_calendar`：只有空間、時間、狀態，核准且 `public_title = true` 才附活動名稱；名字、電話、Email、單位、留言都不在公開資料裡。已核准（已借出）和審核中的時段在選時間時鎖住並標示原因，下面列出這一天已經有人借的時間；資料庫的 `slots_no_overlap` 排他限制本來就擋重複借用。申請表在活動名稱旁說明「核准後會公開在場地行事曆」，送出時 `public_title = true`；說明頁新增一條規則。管理後台每筆預約可切換「改成公開／改成不公開」，用新的 `booking_admin_set_public_title`（migration `rinan_booking_public_calendar_titles`，`supabase/booking/009_public_calendar_titles.sql`）。這版以前送出的 2 筆已核准預約維持不公開名稱，要公開請在後台逐筆切換。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構
