@@ -177,37 +177,34 @@ export function BookBrowser({
           <span aria-hidden="true">{isSelected ? "✓" : available ? "＋" : "—"}</span>
           {isSelected ? "已放進書袋" : available ? "我想借" : roomOnly ? "在稻站讀這本" : "暫時不能借"}
         </button>
-        <p className={style.cardHint}>{isSelected ? "再按一下，就能拿出書袋" : available ? "先放進書袋，下一步再借" : roomOnly ? "可以在稻站閱讀，不能帶走" : "可以先看看別本書"}</p>
+        {!available && roomOnly && <p className={style.cardHint}>限館內閱讀</p>}
       </div>
     </article>;
   }
 
   return <section className={style.browser} aria-label="選書與分類">
     <div className={style.controls}>
-      <label className={style.searchLabel} htmlFor={`${fieldId}-search`}>找一本書<span>書名、作者、ISBN 都可以找</span></label>
+      <label className={style.srOnly} htmlFor={`${fieldId}-search`}>找一本書</label>
       <div className={style.searchWrap}>
         <BrowserIcon name="search" />
-        <input id={`${fieldId}-search`} type="search" className={style.search} placeholder="輸入書名或作者" aria-label="搜尋書名、作者或 ISBN" value={query} disabled={disabled} onChange={event => updateFilters({ query: event.target.value })} />
+        <input id={`${fieldId}-search`} type="search" className={style.search} placeholder="搜尋書名、作者、ISBN" aria-label="搜尋書名、作者或 ISBN" value={query} disabled={disabled} onChange={event => updateFilters({ query: event.target.value })} />
       </div>
       <div className={style.filterRow}>
-        <label className={style.categoryLabel} htmlFor={`${fieldId}-category`}>想看哪一類？
+        <label className={style.categoryLabel} htmlFor={`${fieldId}-category`}><span className={style.srOnly}>想看哪一類？</span>
           <select id={`${fieldId}-category`} aria-label="選擇書籍分類" value={category} disabled={disabled || loading} onChange={event => updateFilters({ category: event.target.value })}>
             <option value="">全部分類（{availabilityMatches.length} 本）</option>
             {categories.map(([label, count]) => <option value={label} key={label}>{label}（{count} 本）</option>)}
           </select>
         </label>
-        <fieldset className={style.availability} disabled={disabled || loading}>
-          <legend>借閱狀態</legend>
-          <div>
-            <button type="button" aria-pressed={availableOnly} onClick={() => updateFilters({ availableOnly: true })}><span aria-hidden="true">{availableOnly ? "✓" : ""}</span>現在可以借 <small>{availableCount}</small></button>
-            <button type="button" aria-pressed={!availableOnly} onClick={() => updateFilters({ availableOnly: false })}><span aria-hidden="true">{!availableOnly ? "✓" : ""}</span>全部書 <small>{searchMatches.length}</small></button>
-          </div>
-        </fieldset>
-      </div>
-      <div className={style.randomPrompt}>
-        <div><strong>還沒想到要讀什麼？</strong><span>從符合條件、現在可借的書裡，幫你挑一本。</span></div>
         <button ref={randomButton} type="button" className={style.randomButton} disabled={disabled || loading || Boolean(error) || !randomCandidates.length || capacityReached} onClick={pickOne}><BrowserIcon name="dice" />隨機挑一本</button>
       </div>
+      <fieldset className={style.availability} disabled={disabled || loading}>
+        <legend className={style.srOnly}>借閱狀態</legend>
+        <div>
+          <button type="button" aria-label={`現在可以借 ${availableCount}`} aria-pressed={availableOnly} onClick={() => updateFilters({ availableOnly: true })}><span aria-hidden="true">{availableOnly ? "✓" : ""}</span>可以借 <small>{availableCount}</small></button>
+          <button type="button" aria-pressed={!availableOnly} onClick={() => updateFilters({ availableOnly: false })}><span aria-hidden="true">{!availableOnly ? "✓" : ""}</span>全部書 <small>{searchMatches.length}</small></button>
+        </div>
+      </fieldset>
     </div>
     <p role="status" aria-live="polite" className={style.srOnly}>{announcement}</p>
     {!loading && !error && pickedBook && <section ref={recommendation} tabIndex={-1} className={style.recommendation} aria-labelledby={`${fieldId}-recommendation`}>
@@ -223,7 +220,6 @@ export function BookBrowser({
       : loading ? <div className={style.loading} role="status"><span aria-hidden="true" /><p>等一下，書單馬上就來…</p></div>
         : !matches.length ? <section className={style.empty}><BrowserIcon name="search" /><h3>{query || category ? "這次還沒找到" : "現在沒有可以外借的書"}</h3><p>{query || category ? "少打幾個字，或換個分類試試。書袋裡的書都還在。" : "可以先看看全部館藏，包含借閱中和留在稻站讀的書。"}</p><div>{hasFilters && <button type="button" onClick={clearFilters}>重新選分類</button>}{availableOnly && <button type="button" onClick={() => updateFilters({ query: "", category: "", availableOnly: false })}>看看全部書</button>}</div></section>
           : <>
-            <p className={style.browseHint}>往下看，一本一本慢慢挑。</p>
             <div ref={grid} className={style.grid} aria-label="符合條件的書籍">{visibleBooks.map((book, index) => bookCard(book, index))}</div>
             <div className={style.more}>
               {matches.length > visibleCount ? <button type="button" disabled={disabled} onClick={() => { firstNewIndex.current = visibleCount; updateState({ visibleCount: visibleCount + pageSize }); }}>再看 {Math.min(pageSize, matches.length - visibleCount)} 本書 <span aria-hidden="true">↓</span></button> : <p>這次找到的 {matches.length} 本，都在這裡了。</p>}

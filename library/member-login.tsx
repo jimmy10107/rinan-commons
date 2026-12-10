@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { LineIcon } from "./line-friend";
 import style from "./member-login.module.css";
 export const libraryApi =
   process.env.NEXT_PUBLIC_LIBRARY_API?.trim() ||
@@ -36,11 +37,12 @@ function MemberIcon({ kind }: { kind: "phone" | "register" | "mail" }) {
   </svg>;
 }
 
-export function MemberLogin({ onLogin, request = post, initialMode = "login", onBack, completionLabel }: {
+export function MemberLogin({ onLogin, request = post, initialMode = "register", onBack, onLine, completionLabel }: {
   onLogin: (token: string) => void | Promise<void>;
   request?: MembershipRequest;
   initialMode?: "login" | "register";
   onBack?: () => void;
+  onLine?: () => void;
   completionLabel?: string;
 }) {
   const fieldId = useId();
@@ -109,7 +111,7 @@ export function MemberLogin({ onLogin, request = post, initialMode = "login", on
     const remaining = secondsRemaining(retryAt.current);
     if (remaining) {
       setCooldownSeconds(remaining);
-      setNotice(`請等 ${remaining} 秒後再申請驗證碼。${challenge ? "目前的驗證碼仍可繼續輸入。" : ""}`);
+      setNotice(`${remaining} 秒後可再寄一次。${challenge ? "仍可輸入目前的驗證碼。" : ""}`);
       return;
     }
     // Lock immediately, before React renders disabled buttons. A failed or delayed
@@ -132,8 +134,8 @@ export function MemberLogin({ onLogin, request = post, initialMode = "login", on
       }
       setChallenge(response.id);
       setNotice(resending
-        ? "已收到重寄申請。收到新信後，請用新信裡的 6 個數字；沒看到，也看看垃圾郵件。"
-        : "已收到你的申請。如果資料正確，請到信箱找驗證信；沒看到，也看看垃圾郵件。");
+        ? "已申請重寄，請使用最新一封信的驗證碼。"
+        : "已收到申請，請到信箱查看驗證信。");
     } catch (e) {
       setError(e instanceof Error ? e.message : "暫時無法申請驗證碼，請稍後再試。");
     } finally {
@@ -182,34 +184,24 @@ export function MemberLogin({ onLogin, request = post, initialMode = "login", on
     }
   }
   return (
-    <section aria-label="手機會員" className={style.settings}>
-      {onBack && <button className={style.back} type="button" disabled={busy} onClick={() => { if (!busyRef.current) onBack(); }}><span aria-hidden="true">←</span> 更換登入方式</button>}
-      {!challenge && <div className={style.modeChoices} role="group" aria-label="選擇登入或註冊">
-        <button className={style.modeChoice} type="button" aria-pressed={!register} disabled={busy} onClick={() => chooseMode("login")}>
-          <span className={style.modeIcon}><MemberIcon kind="phone" /></span>
-          <span><strong>已有帳號，登入</strong><small>用註冊的手機號碼</small></span>
-        </button>
-        <button className={`${style.modeChoice} ${style.registerChoice}`} type="button" aria-pressed={register} disabled={busy} onClick={() => chooseMode("register")}>
-          <span className={style.modeIcon}><MemberIcon kind="register" /></span>
-          <span><strong><span className={style.keepTogether}>第一次使用？</span>{" "}<span className={style.keepTogether}>點我註冊</span></strong><small>建立你的稻站會員</small></span>
-        </button>
-      </div>}
-      <ol className={style.steps} aria-label={register ? "會員註冊進度" : "會員登入進度"}>
-        <li aria-current={!challenge ? "step" : undefined} data-complete={Boolean(challenge)}><span>{challenge ? "✓" : "1"}</span><strong>{register ? "填寫資料" : "輸入手機"}</strong></li>
-        <li aria-current={challenge ? "step" : undefined}><span>2</span><strong>信箱驗證</strong></li>
-      </ol>
+    <section aria-label="手機會員" className={style.settings} data-mode={register ? "register" : "login"}>
+      {onBack && <button className={style.back} type="button" disabled={busy} onClick={() => { if (!busyRef.current) onBack(); }}><span aria-hidden="true">←</span> 其他登入方式</button>}
       <div className={style.formHeading}>
-        {challenge && <span className={style.mailIcon}><MemberIcon kind="mail" /></span>}
+        <span className={style.headingIcon}><MemberIcon kind={challenge ? "mail" : register ? "register" : "phone"} /></span>
         <div>
-          <h2 ref={heading} tabIndex={-1}>{challenge ? "輸入信裡的 6 個數字" : register ? "註冊稻站會員" : "用手機號碼登入"}</h2>
-          <p className={style.intro}>{challenge ? "打開信箱，找到日南稻站寄來的驗證信。" : register ? "填好下面的資料，收到信箱驗證碼後，就能完成註冊。" : "輸入註冊時的手機號碼，驗證碼會寄到你的會員信箱。不用記密碼。"}</p>
+          <h2 ref={heading} tabIndex={-1}>{challenge ? "輸入驗證碼" : register ? "註冊借書會員" : "手機號碼登入"}</h2>
+          <p className={style.intro}>{challenge ? "找到日南稻站寄來的信。" : register ? "填資料，再收信驗證。" : "用原本的手機，收信驗證。"}</p>
         </div>
       </div>
+      <ol className={style.steps} aria-label={register ? "會員註冊進度" : "會員登入進度"}>
+        <li aria-current={!challenge ? "step" : undefined} data-complete={Boolean(challenge)}><span>{challenge ? "✓" : "1"}</span><strong>{register ? "填資料" : "輸入手機"}</strong></li>
+        <li aria-current={challenge ? "step" : undefined}><span>2</span><strong>收信驗證</strong></li>
+      </ol>
       <form ref={form} onSubmit={submit} className={style.form} aria-busy={busy}>
         <fieldset disabled={busy} className={style.fields}>
           {challenge ? (
             <>
-              <p id={`${fieldId}-code-help`} className={style.codeHelp}>請查看{register && saved.email ? saved.email.slice(0,1)+"＊＊＊@"+saved.email.split("@")[1] : "註冊時填的信箱"}。驗證碼在 10 分鐘內有效。</p>
+              <p id={`${fieldId}-code-help`} className={style.codeHelp}>{register && saved.email ? saved.email.slice(0,1)+"＊＊＊@"+saved.email.split("@")[1] : "請查看會員信箱"}<span>6 位數・10 分鐘內有效</span></p>
               <label htmlFor={`${fieldId}-code`}>
                 信箱驗證碼
                 <input
@@ -230,6 +222,17 @@ export function MemberLogin({ onLogin, request = post, initialMode = "login", on
             </>
           ) : (
             <>
+              {register && <label htmlFor={`${fieldId}-name`}>
+                姓名或暱稱
+                <input
+                  id={`${fieldId}-name`}
+                  name="name" defaultValue={saved.name}
+                  required
+                  maxLength={60}
+                  autoComplete="nickname"
+                  placeholder="怎麼稱呼你？"
+                />
+              </label>}
               <div className={style.field}>
                 <label htmlFor={`${fieldId}-phone`}>
                   手機號碼
@@ -239,52 +242,37 @@ export function MemberLogin({ onLogin, request = post, initialMode = "login", on
                     type="tel"
                     required
                     autoComplete="tel"
-                    placeholder="例如：0912 345 678"
-                    aria-describedby={`${fieldId}-phone-help`}
+                    placeholder="0912 345 678"
                   />
                 </label>
-                <small id={`${fieldId}-phone-help`} className={style.fieldHelp}>用來找到你的稻站會員帳號。</small>
               </div>
               {register && (
-                <>
-                  <label htmlFor={`${fieldId}-name`}>
-                    姓名或綽號
-                    <input
-                      id={`${fieldId}-name`}
-                      name="name" defaultValue={saved.name}
-                      required
-                      maxLength={60}
-                      autoComplete="nickname"
-                      placeholder="你想讓我們怎麼叫你？"
-                    />
-                  </label>
                   <div className={style.field}>
                     <label htmlFor={`${fieldId}-email`}>
-                      電子郵件信箱
+                      <span className={style.labelRow}>電子信箱 <small id={`${fieldId}-email-help`} aria-hidden="true">用來收驗證碼</small></span>
                       <input
                         id={`${fieldId}-email`}
                         name="email" defaultValue={saved.email}
                         type="email"
                         required
                         autoComplete="email"
-                        placeholder="驗證碼會寄到這個信箱"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder="you@example.com"
                         aria-describedby={`${fieldId}-email-help`}
                       />
                     </label>
-                    <small id={`${fieldId}-email-help`} className={style.fieldHelp}>請填寫現在可以開啟收信的信箱。</small>
                   </div>
-                </>
               )}
             </>
           )}
         </fieldset>
-        {register && !challenge && <p className={style.privacy}>這些資料用來認出你、確認登入，以及聯絡借書或還書的事。</p>}
         <div className={style.actions}>
           <button type="submit" className={style.primary} disabled={busy || (!challenge && cooldownSeconds > 0)}>
-            {busy ? challenge ? "正在確認，請等一下…" : "正在寄送，請等一下…" : challenge ? completionLabel || "登入，開始選書" : cooldownSeconds > 0 ? `${cooldownSeconds} 秒後可以再申請` : register ? "寄送註冊驗證碼" : "寄送登入驗證碼"}<span aria-hidden="true"> →</span>
+            {busy ? challenge ? "確認中…" : "寄送中…" : challenge ? completionLabel || "完成驗證，開始選書" : cooldownSeconds > 0 ? `${cooldownSeconds} 秒後可再寄` : "寄送驗證碼"}<span aria-hidden="true"> →</span>
           </button>
           {challenge && <button type="button" disabled={busy || cooldownSeconds > 0} onClick={resend}>
-            {cooldownSeconds > 0 ? `${cooldownSeconds} 秒後可以再寄一次` : "再寄一次驗證碼"}
+            {cooldownSeconds > 0 ? `${cooldownSeconds} 秒後可再寄` : "再寄一次"}
           </button>}
           {challenge && <button
             type="button"
@@ -292,12 +280,28 @@ export function MemberLogin({ onLogin, request = post, initialMode = "login", on
             disabled={busy}
             onClick={editDetails}
           >
-            回去修改資料
+            修改資料
           </button>}
         </div>
       </form>
-      {challenge && <p className={style.help}>沒看到信？也看看垃圾郵件。收到新驗證信後，請使用最新一封的驗證碼。</p>}
-      {!challenge && <p className={style.help}>沒有自己的手機或信箱？可以請陪同的大人或現場工作人員協助。</p>}
+      {!challenge && <div className={style.alternatives}>
+        <p>{register ? "已有會員" : "其他方式"}</p>
+        <div className={style.modeChoices} role="group" aria-label="其他登入或註冊方式">
+          {onLine && <button className={`${style.modeChoice} ${style.lineChoice}`} type="button" disabled={busy} onClick={() => { if (!busyRef.current) onLine(); }}>
+            <span className={style.modeIcon}><LineIcon /></span><strong>LINE 登入</strong>
+          </button>}
+          <button className={style.modeChoice} type="button" disabled={busy} onClick={() => chooseMode(register ? "login" : "register")}>
+            <span className={style.modeIcon}><MemberIcon kind={register ? "phone" : "register"} /></span><strong>{register ? "手機登入" : "新會員註冊"}</strong>
+          </button>
+        </div>
+      </div>}
+      <details className={style.help}>
+        <summary>{challenge ? "收不到驗證信？" : "資料用途與協助"}</summary>
+        {challenge ? <p>請查看垃圾郵件，並使用最新一封信的驗證碼。若資料有誤，可按「修改資料」。</p> : <>
+          <p>資料用於會員登入及借還書聯絡。手機用來找帳號，信箱用來收驗證碼。</p>
+          <p>沒有自己的手機或信箱？可請陪同的大人協助。</p>
+        </>}
+      </details>
       {notice && <p role="status" aria-live="polite" className={style.notice}>{notice}</p>}
       {error && <p ref={errorPanel} tabIndex={-1} role="alert" className={style.error}>{error}</p>}
     </section>

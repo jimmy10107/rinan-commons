@@ -1,32 +1,25 @@
 .browser { min-width: 0; }
-.controls { padding: 22px; border: 1px solid #d5d4cf; border-radius: 26px; background: #fff; }
-.searchLabel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: #231f20; font-weight: 750; font-size: 18px; }
-.searchLabel > span { color: #62605c; font-size: 14px; font-weight: 400; }
-.searchWrap { position: relative; margin-top: 8px; }
+.controls { padding: 18px; border: 1px solid #d5d4cf; border-radius: 24px; background: #fff; }
+.searchWrap { position: relative; }
 .searchWrap > svg { position: absolute; top: 50%; left: 17px; width: 23px; height: 23px; transform: translateY(-50%); color: #6b675f; pointer-events: none; }
 .browser .search { display: block; width: 100%; min-width: 0; min-height: 56px; margin: 0; padding: 12px 16px 12px 50px; border: 1.5px solid #aaa79e; border-radius: 16px; color: #231f20; background: #fafaf7; font: inherit; font-size: 17px; }
 .search::placeholder { color: #767167; opacity: 1; }
-.filterRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: end; gap: 16px; margin-top: 18px; }
+.filterRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 10px; }
 .categoryLabel, .availability legend { color: #5d584e; font-size: 14px; font-weight: 600; }
 .categoryLabel { display: block; min-width: 0; }
-.categoryLabel select { display: block; width: 100%; min-width: 0; min-height: 54px; margin-top: 6px; padding: 10px 38px 10px 14px; border: 1.5px solid #aaa79e; border-radius: 16px; color: #231f20; background: #fff; font: inherit; font-size: 16px; cursor: pointer; }
-.availability { min-width: 0; border: 0; margin: 0; padding: 0; }
+.categoryLabel select { display: block; width: 100%; min-width: 0; min-height: 50px; margin: 0; padding: 10px 25px 10px 12px; border: 1.5px solid #aaa79e; border-radius: 14px; color: #231f20; background: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.availability { min-width: 0; border: 0; margin: 10px 0 0; padding: 0; }
 .availability legend { margin: 0 0 6px; padding: 0; }
-.availability > div { display: flex; gap: 4px; min-height: 54px; padding: 4px; border-radius: 16px; background: #eeeee8; }
+.availability > div { display: flex; gap: 4px; min-height: 52px; padding: 4px; border-radius: 16px; background: #eeeee8; }
 .browser .availability button { display: flex; align-items: center; justify-content: center; flex: 1 1 0; gap: 5px; min-width: 0; min-height: 46px; margin: 0; padding: 8px; border: 0; border-radius: 12px; background: transparent; color: #625b4f; font-size: 14px; font-weight: 650; white-space: nowrap; }
 .browser .availability button[aria-pressed="true"] { color: #fff; background: #31553b; box-shadow: 0 2px 6px #1c3d2022; }
 .availability button small { font-size: 12px; opacity: .85; font-variant-numeric: tabular-nums; }
-.randomPrompt { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e6e3da; }
-.randomPrompt strong, .randomPrompt > div > span { display: block; }
-.randomPrompt strong { color: #231f20; font-size: 16px; font-weight: 700; }
-.randomPrompt > div > span { margin-top: 3px; color: #726b60; font-size: 13px; line-height: 1.6; }
-.browser .randomButton { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin: 0; padding: 12px 19px; border: 1px solid #d2ab65; border-radius: 16px; background: #f4ddb2; color: #4b371b; font-size: 16px; font-weight: 750; }
+.browser .randomButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; margin: 0; padding: 10px 16px; border: 1px solid #d2ab65; border-radius: 14px; background: #f4ddb2; color: #4b371b; font-size: 16px; font-weight: 750; white-space: nowrap; }
 .randomButton svg, .pickAgain svg { width: 24px; height: 24px; flex-shrink: 0; }
 .resultLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 14px; min-height: 50px; margin: 12px 0 0; color: #696357; font-size: 14px; }
 .resultLine p { margin: 0; }
 .resultLine strong { color: #231f20; font-size: 17px; }
 .browser .resultLine button { padding: 8px 12px; min-height: 44px; background: transparent; border: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
-.browseHint { margin: 0 0 14px; color: #686154; font-size: 14px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
 .card { display: flex; flex-direction: column; min-width: 0; padding: 17px; border: 2px solid transparent; border-radius: 25px; background: #fff; box-shadow: 0 2px 9px #231f2007; scroll-margin-block-start: 20px; scroll-margin-block-end: calc(150px + env(safe-area-inset-bottom)); }
 .card[data-selected="true"] { border-color: #47734b; background: #f5faf1; }
@@ -84,13 +77,11 @@
 @keyframes turn { to { transform: rotate(360deg); } }
 @media (max-width: 850px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
-  .controls { padding: 17px; border-radius: 23px; }
-  .searchLabel { display: block; font-size: 17px; }
-  .searchLabel > span { display: block; margin-top: 2px; font-size: 13px; }
-  .filterRow { grid-template-columns: minmax(0, 1fr); gap: 15px; }
-  .randomPrompt { flex-direction: column; align-items: stretch; gap: 13px; }
-  .browser .randomButton { width: 100%; min-height: 54px; }
-  .randomPrompt strong { font-size: 16px; }
+  .controls { padding: 14px; border-radius: 23px; }
+  .filterRow { gap: 8px; }
+  .browser .search { min-height: 52px; font-size: 16px; }
+  .browser .randomButton { min-height: 50px; gap: 6px; padding-inline: 12px; font-size: 14px; }
+  .randomButton svg { width: 20px; height: 20px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .card { padding: 15px; border-radius: 22px; }
   .cardTop, .recommendation .cardTop { display: flex; align-items: flex-start; gap: 15px; }
@@ -108,7 +99,8 @@
   .recommendationHeading h3 { font-size: 22px; }
 }
 @media (max-width: 360px) {
-  .controls { padding: 15px; }
+  .controls { padding: 12px; }
+  .browser .randomButton { gap: 5px; padding-inline: 10px; }
   .browser .availability button { gap: 3px; padding-inline: 4px; font-size: 13px; }
   .availability button small { font-size: 11px; }
   .cardTop, .recommendation .cardTop { gap: 11px; }
