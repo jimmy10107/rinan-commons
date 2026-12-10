@@ -1,9 +1,10 @@
 "use client";
 
-import { Component, lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { StampArtwork, stampDesigns, type StampDesign } from "./stamp-art";
-import { FlatStampScene } from "./stamp-scene-flat";
+import { stampDesigns, type StampDesign } from "./stamp-art";
+import { WoodblockArtwork, printDesigns, printInks, type InkId } from "./woodblock-art";
+import { WoodblockWorkbench } from "./woodblock-workbench";
 import styles from "./reading-passport.module.css";
 
 export type { StampDesign } from "./stamp-art";
@@ -33,7 +34,6 @@ export type ReadingPassportProps = {
 };
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const ThreeStampScene = lazy(() => import("./stamp-scene"));
 const kindName = (kind: StampKind) => kind === "return" ? "歸還紀念章" : "借閱紀念章";
 const date = (value: string | null | undefined) => {
   if (!value || !Number.isFinite(Date.parse(value))) return "日期待確認";
@@ -57,7 +57,7 @@ function mergeStamp(data: PassportData, stamp: PassportStamp): PassportData {
   } };
 }
 
-type Selection = { loan: PassportLoan; kind: StampKind; trigger: HTMLElement | null };
+type Selection = { loan: PassportLoan; kind: StampKind; trigger: HTMLElement | null; existing?: PassportStamp };
 type Page = "ready" | "collection" | "journey";
 
 export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview = false, initialLoanId, onInitialLoanHandled }: ReadingPassportProps) {
@@ -197,23 +197,25 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
 
     {data && <div className={styles.page} id={`${id}-page`} role="tabpanel" aria-labelledby={`${id}-${page}-tab`} tabIndex={0}>
       {page === "ready" && <>
-        <div className={styles.pageHeading}><div><span className={styles.chapter}>01 / 一枚小小的紀念</span><h3>{opportunities.length ? "為這段旅程，蓋一枚章。" : "下一段旅程，慢慢來。"}</h3></div><span className={styles.pageNumber}>01</span></div>
-        <p className={styles.intro}>選一個喜歡的章樣，親手按印。現在蓋，或下次再來都可以。</p>
+        <div className={styles.pageHeading}><div><span className={styles.chapter}>01 / 把閱讀印成風景</span><h3>{opportunities.length ? "一色一色，留下這段閱讀。" : "下一段旅程，慢慢來。"}</h3></div><span className={styles.pageNumber}>01</span></div>
+        <p className={styles.intro}>選一幅日南風景，把四種顏色慢慢套印在紙上。完成的小版畫，會收進你的閱讀護照。</p>
+        {opportunities.length > 0 && <div className={styles.printInvitation} aria-hidden="true"><div className={styles.samplePrints}>{printDesigns.map(item => <WoodblockArtwork key={item.id} design={item.id} texture={false} />)}</div><div><span>RINAN PRINT STUDIO</span><p>一張紙，四次套色。<br />留住一本書的時光。</p></div></div>}
         {opportunities.length ? <div className={styles.opportunities}>{opportunities.slice(0, limit).map(({ loan, kind }) => <article className={styles.opportunity} key={loan.id + kind}>
           <div className={styles.bookCover}>{coverUrl(loan.cover) ? <img src={coverUrl(loan.cover)!} alt="" width={60} height={84} loading="lazy" /> : <BookSymbol />}</div>
           <div className={styles.bookCopy}><span className={styles.kind}>{kindName(kind)}</span><h4>{loan.title}</h4><p>{date(kind === "return" ? loan.receivedAt : loan.borrowedAt)}{kind === "return" ? " 完成點收" : " 借出"}</p></div>
-          <button type="button" className={styles.claim} disabled={pending} onClick={event => setSelection({ loan, kind, trigger: event.currentTarget })} aria-label={`${loan.title}，蓋${kindName(kind)}`}>自己蓋章<NextSymbol /></button>
+          <button type="button" className={styles.claim} disabled={pending} onClick={event => setSelection({ loan, kind, trigger: event.currentTarget })} aria-label={`${loan.title}，蓋${kindName(kind)}`}>開始套色蓋章<NextSymbol /></button>
         </article>)}</div> : <div className={styles.empty}><BookSymbol /><h4>{data.loans.length ? "這一頁的章，都收好了。" : "從第一本喜歡的書開始。"}</h4><p>{data.loans.length ? "可以翻翻收藏章，看看自己的閱讀旅程。" : "到「找書借書」選一本，借好後就能來蓋章。"}</p>{data.loans.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("collection")}>看看收藏章</button>}</div>}
         {opportunities.length > limit && <button type="button" className={styles.more} onClick={() => setLimit(value => value + 6)}>還有 {opportunities.length - limit} 枚可以蓋，繼續看</button>}
         <p className={styles.pageNote}>把書交給工作人員，等他確認收到，就能領取歸還紀念章。</p>
       </>}
 
       {page === "collection" && <>
-        <div className={styles.pageHeading}><div><span className={styles.chapter}>02 / 留在書頁上的足跡</span><h3>這些章，都是你的。</h3></div><span className={styles.pageNumber}>02</span></div>
+        <div className={styles.pageHeading}><div><span className={styles.chapter}>02 / 你的私人小畫廊</span><h3>把閱讀，收藏成風景。</h3></div><span className={styles.pageNumber}>02</span></div>
+        {collection.length > 0 && <p className={styles.intro}>點開一幅版畫，再看看那一次與書的相遇。</p>}
         {collection.length ? <div className={styles.collection}>{collection.slice(0, limit).map((item, index) => {
           const loan = data.loans.find(value => value.id === item.loanId);
-          return <article key={item.id} className={styles.collectedStamp}><StampArtwork design={item.design} className={styles.ink} style={{ transform: `rotate(${[-7, 4, -2, 6][index % 4]}deg)` }} /><span className={styles.kind}>{kindName(item.kind)}</span><h4>{loan?.title ?? "一段閱讀旅程"}</h4><p>{date(item.eventAt)} {item.kind === "return" ? "點收" : "借出"}</p><small>{stampDesigns.find(design => design.id === item.design)?.name}章 · {date(item.stampedAt)} 蓋下</small></article>;
-        })}</div> : <div className={styles.empty}><StampArtwork design="rice" className={styles.emptyStamp} /><h4>留一個位置，給你的第一枚章。</h4><p>蓋下後，就會好好收在這一頁。</p>{opportunities.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("ready")}>選一枚來蓋</button>}</div>}
+          return <article key={item.id} className={styles.collectedStamp}><button type="button" className={styles.collectedArt} disabled={!loan} aria-label={`放大《${loan?.title ?? "一段閱讀旅程"}》的${kindName(item.kind)}`} onClick={event => { if (loan) setSelection({ loan, kind: item.kind, existing: item, trigger: event.currentTarget }); }} style={{ "--print-turn": `${[-1.6, 1.2, -.7, 1.8][index % 4]}deg` } as CSSProperties}><WoodblockArtwork design={item.design} texture={false} /><span>RINAN / {printDesigns.find(design => design.id === item.design)?.name}</span></button><span className={styles.kind}>{kindName(item.kind)}</span><h4>{loan?.title ?? "一段閱讀旅程"}</h4><p>{date(item.eventAt)} {item.kind === "return" ? "點收" : "借出"}</p><small>{stampDesigns.find(design => design.id === item.design)?.name}章 · {date(item.stampedAt)} 蓋下</small></article>;
+        })}</div> : <div className={styles.empty}><WoodblockArtwork design="rice" className={styles.emptyPrint} texture={false} /><h4>留一個位置，給你的第一幅風景。</h4><p>套色完成後，就會好好收在這一頁。</p>{opportunities.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("ready")}>選一枚來蓋</button>}</div>}
         {collection.length > limit && <button type="button" className={styles.more} onClick={() => setLimit(value => value + 6)}>再翻 {Math.min(6, collection.length - limit)} 枚章</button>}
       </>}
 
@@ -245,27 +247,28 @@ function useReducedMotion() {
   return reduce;
 }
 
-class SceneBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
+const allPrintInks = printInks.map(ink => ink.id);
 
 function StampRitual({ selection, claim, verify, onDismiss, returnFocus, preview }: {
   selection: Selection; claim: (request: StampRequest) => Promise<StampResult>; verify: (loanId: string, kind: StampKind) => Promise<PassportStamp | null>;
   onDismiss: () => void; returnFocus: () => void; preview: boolean;
 }) {
-  const [design, setDesign] = useState<StampDesign>("rice");
-  const [phase, setPhase] = useState<"ready" | "saving" | "success" | "error" | "verifying">("ready");
-  const [result, setResult] = useState<PassportStamp | null>(null);
-  const [feedback, setFeedback] = useState("");
+  const [design, setDesign] = useState<StampDesign>(selection.existing?.design ?? "rice");
+  const [phase, setPhase] = useState<"ready" | "printing" | "saving" | "success" | "error" | "verifying">(selection.existing ? "success" : "ready");
+  const [result, setResult] = useState<PassportStamp | null>(selection.existing ?? null);
+  const [printed, setPrinted] = useState<InkId[]>(selection.existing ? allPrintInks : []);
+  const [activeInk, setActiveInk] = useState<InkId>("ochre");
+  const [feedback, setFeedback] = useState(selection.existing ? "這幅風景，已經好好收在你的護照裡。" : "");
   const [pressId, setPressId] = useState(0);
   const [simple, setSimple] = useState(false);
   const reduce = useReducedMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const completedAction = useRef<HTMLButtonElement>(null);
   const live = useRef(true);
   const locked = useRef(false);
+  const animation = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleAnimation = useRef<((finished: boolean) => void) | null>(null);
   const id = useId();
 
   useEffect(() => {
@@ -273,40 +276,98 @@ function StampRitual({ selection, claim, verify, onDismiss, returnFocus, preview
     const overflow = document.body.style.overflow;
     live.current = true; document.body.style.overflow = "hidden";
     element.showModal(); close.current?.focus();
-    return () => { live.current = false; element.close(); document.body.style.overflow = overflow; returnFocus(); };
-    // The invoking element is captured for this one mounted ritual.
+    return () => {
+      live.current = false;
+      if (animation.current) clearTimeout(animation.current);
+      settleAnimation.current?.(false);
+      element.close(); document.body.style.overflow = overflow; returnFocus();
+    };
+    // The invoking element belongs to this one mounted ritual, including a
+    // read-only enlargement of an already-persisted print.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function press() {
-    if (locked.current || result) return;
-    locked.current = true; setPhase("saving"); setFeedback(""); setPressId(value => value + 1);
+  useEffect(() => {
+    if (result && !selection.existing) completedAction.current?.focus({ preventScroll: true });
+  }, [result, selection.existing]);
+
+  function impression() {
+    if (reduce || simple) return Promise.resolve(true);
+    return new Promise<boolean>(resolve => {
+      settleAnimation.current = resolve;
+      animation.current = setTimeout(() => {
+        animation.current = null; settleAnimation.current = null; resolve(true);
+      }, 1000);
+    });
+  }
+
+  async function saveFinishedPrint() {
+    setPhase("saving"); setFeedback("");
     try {
       const response = await claim({ loanId: selection.loan.id, kind: selection.kind, design });
       if (!live.current) return;
-      setResult(response.stamp); setDesign(response.stamp.design); setPhase("success");
-      setFeedback(preview ? "練習章已蓋好，重新整理後會重置。" : response.alreadyStamped ? "這枚章已經收好了，原來選的章樣也留著。" : "這一刻，已經好好收進你的護照。");
+      // Only a persisted response (including an existing choice from another
+      // tab) may turn this locally printed proof into a collected stamp.
+      setResult(response.stamp); setDesign(response.stamp.design); setPrinted(allPrintInks); setPhase("success");
+      setFeedback(preview ? "練習版畫已印好，重新整理後會重置。" : response.alreadyStamped ? "這次借閱的紀念已經收好了，保留你原來選的風景。" : "四種顏色，一段閱讀。這幅風景已收進你的護照。");
     } catch {
-      if (live.current) { setPhase("error"); setFeedback("這次還沒確認存好。先查查看，或再按一次都可以。"); }
+      if (live.current) { setPhase("error"); setFeedback("版畫已經印好，還沒確認存進護照。先查查看，或再試一次，顏色都會保留。"); }
+    }
+  }
+
+  async function press() {
+    if (locked.current || result) return;
+    locked.current = true;
+    try {
+      if (printed.length === allPrintInks.length) { await saveFinishedPrint(); return; }
+      if (printed.includes(activeInk)) return;
+      const ink = printInks.find(item => item.id === activeInk)!;
+      setPhase("printing"); setFeedback(""); setPressId(value => value + 1);
+      const finished = await impression();
+      if (!finished || !live.current) return;
+      const next = [...printed, activeInk];
+      setPrinted(next);
+      const remaining = printInks.find(item => !next.includes(item.id));
+      if (remaining) {
+        setActiveInk(remaining.id); setPhase("ready");
+        setFeedback(`${ink.name}印好了。已完成 ${next.length} 色，接著可以印${remaining.name}。`);
+      } else {
+        // The first three impressions have no network side effects. The fourth
+        // completes the artwork and makes the existing single idempotent claim.
+        await saveFinishedPrint();
+      }
     } finally { locked.current = false; }
   }
 
   async function check() {
-    if (locked.current) return;
+    if (locked.current || result) return;
     locked.current = true; setPhase("verifying");
     try {
       const found = await verify(selection.loan.id, selection.kind);
       if (!live.current) return;
-      if (found) { setResult(found); setDesign(found.design); setPhase("success"); setFeedback(preview ? "找到了，練習章留在這一頁，重新整理後會重置。" : "找到了，這枚章已經收在你的護照裡。"); }
-      else { setPhase("error"); setFeedback("護照裡還沒有這枚章，可以再按一次。"); }
-    } catch { if (live.current) { setPhase("error"); setFeedback("現在還無法確認。請檢查網路，稍後再查查看。"); } }
+      if (found) {
+        if (!stampDesigns.some(item => item.id === found.design)) throw new Error("Unknown saved design");
+        setResult(found); setDesign(found.design); setPrinted(allPrintInks); setPhase("success");
+        setFeedback(preview ? "找到了，練習版畫留在這一頁，重新整理後會重置。" : "找到了，這幅風景已經收在你的護照裡。");
+      } else { setPhase("error"); setFeedback("護照裡還沒有這枚章。印好的四種顏色都保留著，再試一次就好。"); }
+    } catch { if (live.current) { setPhase("error"); setFeedback("現在還無法確認。版畫留在這裡，網路恢復後可以再試一次。"); } }
     finally { locked.current = false; }
   }
 
-  const busy = phase === "saving" || phase === "verifying";
-  const flat = <FlatStampScene design={design} saved={!!result} />;
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); onDismiss(); }}
-    onClose={event => { if (!event.currentTarget.open) onDismiss(); }} onClick={event => {
+  function startAgain() {
+    if (locked.current || result) return;
+    setPrinted([]); setActiveInk("ochre"); setPhase("ready"); setFeedback("換一張紙，選一幅喜歡的風景，再開始套色。");
+  }
+
+  const busy = phase === "printing" || phase === "saving" || phase === "verifying";
+  const ink = printInks.find(item => item.id === activeInk)!;
+  const chosen = printDesigns.find(item => item.id === design)!;
+  const eventAt = result?.eventAt ?? (selection.kind === "return" ? selection.loan.receivedAt : selection.loan.borrowedAt);
+  const progress = `${printed.length} / ${allPrintInks.length}`;
+  const status = phase === "printing" ? `正在印上${ink.name}…` : phase === "saving" ? "四種顏色印好了，正在收進護照…" : phase === "verifying" ? "正在確認你的收藏…" : feedback || (preview ? "這是練習版畫。選一個色版，按下試試看。" : "按一下，印一色。也可以先選喜歡的顏色。 ");
+
+  return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} data-testid="print-ritual" data-phase={phase} data-printed-count={printed.length}
+    onCancel={event => { event.preventDefault(); onDismiss(); }} onClose={event => { if (!event.currentTarget.open) onDismiss(); }} onClick={event => {
       if (event.target !== event.currentTarget) return;
       const rect = event.currentTarget.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onDismiss();
@@ -317,26 +378,68 @@ function StampRitual({ selection, claim, verify, onDismiss, returnFocus, preview
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }}>
-    <div className={styles.ritualHeader}><span className={styles.logo}><img src={`${basePath}/images/rinan-commons-circle-logo.png`} alt="日南稻站 Rinan Commons" width={1638} height={2048} /></span><span className={styles.eyebrow}>一枚章，一段旅程</span><button ref={close} type="button" className={styles.close} aria-label="關閉蓋章視窗" onClick={onDismiss}>×</button></div>
-    <div className={styles.ritualBody}>
-      <p className={styles.kind}>{preview ? "練習章" : kindName(selection.kind)}</p><h2 id={`${id}-title`}>{result ? preview ? "練習章，蓋好了。" : "這枚章，收好了。" : "選一枚，親手蓋下。"}</h2>
+    <div className={styles.ritualHeader}>
+      <span className={styles.logo}><img src={`${basePath}/images/rinan-commons-circle-logo.png`} alt="日南稻站 Rinan Commons" width={1638} height={2048} /></span>
+      <div className={styles.studioBrand}><span>RINAN PRINT STUDIO</span><strong>稻站・套色小工坊</strong></div>
+      <button ref={close} type="button" className={styles.close} aria-label="關閉蓋章視窗" onClick={onDismiss}>×</button>
+    </div>
+    <div className={styles.studioIntro}>
+      <p className={styles.kind}>{preview ? "練習章" : kindName(selection.kind)}<span aria-hidden="true"> / </span>{result ? "已收藏" : "四版套色"}</p>
+      <h2 id={`${id}-title`}>{result ? preview ? "練習版畫，印好了。" : "這幅風景，收好了。" : "一色一色，印下日南。"}</h2>
       <p className={styles.ritualBook}>{selection.loan.title}</p>
-      <div className={styles.sceneFrame}>
-        {reduce || simple ? flat : <SceneBoundary fallback={flat}><Suspense fallback={flat}><ThreeStampScene design={design} saved={!!result} pressId={pressId} /></Suspense></SceneBoundary>}
-        <span className={styles.sceneDate}>{date(result?.eventAt ?? (selection.kind === "return" ? selection.loan.receivedAt : selection.loan.borrowedAt))} {selection.kind === "return" ? "點收" : "借出"}</span>
+    </div>
+    <div className={styles.studioLayout}>
+      <div className={styles.studioArt}>
+        <WoodblockWorkbench design={design} printed={printed} activeInk={activeInk} pressId={pressId} reducedMotion={reduce || simple}
+          printing={phase === "printing"} saved={!!result} onPrint={!result && printed.length < 4 ? () => void press() : undefined} />
+        <div className={styles.printCaption}><span>{chosen.name}<small>{chosen.subtitle}</small></span><span>{date(eventAt)}<small>{selection.kind === "return" ? "把書送回來的日子" : "與這本書出發的日子"}</small></span></div>
+        <p className={styles.craftNote}>以套色木版畫為靈感，印下日南的稻田、溪流與鐵道。</p>
       </div>
-      {!result && <fieldset className={styles.designPicker} disabled={busy}><legend>你想留下哪一種章樣？</legend><div>
-        {stampDesigns.map(item => <button type="button" key={item.id} className={styles.design} aria-pressed={design === item.id} onClick={() => setDesign(item.id)}><StampArtwork design={item.id} /><strong>{item.name}</strong><span>{design === item.id ? "已選擇" : "選這個"}</span></button>)}
-      </div><p>{stampDesigns.find(item => item.id === design)?.note}</p></fieldset>}
-      <div className={`${styles.ritualFeedback} ${phase === "error" ? styles.ritualError : ""}`} role={phase === "error" ? "alert" : "status"} aria-live="polite">{busy ? (phase === "saving" ? "正在把這枚章收進護照…" : "正在確認你的收藏…") : feedback || (preview ? "選一枚練習章，按下試試看。重新整理後會重置。" : "選好後，按下面的按鈕。章樣會留在你的護照裡。")}</div>
-      <div className={styles.ritualActions}>
-        {result ? <button type="button" className={styles.primary} onClick={onDismiss}>收好，回到我的護照</button> : <>
-          <button type="button" className={styles.primary} disabled={busy} onClick={() => void press()}>{busy ? "請稍等一下…" : phase === "error" ? "再按一次，蓋章" : preview ? "按下，蓋一枚練習章" : "按下，蓋好這枚章"}<span aria-hidden="true">↓</span></button>
-          {phase === "error" && <button type="button" className={styles.secondary} onClick={() => void check()}>確認是否已收好</button>}
+      <div className={styles.studioTools}>
+        {result ? <div className={styles.finishedNote}>
+          <span className={styles.finishedSeal} aria-hidden="true">藏</span><p className={styles.eyebrow}>A MOMENT TO KEEP</p><h3>一段閱讀，<br />一幅自己的風景。</h3>
+          <p>{selection.existing ? "再翻到這一頁，還能看見與這本書相遇的日子。" : "讓顏色留在紙上，也把這一次的往返留在心裡。"}</p>
+          <dl><div><dt>風景</dt><dd>{chosen.name}</dd></div><div><dt>收藏日期</dt><dd>{date(result.stampedAt)}</dd></div></dl>
+          <div className={styles.finishedInks} aria-label="四版套色完成">{printInks.map(item => <span key={item.id} style={{ background: item.color }} />)}<small>四版・日南印象</small></div>
+        </div> : <>
+          <fieldset className={`${styles.designPicker} ${printed.length ? styles.designLocked : ""}`} disabled={busy || printed.length > 0}>
+            <legend><span>01</span> 選一幅風景</legend><div>
+              {printDesigns.map(item => <button type="button" key={item.id} data-testid={`design-${item.id}`} className={styles.design} aria-label={`選擇${stampDesigns.find(legacy => legacy.id === item.id)?.name}風景：${item.name}`} aria-pressed={design === item.id} disabled={busy || printed.length > 0} onClick={() => { setDesign(item.id); setFeedback(""); }}>
+                <WoodblockArtwork design={item.id} texture={false} /><strong>{item.name}</strong><span>{design === item.id ? "已選擇" : "選這幅"}</span>
+              </button>)}
+            </div>
+          </fieldset>
+          <fieldset className={styles.inkPicker} disabled={busy || printed.length === 4}>
+            <legend><span>02</span> 把顏色印上去 <small>已印 {progress} 色</small></legend>
+            <div>{printInks.map((item, index) => {
+              const done = printed.includes(item.id);
+              return <button type="button" key={item.id} data-testid={`ink-${item.id}`} className={styles.inkChoice} style={{ "--pigment": item.color } as CSSProperties}
+                aria-pressed={!done && activeInk === item.id} aria-label={`${item.name}，${done ? "已印好" : activeInk === item.id ? "目前色版" : "選擇這個色版"}`} disabled={busy || done || printed.length === 4}
+                onClick={() => { setActiveInk(item.id); setFeedback(`已選${item.name}。按下面的按鈕，把這一色印上紙。`); }}>
+                <span className={styles.inkWell} aria-hidden="true">{done ? "✓" : String(index + 1).padStart(2, "0")}</span><strong>{item.name}</strong><small>{done ? "已印好" : activeInk === item.id ? "接著印" : "選色版"}</small>
+              </button>;
+            })}</div>
+          </fieldset>
+          <div className={styles.printProgress} aria-label={`已完成 ${printed.length} 個色版，共 4 版`}>{printInks.map(item => <span key={item.id} data-done={printed.includes(item.id)} style={{ "--pigment": item.color } as CSSProperties} />)}</div>
+          {printed.length > 0 && printed.length < 4 && <button type="button" className={styles.restart} onClick={startAgain} disabled={busy}>換一幅圖，重新套印</button>}
         </>}
+        <div className={styles.studioActionDock}>
+          <div id={`${id}-feedback`} className={`${styles.ritualFeedback} ${phase === "error" ? styles.ritualError : ""}`} role={phase === "error" ? "alert" : "status"} aria-live="polite">{status}</div>
+          <div className={styles.ritualActions}>
+            {result ? <button ref={completedAction} type="button" className={styles.primary} onClick={onDismiss}>收好，回到我的護照<NextSymbol /></button> : <>
+              <button type="button" data-testid="print-next" className={styles.primary} disabled={busy} onClick={() => void press()} aria-describedby={`${id}-feedback`}>
+                {phase === "printing" ? "輕輕壓印，顏色慢慢出來…" : phase === "saving" ? "正在收進護照…" : phase === "verifying" ? "正在確認…" : printed.length === 4 ? "再試一次，收進護照" : <>印上{ink.name}<span className={styles.actionCount}>{String(printed.length + 1).padStart(2, "0")} / 04</span></>}
+              </button>
+              {phase === "error" && <button type="button" className={styles.secondary} onClick={() => void check()}>確認是否已收好</button>}
+            </>}
+          </div>
+        </div>
+        <div className={styles.studioPreferences}>
+          {!reduce && !result && <button type="button" className={styles.motionToggle} aria-pressed={simple} disabled={busy} onClick={() => setSimple(value => !value)}>{simple ? "開啟壓印動態" : "減少動態效果"}</button>}
+          {!result && <button type="button" className={styles.later} onClick={onDismiss}>下次再蓋也可以</button>}
+        </div>
+        {!result && <p className={styles.studioFootnote}>{printed.length === 4 ? "印好的畫留在這個視窗，確認收好後就能回護照。" : "四種顏色印好後，會一起收進護照。中途離開，下次從新紙開始。"}</p>}
       </div>
-      {!reduce && <button type="button" className={styles.motionToggle} aria-pressed={simple} onClick={() => setSimple(value => !value)}>{simple ? "看看立體印章" : "改用靜態畫面"}</button>}
-      {!result && <button type="button" className={styles.later} onClick={onDismiss}>下次再蓋也可以</button>}
     </div>
   </dialog>;
 }

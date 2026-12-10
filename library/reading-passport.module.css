@@ -79,49 +79,101 @@
 .error button { padding: 9px 15px; }
 .preview { padding: 10px 16px; color: #6f634c; background: #f2e9d6; border-radius: 10px; font-size: 13px; line-height: 1.6; }
 
-.dialog { width: min(680px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: min(920px, calc(100dvh - 32px)); margin: auto; padding: 0; color: #284b60; background: #fffdf6; border: 1px solid #d3d4c7; border-radius: 28px; box-shadow: 0 24px 90px #1c344c40; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; font-family: "Noto Sans TC", system-ui, sans-serif; }
-.dialog::backdrop { background: #243f50a8; backdrop-filter: blur(4px); }
-.ritualHeader { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; gap: 12px; padding: 15px 24px 12px; background: #fffdf6f5; border-bottom: 1px solid #e6e4d8; }
+/* The print studio is a full, tactile workspace; collected prints use the same art. */
+.printInvitation { display: flex; align-items: center; gap: 24px; margin: 0 0 25px; padding: 22px 26px; overflow: hidden; background: #29474b; color: #f6eedb; border-radius: 19px; }
+.samplePrints { display: flex; align-items: center; flex: 0 0 200px; padding-left: 12px; }
+.samplePrints > svg { display: block; width: 74px; flex: 0 0 74px; height: auto; box-shadow: 0 4px 12px #132e435c; transform: rotate(-8deg); }
+.samplePrints > svg + svg { margin-left: -13px; }
+.samplePrints > svg:nth-child(2) { transform: translateY(-5px) rotate(3deg); }
+.samplePrints > svg:nth-child(3) { transform: rotate(10deg); }
+.printInvitation > div:last-child > span { font-size: 10px; letter-spacing: .17em; color: #d9bb82; }
+.printInvitation p { margin: 8px 0 0; font: 500 clamp(16px, 2vw, 22px)/1.7 "Noto Serif TC", "Songti TC", serif; letter-spacing: .04em; }
+.collectedArt.collectedArt { display: block; width: calc(100% - 10px); max-width: 250px; min-height: 0; margin: 0 auto 23px; padding: 9px 9px 7px; border: 1px solid #ddd3bc; border-radius: 3px; background: #f9f3e4; color: #6b716a; transform: rotate(var(--print-turn, 0deg)); box-shadow: 0 4px 7px #34463518, 0 16px 28px -17px #34463555; transition: transform .25s ease, box-shadow .25s ease; }
+.collectedArt > svg { display: block; width: 100%; height: auto; }
+.collectedArt > span { display: block; padding: 8px 0 2px; font-size: 9px; letter-spacing: .14em; }
+.empty > .emptyPrint { width: 120px; height: auto; opacity: .6; transform: rotate(-4deg); box-shadow: 0 4px 12px #34463520; }
+
+.dialog { width: min(1080px, calc(100vw - 40px)); max-width: calc(100vw - 24px); max-height: min(940px, calc(100dvh - 32px)); margin: auto; padding: 0; color: #293f42; background: #faf7ef; border: 1px solid #d8d0c0; border-radius: 25px; box-shadow: 0 24px 90px #102c4c55; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; font-family: "Noto Sans TC", system-ui, sans-serif; scrollbar-width: thin; scrollbar-color: #aeb6ac transparent; }
+.dialog::backdrop { background: #152f39b8; backdrop-filter: blur(7px); }
+.ritualHeader { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: #faf7eff5; border-bottom: 1px solid #ddd7c9; }
 .ritualHeader .logo { width: 48px; height: 48px; flex-basis: 48px; }
-.ritualHeader .eyebrow { flex: 1; font-size: 12px; letter-spacing: .08em; }
-.close.close { flex: 0 0 44px; width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid #d2d8cd; background: #f2f2e9; padding: 0; font-size: 27px; line-height: 1; }
-.ritualBody { padding: 24px 32px 24px; text-align: center; }
-.ritualBody > .kind { margin: 0; }
-.ritualBody h2 { margin: 7px 0 10px; color: #294f67; font: 750 clamp(23px, 4vw, 32px)/1.5 "Noto Serif TC", serif; }
-.ritualBook { margin: 0 auto 16px; max-width: 34em; font-size: 14px; color: #65767b; line-height: 1.7; overflow-wrap: anywhere; }
-.sceneFrame { position: relative; margin: 0 0 22px; border: 1px solid #e0dace; border-radius: 24px; background: radial-gradient(ellipse at 50% 35%, #fbf5e9 0%, #efe9db 80%); overflow: hidden; }
-.scene, .flatScene { position: relative; width: 100%; height: 280px; min-width: 0; }
-.canvas { display: block; width: 100%; height: 100%; }
-.sceneDate { display: block; position: absolute; bottom: 13px; left: 0; right: 0; color: #7c847b; font-size: 11px; letter-spacing: .08em; pointer-events: none; }
-.flatPaper { position: absolute; left: 15%; top: 15%; width: 70%; height: 67%; background: #fffdf3; border: 1px solid #d7d0bf; box-shadow: 0 10px 14px #645a3d16; transform: rotate(-4deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.paperCaption { color: #a7b0a6; font-size: 9px; letter-spacing: .2em; }
-.blankImprint { display: grid; place-items: center; width: 108px; height: 108px; border: 1px dashed #c5d0c8; border-radius: 50%; color: #a8b3a7; font-size: 10px; }
-.flatImprint { width: 120px; height: 120px; color: #365d77; transform: rotate(5deg); }
-.flatTool { position: absolute; top: 19%; left: calc(50% - 36px); width: 72px; height: 115px; transform: rotate(-10deg); filter: drop-shadow(8px 8px 5px #65492730); }
-.flatTool > span { display: block; width: 38px; height: 85px; margin-inline: auto; border-radius: 48% 48% 30% 30%; background: linear-gradient(90deg, #966433, #d5a45d 40%, #ad7c3e 75%, #875328); }
-.flatTool > i { display: block; height: 25px; border-radius: 7px 7px 8px 8px; background: linear-gradient(#b88545, #94602f 70%, #304747 71%); }
-.designPicker { margin: 0; padding: 0; border: 0; min-width: 0; }
-.designPicker legend { margin: 0 auto 12px; color: #4e6974; font-size: 14px; }
-.designPicker > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.design.design { display: flex; flex-direction: column; align-items: center; padding: 12px 6px 9px; min-height: 118px; min-width: 0; border: 1px solid #cad3ca; border-radius: 17px; background: #f9f8ef; color: #6a8088; }
-.design.design[aria-pressed="true"] { border: 2px solid #426c83; padding: 11px 5px 8px; color: #315b75; background: #edf2ed; box-shadow: 0 2px 0 #426c8315; }
-.design > svg { width: 50px; height: 50px; }
-.design strong { margin-top: 5px; font-size: 14px; font-weight: 650; }
-.design span { display: block; margin-top: 4px; font-size: 10px; }
-.designPicker > p { margin: 10px 0 0; color: #829089; font-size: 12px; }
-.ritualFeedback { min-height: 46px; margin: 17px 0 12px; padding: 8px 3px; color: #5b777b; font-size: 13px; line-height: 1.8; }
-.ritualError { color: #855a34; background: #fbf0e1; border-radius: 12px; padding: 12px; }
+.studioBrand { min-width: 0; flex: 1; }
+.studioBrand > span { display: block; margin-bottom: 5px; font: 10px/1.3 Georgia, serif; letter-spacing: .19em; color: #8a785b; }
+.studioBrand > strong { font-size: 14px; font-weight: 550; letter-spacing: .1em; }
+.close.close { flex: 0 0 44px; width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid #d3d2c4; background: #f1efe5; padding: 0; font-size: 27px; line-height: 1; color: #3b5254; }
+.studioIntro { padding: 25px 28px 19px; }
+.studioIntro > .kind { margin: 0; color: #897451; font-size: 11px; font-weight: 500; letter-spacing: .12em; }
+.studioIntro > .kind > span { padding: 0 9px; color: #b3a994; }
+.studioIntro h2 { margin: 10px 0 7px; color: #2c4549; font: 600 clamp(25px, 3.4vw, 36px)/1.4 "Noto Serif TC", "Songti TC", serif; letter-spacing: .055em; }
+.ritualBook { margin: 0; max-width: 44em; font-size: 13px; color: #68726b; line-height: 1.7; overflow-wrap: anywhere; }
+.studioLayout { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 28px; align-items: start; padding: 0 28px 26px; }
+.studioArt { min-width: 0; position: sticky; top: 96px; }
+.printCaption { display: flex; justify-content: space-between; gap: 15px; padding: 18px 5px 12px; border-bottom: 1px solid #d8d1c2; font-size: 14px; color: #3e5351; }
+.printCaption > span:last-child { text-align: right; white-space: nowrap; font: 13px/1.5 Georgia, serif; }
+.printCaption small { display: block; margin-top: 6px; font: 10px/1.6 "Noto Sans TC", sans-serif; color: #7e8173; }
+.craftNote { margin: 13px 5px 0; font-size: 11px; line-height: 1.8; color: #787b6c; }
+.studioTools { min-width: 0; padding: 2px 0 0; }
+.designPicker, .inkPicker { margin: 0; padding: 0; border: 0; min-width: 0; }
+.designPicker legend, .inkPicker legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; padding: 0; width: 100%; color: #425957; font-size: 13px; font-weight: 550; }
+.designPicker legend > span, .inkPicker legend > span { font: 11px/1 Georgia, serif; padding: 0 5px 0 0; color: #9d875c; }
+.designPicker > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.design.design { position: relative; display: flex; flex-direction: column; align-items: center; padding: 9px 7px 8px; min-height: 138px; min-width: 0; border: 1px solid #d6d1c2; border-radius: 13px; background: #f5f0e3; color: #566762; transition: border-color .15s ease, background .15s ease; }
+.design.design[aria-pressed="true"] { border: 2px solid #3c6263; padding: 8px 6px 7px; color: #29494e; background: #e9eee6; box-shadow: 0 2px 0 #426c8315; }
+.design > svg { display: block; width: 61px; height: auto; max-width: 85%; box-shadow: 0 2px 5px #29474b20; }
+.design strong { margin-top: 9px; font-size: 12px; font-weight: 550; line-height: 1.6; }
+.design > span { display: block; margin-top: 3px; font-size: 9px; letter-spacing: .05em; color: #7c8273; }
+.designLocked.designLocked button:disabled { opacity: .55; cursor: default; }
+.designLocked.designLocked button[aria-pressed="true"]:disabled { opacity: 1; }
+.inkPicker { margin-top: 24px; }
+.inkPicker legend small { margin-left: auto; font-size: 10px; color: #76816f; font-weight: 400; letter-spacing: .04em; }
+.inkPicker > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.inkChoice.inkChoice { min-width: 0; min-height: 103px; display: flex; flex-direction: column; align-items: center; padding: 10px 3px 7px; border: 1px solid transparent; border-radius: 15px; background: transparent; color: #425858; }
+.inkChoice.inkChoice[aria-pressed="true"] { background: #f0ecdf; border-color: #c8bda7; }
+.inkChoice.inkChoice:disabled { cursor: default; opacity: .67; }
+.inkWell { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 48% 52% 46% 54%; background: var(--pigment); color: #fffef7; box-shadow: inset 0 0 0 3px #fff8e920, inset 1px 2px 3px #243e4b18, 0 2px 4px #38453116; font: 14px/1 Georgia, serif; }
+.inkChoice > strong { margin-top: 8px; font-size: 12px; font-weight: 550; line-height: 1.5; }
+.inkChoice > small { margin-top: 3px; font-size: 9px; color: #7e8775; }
+.printProgress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
+.printProgress > span { height: 3px; border-radius: 2px; background: #e5e1d4; }
+.printProgress > span[data-done="true"] { background: var(--pigment); }
+.restart.restart { display: block; min-height: 44px; margin: 8px 0 0 auto; padding: 8px 0 8px 8px; border: 0; background: transparent; color: #6c7b70; font-size: 11px; text-decoration: underline; text-underline-offset: 4px; }
+.studioActionDock { position: sticky; bottom: -1px; z-index: 3; padding: 8px 0 13px; margin-top: 5px; background: #faf7eff5; }
+.ritualFeedback { min-height: 43px; margin: 8px 0 11px; padding: 0 1px; color: #5f746d; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.ritualError { color: #845a35; background: #f7ebd9; border: 1px solid #e2ccb0; border-radius: 12px; padding: 12px; }
 .ritualActions { display: grid; gap: 10px; }
-.primary.primary { width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 56px; padding: 14px 18px; border: 1px solid #31566e; border-radius: 18px; background: #31566e; color: #fffdf4; font-size: 16px; font-weight: 650; box-shadow: 0 4px 0 #1f3c4b; }
-.primary span { font-size: 19px; }
-.secondary.secondary { min-height: 48px; padding: 11px 18px; background: #f0f3e9; color: #355b6e; font-size: 14px; border-color: #b6c6bd; border-radius: 15px; }
-.motionToggle.motionToggle, .later.later { border: 0; padding: 9px 11px; color: #7b8782; background: transparent; min-height: 44px; font-size: 11px; box-shadow: none; }
-.later.later { font-size: 12px; color: #6b7d7e; }
-.motionToggle.motionToggle { margin-top: 12px; }
+.primary.primary { width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 57px; padding: 14px 18px; border: 1px solid #2e5154; border-radius: 16px; background: #2e5154; color: #fffaf0; font-size: 15px; font-weight: 550; box-shadow: 0 4px 0 #18383b; letter-spacing: .025em; }
+.actionCount { margin-left: auto; padding-left: 12px; border-left: 1px solid #ffffff35; font: 12px/1.5 Georgia, serif; color: #e3cf99; white-space: nowrap; }
+.secondary.secondary { min-height: 48px; padding: 11px 18px; background: #f0f1e7; color: #355a59; font-size: 14px; border-color: #b6c4b6; border-radius: 15px; }
+.studioPreferences { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; }
+.motionToggle.motionToggle, .later.later { border: 0; padding: 8px 2px; color: #737e70; background: transparent; min-height: 44px; font-size: 11px; box-shadow: none; }
+.studioFootnote { margin: 3px 0 0; color: #7e8173; font-size: 10px; line-height: 1.9; }
+.finishedNote { position: relative; padding: 25px 20px 17px; }
+.finishedNote .eyebrow { margin-top: 12px; font-size: 9px; color: #9c8058; letter-spacing: .18em; }
+.finishedNote h3 { margin: 17px 0 15px; font: 550 clamp(23px, 3vw, 30px)/1.75 "Noto Serif TC", "Songti TC", serif; color: #294c4c; letter-spacing: .06em; }
+.finishedNote > p:not(.eyebrow) { max-width: 24em; font-size: 13px; line-height: 1.9; color: #6b7a6d; }
+.finishedSeal { display: grid; place-items: center; width: 42px; height: 46px; border: 2px solid #a35a47; outline: 1px solid #a35a47; outline-offset: 3px; border-radius: 3px 5px 2px 4px; color: #a35a47; font: 23px/1 "Noto Serif TC", serif; transform: rotate(-4deg); }
+.finishedNote dl { display: grid; gap: 12px; margin: 28px 0 22px; padding-top: 20px; border-top: 1px solid #d5d0bf; }
+.finishedNote dl > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.finishedNote dt { color: #8c8c79; }
+.finishedNote dd { margin: 0; color: #435a52; }
+.finishedInks { display: flex; gap: 5px; align-items: center; }
+.finishedInks > span { width: 11px; height: 11px; border-radius: 50%; }
+.finishedInks small { margin-left: 5px; color: #85816c; font-size: 10px; }
 @media (hover: hover) {
   .claim.claim:hover, .secondary.secondary:hover, .timelineClaim.timelineClaim:hover { background: #e4ece6; border-color: #7e9da3; }
-  .primary.primary:hover { background: #264b63; }
-  .design.design:hover { background: #eef2e9; }
+  .primary.primary:hover:not(:disabled) { background: #234447; }
+  .design.design:hover:not(:disabled) { background: #edf0e4; }
+  .inkChoice.inkChoice:hover:not(:disabled) { background: #f0ecdf; }
+  .collectedArt.collectedArt:hover { transform: translateY(-4px) rotate(0); box-shadow: 0 8px 20px #34463525; }
+}
+@media (max-width: 800px) {
+  .dialog { width: calc(100vw - 24px); }
+  .studioLayout { gap: 18px; padding-inline: 20px; }
+  .studioIntro, .ritualHeader { padding-inline: 20px; }
+  .design > svg { width: 50px; }
+  .design.design { min-height: 127px; padding-inline: 4px; }
+  .design.design[aria-pressed="true"] { padding-inline: 3px; }
+  .design strong, .inkChoice > strong { font-size: 11px; }
 }
 @media (max-width: 680px) {
   .cover { padding: 22px 22px 18px; border-radius: 25px 25px 10px 10px; }
@@ -136,6 +188,43 @@
   .collection { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .pageHeading h3 { font-size: 22px; }
   .pageNumber { font-size: 28px; }
+  .dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 21px; }
+  .ritualHeader { padding: 10px 17px; }
+  .ritualHeader .logo { width: 40px; height: 40px; flex-basis: 40px; }
+  .studioBrand > span { font-size: 9px; margin-bottom: 3px; }
+  .studioBrand > strong { font-size: 12px; }
+  .studioIntro { padding: 15px 19px 13px; }
+  .studioIntro h2 { font-size: 27px; margin-top: 8px; }
+  .studioIntro > .kind { font-size: 10px; }
+  .ritualBook { font-size: 12px; }
+  .studioLayout { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0 17px 20px; }
+  .studioArt { position: static; }
+  .printCaption { padding: 10px 3px 8px; font-size: 13px; }
+  .printCaption > span:last-child { font-size: 12px; }
+  .printCaption small { font-size: 9px; }
+  .dialog:not([data-phase="success"]) .printCaption { display: none; }
+  .craftNote { display: none; }
+  .studioTools { padding-top: 0; }
+  .designPicker > div { gap: 8px; }
+  .design.design { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 6px; min-height: 66px; align-content: center; text-align: left; padding: 8px 6px; }
+  .design.design[aria-pressed="true"] { padding: 7px 5px; }
+  .design > svg { width: 30px; max-width: none; grid-row: 1 / 3; }
+  .design strong { font-size: 11px; margin: 0; line-height: 1.5; }
+  .design > span { font-size: 8px; margin-top: 3px; }
+  .inkPicker { margin-top: 14px; }
+  .inkPicker legend { margin-bottom: 8px; }
+  .inkChoice.inkChoice { min-height: 80px; padding-top: 5px; padding-bottom: 4px; }
+  .inkWell { width: 32px; height: 32px; font-size: 12px; }
+  .inkChoice > strong { font-size: 11px; }
+  .studioActionDock { position: static; margin-top: 0; padding-top: 4px; padding-bottom: 12px; }
+  .ritualFeedback { min-height: 28px; margin: 6px 0 8px; }
+  .printProgress { margin-top: 8px; }
+  .primary.primary { min-height: 54px; font-size: 15px; }
+  .finishedNote { padding: 4px 5px 8px; }
+  .finishedSeal { float: right; width: 36px; height: 39px; margin: 12px 7px 0 12px; font-size: 21px; }
+  .finishedNote h3 { font-size: 23px; margin: 12px 0; }
+  .finishedNote h3 br { display: none; }
+  .finishedNote dl { margin-block: 20px 17px; }
 }
 @media (max-width: 480px) {
   .cover { padding: 20px 19px 16px; }
@@ -162,25 +251,17 @@
   .bookCopy h4 { font-size: 16px; }
   .collectedStamp h4 { font-size: 14px; }
   .collectedStamp p { font-size: 11px; }
+  .collectedArt.collectedArt { padding: 5px; width: 100%; }
+  .collectedArt > span { font-size: 7px; letter-spacing: .08em; padding-top: 6px; }
+  .printInvitation { gap: 14px; padding: 19px 16px; }
+  .samplePrints { flex-basis: 130px; padding-left: 3px; }
+  .samplePrints > svg { width: 52px; flex-basis: 52px; }
+  .printInvitation > div:last-child > span { font-size: 7px; letter-spacing: .12em; }
+  .printInvitation p { font-size: 14px; }
   .timeline { margin-top: 23px; }
   .timeline li { gap: 10px; }
   .timelineKind { display: block; margin: 3px 0; }
   .timeline h4 { font-size: 16px; }
-  .dialog { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 23px; }
-  .ritualHeader { padding: 12px 16px 10px; gap: 9px; }
-  .ritualHeader .logo { width: 43px; height: 43px; flex-basis: 43px; }
-  .ritualHeader .eyebrow { font-size: 10px; }
-  .ritualBody { padding: 19px 18px 18px; }
-  .ritualBody h2 { font-size: 25px; }
-  .scene, .flatScene { height: 225px; }
-  .sceneFrame { border-radius: 19px; margin-bottom: 18px; }
-  .designPicker > div { gap: 8px; }
-  .design.design { min-height: 106px; }
-  .design svg { width: 43px; height: 43px; }
-  .primary.primary { font-size: 15px; padding-inline: 10px; }
-  .ritualFeedback { font-size: 12px; }
-  .flatImprint, .blankImprint { width: 92px; height: 92px; }
-  .flatPaper { gap: 8px; }
 }
 @media (max-width: 360px) {
   .coverTitle h2 { font-size: 25px; }
@@ -188,9 +269,23 @@
   .stats > div { padding-left: 8px; }
   .stats dt { font-size: 10px; }
   .pageTabs button { font-size: 12px; }
-  .ritualBody { padding-inline: 14px; }
-  .ritualBody h2 { font-size: 23px; }
-  .ritualBook { font-size: 13px; }
+  .printInvitation { flex-direction: column; gap: 18px; text-align: center; }
+  .samplePrints { flex-basis: auto; }
+  .printInvitation p br { display: none; }
+  .studioLayout { padding-inline: 13px; }
+  .studioIntro { padding-inline: 15px; }
+  .studioIntro h2 { font-size: 24px; }
+  .studioBrand > span { font-size: 8px; letter-spacing: .1em; }
+  .studioBrand > strong { font-size: 11px; }
+  .design.design { display: flex; padding: 7px 3px; min-height: 88px; text-align: center; }
+  .design.design[aria-pressed="true"] { padding: 6px 2px; }
+  .design > svg { width: 32px; }
+  .design strong { margin-top: 5px; font-size: 10px; }
+  .design > span { font-size: 8px; }
+  .inkChoice > strong { font-size: 10px; }
+  .inkChoice > small { font-size: 8px; }
+  .primary.primary { padding-inline: 12px; font-size: 14px; }
+  .actionCount { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .passport *, .dialog * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

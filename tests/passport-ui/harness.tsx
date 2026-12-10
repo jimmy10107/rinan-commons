@@ -49,7 +49,7 @@ const initial: PassportData = {
 type HarnessState = {
   data: PassportData;
   calls: ({ method: "GET"; path: "/api/me/passport" } | ({ method: "POST"; path: "/api/me/stamps" } & StampRequest))[];
-  mode: "ok" | "slow" | "fail" | "commit-fail";
+  mode: "ok" | "slow" | "fail" | "commit-fail" | "race-existing";
   loadFail: boolean;
   release: (() => void) | null;
   bump: () => void;
@@ -79,12 +79,15 @@ function App() {
     if (qa.mode === "slow") await new Promise<void>(resolve => { qa.release = resolve; });
     if (qa.mode === "fail") throw new Error("Simulated offline response");
     let found = qa.data.stamps.find(item => item.loanId === request.loanId && item.kind === request.kind);
-    const alreadyStamped = !!found;
+    const alreadyStamped = !!found || qa.mode === "race-existing";
     if (!found) {
       const loan = qa.data.loans.find(item => item.id === request.loanId);
       if (!loan?.eligibleKinds.includes(request.kind)) throw new Error("This fixture is not eligible");
       found = {
         id: `${request.loanId}:${request.kind}`, ...request,
+        // Another browser saved an earlier choice just before this POST.
+        // The real API returns that persisted design without overwriting it.
+        design: qa.mode === "race-existing" ? "rail" : request.design,
         eventAt: request.kind === "return" ? loan.receivedAt! : loan.borrowedAt,
         stampedAt: "2026-12-10T03:00:00.000Z",
       };

@@ -45,12 +45,15 @@ try {
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   assert.match(await dialog.textContent(), new RegExp(escape(title)));
-  assert.equal(await dialog.locator('canvas').count(), 0, 'reduced motion uses the still scene');
-  await dialog.getByRole('button', { name: /溪流/ }).click();
-  await dialog.getByRole('button', { name: /按下，蓋一枚練習章/ }).click();
-  await dialog.getByRole('heading', { name: '練習章，蓋好了。' }).waitFor();
+  assert.equal(await dialog.locator('canvas').count(), 0, 'layered printmaking works without WebGL');
+  await dialog.getByTestId('design-river').click();
+  for (let count = 1; count <= 4; count++) {
+    await dialog.getByTestId('print-next').click();
+    await page.waitForFunction(expected => document.querySelector('[data-testid=woodblock-workbench]')?.getAttribute('data-printed-count') === String(expected), count);
+  }
+  await dialog.getByRole('heading', { name: '練習版畫，印好了。' }).waitFor();
   await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
-  result.checks.push('borrow receipt opens the exact loan ritual; persisted practice stamp completes with reduced motion');
+  result.checks.push('borrow receipt opens the exact loan ritual; four colour passes save one practice stamp with reduced motion');
   await page.getByRole('tab', { name: /收藏章/ }).click();
   assert.equal(await page.getByRole('tabpanel').getByRole('heading', { name: title, exact: true }).count(), 1);
   await page.getByRole('button', { name: '找書借書', exact: true }).click();
@@ -74,9 +77,12 @@ try {
   await page.waitForFunction(expected => [...document.querySelectorAll('section[aria-label="館藏同步數量"] > div > strong')].map(e => Number.parseInt(e.textContent))[1] === expected, stock[1]);
   await page.getByRole('button', { name: '閱讀護照', exact: true }).click();
   await page.getByRole('button', { name: title + '，蓋歸還紀念章', exact: true }).click();
-  await dialog.getByRole('button', { name: /鐵道/ }).click();
-  await dialog.getByRole('button', { name: /按下，蓋一枚練習章/ }).click();
-  await dialog.getByRole('heading', { name: '練習章，蓋好了。' }).waitFor();
+  await dialog.getByTestId('design-rail').click();
+  for (let count = 1; count <= 4; count++) {
+    await dialog.getByTestId('print-next').click();
+    await page.waitForFunction(expected => document.querySelector('[data-testid=woodblock-workbench]')?.getAttribute('data-printed-count') === String(expected), count);
+  }
+  await dialog.getByRole('heading', { name: '練習版畫，印好了。' }).waitFor();
   await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
   await page.getByRole('tab', { name: /收藏章/ }).click();
   assert.equal(await page.getByRole('tabpanel').getByRole('heading', { name: title, exact: true }).count(), 2);
