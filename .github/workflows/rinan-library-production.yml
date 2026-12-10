@@ -28,9 +28,9 @@ on:
         default: code-only
         required: true
       schema_migration:
-        description: 'none checks the existing passport table; passport-v1 creates only the additive stamp table before code upload'
+        description: 'none requires passport-v2; passport-v2 safely adds only the nullable recipe column (and stamp table if missing) before upload'
         type: choice
-        options: [none, passport-v1]
+        options: [none, passport-v2]
         default: none
         required: true
 permissions:
@@ -76,10 +76,10 @@ jobs:
       - name: Publish Worker and verify the selected release mode
         env:
           LIBRARY_DEPLOY_MODE: ${{ github.event.inputs.mode || 'code-only' }}
-          # This reviewed release opts into only the additive passport table.
-          # Once present, passport-v1 verifies its shape using read-only queries.
+          # This reviewed release opts into the nullable botanical recipe column.
+          # Once present, passport-v2 verifies its shape using read-only queries.
           # Manual dispatch and the deployment script itself still default to none.
-          LIBRARY_SCHEMA_MIGRATION: ${{ github.event_name == 'push' && 'passport-v1' || github.event.inputs.schema_migration || 'none' }}
+          LIBRARY_SCHEMA_MIGRATION: ${{ github.event_name == 'push' && 'passport-v2' || github.event.inputs.schema_migration || 'none' }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           LIBRARY_MAIL_KEY: ${{ secrets.LIBRARY_MAIL_KEY }}

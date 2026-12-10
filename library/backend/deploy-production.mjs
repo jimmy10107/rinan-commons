@@ -8,7 +8,7 @@ if (!/^[0-9a-f]{32}$/i.test(account ?? '') || !token) throw Error('Missing Cloud
 const mode = process.env.LIBRARY_DEPLOY_MODE || 'code-only';
 if (!['code-only', 'full'].includes(mode)) throw Error('Unknown library deployment mode');
 const schemaMigration = process.env.LIBRARY_SCHEMA_MIGRATION || 'none';
-if (!['none', 'passport-v1'].includes(schemaMigration)) throw Error('Unknown library schema migration');
+if (!['none', 'passport-v1', 'passport-v2'].includes(schemaMigration)) throw Error('Unknown library schema migration');
 const release = JSON.parse(readFileSync(new URL('../public-release.json', import.meta.url), 'utf8'));
 if (typeof release.borrowingEnabled !== 'boolean') throw Error('Invalid public borrowing release setting');
 const publicBorrowingEnabled = release.borrowingEnabled;
@@ -189,14 +189,15 @@ if (mode === 'full') {
   }
   await applySchema();
 }
-if (schemaMigration === 'passport-v1') {
-  const migration = await applyPassportMigration(query);
-  console.log('Passport schema: ' + (migration.created ? 'additive passport-v1 created and verified' : 'passport-v1 already present and verified'));
-} else {
-  // A code-only push must not publish routes that depend on an absent table.
-  // This reads only the schema; an explicit reviewed migration is required to add it.
-  await assertPassportSchema(query);
+if (schemaMigration !== 'none') {
+  const migration = await applyPassportMigration(query, schemaMigration);
+  console.log('Passport schema: ' + schemaMigration + ' verified; table created: ' + migration.created + '; nullable recipe column added: ' + migration.upgraded);
 }
+// Even an explicitly requested older migration cannot publish code that reads
+// recipe_json before passport-v2 exists. Old Worker versions remain compatible
+// with this additive nullable column, so rolling back code never removes data.
+// With schema_migration=none this checks only schema and cannot write data.
+await assertPassportSchema(query);
 
 const metadata = {
   main_module:'worker.mjs', compatibility_date:settings.compatibility_date ?? '2026-05-01',
@@ -232,7 +233,7 @@ try {
   const binding = name => after.bindings.find(b => b.name === name);
   console.log('Production Worker ' + version.id + ': ' + mode + ' release; public shelf, protected endpoints and borrowing switch verified.');
   console.log('Public borrowing enabled: ' + publicBorrowingEnabled);
-  if (mode === 'code-only') console.log((schemaMigration === 'passport-v1' ? 'Only the additive passport-v1 schema was permitted; ' : 'D1 migrations were skipped; ') + 'LINE/mail configuration and schedule changes were skipped; previous bindings and schedules preserved.');
+  if (mode === 'code-only') console.log((schemaMigration !== 'none' ? 'Only the reviewed additive ' + schemaMigration + ' schema was permitted; ' : 'D1 migrations were skipped; ') + 'LINE/mail configuration and schedule changes were skipped; previous bindings and schedules preserved.');
   console.log('Official account configured: ' + Boolean(binding('LINE_OFFICIAL_ACCOUNT_ID')?.text));
   console.log('Messaging token configured: ' + (binding('LINE_MESSAGING_ACCESS_TOKEN')?.type === 'secret_text'));
   console.log('Reminder sending enabled: ' + (binding('LINE_REMINDERS_ENABLED')?.text === 'true'));
