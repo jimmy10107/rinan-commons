@@ -3,6 +3,7 @@ import type { LoanContactFields } from "./contact";
 import type { MembershipRequest } from "./member-login";
 import type { CatalogBook, CatalogSnapshot } from "./circulation";
 import type { PassportData, PassportLoan, PassportStamp, StampRequest } from "./reading-passport";
+import { isBotanicalRecipe } from "./botanical-config";
 
 export type ReviewBook = Book & { isbn?: string };
 type ReviewLoan = Loan & LoanContactFields & { book_id: string; member_id: string };
@@ -112,7 +113,7 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
         borrowedAt: loan.borrowed_at, dueAt: loan.due_at, effectiveDueAt, returnedAt: loan.returned_at, receivedAt: loan.received_at || null,
         renewal: loan.renewed == null ? "none" : loan.renewed === 0 ? "pending" : "completed",
         overdue: !loan.returned_at && taipeiDay(Date.parse(effectiveDueAt)) < taipeiDay(clock()),
-        eligibleKinds: [...(!borrowStamp ? ["borrow" as const] : []), ...(loan.returned_at && loan.received_at && !returnStamp ? ["return" as const] : [])],
+        eligibleKinds: [...(!borrowStamp ? ["borrow" as const] : []), ...(loan.returned_at && loan.received_at && borrowStamp && !returnStamp ? ["return" as const] : [])],
         stamps: { borrow: borrowStamp, return: returnStamp } };
     }).reverse();
     const collected = own.flatMap(loan => [loan.stamps.borrow, loan.stamps.return].filter((stamp): stamp is PassportStamp => Boolean(stamp)))
@@ -147,13 +148,19 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
       } else if (url.pathname === "/api/me/stamps" && method === "POST") {
         const input = options.body as StampRequest;
         if (!input || !["borrow", "return"].includes(input.kind) || !["rice", "river", "rail"].includes(input.design)) throw failure("請選擇章的種類與圖案。", 400);
+        if (input.recipe !== undefined && (input.design !== "rice" || !isBotanicalRecipe(input.recipe))) throw failure("請重新選擇植物章。", 400);
+        if (input.paper !== undefined && (input.kind !== "borrow" || input.design !== "rice" || input.recipe !== undefined || !Number.isInteger(input.paper) || input.paper < 0 || input.paper > 5)) throw failure("請重新選擇紙材。", 400);
         const loan = loans.find(loan => loan.id === input.loanId && loan.member_id === MEMBER);
         if (!loan) throw failure("找不到這筆借閱紀錄。", 404);
         if (input.kind === "return" && (!loan.returned_at || !loan.received_at)) throw failure("等工作人員點收後，就能蓋歸還紀念章。", 409);
         const id = input.loanId + ":" + input.kind;
         const existing = stamps.get(id);
+        const base = stamps.get(input.loanId + ":borrow");
+        if (!existing && input.kind === "return" && input.recipe && !base) throw failure("先選紙、蓋書名章，再來套印。", 409);
         const stamp: PassportStamp = existing || { id, loanId: input.loanId, kind: input.kind, design: input.design,
-          eventAt: input.kind === "borrow" ? loan.borrowed_at : loan.received_at!, stampedAt: new Date(clock()).toISOString() };
+          eventAt: input.kind === "borrow" ? loan.borrowed_at : loan.received_at!, stampedAt: new Date(clock()).toISOString(),
+          ...(input.paper !== undefined ? { paper: input.paper } : {}),
+          ...(input.recipe ? { recipe: { ...input.recipe }, ...(input.kind === "return" ? { paper: base?.paper ?? 0 } : {}) } : {}) };
         stamps.set(id, stamp);
         result = { schemaVersion: 1, stamp, alreadyStamped: Boolean(existing) };
       } else if (url.pathname === "/api/books" && method === "GET") {

@@ -5,11 +5,16 @@ import { createPortal } from "react-dom";
 import { stampDesigns, type StampDesign } from "./stamp-art";
 import { WoodblockArtwork, printDesigns, printInks, type InkId } from "./woodblock-art";
 import { WoodblockWorkbench } from "./woodblock-workbench";
+import { BotanicalRitual, type BotanicalDraft } from "./botanical-ritual";
+import { PaperTitleRitual } from "./paper-title-ritual";
+import { PaperTitleArtwork } from "./paper-title-art";
+import { BotanicalArtwork } from "./botanical-art";
+import { defaultBotanicalRecipe, isBotanicalRecipe, botanicalRecipeName, type BotanicalRecipe } from "./botanical-config";
 import styles from "./reading-passport.module.css";
 
 export type { StampDesign } from "./stamp-art";
 export type StampKind = "borrow" | "return";
-export type PassportStamp = { id: string; loanId: string; kind: StampKind; design: StampDesign; eventAt: string; stampedAt: string };
+export type PassportStamp = { id: string; loanId: string; kind: StampKind; design: StampDesign; eventAt: string; stampedAt: string; recipe?: BotanicalRecipe; paper?: number };
 export type PassportLoan = {
   id: string; bookId: string; title: string; author: string; cover: string; contactCode: string;
   borrowedAt: string; dueAt: string; effectiveDueAt: string; returnedAt: string | null; receivedAt: string | null;
@@ -21,7 +26,7 @@ export type PassportData = {
   summary: { borrowedBooks: number; borrowCount: number; openLoans: number; returnedLoans: number; receivedReturns: number; stampCount: number; borrowStamps: number; returnStamps: number; claimableStamps: number };
   loans: PassportLoan[]; stamps: PassportStamp[];
 };
-export type StampRequest = { loanId: string; kind: StampKind; design: StampDesign };
+export type StampRequest = { loanId: string; kind: StampKind; design: StampDesign; recipe?: BotanicalRecipe; paper?: number };
 export type StampResult = { schemaVersion: 1; stamp: PassportStamp; alreadyStamped: boolean };
 export type ReadingPassportProps = {
   load: (signal: AbortSignal) => Promise<PassportData>;
@@ -75,6 +80,7 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
   const generation = useRef(0);
   const controllers = useRef(new Set<AbortController>());
   const initialHandled = useRef<string | null>(null);
+  const drafts = useRef(new Map<string, BotanicalDraft>());
   const id = useId();
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; for (const controller of controllers.current) controller.abort(); }; }, []);
@@ -115,8 +121,10 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
     onInitialLoanHandled?.();
   }, [data, initialLoanId, onInitialLoanHandled]);
 
-  const opportunities = useMemo(() => data?.loans.flatMap(loan => loan.eligibleKinds.map(kind => ({ loan, kind }))) ?? [], [data]);
-  const collection = useMemo(() => [...(data?.stamps ?? [])].sort((a, b) => Date.parse(b.stampedAt) - Date.parse(a.stampedAt)), [data]);
+  const opportunities = useMemo(() => data?.loans.flatMap(loan => loan.eligibleKinds.filter(kind => kind === "borrow" || !!loan.stamps.borrow).map(kind => ({ loan, kind }))) ?? [], [data]);
+  const collection = useMemo(() => (data?.loans ?? []).filter(loan => loan.stamps.borrow || loan.stamps.return)
+    .map(loan => ({ loan, stamp: (loan.stamps.return ?? loan.stamps.borrow)! }))
+    .sort((a, b) => Date.parse(b.stamp.stampedAt) - Date.parse(a.stamp.stampedAt)), [data]);
   const journey = useMemo(() => (data?.loans ?? []).flatMap(loan => [
     { key: loan.id + ":borrow", loan, at: loan.borrowedAt, text: "借出一本書", kind: "borrow" as const },
     ...(loan.returnedAt ? [{ key: loan.id + ":return", loan, at: loan.receivedAt ?? loan.returnedAt, text: loan.receivedAt ? "完成歸還點收" : "留下歸還紀錄", kind: "return" as const }] : []),
@@ -131,7 +139,7 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
     pendingRef.current = true; setPending(true);
     try {
       const result = await stamp(request);
-      if (result.stamp.loanId !== request.loanId || result.stamp.kind !== request.kind || !stampDesigns.some(item => item.id === result.stamp.design)) throw new Error("還沒確認好這枚章，請更新護照查看。");
+      if (result.stamp.loanId !== request.loanId || result.stamp.kind !== request.kind || !stampDesigns.some(item => item.id === result.stamp.design) || (result.stamp.recipe !== undefined && !isBotanicalRecipe(result.stamp.recipe)) || (result.stamp.paper !== undefined && (!Number.isInteger(result.stamp.paper) || result.stamp.paper < 0 || result.stamp.paper > 5))) throw new Error("還沒確認好這枚章，請更新護照查看。");
       // No optimistic collection: this path runs only after the authenticated
       // POST returns its persisted, possibly already-existing stamp.
       ++generation.current;
@@ -156,24 +164,22 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
   function choosePage(next: Page) { setPage(next); setLimit(6); }
   const pages: { value: Page; label: string; count: number }[] = [
     { value: "ready", label: "可以蓋章", count: opportunities.length },
-    { value: "collection", label: "收藏章", count: collection.length },
+    { value: "collection", label: "閱讀作品", count: collection.length },
     { value: "journey", label: "閱讀旅程", count: data?.summary.borrowCount ?? 0 },
   ];
 
   return <section className={styles.passport} aria-labelledby={`${id}-title`}>
-    <header className={styles.cover}>
-      <div className={styles.coverTop}>
+    <header className={`${styles.cover} ${styles.botanicalCover}`}>
+      <div className={styles.coverIdentity}>
         <span className={styles.logo}><img src={`${basePath}/images/rinan-commons-circle-logo.png`} alt="日南稻站 Rinan Commons" width={1638} height={2048} /></span>
-        <span className={styles.privacy}><LockSymbol />只屬於你的紀錄</span>
+        <div className={styles.coverTitle}><h2 ref={heading} tabIndex={-1} id={`${id}-title`}>我的閱讀護照</h2><p className={styles.brandLine}>在往返之間，認識日南。</p></div>
       </div>
-      <div className={styles.coverTitle}><h2 ref={heading} tabIndex={-1} id={`${id}-title`}>我的閱讀護照</h2></div>
-      <span className={styles.coverLines} aria-hidden="true" />
+      <div className={styles.coverArtwork} aria-hidden="true"><img src={`${basePath}/library/art/botanical-garden-v1.webp`} alt="" width={960} height={640} /></div>
       <dl className={styles.stats}>
         <div><dt>借過幾本</dt><dd>{data ? data.summary.borrowedBooks : "—"}<small>本</small></dd></div>
         <div><dt>點收歸還</dt><dd>{data ? data.summary.receivedReturns : "—"}<small>次</small></dd></div>
-        <div><dt>收藏紀念章</dt><dd>{data ? data.summary.stampCount : "—"}<small>枚</small></dd></div>
+        <div><dt>留下印記</dt><dd>{data ? data.summary.stampCount : "—"}<small>枚</small></dd></div>
       </dl>
-      <p className={styles.brandLine}>在往返之間，認識日南。</p>
     </header>
 
     {preview && <p className={styles.preview}>這是練習護照，選一枚章試試看。練習章只留在這一頁，重新整理後會重置。</p>}
@@ -197,25 +203,34 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
 
     {data && <div className={styles.page} id={`${id}-page`} role="tabpanel" aria-labelledby={`${id}-${page}-tab`} tabIndex={0}>
       {page === "ready" && <>
-        <div className={styles.pageHeading}><h3>{opportunities.length ? "為這本書蓋章" : "你的下一枚章"}</h3></div>
-        {opportunities.length > 0 && <><p className={styles.intro}>挑一幅風景，套印四種顏色。</p><div className={styles.printInvitation} aria-hidden="true"><div className={styles.samplePrints}>{printDesigns.map(item => <WoodblockArtwork key={item.id} design={item.id} texture={false} />)}</div></div></>}
+        <div className={styles.pageHeading}><h3>{opportunities.length ? "接著，留下這一刻。" : "你的下一段閱讀"}</h3></div>
+        {opportunities.length > 0 && <p className={styles.intro}>借書留下書名，還書添上風景。</p>}
         {opportunities.length ? <div className={styles.opportunities}>{opportunities.slice(0, limit).map(({ loan, kind }) => <article className={styles.opportunity} key={loan.id + kind}>
           <div className={styles.bookCover}>{coverUrl(loan.cover) ? <img src={coverUrl(loan.cover)!} alt="" width={60} height={84} loading="lazy" /> : <BookSymbol />}</div>
-          <div className={styles.bookCopy}><span className={styles.kind}>{kindName(kind)}</span><h4>{loan.title}</h4><p>{date(kind === "return" ? loan.receivedAt : loan.borrowedAt)}{kind === "return" ? " 完成點收" : " 借出"}</p></div>
-          <button type="button" className={styles.claim} disabled={pending} onClick={event => setSelection({ loan, kind, trigger: event.currentTarget })} aria-label={`${loan.title}，蓋${kindName(kind)}`}>開始套色蓋章<NextSymbol /></button>
-        </article>)}</div> : <div className={styles.empty}><BookSymbol /><h4>{data.loans.length ? "這一頁的章，都收好了。" : "從第一本喜歡的書開始。"}</h4><p>{data.loans.length ? "可以翻翻收藏章，看看自己的閱讀旅程。" : "到「找書借書」選一本，借好後就能來蓋章。"}</p>{data.loans.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("collection")}>看看收藏章</button>}</div>}
+          <div className={styles.bookCopy}><span className={styles.kind}>{kind === "return" ? "還書・添上風景" : "借書・留下書名"}</span><h4>{loan.title}</h4><p>{date(kind === "return" ? loan.receivedAt : loan.borrowedAt)}{kind === "return" ? " 完成點收" : " 借出"}</p></div>
+          <button type="button" className={styles.claim} disabled={pending} onClick={event => setSelection({ loan, kind, trigger: event.currentTarget })} aria-label={`${loan.title}，蓋${kindName(kind)}`}>{kind === "borrow" ? "選紙，蓋書名章" : drafts.current.has(loan.id + ":" + kind) ? "繼續我的套色" : "套印植物與風景"}<NextSymbol /></button>
+        </article>)}</div> : <div className={styles.empty}><BookSymbol /><h4>{data.summary.openLoans > 0 ? "借書印記收好了，風景慢慢來。" : data.loans.length ? "這一段閱讀，收好了。" : "從第一本喜歡的書開始。"}</h4><p>{data.summary.openLoans > 0 ? "工作人員收到書後，就能回到原來的紙上添色。" : data.loans.length ? "翻翻自己的作品，看看走過的閱讀旅程。" : "借好第一本書，就能選紙、蓋上書名章。"}</p>{data.loans.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("collection")}>看看閱讀作品</button>}</div>}
         {opportunities.length > limit && <button type="button" className={styles.more} onClick={() => setLimit(value => value + 6)}>還有 {opportunities.length - limit} 枚可以蓋，繼續看</button>}
-        <p className={styles.pageNote}>還書交給工作人員；點收後，就能蓋還書章。</p>
+        <details className={styles.passportHelp}><summary>一張作品，怎麼完成？</summary><ol><li><strong>借書成功・選紙，蓋書名</strong><span>把這本書的名字，留在喜歡的紙上。</span></li><li><strong>還書點收・回到同一張紙</strong><span>選植物、風景與顏色，一層層疊印。</span></li></ol><p>兩次留下印記，一張閱讀作品。想蓋的時候再來。</p></details>
       </>}
 
       {page === "collection" && <>
-        <div className={styles.pageHeading}><h3>我的版畫收藏</h3></div>
-        {collection.length > 0 && <p className={styles.intro}>點開版畫，看看那一次借還。</p>}
-        {collection.length ? <div className={styles.collection}>{collection.slice(0, limit).map((item, index) => {
-          const loan = data.loans.find(value => value.id === item.loanId);
-          return <article key={item.id} className={styles.collectedStamp}><button type="button" className={styles.collectedArt} disabled={!loan} aria-label={`放大《${loan?.title ?? "一段閱讀旅程"}》的${kindName(item.kind)}`} onClick={event => { if (loan) setSelection({ loan, kind: item.kind, existing: item, trigger: event.currentTarget }); }} style={{ "--print-turn": `${[-1.6, 1.2, -.7, 1.8][index % 4]}deg` } as CSSProperties}><WoodblockArtwork design={item.design} texture={false} /><span>RINAN / {printDesigns.find(design => design.id === item.design)?.name}</span></button><span className={styles.kind}>{kindName(item.kind)}</span><h4>{loan?.title ?? "一段閱讀旅程"}</h4><p>{date(item.eventAt)} {item.kind === "return" ? "點收" : "借出"}</p><small>{stampDesigns.find(design => design.id === item.design)?.name}章 · {date(item.stampedAt)} 蓋下</small></article>;
-        })}</div> : <div className={styles.empty}><WoodblockArtwork design="rice" className={styles.emptyPrint} texture={false} /><h4>留一個位置，給你的第一幅風景。</h4><p>套色完成後，就會好好收在這一頁。</p>{opportunities.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("ready")}>選一枚來蓋</button>}</div>}
-        {collection.length > limit && <button type="button" className={styles.more} onClick={() => setLimit(value => value + 6)}>再翻 {Math.min(6, collection.length - limit)} 枚章</button>}
+        <div className={styles.pageHeading}><h3>一張紙，一段閱讀。</h3></div>
+        {collection.length > 0 && <p className={styles.intro}>書名記下相遇，風景留下往返。</p>}
+        {collection.length ? <div className={styles.collection}>{collection.slice(0, limit).map(({ stamp: item, loan }, index) => {
+          const complete = !!loan.stamps.return;
+          const readyForColour = !!loan.returnedAt && !!loan.receivedAt && !!loan.stamps.borrow && !complete;
+          return <article key={loan.id} className={styles.collectedStamp} data-testid="reading-artwork-card" data-loan-id={loan.id} data-complete={complete}>
+            <button type="button" className={styles.collectedArt} aria-label={`放大《${loan.title}》的閱讀作品`} onClick={event => setSelection({ loan, kind: item.kind, existing: item, trigger: event.currentTarget })} style={{ "--print-turn": `${[-1.6, 1.2, -.7, 1.8][index % 4]}deg` } as CSSProperties}>
+              {item.recipe ? <BotanicalArtwork recipe={item.recipe} texture={false} {...(item.paper !== undefined ? { paper: item.paper, title: loan.title, borrowedAt: loan.borrowedAt } : {})} /> : item.paper !== undefined ? <PaperTitleArtwork paper={item.paper} title={loan.title} borrowedAt={loan.borrowedAt} texture={false} /> : <WoodblockArtwork design={item.design} texture={false} />}
+              <span>{item.recipe ? botanicalRecipeName(item.recipe) : item.paper !== undefined ? "相遇的第一頁" : printDesigns.find(design => design.id === item.design)?.name}</span>
+            </button>
+            <span className={styles.artworkState} data-complete={complete}>{complete ? "✓ 這次閱讀，套印完成" : readyForColour ? "可以添上植物與風景" : item.paper !== undefined ? "已留下書名，等還書後添色" : "借書印記已收好，等還書後添色"}</span><h4>{loan.title}</h4><p>{date(loan.borrowedAt)} 相遇{complete && <> · {date(loan.receivedAt ?? item.eventAt)} 歸還</>}</p>
+            {readyForColour && <button type="button" className={styles.timelineClaim} disabled={pending} onClick={event => setSelection({ loan, kind: "return", trigger: event.currentTarget })}>繼續這張作品 <NextSymbol /></button>}
+            {complete && loan.stamps.borrow && <details className={styles.artworkDetails}><summary>這張紙的兩次印記</summary><button type="button" onClick={event => setSelection({ loan, kind: "borrow", existing: loan.stamps.borrow!, trigger: event.currentTarget })}>看借書時的章</button><p>{loan.stamps.borrow.paper !== undefined ? "借書留下書名 · 還書完成套色" : "借書與還書的紀念，各自保留。"}</p></details>}
+          </article>;
+        })}</div> : <div className={styles.empty}><PaperTitleArtwork paper={0} title="你的第一本書" borrowedAt="" className={styles.emptyPrint} texture={false} pressed={false} /><h4>第一張紙，從你開始。</h4><p>借書後，選一張紙，蓋上書名章。</p>{opportunities.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("ready")}>選一張紙</button>}</div>}
+        {collection.length > limit && <button type="button" className={styles.more} onClick={() => setLimit(value => value + 6)}>再翻 {Math.min(6, collection.length - limit)} 張作品</button>}
       </>}
 
       {page === "journey" && <>
@@ -231,7 +246,13 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
       </>}
     </div>}
 
-    {selection && createPortal(<StampRitual selection={selection} claim={claim} verify={verify} preview={preview}
+    <p className={styles.privateFootnote}><LockSymbol />只屬於你的閱讀紀錄</p>
+    {selection && createPortal(selection.existing && selection.existing.paper === undefined && !selection.existing.recipe ? <StampRitual selection={selection} claim={claim} verify={verify} preview={preview}
+      onDismiss={() => setSelection(null)} returnFocus={() => { if (selection.trigger?.isConnected) selection.trigger.focus({ preventScroll: true }); else heading.current?.focus({ preventScroll: true }); }} /> : selection.kind === "borrow" && (!selection.existing || selection.existing.paper !== undefined) ? <PaperTitleRitual loan={selection.loan} existing={selection.existing} claim={claim} verify={verify} preview={preview}
+      onDismiss={() => setSelection(null)} returnFocus={() => { if (selection.trigger?.isConnected) selection.trigger.focus({ preventScroll: true }); else heading.current?.focus({ preventScroll: true }); }}
+      onContinue={selection.loan.returnedAt && selection.loan.receivedAt && !selection.loan.stamps.return ? saved => setSelection({ loan: { ...selection.loan, stamps: { ...selection.loan.stamps, borrow: saved } }, kind: "return", trigger: selection.trigger }) : undefined} /> : <BotanicalRitual selection={selection} claim={claim} verify={verify} preview={preview}
+      initialDraft={drafts.current.get(selection.loan.id + ":" + selection.kind)}
+      onDraftChange={draft => { const key = selection.loan.id + ":" + selection.kind; if (draft) drafts.current.set(key, draft); else drafts.current.delete(key); }}
       onDismiss={() => setSelection(null)} returnFocus={() => { if (selection.trigger?.isConnected) selection.trigger.focus({ preventScroll: true }); else heading.current?.focus({ preventScroll: true }); }} />, document.body)}
   </section>;
 }

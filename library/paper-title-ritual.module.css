@@ -1,0 +1,44 @@
+.journey { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 30px 22px; padding: 0 0 15px; border-bottom: 1px solid #d3daca; }
+.journey li { display: flex; gap: 7px; align-items: center; color: #70806d; font-size: 12px; line-height: 1.6; }
+.journey li > span { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; border-radius: 50%; border: 1px solid #becab7; font: 12px Georgia, serif; }
+.journey li[aria-current="step"] { color: #365d45; font-weight: 650; }
+.journey li[aria-current="step"] > span { background: #365d45; color: white; border-color: #365d45; }
+.paperScene { position: relative; display: grid; place-items: center; padding: 25px; border-radius: 22px; background: #e8e6da; perspective: 800px; box-shadow: inset 0 1px 4px #243e3320; overflow: hidden; }
+.paperScene > svg { display: block; width: min(100%, 290px); height: auto; transform: rotate(-2deg); box-shadow: 0 4px 2px -2px #c8c1ae, 0 7px 0 -4px #f6f1e4, 0 20px 22px -19px #30463675; }
+.previewLabel { display: block; margin-top: 18px; color: #677264; font-size: 11px; letter-spacing: .05em; }
+.paperName { margin: 10px 0 0; color: #526951; font-size: 13px; text-align: center; }
+.papers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.papers button { min-width: 0; flex-direction: column; position: relative; padding: 12px 5px 10px; gap: 10px; min-height: 105px; }
+.papers button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #3c624d; border-color: #3c624d; background: #eef1e6; }
+.papers strong { font-size: 12px; font-weight: 550; }
+.papers i { position: absolute; top: 4px; right: 6px; color: #355947; font: 12px/1.5 system-ui, sans-serif; }
+.swatch { width: 47px; height: 54px; display: block; position: relative; background: var(--paper-color); border: 1px solid #6d695b25; border-radius: 1px 2px 2px 1px; transform: rotate(-4deg); box-shadow: 0 4px 7px -3px #3f4a3925; }
+.swatch > svg { display: block; width: 100%; height: 100%; }
+.nextChapter { padding-block: 20px; }
+.nextChapter > span { display: block; font: 40px/1.2 Georgia, serif; color: #758c66; }
+.nextChapter h3 { margin: 15px 0; font: 600 25px/1.6 "Noto Serif TC", serif; }
+.nextChapter p { margin: 0; color: #657661; font-size: 14px; line-height: 1.9; }
+.stampBlock { position: absolute; width: 68%; top: 32%; height: 112px; border-radius: 10px; display: grid; place-items: center; background: #9c7956; color: #ece0c6; border: 1px solid #715a3f; box-shadow: inset 0 0 0 5px #c7a57b, 0 14px 0 -6px #624c37, 0 35px 28px -19px #2c352d66; transform-style: preserve-3d; animation: bookPress .85s both; }
+.stampBlock i { position: absolute; width: 38%; height: 38px; border-radius: 14px 14px 6px 6px; top: -30px; background: #765740; box-shadow: inset 0 3px 0 #b8996d; }
+.stampBlock span { font: 600 19px/1.5 "Noto Serif TC", serif; letter-spacing: .2em; }
+@keyframes bookPress { 0% { opacity: 0; transform: translateY(-80px) translateZ(90px) rotateX(18deg); } 22% { opacity: 1; } 48%,66% { opacity: 1; transform: translateY(0) translateZ(3px) rotateX(0); } 100% { opacity: 0; transform: translateY(-66px) translateZ(70px) rotateX(-10deg); } }
+@media (max-width: 700px) {
+ .journey { margin: 0 18px 14px; gap: 7px; padding-bottom: 12px; }
+ .journey li { font-size: 11px; gap: 5px; }
+ .journey li > span { width: 22px; height: 22px; flex-basis: 22px; }
+ .paperScene { padding: 14px; }
+ .paperScene > svg { width: 182px; max-height: 228px; }
+ .previewLabel { margin-top: 10px; font-size: 10px; }
+ .paperName { display: none; }
+ .papers { gap: 8px; }
+ .papers button { min-height: 86px; padding: 7px 4px; gap: 7px; }
+ .papers strong { font-size: 11px; }
+ .swatch { width: 33px; height: 39px; }
+ .nextChapter { padding-block: 0 10px; }
+ .nextChapter > span { float: right; font-size: 34px; margin: 0 5px 0 8px; }
+ .nextChapter h3 { font-size: 20px; margin: 0 0 10px; }
+ .nextChapter p { font-size: 13px; }
+ .stampBlock { width: 55%; height: 85px; }
+}
+@media (max-width: 350px) { .paperScene > svg { width: 150px; max-height: 188px; } .journey li { font-size: 10px; } .papers button { min-height: 80px; } }
+@media (prefers-reduced-motion: reduce) { .stampBlock { animation: none; } }

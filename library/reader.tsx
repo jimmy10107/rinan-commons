@@ -12,7 +12,7 @@ import { ReadingPassport, type PassportData, type StampRequest, type StampResult
 import { LoanJournal } from "./loan-journal";
 import { announceCirculationChange, circulationEvent, parseCatalog, readerDestination, readerBook, destinationView, type CatalogSnapshot } from "./circulation";
 import type { BookMetadataMap } from "./book-categories";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import styles from "./reader.module.css";
 import accountStyles from "./account.module.css";
 import shellStyles from "./shell.module.css";
@@ -138,6 +138,18 @@ function ReaderIcon({ name }: { name: "book" | "bag" | "check" | "search" | "ret
     {name === "search" && <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>}
     {name === "return" && <><path d="m8 3-5 5 5 5"/><path d="M3 8h11a7 7 0 0 1 0 14"/></>}
   </svg>;
+}
+
+function ReturnGuide({ visit = false }: { visit?: boolean }) {
+  return <details className={styles.returnGuide}>
+    <summary><ReaderIcon name="return" /><span>怎麼還書？</span><span className={styles.disclosureMark} aria-hidden="true">＋</span></summary>
+    <ol className={styles.returnSteps}>
+      <li><span aria-hidden="true">1</span><p>還書時，把書交給工作人員。</p></li>
+      <li><span aria-hidden="true">2</span><p>等他確認收到，這本書就還好了。</p></li>
+    </ol>
+    <p className={styles.returnStampNote}>點收後，就能回到同一張紙，套印植物與風景。</p>
+    {visit && <a href={basePath + "/visit/"}>稻站位置 ↗</a>}
+  </details>;
 }
 
 let liffInitialization: Promise<Liff> | undefined;
@@ -699,6 +711,8 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [catalog, setCatalog] = useState<CatalogSnapshot | null>(null);
+  const [showCatalogDetails, setShowCatalogDetails] = useState(false);
+  const catalogDetailsId = useId();
   const [passportLoanId, setPassportLoanId] = useState("");
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -1086,7 +1100,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
       {admin && !preview && phase === "list" && <AdminMonitor sdk={sdk} api={api} revision={revision} onRefresh={() => setRevision(value => value + 1)} />}
 
       {showProgress && <ol className={styles.progress} aria-label="借書三步驟">
-        {["選書", "看一下", "借好了"].map((label, index) => <li key={label} aria-current={progressStep === index + 1 ? "step" : undefined} data-complete={progressStep > index + 1 || undefined}><span aria-hidden="true">{progressStep > index + 1 ? "✓" : index + 1}</span><strong>{label}</strong></li>)}
+        {["選書", "確認", "借好了"].map((label, index) => <li key={label} aria-current={progressStep === index + 1 ? "step" : undefined} data-complete={progressStep > index + 1 || undefined}><span aria-hidden="true">{progressStep > index + 1 ? "✓" : index + 1}</span><strong>{label}</strong></li>)}
       </ol>}
       {!admin && <p className={styles.srOnly} role="status">書袋裡有 {selectedBooks.length} 本書。{selectedBooks.length > 0 ? "還沒借出，請按下一步。" : ""}</p>}
       {uncertain && <section className={styles.alert} aria-label="結果待確認">
@@ -1111,11 +1125,11 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
               <details className={styles.receiptCode}><summary>查看這本書的借閱碼</summary><code>{book.contact_code || "請在借還紀錄查看"}</code></details>
             </li>)}
           </ol>
-          {receipt.kind === "borrow" && <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span></p></div>}
-          {receipt.kind === "borrow" && receipt.autoRenew && <p className={styles.supporting}>這次使用 LINE 好友借期。到期還沒還，依原規則自動續借一次。</p>}
+          {receipt.kind === "borrow" && <ReturnGuide />}
+          {receipt.kind === "borrow" && receipt.autoRenew && <p className={styles.supporting}>好友借期：到期未還，自動延長 18 天一次。</p>}
           {receipt.kind === "borrow" && <section className={styles.stampInvitation} aria-label="收藏這次借書的紀念">
-            <div><h3>把這次借書印下來</h3><p>選圖案，套印四種顏色。</p></div>
-            <button type="button" onClick={() => openPassport(receipt.books[0]?.loanId)}>自己蓋一枚借書章 <span aria-hidden="true">↗</span></button>
+            <div><span>可以晚點再蓋</span><h3>為這本書蓋書名章</h3><p>選一張紙，留下這次相遇。</p><details className={styles.inlineDetails}><summary>還書後會怎樣？</summary><p>還書後，再添上植物與風景。</p></details></div>
+            <button type="button" onClick={() => openPassport(receipt.books[0]?.loanId)}>選紙，蓋書名章 <span aria-hidden="true">↗</span></button>
           </section>}
           <div className={styles.actions}>
             <button type="button" className={styles.primaryButton} onClick={() => changeTab(admin ? "staff-loans" : "current")}>{admin ? "繼續點收" : "看看我借的書"}</button>
@@ -1140,7 +1154,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           </ol>
           {!activeSelection.length && <p>書袋空了，按「回去選書」再挑一本吧。</p>}
           {!admin && <>
-            <div className={styles.dueSummary}><span>這次可以借 {term === "friend" ? 18 : 14} 天</span><p>記得在 <strong>{friendlyDate(new Date(Date.now() + (term === "friend" ? 18 : 14) * 86400000).toISOString())}</strong> 前還書</p><small>日期：{expectedDate}。借好後會再幫你記一次。</small></div>
+            <div className={styles.dueSummary}><span>這次可以借 {term === "friend" ? 18 : 14} 天</span><p>請在 <strong><time dateTime={expectedDate.replaceAll("/", "-")}>{friendlyDate(new Date(Date.now() + (term === "friend" ? 18 : 14) * 86400000).toISOString())}</time></strong> 前還書</p>{term === "friend" && <small>到期未還，自動延長 18 天一次。</small>}</div>
             {linked && <details className={styles.termDetails}>
               <summary>調整借書天數</summary>
               <fieldset className={styles.termChoice} disabled={locked}>
@@ -1149,7 +1163,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
                 <label><input type="radio" name="term" checked={term === "friend"} onChange={() => setTier("friend")} /><span>LINE 好友<strong>18 天</strong><small>到期還沒還，自動續借一次</small></span></label>
               </fieldset>
             </details>}
-            <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span></p></div>
+            <ReturnGuide />
             {!registered && <p className={styles.error}>請先完成會員驗證，再借書。</p>}
           </>}
           {admin && <label className={styles.deskConfirm}><input type="checkbox" checked={deskConfirmed} disabled={locked} onChange={event => setDeskConfirmed(event.target.checked)} /><span>我已收到上述實體書，並逐本核對書名與借閱人。</span></label>}
@@ -1163,15 +1177,15 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
         </section>
       ) : (
         <>
-          {tab !== "history" && <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : tab === "books" ? "第 1 步・挑一本喜歡的書" : "你的閱讀小書袋"}</p><h2>{tab === "books" ? "今天想讀哪一本？" : tab === "current" ? "這些書，在你這裡" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2>{tab === "books" && <p className={styles.headingHelp}>找到和手上一樣的書，按「我想借」。</p>}</div>
+          {tab !== "history" && <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : tab === "books" ? "第 1 步・挑一本喜歡的書" : "你的閱讀小書袋"}</p><h2>{tab === "books" ? "今天想讀哪一本？" : tab === "current" ? "我借的書" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2>{tab === "books" && <p className={styles.headingHelp}>找到和手上一樣的書，按「我想借」。</p>}</div>
             {tab !== "books" && <button type="button" className={styles.refreshButton} disabled={busy || loading || refreshing} onClick={() => setRevision(value => value + 1)}>{refreshing ? "更新中…" : "重新整理"}</button>}
           </div>}
           {tab === "books" && <section ref={selectionPanel} tabIndex={-1} className={styles.shelf} aria-label="選一本想借的書">
-            <section className={styles.catalogSummary} aria-label="館藏同步數量" data-stale={Boolean(loadError)}>
-              <div><span>館藏書目</span><strong>{catalog?.summary.titles ?? "—"}<small> 種</small></strong></div>
+            <section className={styles.catalogSummary} aria-label="館藏同步數量" data-stale={Boolean(loadError)} data-expanded={showCatalogDetails}>
+              <div id={`${catalogDetailsId}-titles`} hidden={!showCatalogDetails}><span>館藏書目</span><strong>{catalog?.summary.titles ?? "—"}<small> 種</small></strong></div>
               <div><span>現在可借</span><strong>{catalog?.summary.availableCopies ?? "—"}<small> 冊</small></strong></div>
-              <div><span>借閱中</span><strong>{catalog?.summary.borrowedCopies ?? "—"}<small> 冊</small></strong></div>
-              <p>{loadError ? "暫未取得最新數量，重新整理後再選書。" : catalog ? `與書架同步 · ${new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(catalog.generatedAt))}${refreshing ? " · 更新中" : ""}` : "正在同步館藏…"}<button type="button" disabled={loading || refreshing || locked} onClick={() => setRevision(value => value + 1)}>更新書況</button></p>
+              <div id={`${catalogDetailsId}-borrowed`} hidden={!showCatalogDetails}><span>借閱中</span><strong>{catalog?.summary.borrowedCopies ?? "—"}<small> 冊</small></strong></div>
+              <p><span className={styles.syncTime}>{loadError ? "書況待更新" : catalog ? `與書架同步 · ${new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(catalog.generatedAt))}${refreshing ? " · 更新中" : ""}` : "正在同步館藏…"}</span><span className={styles.syncActions}><button type="button" aria-expanded={showCatalogDetails} aria-controls={`${catalogDetailsId}-titles ${catalogDetailsId}-borrowed`} onClick={() => setShowCatalogDetails(value => !value)}>{showCatalogDetails ? "收起書況" : "更多書況"}<span aria-hidden="true">{showCatalogDetails ? " −" : " ＋"}</span></button><button type="button" disabled={loading || refreshing || locked} onClick={() => setRevision(value => value + 1)}>更新書況</button></span></p>
             </section>
             {catalog && !catalog.publicBorrowingEnabled && <p className={styles.notice}>借閱服務目前暫停，可以先逛逛書架。</p>}
             <BookBrowser
@@ -1196,7 +1210,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>重新讀取我的借閱</button></div>
               : loading ? <p className={styles.empty} role="status">正在打開你的書袋…</p>
                 : <LoanJournal loans={visibleRows.filter((row): row is ContactLoan => "due_at" in row).map(loan => ({ ...loan, overdue: Number(loanIsOverdue(loan)) }))} onPassport={openPassport} onFindBook={() => changeTab("books")} />}
-            <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span>{!preview && <a href={basePath + "/visit/"}>稻站位置 ↗</a>}</p></div>
+            {!loading && !loadError && visibleRows.length > 0 && <ReturnGuide visit={!preview} />}
           </>}
           {tab === "history" && <ReadingPassport load={loadPassport} stamp={claimStamp} revision={revision} preview={preview} onChanged={passportChanged} initialLoanId={passportLoanId} onInitialLoanHandled={passportTargetHandled} />}
           {admin && tab === "staff-loans" && <>

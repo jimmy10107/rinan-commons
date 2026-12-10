@@ -164,7 +164,7 @@ export function BookBrowser({
         </div>
       </div>
       {details?.summary && <details className={style.bookDescription}>
-        <summary>看看這本在說什麼</summary>
+        <summary>看書的介紹</summary>
         {details.subtitle && <strong>{details.subtitle}</strong>}
         <p>{details.summary}</p>
       </details>}
@@ -187,12 +187,12 @@ export function BookBrowser({
       <label className={style.srOnly} htmlFor={`${fieldId}-search`}>找一本書</label>
       <div className={style.searchWrap}>
         <BrowserIcon name="search" />
-        <input id={`${fieldId}-search`} type="search" className={style.search} placeholder="搜尋書名、作者、ISBN" aria-label="搜尋書名、作者或 ISBN" value={query} disabled={disabled} onChange={event => updateFilters({ query: event.target.value })} />
+        <input id={`${fieldId}-search`} type="search" className={style.search} placeholder="書名或作者" aria-label="搜尋書名、作者或 ISBN" value={query} disabled={disabled} onChange={event => updateFilters({ query: event.target.value })} />
       </div>
       <div className={style.filterRow}>
         <label className={style.categoryLabel} htmlFor={`${fieldId}-category`}><span className={style.srOnly}>想看哪一類？</span>
           <select id={`${fieldId}-category`} aria-label="選擇書籍分類" value={category} disabled={disabled || loading} onChange={event => updateFilters({ category: event.target.value })}>
-            <option value="">全部分類（{availabilityMatches.length} 本）</option>
+            <option value="">全部分類</option>
             {categories.map(([label, count]) => <option value={label} key={label}>{label}（{count} 本）</option>)}
           </select>
         </label>
@@ -208,7 +208,7 @@ export function BookBrowser({
     </div>
     <p role="status" aria-live="polite" className={style.srOnly}>{announcement}</p>
     {!loading && !error && pickedBook && <section ref={recommendation} tabIndex={-1} className={style.recommendation} aria-labelledby={`${fieldId}-recommendation`}>
-      <div className={style.recommendationHeading}><div><span>今天，試試這一本</span><h3 id={`${fieldId}-recommendation`}>幫你挑好了！</h3></div><button type="button" className={style.dismissButton} onClick={() => { updateState({ randomId: "" }); setAnnouncement(""); randomButton.current?.focus(); }}>先收起來</button></div>
+      <div className={style.recommendationHeading}><h3 id={`${fieldId}-recommendation`}>今天，試試這一本</h3><button type="button" className={style.dismissButton} onClick={() => { updateState({ randomId: "" }); setAnnouncement(""); randomButton.current?.focus(); }}>收起</button></div>
       {bookCard(pickedBook, undefined, true)}
       <button type="button" className={style.pickAgain} disabled={disabled || !randomCandidates.length || capacityReached} onClick={pickOne}><BrowserIcon name="dice" />再挑一本</button>
     </section>}
