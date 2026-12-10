@@ -100,5 +100,6 @@ CREATE TABLE IF NOT EXISTS library_passport_stamps (
   design TEXT NOT NULL CHECK(design IN ('rice','river','rail')),
   event_at TEXT NOT NULL,
   stamped_at TEXT NOT NULL,
+  recipe_json TEXT CHECK(recipe_json IS NULL OR (length(recipe_json)<=128 AND json_valid(recipe_json))),
   PRIMARY KEY(loan_id,kind)
 );

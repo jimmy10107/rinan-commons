@@ -3,15 +3,18 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { passportMigrationSql } from './passport-migration.mjs';
+import { passportMigrationSql, passportRecipeMigrationSql, passportV2SchemaSql } from './passport-migration.mjs';
 
 const cases = [
-  { name:'default release verifies the existing passport table without a schema write', schema:passportMigrationSql },
-  { name:'explicit passport-v1 adds only the new table before code upload', migration:'passport-v1', schema:null, creates:1 },
-  { name:'repeated passport-v1 leaves existing schema and data intact', migration:'passport-v1', schema:passportMigrationSql },
+  { name:'default release verifies passport-v2 without a schema write', schema:passportV2SchemaSql },
+  { name:'explicit passport-v2 upgrades a legacy table before code upload', migration:'passport-v2', schema:passportMigrationSql, writes:1 },
+  { name:'explicit passport-v2 creates a missing table and adds the recipe column', migration:'passport-v2', schema:null, writes:2 },
+  { name:'repeated passport-v2 leaves existing schema and data intact', migration:'passport-v2', schema:passportV2SchemaSql },
   { name:'default release with a missing table stops before Worker upload', schema:null, failure:'Passport schema is missing' },
+  { name:'default release with old schema stops before Worker upload', schema:passportMigrationSql, failure:'Passport schema needs passport-v2' },
+  { name:'explicit legacy migration cannot publish new recipe-reading code', migration:'passport-v1', schema:passportMigrationSql, failure:'Passport schema needs passport-v2' },
   { name:'an incompatible table stops default deployment without changing it', schema:'CREATE TABLE library_passport_stamps(loan_id TEXT)', failure:'Passport schema does not match' },
-  { name:'an explicit migration does not replace an incompatible table', migration:'passport-v1', schema:'CREATE TABLE library_passport_stamps(loan_id TEXT)', failure:'Passport schema does not match' },
+  { name:'an explicit migration does not replace an incompatible table', migration:'passport-v2', schema:'CREATE TABLE library_passport_stamps(loan_id TEXT)', failure:'Passport schema does not match' },
 ];
 
 for (const scenario of cases) test(scenario.name, () => {
@@ -23,6 +26,8 @@ for (const scenario of cases) test(scenario.name, () => {
     let active = false, uploaded = false, schemaWrites = 0;
     let tableSchema = ${JSON.stringify(scenario.schema)};
     const passportSql = ${JSON.stringify(passportMigrationSql)};
+    const recipeSql = ${JSON.stringify(passportRecipeMigrationSql)};
+    const v2Schema = ${JSON.stringify(passportV2SchemaSql)};
     const expectedFailure = ${JSON.stringify(scenario.failure || null)};
     const borrowingEnabled = ${JSON.stringify(borrowingEnabled)};
     const calls = [];
@@ -64,15 +69,21 @@ for (const scenario of cases) test(scenario.name, () => {
           if (sql === "SELECT sql FROM sqlite_master WHERE type='table' AND name='library_passport_stamps'") {
             return ok([{success:true,results:tableSchema ? [{sql:tableSchema}] : []}]);
           }
-          assert.equal(process.env.LIBRARY_SCHEMA_MIGRATION,'passport-v1');
-          assert.equal(sql,passportSql,'Only the reviewed CREATE statement is allowed');
+          assert.equal(process.env.LIBRARY_SCHEMA_MIGRATION,'passport-v2');
+          assert.ok([passportSql,recipeSql].includes(sql),'Only the reviewed additive statements are allowed');
           assert.equal(uploaded,false,'Migration must finish before Worker upload');
+          if (sql === passportSql) {
+            assert.equal(tableSchema,null,'Existing tables cannot be recreated');
+            tableSchema = passportSql;
+          } else {
+            assert.equal(tableSchema,passportSql,'Only known legacy schema can be altered');
+            tableSchema = v2Schema;
+          }
           schemaWrites++;
-          tableSchema = passportSql;
           return ok([{success:true,results:[]}]);
         }
         if (path === worker + '/versions' && method === 'POST') {
-          assert.equal(tableSchema,passportSql,'Missing passport schema blocks publication');
+          assert.equal(tableSchema,v2Schema,'Missing recipe schema blocks publication');
           const metadata = JSON.parse(init.body.get('metadata'));
           assert.deepEqual(metadata.bindings,[binding('PUBLIC_BORROWING_ENABLED',String(borrowingEnabled))]);
           assert.deepEqual(metadata.keep_bindings,['d1','secret_text','plain_text']);
@@ -117,7 +128,7 @@ for (const scenario of cases) test(scenario.name, () => {
       assert.ok(calls.some(c=>c.url.endsWith('/api/catalog') && c.method === 'GET'));
       assert.ok(calls.some(c=>c.url.endsWith('/api/me/stamps') && c.method === 'POST'));
     }
-    assert.equal(schemaWrites,${scenario.creates || 0});
+    assert.equal(schemaWrites,${scenario.writes || 0});
     console.log('Release scope and additive passport schema verified.');
   `;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {

@@ -5,11 +5,36 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Miniflare, Response } from 'miniflare';
+import { parseStampInput, parseStampRecipe } from './passport.mjs';
 
 const origin = 'https://www.rinancommons.com';
 const base = 'https://passport.test';
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 const reportKey = 'report-only-test-0123456789-abcdef';
+
+test('all 1,296 botanical recipes are bounded, canonical and versioned', () => {
+  const values = new Set();
+  for (let plant=0;plant<6;plant++) for (let palette=0;palette<6;palette++)
+    for (let layout=0;layout<6;layout++) for (let pattern=0;pattern<6;pattern++) {
+      const recipe={version:1,plant,palette,layout,pattern};
+      const input=parseStampInput({loanId:'owned-loan',kind:'borrow',design:'rice',recipe});
+      assert.deepEqual(input.recipe,recipe);
+      values.add(JSON.stringify(input.recipe));
+    }
+  assert.equal(values.size,1296);
+  const valid={version:1,plant:0,palette:1,layout:2,pattern:3};
+  for (const recipe of [null,undefined,[],{},'{}',{...valid,version:2},{...valid,version:'1'},
+    {...valid,plant:-1},{...valid,plant:6},{...valid,palette:1.5},{...valid,layout:'2'},
+    {...valid,pattern:true},{...valid,pattern:NaN},{...valid,plant:Infinity},
+    {...valid,memberId:'someone-else'},{...valid,svg:'<svg/>'},
+    JSON.parse('{"version":1,"plant":0,"palette":1,"layout":2,"pattern":3,"__proto__":{}}')]) {
+    assert.equal(parseStampRecipe(recipe),null);
+    assert.ok(parseStampInput({loanId:'owned-loan',kind:'borrow',design:'rice',recipe}).error);
+  }
+  assert.ok(parseStampInput({loanId:'owned-loan',kind:'borrow',design:'river',recipe:valid}).error);
+  assert.deepEqual(parseStampInput({loanId:'owned-loan',kind:'borrow',design:'rail'}),
+    {loanId:'owned-loan',kind:'borrow',design:'rail'},'legacy API clients retain their exact contract');
+});
 
 test('the shared catalog and personal passport against actual workerd and D1', async t => {
   const runtime = new Miniflare({
@@ -241,6 +266,46 @@ test('the shared catalog and personal passport against actual workerd and D1', a
     assert.equal(result.summary.receivedReturns,1);
     assert.doesNotMatch(JSON.stringify(result),/PRIVATE-|"(?:member_id|memberId|staff_id|recipient|email|phone|finishedBooks|readCount)":/);
     assert.deepEqual(Object.keys(result.stamps[0]).sort(),['id','loanId','kind','design','eventAt','stampedAt'].sort());
+  });
+
+  await t.test('custom recipes persist atomically, remain immutable and unlock only after real events', async () => {
+    const passport=await json(await api('/api/me/passport',winner));
+    const own=passport.loans.find(loan=>loan.id!==loanId && !loan.returnedAt);
+    assert.ok(own);
+    const before=await ledger();
+    const request={loanId:own.id,kind:'borrow',design:'rice'};
+    const variants=Array.from({length:8},(_,i)=>({version:1,plant:i%6,palette:(i+1)%6,layout:(i+2)%6,pattern:(i+3)%6}));
+    const results=await Promise.all(variants.map(recipe=>api('/api/me/stamps',winner,{body:{...request,recipe}}).then(response=>json(response))));
+    assert.equal(results.filter(result=>!result.alreadyStamped).length,1);
+    const saved=results.find(result=>!result.alreadyStamped).stamp;
+    assert.ok(variants.some(recipe=>JSON.stringify(recipe)===JSON.stringify(saved.recipe)));
+    for(const result of results) assert.deepEqual(result.stamp,saved);
+    const row=await db.prepare('SELECT recipe_json FROM library_passport_stamps WHERE loan_id=? AND kind=?').bind(own.id,'borrow').first();
+    assert.deepEqual(JSON.parse(row.recipe_json),saved.recipe);
+    const refreshed=await json(await api('/api/me/passport',winner));
+    assert.deepEqual(refreshed.stamps.find(stamp=>stamp.id===saved.id),saved);
+    assert.deepEqual(refreshed.loans.find(loan=>loan.id===own.id).stamps.borrow,saved);
+    const legacyRepeat=await json(await api('/api/me/stamps',winner,{body:{...request,design:'rail'}}));
+    assert.equal(legacyRepeat.alreadyStamped,true);
+    assert.deepEqual(legacyRepeat.stamp,saved,'a legacy client cannot replace an existing custom print');
+    const invalid={...variants[0],plant:6};
+    assert.equal((await api('/api/me/stamps',winner,{body:{...request,recipe:invalid}})).status,400);
+    for(const token of [other,'staff',phoneToken]) {
+      assert.equal((await api('/api/me/stamps',token,{body:{...request,recipe:variants[0]}})).status,404);
+    }
+    assert.equal((await api('/api/me/stamps',winner,{body:{...request,kind:'return',recipe:variants[0]}})).status,409);
+    assert.deepEqual(await ledger(),before,'recipe creation is isolated from loans, stock and contacts');
+    await json(await api('/api/admin/return','staff',{body:{ids:[own.id]}}));
+    const afterReceipt=await ledger();
+    const returnRecipe={version:1,plant:5,palette:5,layout:5,pattern:5};
+    const returned=await json(await api('/api/me/stamps',winner,{body:{...request,kind:'return',recipe:returnRecipe}}));
+    assert.deepEqual(returned.stamp.recipe,returnRecipe);
+    assert.equal(returned.stamp.kind,'return');
+    assert.equal(returned.stamp.eventAt,(await db.prepare('SELECT received_at FROM library_desk_receipts WHERE loan_id=?').bind(own.id).first()).received_at);
+    assert.deepEqual(await ledger(),afterReceipt);
+    const restored=await json(await api('/api/me/passport',winner));
+    assert.deepEqual(restored.stamps.find(stamp=>stamp.id===returned.stamp.id),returned.stamp);
+    assert.equal(restored.stamps.filter(stamp=>stamp.loanId===own.id).length,2);
   });
 
   await t.test('verified account linking retains existing loan stamps under the canonical owner', async () => {
