@@ -36,6 +36,20 @@ test('all 1,296 botanical recipes are bounded, canonical and versioned', () => {
     {loanId:'owned-loan',kind:'borrow',design:'rail'},'legacy API clients retain their exact contract');
 });
 
+test('paper choices are borrow-only and cannot submit titles or override return paper', () => {
+  const base={loanId:'owned-loan',kind:'borrow',design:'rice'};
+  for(let paper=0;paper<6;paper++) assert.deepEqual(parseStampInput({...base,paper}),{...base,paper});
+  const recipe={version:1,plant:0,palette:1,layout:2,pattern:3};
+  for(const body of [
+    ...[-1,6,1.5,'2',null,undefined,true,{},NaN].map(paper=>({...base,paper})),
+    {...base,paper:2,recipe},{...base,paper:2,design:'rail'},
+    {...base,paper:2,title:'Forged title'},{...base,paper:2,bookTitle:'<svg/onload=alert(1)>'},
+    {...base,kind:'return',paper:2},{...base,kind:'return',paper:2,recipe},
+    {...base,kind:'return',recipe:{...recipe,paper:2}},
+  ]) assert.ok(parseStampInput(body).error);
+  assert.deepEqual(parseStampInput({...base,kind:'return',recipe}),{...base,kind:'return',recipe});
+});
+
 test('the shared catalog and personal passport against actual workerd and D1', async t => {
   const runtime = new Miniflare({
     modules: true, scriptPath: fileURLToPath(new URL('./worker.js', import.meta.url)),
@@ -300,12 +314,97 @@ test('the shared catalog and personal passport against actual workerd and D1', a
     const returnRecipe={version:1,plant:5,palette:5,layout:5,pattern:5};
     const returned=await json(await api('/api/me/stamps',winner,{body:{...request,kind:'return',recipe:returnRecipe}}));
     assert.deepEqual(returned.stamp.recipe,returnRecipe);
+    assert.equal(returned.stamp.paper,0,'legacy borrowing artwork receives the default paper without rewriting its original record');
     assert.equal(returned.stamp.kind,'return');
     assert.equal(returned.stamp.eventAt,(await db.prepare('SELECT received_at FROM library_desk_receipts WHERE loan_id=?').bind(own.id).first()).received_at);
     assert.deepEqual(await ledger(),afterReceipt);
     const restored=await json(await api('/api/me/passport',winner));
     assert.deepEqual(restored.stamps.find(stamp=>stamp.id===returned.stamp.id),returned.stamp);
     assert.equal(restored.stamps.filter(stamp=>stamp.loanId===own.id).length,2);
+  });
+
+  await t.test('borrow title paper is immutable and the return print inherits that same sheet atomically', async () => {
+    const borrowed=await json(await api('/api/borrow',winner,{body:{ids:['book-005']}}));
+    const id=borrowed.loans[0].id;
+    const before=await ledger();
+    const base={loanId:id,kind:'borrow',design:'rice'};
+    const results=await Promise.all([2,3,4,5,2,3,4,5].map(paper=>api('/api/me/stamps',winner,{body:{...base,paper}}).then(response=>json(response))));
+    assert.equal(results.filter(result=>!result.alreadyStamped).length,1);
+    const saved=results.find(result=>!result.alreadyStamped).stamp;
+    assert.ok(saved.paper>=2 && saved.paper<=5);
+    assert.equal('recipe' in saved,false,'borrowing stores the paper/book-title event, not plant artwork');
+    for(const result of results) assert.deepEqual(result.stamp,saved);
+    const stored=await db.prepare('SELECT recipe_json FROM library_passport_stamps WHERE loan_id=? AND kind=?').bind(id,'borrow').first();
+    assert.deepEqual(JSON.parse(stored.recipe_json),{version:2,paper:saved.paper});
+    const read=(await json(await api('/api/me/passport',winner))).loans.find(loan=>loan.id===id);
+    assert.deepEqual(read.stamps.borrow,saved);
+    assert.equal(read.title,'歷史閱讀書','the title comes from the actual library record');
+    assert.deepEqual(read.eligibleKinds,[]);
+    const repeated=await json(await api('/api/me/stamps',winner,{body:{...base,paper:0}}));
+    assert.equal(repeated.alreadyStamped,true);assert.deepEqual(repeated.stamp,saved);
+    for(const token of [other,'staff',phoneToken]) assert.equal((await api('/api/me/stamps',token,{body:{...base,paper:1}})).status,404);
+    for(const extra of [{title:'Another book'},{bookTitle:'<script>forged</script>'},{recipe:{version:1,plant:0,palette:0,layout:0,pattern:0}}])
+      assert.equal((await api('/api/me/stamps',winner,{body:{...base,paper:1,...extra}})).status,400);
+    const returnRecipe={version:1,plant:3,palette:2,layout:1,pattern:5};
+    const returning={loanId:id,kind:'return',design:'rice',recipe:returnRecipe};
+    assert.equal((await api('/api/me/stamps',winner,{body:returning})).status,409,'a title stamp never substitutes for a staff receipt');
+    assert.deepEqual(await ledger(),before);
+    await json(await api('/api/admin/return','staff',{body:{ids:[id]}}));
+    const afterReceipt=await ledger();
+    const ready=(await json(await api('/api/me/passport',winner))).loans.find(loan=>loan.id===id);
+    assert.deepEqual(ready.eligibleKinds,['return']);
+    assert.equal((await api('/api/me/stamps',winner,{body:{...returning,paper:0}})).status,400,'return paper cannot be chosen or spoofed by the client');
+    const returned=await json(await api('/api/me/stamps',winner,{body:returning}));
+    assert.equal(returned.stamp.paper,saved.paper);
+    assert.deepEqual(returned.stamp.recipe,returnRecipe);
+    const actual=await db.prepare('SELECT recipe_json FROM library_passport_stamps WHERE loan_id=? AND kind=?').bind(id,'return').first();
+    assert.deepEqual(JSON.parse(actual.recipe_json),{version:2,paper:saved.paper,plant:3,palette:2,layout:1,pattern:5});
+    assert.ok(actual.recipe_json.length<=128);
+    const again=await json(await api('/api/me/stamps',winner,{body:{...returning,recipe:{version:1,plant:0,palette:0,layout:0,pattern:0}}}));
+    assert.equal(again.alreadyStamped,true);assert.deepEqual(again.stamp,returned.stamp);
+    const restored=(await json(await api('/api/me/passport',winner))).loans.find(loan=>loan.id===id);
+    assert.deepEqual(restored.stamps,{borrow:saved,return:returned.stamp});
+    assert.deepEqual(await ledger(),afterReceipt,'adding scenery cannot change borrowing/return/inventory/contact data');
+  });
+
+  await t.test('staff receipt alone cannot skip the title impression, while legacy saved records retain their exact shape', async () => {
+    const borrowed=await json(await api('/api/borrow',winner,{body:{ids:['book-005']}}));
+    const id=borrowed.loans[0].id;
+    await json(await api('/api/admin/return','staff',{body:{ids:[id]}}));
+    const request={loanId:id,kind:'return',design:'rice',recipe:{version:1,plant:0,palette:0,layout:0,pattern:0}};
+    const before=await ledger();
+    const blocked=await json(await api('/api/me/stamps',winner,{body:request}),409);
+    assert.match(blocked.error,/先.*書名章/);
+    assert.deepEqual((await json(await api('/api/me/passport',winner))).loans.find(loan=>loan.id===id).eligibleKinds,['borrow']);
+    assert.equal((await db.prepare('SELECT count(*) AS count FROM library_passport_stamps WHERE loan_id=?').bind(id).first()).count,0);
+    assert.deepEqual(await ledger(),before);
+    const title=await json(await api('/api/me/stamps',winner,{body:{loanId:id,kind:'borrow',design:'rice',paper:0}}));
+    assert.equal(title.stamp.paper,0,'zero is a stored paper choice, never treated as absent');
+    const returned=await json(await api('/api/me/stamps',winner,{body:request}));
+    assert.equal(returned.stamp.paper,0);
+
+    const legacyId='legacy-return-without-title';
+    await db.prepare('INSERT INTO loans(id,member_id,book_id,borrowed_at,due_at,returned_at) VALUES (?,?,?,?,?,?)')
+      .bind(legacyId,winner,'book-005','2020-01-01T00:00:00Z','2020-01-15T00:00:00Z','2020-01-14T00:00:00Z').run();
+    await db.prepare('INSERT INTO library_desk_receipts VALUES (?,?,?)').bind(legacyId,'staff','2020-01-14T00:00:00Z').run();
+    const legacy=await json(await api('/api/me/stamps',winner,{body:{loanId:legacyId,kind:'return',design:'rail'}}));
+    assert.equal('paper' in legacy.stamp,false);assert.equal('recipe' in legacy.stamp,false);
+    const legacyRepeat=await json(await api('/api/me/stamps',winner,{body:{...request,loanId:legacyId}}));
+    assert.equal(legacyRepeat.alreadyStamped,true);assert.deepEqual(legacyRepeat.stamp,legacy.stamp);
+
+    const v1Id='saved-v1-return-without-title';
+    await db.prepare('INSERT INTO loans(id,member_id,book_id,borrowed_at,due_at,returned_at) VALUES (?,?,?,?,?,?)')
+      .bind(v1Id,winner,'book-005','2020-01-01T00:00:00Z','2020-01-15T00:00:00Z','2020-01-14T00:00:00Z').run();
+    await db.prepare('INSERT INTO library_desk_receipts VALUES (?,?,?)').bind(v1Id,'staff','2020-01-14T00:00:00Z').run();
+    const v1={version:1,plant:4,palette:3,layout:2,pattern:1};
+    await db.prepare('INSERT INTO library_passport_stamps(loan_id,kind,design,event_at,stamped_at,recipe_json) VALUES (?,?,?,?,?,?)')
+      .bind(v1Id,'return','rice','2020-01-14T00:00:00.000Z','2026-12-10T00:00:00.000Z',JSON.stringify(v1)).run();
+    const raw=await db.prepare('SELECT * FROM library_passport_stamps WHERE loan_id=?').bind(v1Id).first();
+    const restored=(await json(await api('/api/me/passport',winner))).stamps.find(stamp=>stamp.loanId===v1Id);
+    assert.deepEqual(restored.recipe,v1);assert.equal('paper' in restored,false);
+    const preserved=await json(await api('/api/me/stamps',winner,{body:{...request,loanId:v1Id}}));
+    assert.equal(preserved.alreadyStamped,true);assert.deepEqual(preserved.stamp,restored);
+    assert.deepEqual(await db.prepare('SELECT * FROM library_passport_stamps WHERE loan_id=?').bind(v1Id).first(),raw);
   });
 
   await t.test('verified account linking retains existing loan stamps under the canonical owner', async () => {
