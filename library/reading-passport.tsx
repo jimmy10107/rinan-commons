@@ -64,6 +64,13 @@ function mergeStamp(data: PassportData, stamp: PassportStamp): PassportData {
 
 type Selection = { loan: PassportLoan; kind: StampKind; trigger: HTMLElement | null; existing?: PassportStamp };
 type Page = "ready" | "collection" | "journey";
+type FocusDestination = { kind: "artwork"; loanId: string } | { kind: "trigger"; element: HTMLElement | null };
+
+function collectedArtworks(data: PassportData | null) {
+  return (data?.loans ?? []).filter(loan => loan.stamps.borrow || loan.stamps.return)
+    .map(loan => ({ loan, stamp: (loan.stamps.return ?? loan.stamps.borrow)! }))
+    .sort((a, b) => Date.parse(b.stamp.stampedAt) - Date.parse(a.stamp.stampedAt));
+}
 
 export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview = false, initialLoanId, onInitialLoanHandled }: ReadingPassportProps) {
   const [data, setData] = useState<PassportData | null>(null);
@@ -74,7 +81,8 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
   const [selection, setSelection] = useState<Selection | null>(null);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
-  const heading = useRef<HTMLHeadingElement>(null);
+  const [focusDestination, setFocusDestination] = useState<FocusDestination | null>(null);
+  const artworkButtons = useRef(new Map<string, HTMLButtonElement>());
   const mounted = useRef(true);
   const pendingRef = useRef(false);
   const generation = useRef(0);
@@ -122,9 +130,7 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
   }, [data, initialLoanId, onInitialLoanHandled]);
 
   const opportunities = useMemo(() => data?.loans.flatMap(loan => loan.eligibleKinds.filter(kind => kind === "borrow" || !!loan.stamps.borrow).map(kind => ({ loan, kind }))) ?? [], [data]);
-  const collection = useMemo(() => (data?.loans ?? []).filter(loan => loan.stamps.borrow || loan.stamps.return)
-    .map(loan => ({ loan, stamp: (loan.stamps.return ?? loan.stamps.borrow)! }))
-    .sort((a, b) => Date.parse(b.stamp.stampedAt) - Date.parse(a.stamp.stampedAt)), [data]);
+  const collection = useMemo(() => collectedArtworks(data), [data]);
   const journey = useMemo(() => (data?.loans ?? []).flatMap(loan => [
     { key: loan.id + ":borrow", loan, at: loan.borrowedAt, text: "借出一本書", kind: "borrow" as const },
     ...(loan.returnedAt ? [{ key: loan.id + ":return", loan, at: loan.receivedAt ?? loan.returnedAt, text: loan.receivedAt ? "完成歸還點收" : "留下歸還紀錄", kind: "return" as const }] : []),
@@ -161,6 +167,37 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
     return next.stamps.find(item => item.loanId === loanId && item.kind === kind) ?? null;
   }
 
+  function dismissSelection(saved?: PassportStamp) {
+    if (!selection) return;
+    const completed = !selection.existing && saved?.loanId === selection.loan.id && saved.kind === selection.kind;
+    if (completed && saved) {
+      // A confirmed result may also come from verifying a lost POST response.
+      // Reveal that exact saved work, even when an older result is past page six.
+      const next = data ? mergeStamp(data, saved) : data;
+      setData(previous => previous ? mergeStamp(previous, saved) : previous);
+      setPage("collection");
+      setLimit(Math.max(6, collectedArtworks(next).findIndex(item => item.loan.id === saved.loanId) + 1));
+      setNotice("");
+      setFocusDestination({ kind: "artwork", loanId: saved.loanId });
+    } else {
+      setFocusDestination({ kind: "trigger", element: selection.trigger });
+    }
+    setSelection(null);
+  }
+
+  useEffect(() => {
+    if (selection || !focusDestination) return;
+    const target = focusDestination.kind === "artwork"
+      ? artworkButtons.current.get(focusDestination.loanId)
+      : focusDestination.element?.isConnected ? focusDestination.element : null;
+    // Restore after the destination page has rendered. A paper → botanical
+    // handoff has no destination, so the next dialog keeps its own focus.
+    const control = target ?? document.getElementById(`${id}-${page}-tab`);
+    control?.focus({ preventScroll: true });
+    if (target && focusDestination.kind === "artwork") target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    setFocusDestination(null);
+  }, [selection, focusDestination, page, id]);
+
   function choosePage(next: Page) { setPage(next); setLimit(6); }
   const pages: { value: Page; label: string; count: number }[] = [
     { value: "ready", label: "可以蓋章", count: opportunities.length },
@@ -170,7 +207,7 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
 
   return <section className={styles.passport} aria-labelledby={`${id}-title`}>
     <header className={styles.compactHeader}>
-      <h2 ref={heading} tabIndex={-1} id={`${id}-title`}>我的閱讀護照</h2>
+      <h2 id={`${id}-title`}>我的閱讀護照</h2>
       <button type="button" className={styles.compactRefresh} onClick={() => void refresh()} disabled={loading || pending} aria-label="更新閱讀護照" title="更新閱讀護照"><RefreshSymbol /></button>
     </header>
 
@@ -209,7 +246,7 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
           const complete = !!loan.stamps.return;
           const readyForColour = !!loan.returnedAt && !!loan.receivedAt && !!loan.stamps.borrow && !complete;
           return <article key={loan.id} className={styles.collectedStamp} data-testid="reading-artwork-card" data-loan-id={loan.id} data-complete={complete}>
-            <button type="button" className={styles.collectedArt} aria-label={`放大《${loan.title}》的閱讀作品`} onClick={event => setSelection({ loan, kind: item.kind, existing: item, trigger: event.currentTarget })}>
+            <button ref={node => { if (node) artworkButtons.current.set(loan.id, node); else artworkButtons.current.delete(loan.id); }} type="button" className={styles.collectedArt} aria-label={`放大《${loan.title}》的閱讀作品`} onClick={event => setSelection({ loan, kind: item.kind, existing: item, trigger: event.currentTarget })}>
               {item.recipe ? <BotanicalArtwork recipe={item.recipe} texture={false} {...(item.paper !== undefined ? { paper: item.paper, title: loan.title, borrowedAt: loan.borrowedAt } : {})} /> : item.paper !== undefined ? <PaperTitleArtwork paper={item.paper} title={loan.title} borrowedAt={loan.borrowedAt} texture={false} /> : <WoodblockArtwork design={item.design} texture={false} />}
             </button>
             <h4>{loan.title}</h4><span className={styles.artworkState} data-complete={complete}>{complete ? "套色完成" : readyForColour ? "可以添風景" : "等還書點收"}</span>
@@ -237,10 +274,10 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
       <p className={styles.privateFootnote}><LockSymbol />紀錄僅你可見</p>
     </details>}
     {selection && createPortal(selection.kind === "borrow" && (!selection.existing || selection.existing.paper !== undefined) ? <PaperTitleRitual loan={selection.loan} existing={selection.existing} claim={claim} verify={verify} preview={preview}
-      onDismiss={() => setSelection(null)} returnFocus={() => { if (selection.trigger?.isConnected) selection.trigger.focus({ preventScroll: true }); else heading.current?.focus({ preventScroll: true }); }}
+      onDismiss={dismissSelection}
       onContinue={selection.loan.returnedAt && selection.loan.receivedAt && !selection.loan.stamps.return ? saved => setSelection({ loan: { ...selection.loan, stamps: { ...selection.loan.stamps, borrow: saved } }, kind: "return", trigger: selection.trigger }) : undefined} /> : <BotanicalRitual selection={selection} claim={claim} verify={verify} preview={preview}
       initialDraft={drafts.current.get(selection.loan.id + ":" + selection.kind)}
       onDraftChange={draft => { const key = selection.loan.id + ":" + selection.kind; if (draft) drafts.current.set(key, draft); else drafts.current.delete(key); }}
-      onDismiss={() => setSelection(null)} returnFocus={() => { if (selection.trigger?.isConnected) selection.trigger.focus({ preventScroll: true }); else heading.current?.focus({ preventScroll: true }); }} />, document.body)}
+      onDismiss={dismissSelection} />, document.body)}
   </section>;
 }

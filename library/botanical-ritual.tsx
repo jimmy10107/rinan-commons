@@ -15,8 +15,7 @@ type Props = {
   selection: Selection;
   claim: (request: StampRequest) => Promise<StampResult>;
   verify: (loanId: string, kind: StampKind) => Promise<PassportStamp | null>;
-  onDismiss: () => void;
-  returnFocus: () => void;
+  onDismiss: (saved?: PassportStamp) => void;
   preview: boolean;
   initialDraft?: BotanicalDraft;
   onDraftChange: (draft: BotanicalDraft | null) => void;
@@ -30,7 +29,7 @@ const date = (value: string | null) => value ? new Intl.DateTimeFormat("zh-TW", 
 function Arrow() { return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>; }
 function Check() { return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>; }
 
-export function BotanicalRitual({ selection, claim, verify, onDismiss, returnFocus, preview, initialDraft, onDraftChange }: Props) {
+export function BotanicalRitual({ selection, claim, verify, onDismiss, preview, initialDraft, onDraftChange }: Props) {
   const [recipe, setRecipe] = useState<BotanicalRecipe>(selection.existing?.recipe ?? initialDraft?.recipe ?? { ...defaultBotanicalRecipe });
   const [step, setStep] = useState<Step>(selection.existing ? "print" : initialDraft?.step ?? "plant");
   const [printed, setPrinted] = useState<InkId[]>(selection.existing ? inks : initialDraft?.printed ?? []);
@@ -67,7 +66,7 @@ export function BotanicalRitual({ selection, claim, verify, onDismiss, returnFoc
       live.current = false;
       if (timer.current) clearTimeout(timer.current);
       settle.current?.(false);
-      element.close(); document.body.style.overflow = overflow; returnFocus();
+      element.close(); document.body.style.overflow = overflow;
     };
     // One dialog belongs to one real loan event; its caller manages focus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,9 +144,11 @@ export function BotanicalRitual({ selection, claim, verify, onDismiss, returnFoc
   const savedName = legacyResult ? printDesigns.find(item => item.id === result!.design)?.name : botanicalRecipeName(recipe);
   const status = phase === "printing" ? `${passNames[pass]}…` : phase === "saving" ? "正在收進護照…" : phase === "verifying" ? "正在確認…" : feedback;
 
+  function dismiss() { onDismiss(result ?? undefined); }
+
   return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-book`} data-testid="print-ritual" data-step={step} data-phase={phase} data-printed-count={printed.length}
-    onCancel={event => { event.preventDefault(); onDismiss(); }} onClose={event => { if (!event.currentTarget.open) onDismiss(); }}
-    onClick={event => { if (event.target !== event.currentTarget) return; const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onDismiss(); }}
+    onCancel={event => { event.preventDefault(); dismiss(); }} onClose={event => { if (live.current && !event.currentTarget.open) dismiss(); }}
+    onClick={event => { if (event.target !== event.currentTarget) return; const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dismiss(); }}
     onKeyDown={event => {
       if (event.key !== "Tab") return;
       const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), summary, a[href], input:not(:disabled), [tabindex="0"]')].filter(node => node.offsetParent !== null);
@@ -158,7 +159,7 @@ export function BotanicalRitual({ selection, claim, verify, onDismiss, returnFoc
     <header className={styles.header}>
       <span className={styles.logo}><img src={`${basePath}/images/rinan-commons-circle-logo.png`} alt="日南稻站 Rinan Commons" width={1638} height={2048} /></span>
       <h2 ref={title} tabIndex={-1} className={styles.modalTitle} id={`${id}-title`}>{heading}</h2>
-      <button ref={close} type="button" className={styles.close} aria-label="關閉蓋章視窗" onClick={onDismiss}>×</button>
+      <button ref={close} type="button" className={styles.close} aria-label="關閉蓋章視窗" onClick={dismiss}>×</button>
     </header>
     <p className={styles.srOnly} id={`${id}-book`}>{selection.loan.title}</p>
     {preview && <p className={styles.previewNotice}>練習作品，重新整理後會重置。</p>}
@@ -181,7 +182,7 @@ export function BotanicalRitual({ selection, claim, verify, onDismiss, returnFoc
         </div>}
         <p className={phase === "error" ? `${styles.feedback} ${styles.error}` : styles.srOnly} role={phase === "error" ? "alert" : "status"} aria-live="polite" id={`${id}-status`}>{status}</p>
         <div className={styles.actions}>
-          {result ? <button ref={done} type="button" className={styles.primary} onClick={onDismiss}>收好，回到我的護照 <Arrow /></button> : step !== "print" ? <button type="button" className={styles.primary} data-testid="botanical-next" onClick={() => { setStep(step === "plant" ? "palette" : "print"); setFeedback(""); }}>{step === "plant" ? "選好了，配顏色" : "配好了，開始蓋章"}<Arrow /></button> : <button type="button" className={styles.primary} data-testid="print-next" disabled={busy} onClick={() => void press()} aria-describedby={`${id}-status`}>{phase === "printing" ? "輕輕壓印…" : phase === "saving" ? "正在收進護照…" : phase === "verifying" ? "正在確認…" : printed.length === 4 ? "再存一次" : <><span className={styles.dyeDot} style={{ backgroundColor: palette.colors[pass] }} />蓋第 {printed.length + 1} 色 <span className={styles.passCount}>{printed.length + 1} / 4</span></>}</button>}
+          {result ? <button ref={done} type="button" className={styles.primary} onClick={dismiss}>{selection.existing ? "回到閱讀作品" : "查看我的作品"} <Arrow /></button> : step !== "print" ? <button type="button" className={styles.primary} data-testid="botanical-next" onClick={() => { setStep(step === "plant" ? "palette" : "print"); setFeedback(""); }}>{step === "plant" ? "選好了，配顏色" : "配好了，開始蓋章"}<Arrow /></button> : <button type="button" className={styles.primary} data-testid="print-next" disabled={busy} onClick={() => void press()} aria-describedby={`${id}-status`}>{phase === "printing" ? "輕輕壓印…" : phase === "saving" ? "正在收進護照…" : phase === "verifying" ? "正在確認…" : printed.length === 4 ? "再存一次" : <><span className={styles.dyeDot} style={{ backgroundColor: palette.colors[pass] }} />蓋第 {printed.length + 1} 色 <span className={styles.passCount}>{printed.length + 1} / 4</span></>}</button>}
           {!result && phase === "error" && <button type="button" className={styles.secondary} onClick={() => void check()}>確認是否已收好</button>}
         </div>
         {result && <div className={styles.complete}>

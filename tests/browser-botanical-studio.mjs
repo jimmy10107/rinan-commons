@@ -71,6 +71,24 @@ const printed=page=>page.evaluate(()=> (document.querySelector('[data-testid="bo
 const finished=page=>until(async()=>await ritual(page).getAttribute('data-phase')==='success','Persisted success did not appear');
 const noDialog=page=>until(async()=>await page.getByRole('dialog').count()===0,'Dialog did not close');
 const hasFocus=locator=>until(()=>locator.evaluate(node=>node===document.activeElement),'Expected focus restoration');
+async function completedArtwork(page,loanId) {
+  await noDialog(page);
+  await until(async()=>await page.getByRole('tab',{name:/閱讀作品/}).getAttribute('aria-selected')==='true','Completion must reveal the saved-artwork collection without another tab click');
+  const card=cardFor(page,loanId),preview=card.getByRole('button',{name:/放大/});
+  await visible(preview);await hasFocus(preview);
+  const location=await preview.evaluate(node=>{
+    const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,target=document.elementFromPoint(x,y);
+    return {width:r.width,height:r.height,inViewport:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:target===node||node.contains(target)};
+  });
+  assert.ok(location.inViewport&&location.hit,`Saved artwork must be revealed without a manual scroll: ${JSON.stringify(location)}`);
+  const title=page.getByRole('heading',{name:'我的閱讀護照',exact:true});
+  assert.equal(await title.evaluate(node=>node===document.activeElement||node.matches(':focus-visible')),false,'A noninteractive passport heading must not look like the next action');
+  return card;
+}
+async function cancelledArtwork(page,trigger) {
+  await noDialog(page);await hasFocus(trigger);
+  assert.equal(await page.getByRole('tab',{name:/可以蓋章/}).getAttribute('aria-selected'),'true','An unfinished cancellation must preserve the ready list');
+}
 const visibleInks=page=>page.locator('dialog [data-testid="botanical-paper"] svg[data-botanical-recipe] g[data-ink], dialog svg[data-design] g[data-ink]').evaluateAll(groups=>groups
   .filter(node=>getComputedStyle(node).display!=='none' && getComputedStyle(node).visibility!=='hidden' && Number(getComputedStyle(node).opacity)>0)
   .map(node=>node.getAttribute('data-ink')));
@@ -208,7 +226,7 @@ try {
         await geometry(page,width);await exposed(print(page),'Print action');await screenshot(page,`botanical-print-${width}`);
         await pass(page,1);await pass(page,2);assert.equal(await postCount(page),0);
         await geometry(page,width);await screenshot(page,`botanical-two-layers-${width}`);
-        await page.keyboard.press('Escape');await noDialog(page);await hasFocus(firstClaim(page));
+        await page.keyboard.press('Escape');await cancelledArtwork(page,firstClaim(page));
         return {initial,progressiveDisclosure:true,unobstructedActions:true,firstTwoPassesNoWrite:true};
       });
     }
@@ -228,9 +246,8 @@ try {
         await page.evaluate(()=>window.__botanicalQa.release());await finished(page);
         assert.deepEqual(await page.evaluate(()=>window.__botanicalQa.data.stamps.find(s=>s.loanId==='loan-2'&&s.kind==='return').recipe),recipe);
         assert.deepEqual(await page.evaluate(()=>window.__botanicalQa.calls.filter(c=>c.method==='POST').map(c=>({loanId:c.loanId,kind:c.kind,design:c.design,recipe:c.recipe}))),[{loanId:'loan-2',kind:'return',design:'rice',recipe}]);
-        await screenshot(page,'botanical-saved');await page.keyboard.press('Escape');await noDialog(page);
-        await page.getByRole('tab',{name:/閱讀作品/}).click();
-        const card=cardFor(page,'loan-2');
+        await screenshot(page,'botanical-saved');await page.keyboard.press('Escape');
+        const card=await completedArtwork(page,'loan-2');
         assert.equal(await card.locator('svg[data-botanical-recipe]').getAttribute('data-botanical-recipe'),code);
         await card.getByRole('button',{name:/放大/}).click();await visible(page.getByRole('dialog'));
         assert.equal(await print(page).count(),0,'Saved custom detail is read-only');
@@ -253,6 +270,7 @@ try {
           assert.equal(await postCount(page),2);
         }
         await screenshot(page,commit?'botanical-response-reconciled':'botanical-retried');
+        await page.getByRole('dialog').getByRole('button',{name:'查看我的作品',exact:true}).click();await completedArtwork(page,'loan-2');
         return {allLayersPreserved:true,noGraphicsDependency:true,reconciledWithoutSecondPost:commit,retryNoReprint:!commit};
       });
     }
@@ -273,7 +291,7 @@ try {
     async function cancel() {
       return withPage({reduce:false},async page=>{
         await openFirst(page);await printStep(page);for(let n=1;n<=3;n++)await pass(page,n);
-        await print(page).click();await page.getByRole('button',{name:'關閉蓋章視窗'}).click();await noDialog(page);await hasFocus(firstClaim(page));
+        await print(page).click();await page.getByRole('button',{name:'關閉蓋章視窗'}).click();await cancelledArtwork(page,firstClaim(page));
         await new Promise(done=>setTimeout(done,1500));assert.equal(await postCount(page),0,'Closing the final animation before save must not write later');
         await until(()=>page.evaluate(()=>window.__activeRafs.size===0),'Animation continued after dismissal');
         assert.equal(await page.evaluate(()=>window.__botanicalQa.data.stamps.length),3);return {cancelBeforeSave:true,noLatePost:true,noAnimationLeak:true};
@@ -287,7 +305,7 @@ try {
         await page.getByTestId('layout-3').scrollIntoViewIfNeeded();await screenshot(page,'botanical-advanced-390');
         await next(page).click();await pass(page,1);await pass(page,2);
         await page.getByRole('button',{name:'關閉蓋章視窗',exact:true}).click();await noDialog(page);
-        assert.equal(await postCount(page),0);await openFirst(page);
+        assert.equal(await postCount(page),0);await cancelledArtwork(page,firstClaim(page));await openFirst(page);
         assert.equal(await ritual(page).getAttribute('data-step'),'print');assert.equal(await printed(page),'2');
         assert.equal(await paper(page).locator('svg[data-botanical-recipe]').getAttribute('data-botanical-recipe'),'5346');
         await screenshot(page,'botanical-resumed-two-layers');
@@ -307,7 +325,7 @@ try {
         await page.keyboard.press('Enter');await until(async()=>await printed(page)==='1','Enter must print one colour');assert.equal(await postCount(page),0);
         assert.equal(await workbench(page).getAttribute('data-reduced-motion'),'true');
         await until(async()=>await workbench(page).getAttribute('data-animation')==='idle','Reduced motion must settle');
-        await screenshot(page,'botanical-keyboard-short-screen');await page.keyboard.press('Escape');await noDialog(page);await hasFocus(firstClaim(page));
+        await screenshot(page,'botanical-keyboard-short-screen');await page.keyboard.press('Escape');await cancelledArtwork(page,firstClaim(page));
         assert.equal(await page.evaluate(()=>window.__botanicalQa.outside),0);return {nativeModal:true,keyboardChoices:true,keyboardPrinting:true,focusVisible:true,reducedMotion:true};
       });
     }
@@ -360,13 +378,69 @@ try {
           assert.equal(await page.getByRole('dialog').locator('button[data-testid^="plant-"]:visible,button[data-testid^="palette-"]:visible,button[data-testid^="paper-"]:visible').count(),0,'Saved artwork has no editable plant, colour or paper options');
           const record=page.getByRole('dialog').locator('summary').filter({hasText:'作品資料'});
           if(await record.count()) {
-            await page.getByRole('dialog').getByRole('button',{name:'收好，回到我的護照'}).focus();await page.keyboard.press('Tab');
+            await page.getByRole('dialog').getByRole('button',{name:'回到閱讀作品'}).focus();await page.keyboard.press('Tab');
             assert.ok(await record.evaluate(node=>node===document.activeElement),'Saved-artwork keyboard order follows the visible main action then optional details');
             await page.keyboard.press('Enter');assert.equal(await record.evaluate(node=>node.parentElement.open),true);
           }
           await geometry(page,320);await page.keyboard.press('Escape');await noDialog(page);await hasFocus(trigger);
         }
         assert.equal(await postCount(page),0);return {legacyReadOnly:true,customReadOnly:true,titlePaperReadOnly:true,smallScreen:true};
+      });
+    }
+    async function completionSingle(width) {
+      return withPage({width,height:width===320?667:844},async page=>{
+        await page.evaluate(()=>{
+          const qa=window.__botanicalQa;
+          qa.data.loans=qa.data.loans.filter(loan=>loan.id==='loan-2');
+          qa.data.stamps=qa.data.stamps.filter(stamp=>stamp.loanId==='loan-2');
+          qa.bump();
+        });
+        await openFirst(page);await printStep(page);await allPasses(page);await finished(page);
+        await page.getByRole('dialog').getByRole('button',{name:'查看我的作品',exact:true}).click();
+        const card=await completedArtwork(page,'loan-2'),preview=card.getByRole('button',{name:/放大/});
+        assert.equal(await page.getByTestId('reading-artwork-card').count(),1);
+        const picture=await preview.boundingBox();
+        assert.ok(picture.width>=Math.min(260,width-48),'A sole completed artwork must use the available width instead of half a gallery row');
+        assert.ok(Math.abs(picture.x+picture.width/2-width/2)<=2,'A sole completed artwork is centered in the mobile viewport');
+        assert.equal(await card.locator('svg[data-botanical-recipe]').getAttribute('data-botanical-recipe'),'5346');
+        await screenshot(page,`completion-single-artwork-${width}`);
+        await page.keyboard.press('Enter');await visible(ritual(page));
+        assert.equal(await paper(page).getAttribute('data-recipe'),'5346');assert.equal(await print(page).count(),0);
+        await page.getByRole('dialog').getByRole('button',{name:'回到閱讀作品',exact:true}).click();await noDialog(page);await hasFocus(preview);
+        assert.equal(await postCount(page),1);
+        return {width,pictureWidth:picture.width,centered:true,automaticallyVisible:true,correctSavedArt:true,readOnlyReopen:true};
+      });
+    }
+    async function completionPagination() {
+      return withPage({width:390,height:667},async page=>{
+        await page.evaluate(()=>{
+          const qa=window.__botanicalQa,base=qa.data.loans[0];
+          for(let i=0;i<8;i++) {
+            const id='later-history-'+i,stamp={id:id+':borrow',loanId:id,kind:'borrow',design:'rice',paper:i%6,eventAt:'2026-12-10T04:00:00.000Z',stampedAt:'2026-12-10T04:00:00.000Z'};
+            qa.data.stamps.push(stamp);
+            qa.data.loans.push({...structuredClone(base),id,bookId:id,title:'較新收藏 '+(i+1),eligibleKinds:[],stamps:{borrow:stamp,return:null}});
+          }
+          qa.mode='race-existing-recipe';qa.bump();
+        });
+        await openFirst(page);await printStep(page);await allPasses(page);await finished(page);
+        const saved=await page.evaluate(()=>window.__botanicalQa.data.stamps.find(item=>item.loanId==='loan-2'&&item.kind==='return'));
+        assert.equal(await postCount(page),1);
+        await page.getByRole('dialog').getByRole('button',{name:'查看我的作品',exact:true}).click();
+        const card=await completedArtwork(page,'loan-2'),preview=card.getByRole('button',{name:/放大/});
+        assert.equal(await card.getAttribute('data-complete'),'true');
+        assert.equal(await card.locator('svg[data-botanical-recipe]').getAttribute('data-botanical-recipe'),'2635','The revealed art is the original server-confirmed result, not the attempted replacement');
+        assert.equal(saved.paper,4);
+        await screenshot(page,'completion-reveals-exact-artwork-390');
+        await page.keyboard.press('Enter');await visible(page.getByRole('dialog'));
+        assert.equal(await paper(page).getAttribute('data-recipe'),'2635');
+        assert.equal(await paper(page).locator('[data-paper-stock]').getAttribute('data-paper-stock'),'4');
+        assert.equal(await print(page).count(),0,'Reopening the completed art must stay read-only');
+        assert.equal(await postCount(page),1,'Viewing the completed art must not create another stamp');
+        await page.getByRole('dialog').getByRole('button',{name:'回到閱讀作品',exact:true}).click();
+        await noDialog(page);await hasFocus(preview);
+        assert.equal(await page.getByRole('tab',{name:/閱讀作品/}).getAttribute('aria-selected'),'true');
+        assert.equal(await postCount(page),1);
+        return {automaticCollection:true,exactLoanBeyondInitialPagination:true,automaticallyVisible:true,focusOnRealPreview:true,enterReopensPersistedArtwork:true,readOnlyNoAdditionalPost:true};
       });
     }
     async function returnReceipt() {
@@ -408,9 +482,9 @@ try {
         assert.equal(borrowing.paper,2);assert.equal('recipe' in borrowing,false);
         assert.deepEqual(await page.evaluate(()=>window.__botanicalQa.calls.filter(c=>c.method==='POST').map(c=>({loanId:c.loanId,kind:c.kind,design:c.design,paper:c.paper,recipe:c.recipe}))),
           [{loanId:'loan-1',kind:'borrow',design:'rice',paper:2,recipe:undefined}]);
-        await screenshot(page,'borrow-title-saved');await page.keyboard.press('Escape');await noDialog(page);
+        await screenshot(page,'borrow-title-saved');await page.keyboard.press('Escape');
+        let card=await completedArtwork(page,'loan-1');
         assert.equal(await page.getByRole('button',{name:'綠色生活的第一步，蓋歸還紀念章'}).count(),0);
-        await page.getByRole('tab',{name:/閱讀作品/}).click();let card=cardFor(page,'loan-1');
         assert.equal(await card.count(),1);assert.equal(await card.getAttribute('data-complete'),'false');
         assert.equal(await card.locator('svg[data-paper-title-art]').getAttribute('data-paper'),'2');
         await card.getByRole('button',{name:/放大/}).click();await visible(titleRitual(page));assert.equal(await titlePress(page).count(),0);
@@ -430,8 +504,8 @@ try {
         assert.equal(returned.paper,2);assert.deepEqual(returned.recipe,{version:1,plant:1,palette:4,layout:2,pattern:3});
         const outgoing=await page.evaluate(()=>window.__botanicalQa.calls.filter(c=>c.method==='POST').at(-1));
         assert.equal('paper' in outgoing,false);assert.equal('title' in outgoing,false);assert.equal('bookTitle' in outgoing,false);
-        await screenshot(page,'completed-same-paper-artwork');await page.keyboard.press('Escape');await noDialog(page);
-        await page.getByRole('tab',{name:/閱讀作品/}).click();card=cardFor(page,'loan-1');
+        await screenshot(page,'completed-same-paper-artwork');await page.keyboard.press('Escape');
+        card=await completedArtwork(page,'loan-1');
         assert.equal(await card.count(),1,'Both borrowing and returning make one reading artwork');assert.equal(await card.getAttribute('data-complete'),'true');
         await card.locator('summary').click();await card.getByRole('button',{name:'看借書時的章'}).click();await visible(titleRitual(page));
         assert.equal(await titleRitual(page).locator('svg[data-paper-title-art]').getAttribute('data-paper'),'2');
@@ -453,6 +527,7 @@ try {
         if(commit){await titleFinished(page);assert.equal(await postCount(page),1);}
         else{await until(()=>check.isEnabled(),'Title verification did not settle');assert.equal(await postCount(page),1);await page.evaluate(()=>{window.__botanicalQa.mode='ok';});await titlePress(page).click();await titleFinished(page);assert.equal(await postCount(page),2);}
         assert.equal(await titleRitual(page).getAttribute('data-paper'),'3');
+        await page.getByRole('dialog').getByRole('button',{name:'查看我的作品',exact:true}).click();await completedArtwork(page,'loan-1');
         return {paperAndTitleRetained:true,commitReconciledWithoutWrite:commit,retryDoesNotReprint:!commit};
       });
     }
@@ -480,6 +555,7 @@ try {
         await page.getByTestId('paper-0').click();await titlePress(page).click();await titleFinished(page);
         await page.getByRole('button',{name:'繼續，套印植物與風景'}).click();await visible(ritual(page));
         await printStep(page,{plant:5,palette:0},1);assert.equal(await paper(page).locator('[data-paper-stock]').getAttribute('data-paper-stock'),'0');
+        assert.ok(await page.getByRole('dialog').evaluate(node=>node.contains(document.activeElement)),'Borrow-to-return handoff keeps focus inside the next dialog');
         assert.equal(await titleText(paper(page)),'已還書，慢慢補上紀念');await allPasses(page,1);await finished(page);
         assert.equal(await postCount(page),2);const stamps=await page.evaluate(()=>window.__botanicalQa.data.stamps.filter(s=>s.loanId==='loan-5'));
         assert.equal(stamps.length,2);assert.ok(stamps.every(stamp=>stamp.paper===0));
@@ -509,7 +585,8 @@ try {
     const cases=[['1296-and-7776-visible-reproducible-variants',variants],...[320,390,1440].map(width=>[`progressive-mobile-layout-${width}`,()=>layout(width)]),
       ['four-pass-recipe-save-and-read-only-restore',success],['save-failure-preserves-recipe-and-layers',()=>recovery(false)],['lost-response-read-only-reconciliation',()=>recovery(true)],
       ['server-winning-custom-recipe',()=>serverWinner(false)],['server-winning-legacy-design',()=>serverWinner(true)],['cancel-final-animation-before-post',cancel],['same-page-draft-resume',resumeDraft],
-      ['keyboard-focus-reduced-motion-short-screen',keyboard],['legacy-and-custom-gallery-read-only',saved],['return-receipt-gating',returnReceipt],['direct-open-once-without-write',initial]]
+      ['keyboard-focus-reduced-motion-short-screen',keyboard],['legacy-and-custom-gallery-read-only',saved],['completion-reveals-saved-artwork-beyond-pagination',completionPagination],['return-receipt-gating',returnReceipt],['direct-open-once-without-write',initial]]
+      .concat([320,390].map(width=>[`completion-single-artwork-${width}`,()=>completionSingle(width)]))
       .concat([320,390].map(width=>[`text200-reflow-${width}x667`,()=>textReflow(width)]))
       .concat([320,390,1440].map(width=>[`borrow-paper-layout-${width}`,()=>paperLayout(width)]))
       .concat([['borrow-return-same-paper-one-artwork',twoEventSheet],['borrow-paper-error-retry',()=>paperRecovery(false)],['borrow-paper-timeout-reconcile',()=>paperRecovery(true)],
