@@ -46,7 +46,7 @@ export function SharedCalendar({ config, events, today }: { config: BookingConfi
   const first = parseYmd(today), last = parseYmd(lastDay);
   const booked = all.filter(x => x.state === 'booked').length;
 
-  return <section className="bk-easy-card bk-shared" id="calendar" aria-labelledby="bk-shared-h">
+  return <section className="bk-easy-card bk-shared" aria-labelledby="bk-shared-h">
     <h2 id="bk-shared-h">📅 場地行事曆</h2>
     <p className="bk-easy-lead">大家都看得到。<b>已經借出的時間會鎖住</b>，借場地時不能再選。</p>
     <div className="bk-easy-cal">
