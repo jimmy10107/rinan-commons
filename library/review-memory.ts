@@ -1,6 +1,8 @@
 import type { ApiOptions, Book, LibraryTransport, Liff, Loan } from "./reader";
 import type { LoanContactFields } from "./contact";
 import type { MembershipRequest } from "./member-login";
+import type { CatalogBook, CatalogSnapshot } from "./circulation";
+import type { PassportData, PassportLoan, PassportStamp, StampRequest } from "./reading-passport";
 
 export type ReviewBook = Book & { isbn?: string };
 type ReviewLoan = Loan & LoanContactFields & { book_id: string; member_id: string };
@@ -44,6 +46,7 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
   let fault: Fault = null;
   const loans: ReviewLoan[] = [];
   const events: { id: number; actor: string; action: string; created_at: string }[] = [];
+  const stamps = new Map<string, PassportStamp>();
   let choices = { lineReminder: false, phone: "", email: "" };
   let challengeNumber = 0;
   let activeChallenge = "";
@@ -55,12 +58,15 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
       book_id: book.id,
       member_id: member,
       title: book.title,
+      author: book.author,
+      cover: book.cover,
       isbn: book.isbn,
       contact_code: "D" + String(sequence).padStart(7, "0"),
       contact_name: member === MEMBER ? "預覽讀者" : "預覽讀者乙",
       borrowed_at: new Date(clock() + borrowedDays * DAY).toISOString(),
       due_at: new Date(clock() + dueDays * DAY).toISOString(),
       returned_at: null,
+      received_at: null,
       overdue: dueDays < 0 ? 1 : 0,
       renewed: null,
       stamp: 0,
@@ -76,14 +82,46 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
   if (books[12]) {
     const returned = addLoan(books[12], MEMBER, -7, -21);
     returned.returned_at = new Date(clock() - 8 * DAY).toISOString();
+    returned.received_at = returned.returned_at;
     returned.overdue = 0;
     returned.stamp = 1;
   }
 
-  function status(book: ReviewBook): ReviewBook {
-    const held = loans.some(loan => loan.book_id === book.id && !loan.returned_at);
+  function status(book: ReviewBook): CatalogBook {
+    const held = loans.filter(loan => loan.book_id === book.id && !loan.returned_at).length;
     const current = held ? "已出借" : roomOnly.has(book.id) ? "限館內閱讀" : "可借閱";
-    return { ...book, status: current, available: current === "可借閱" ? 1 : 0 };
+    return { ...book, isbn: book.isbn || "", copies: 1, borrowed: held, status: current, available: current === "可借閱" ? 1 : 0 };
+  }
+
+  function catalogSnapshot(): CatalogSnapshot {
+    const current = books.map(status);
+    return { schemaVersion: 1, generatedAt: new Date(clock()).toISOString(), publicBorrowingEnabled: true,
+      summary: { titles: current.length, copies: current.length, borrowedCopies: current.reduce((n, book) => n + book.borrowed, 0),
+        availableCopies: current.reduce((n, book) => n + book.available, 0),
+        availableTitles: current.filter(book => book.status === "可借閱").length,
+        borrowedTitles: current.filter(book => book.status === "已出借").length,
+        roomOnlyTitles: current.filter(book => book.status === "限館內閱讀").length, pausedTitles: 0 }, books: current };
+  }
+
+  function passport(): PassportData {
+    const own: PassportLoan[] = loans.filter(loan => loan.member_id === MEMBER).map((loan): PassportLoan => {
+      const borrowStamp = stamps.get(loan.id + ":borrow") || null;
+      const returnStamp = stamps.get(loan.id + ":return") || null;
+      const effectiveDueAt = new Date(Date.parse(loan.due_at) + (loan.renewed === 0 ? 18 * DAY : 0)).toISOString();
+      return { id: loan.id, bookId: loan.book_id, title: loan.title, author: loan.author || "", cover: loan.cover || "", contactCode: loan.contact_code || "",
+        borrowedAt: loan.borrowed_at, dueAt: loan.due_at, effectiveDueAt, returnedAt: loan.returned_at, receivedAt: loan.received_at || null,
+        renewal: loan.renewed == null ? "none" : loan.renewed === 0 ? "pending" : "completed",
+        overdue: !loan.returned_at && taipeiDay(Date.parse(effectiveDueAt)) < taipeiDay(clock()),
+        eligibleKinds: [...(!borrowStamp ? ["borrow" as const] : []), ...(loan.returned_at && loan.received_at && !returnStamp ? ["return" as const] : [])],
+        stamps: { borrow: borrowStamp, return: returnStamp } };
+    }).reverse();
+    const collected = own.flatMap(loan => [loan.stamps.borrow, loan.stamps.return].filter((stamp): stamp is PassportStamp => Boolean(stamp)))
+      .sort((a, b) => b.stampedAt.localeCompare(a.stampedAt));
+    return { schemaVersion: 1, generatedAt: new Date(clock()).toISOString(), loans: own, stamps: collected,
+      summary: { borrowedBooks: new Set(own.map(loan => loan.bookId)).size, borrowCount: own.length, openLoans: own.filter(loan => !loan.returnedAt).length,
+        returnedLoans: own.filter(loan => loan.returnedAt).length, receivedReturns: own.filter(loan => loan.returnedAt && loan.receivedAt).length,
+        stampCount: collected.length, borrowStamps: collected.filter(stamp => stamp.kind === "borrow").length, returnStamps: collected.filter(stamp => stamp.kind === "return").length,
+        claimableStamps: own.reduce((n, loan) => n + loan.eligibleKinds.length, 0) } };
   }
 
   function selected(options: ApiOptions): string[] {
@@ -102,7 +140,23 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
       const method = options.method ?? (options.body !== undefined || options.ids !== undefined ? "POST" : "GET");
       if (url.pathname.startsWith("/api/admin/") && role !== "staff") throw failure("需要工作人員權限。", 403);
       let result: unknown;
-      if (url.pathname === "/api/books" && method === "GET") {
+      if (url.pathname === "/api/catalog" && method === "GET") {
+        result = catalogSnapshot();
+      } else if (url.pathname === "/api/me/passport" && method === "GET") {
+        result = passport();
+      } else if (url.pathname === "/api/me/stamps" && method === "POST") {
+        const input = options.body as StampRequest;
+        if (!input || !["borrow", "return"].includes(input.kind) || !["rice", "river", "rail"].includes(input.design)) throw failure("請選擇章的種類與圖案。", 400);
+        const loan = loans.find(loan => loan.id === input.loanId && loan.member_id === MEMBER);
+        if (!loan) throw failure("找不到這筆借閱紀錄。", 404);
+        if (input.kind === "return" && (!loan.returned_at || !loan.received_at)) throw failure("等工作人員點收後，就能蓋歸還紀念章。", 409);
+        const id = input.loanId + ":" + input.kind;
+        const existing = stamps.get(id);
+        const stamp: PassportStamp = existing || { id, loanId: input.loanId, kind: input.kind, design: input.design,
+          eventAt: input.kind === "borrow" ? loan.borrowed_at : loan.received_at!, stampedAt: new Date(clock()).toISOString() };
+        stamps.set(id, stamp);
+        result = { schemaVersion: 1, stamp, alreadyStamped: Boolean(existing) };
+      } else if (url.pathname === "/api/books" && method === "GET") {
         const query = (url.searchParams.get("q") || "").trim().toLocaleLowerCase();
         result = books.filter(book => [book.title, book.author, book.id, book.isbn].some(value => value?.toLocaleLowerCase().includes(query))).map(status);
       } else if (url.pathname === "/api/me/loans" && method === "GET") {
@@ -130,7 +184,7 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
         const friend = options.extraHeaders?.["X-Library-Friend"] === "1";
         const added = picked.map(book => addLoan(book!, MEMBER, friend ? 18 : 14));
         for (const loan of added) loan.renewed = friend ? 0 : null;
-        result = { ok: true, due: added[0].due_at, loans: added.map(loan => ({ book_id: loan.book_id, contact_code: loan.contact_code })) };
+        result = { ok: true, due: added[0].due_at, loans: added.map(loan => ({ id: loan.id, book_id: loan.book_id, contact_code: loan.contact_code })) };
         if (fault === "lost-receipt") {
           fault = null;
           throw new TypeError("模擬連線中斷：借閱結果需要重新核對。");
@@ -141,6 +195,7 @@ export function createReviewLibrary(catalog: ReviewBook[], clock = () => Date.no
         for (const loan of loans) {
           if (!ids.includes(loan.id) || loan.returned_at) continue;
           loan.returned_at = new Date(clock()).toISOString();
+          loan.received_at = loan.returned_at;
           loan.stamp = taipeiDay(clock()) <= taipeiDay(Date.parse(loan.due_at)) ? 1 : 0;
           loan.overdue = 0;
           changed += 1;
