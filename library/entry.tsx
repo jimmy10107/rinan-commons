@@ -14,33 +14,32 @@ export function LoginChoices({ onLine, onPhone, onRegister }: {
 }) {
   return <section className={styles.entry} aria-labelledby="library-entry-title">
     <div className={styles.heading}>
-      <p>找到喜歡的書，帶一段故事回家。</p>
-      <h2 id="library-entry-title">選一種方式，開始借書</h2>
-      <span>已經有會員，選下面其中一種登入。</span>
+      <h2 id="library-entry-title">開始借書</h2>
     </div>
+    <button className={styles.register} type="button" onClick={onRegister}>
+      <span className={styles.registerIcon}><EntryIcon person /></span>
+      <span><strong>第一次來？先註冊</strong><small>建立你的借書會員</small></span>
+      <span className={styles.registerArrow} aria-hidden="true">→</span>
+    </button>
+    <p className={styles.choiceLabel}>已有會員</p>
     <div className={styles.choices}>
       <button type="button" className={`${styles.choice} ${styles.line}`} onClick={onLine}>
         <span className={styles.choiceIcon}><LineIcon /></span>
         <span className={styles.choiceCopy}>
-          <strong>用 LINE 登入</strong>
-          <span>已用 LINE 綁定會員<br/>直接查看借閱紀錄</span>
-          <span className={styles.callToAction}>LINE 登入 <span aria-hidden="true">→</span></span>
+          <strong>LINE 登入</strong>
+          <span>已綁定 LINE</span>
         </span>
+        <span className={styles.choiceArrow} aria-hidden="true">→</span>
       </button>
       <button type="button" className={styles.choice} onClick={onPhone}>
         <span className={`${styles.choiceIcon} ${styles.phoneIcon}`}><EntryIcon /></span>
         <span className={styles.choiceCopy}>
-          <strong>手機號碼與信箱驗證</strong>
-          <span>沒有綁定 LINE 會員<br/>用手機找到帳號，從信箱取得驗證碼</span>
-          <span className={styles.callToAction}>用手機號碼登入 <span aria-hidden="true">→</span></span>
+          <strong>手機登入</strong>
+          <span>用信箱驗證</span>
         </span>
+        <span className={styles.choiceArrow} aria-hidden="true">→</span>
       </button>
     </div>
-    <button className={styles.register} type="button" onClick={onRegister}>
-      <span className={styles.registerIcon}><EntryIcon person /></span>
-      <span><strong>第一次使用？點我註冊</strong><small>建立你的稻站借書會員，跟著步驟就能完成。</small></span>
-      <span className={styles.registerArrow} aria-hidden="true">→</span>
-    </button>
   </section>;
 }
 
@@ -53,8 +52,8 @@ export function LineMemberBanner({ chat, loginLinked, checking, uncertain, onCon
     <span className={styles.bannerIcon} aria-hidden="true">{complete && !uncertain ? "✓" : <LineIcon />}</span>
     <div className={styles.bannerCopy} role="status" aria-live="polite">
       <strong>{title}</strong>
-      <p>{uncertain ? "會員資料已保留，請展開會員設定重新確認。" : checking ? "確認後，這裡會顯示你的最新狀態。" : complete ? "下次直接用 LINE 登入，就能查看借閱紀錄。" : loginLinked ? "可以直接用 LINE 登入。完成聊天室綁定後，也能接收還書提醒。" : chat ? "已連結稻站聊天室。再連結 LINE 登入，下次查看紀錄更方便。" : "連結後，下次可以直接用 LINE 查看借閱紀錄。"}</p>
+      <p>{uncertain ? "請到會員設定重新確認。" : checking ? "請稍候。" : complete ? "登入與聊天室都已連結。" : loginLinked ? "可用 LINE 登入，聊天室待綁定。" : chat ? "聊天室已連結，登入待綁定。" : "連結後，下次登入更方便。"}</p>
     </div>
-    {onConnect && !loginLinked && !checking && !uncertain && <button type="button" onClick={onConnect}>連結 LINE 登入 <span aria-hidden="true">→</span></button>}
+    {onConnect && !loginLinked && !checking && !uncertain && <button type="button" onClick={onConnect}>連結登入 <span aria-hidden="true">→</span></button>}
   </section>;
 }

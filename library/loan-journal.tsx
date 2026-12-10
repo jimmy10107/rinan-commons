@@ -23,13 +23,8 @@ export function LoanJournal({ loans, onPassport, onFindBook }: {
   onFindBook: () => void;
 }) {
   return <div className={style.journal}>
-    <section className={style.invitation} aria-label="我的閱讀護照">
-      <div className={style.mark}><JournalMark /></div>
-      <div><span className={style.eyebrow}>每一次借書，都是一次相遇</span><h3>把故事，留在自己的護照裡。</h3><p>選一枚喜歡的章，親手蓋下。慢慢讀，也慢慢收藏。</p></div>
-      <button type="button" onClick={() => onPassport()}>打開閱讀護照 <span aria-hidden="true">↗</span></button>
-    </section>
     {!loans.length ? <section className={style.empty}>
-      <JournalMark /><h3>書袋空了，下一段故事等你來。</h3><p>以前借過的書和蓋過的章，都留在閱讀護照裡。</p>
+      <JournalMark /><h3>書袋空了，去挑一本吧。</h3><p>借還紀錄與收藏章，都在閱讀護照。</p>
       <button type="button" onClick={onFindBook}>找一本喜歡的書</button>
     </section> : <>
       <p className={style.count}>現在有 <strong>{loans.length}</strong> 本書在你這裡</p>
@@ -43,10 +38,10 @@ export function LoanJournal({ loans, onPassport, onFindBook }: {
             <div><span className={style.status} data-overdue={Boolean(loan.overdue)}>{loan.overdue ? "記得把書帶回來" : "正在陪你的書"}</span><h3>{loan.title}</h3>{loan.author && <p>{loan.author}</p>}</div>
           </div>
           <div className={style.dates}>
-            <div><span>帶走這本書</span><time dateTime={isoDate(loan.borrowed_at)}>{date(loan.borrowed_at, true)}</time></div>
-            <div><span>約好還書的日子</span><time dateTime={isoDate(loan.due_at)}>{date(loan.due_at)}</time></div>
+            <div><span>借書日</span><time dateTime={isoDate(loan.borrowed_at)}>{date(loan.borrowed_at, true)}</time></div>
+            <div><span>還書日</span><time dateTime={isoDate(loan.due_at)}>{date(loan.due_at)}</time></div>
           </div>
-          {loan.renewed != null && <p className={style.renewal}>{loan.renewed ? "已依好友借期，自動續借一次。" : "使用好友借期；到期未還，依原規則自動續借一次。"}</p>}
+          {loan.renewed != null && <p className={style.renewal}>{loan.renewed ? "好友借期：已自動續借一次。" : "好友借期：到期未還，自動續借一次。"}</p>}
           <div className={style.perforation} aria-hidden="true" />
           <div className={style.bottom}>
             <details><summary>查看借閱碼</summary><code>{loan.contact_code || loan.id.slice(0, 8).toUpperCase()}</code></details>
@@ -55,5 +50,10 @@ export function LoanJournal({ loans, onPassport, onFindBook }: {
         </article>)}
       </section>
     </>}
+    <section className={style.invitation} aria-label="我的閱讀護照">
+      <div className={style.mark}><JournalMark /></div>
+      <div><h3>閱讀護照</h3><p>借還的足跡，收成一幅畫。</p></div>
+      <button type="button" onClick={() => onPassport()} aria-label="打開閱讀護照">打開 <span aria-hidden="true">↗</span></button>
+    </section>
   </div>;
 }

@@ -166,7 +166,7 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
         <span className={styles.logo}><img src={`${basePath}/images/rinan-commons-circle-logo.png`} alt="日南稻站 Rinan Commons" width={1638} height={2048} /></span>
         <span className={styles.privacy}><LockSymbol />只屬於你的紀錄</span>
       </div>
-      <div className={styles.coverTitle}><p className={styles.eyebrow}>RINAN READING JOURNAL</p><h2 ref={heading} tabIndex={-1} id={`${id}-title`}>我的閱讀護照</h2><p>每一次借書，都是新的出發。</p></div>
+      <div className={styles.coverTitle}><h2 ref={heading} tabIndex={-1} id={`${id}-title`}>我的閱讀護照</h2></div>
       <span className={styles.coverLines} aria-hidden="true" />
       <dl className={styles.stats}>
         <div><dt>借過幾本</dt><dd>{data ? data.summary.borrowedBooks : "—"}<small>本</small></dd></div>
@@ -197,21 +197,20 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
 
     {data && <div className={styles.page} id={`${id}-page`} role="tabpanel" aria-labelledby={`${id}-${page}-tab`} tabIndex={0}>
       {page === "ready" && <>
-        <div className={styles.pageHeading}><div><span className={styles.chapter}>01 / 把閱讀印成風景</span><h3>{opportunities.length ? "一色一色，留下這段閱讀。" : "下一段旅程，慢慢來。"}</h3></div><span className={styles.pageNumber}>01</span></div>
-        <p className={styles.intro}>選一幅日南風景，把四種顏色慢慢套印在紙上。完成的小版畫，會收進你的閱讀護照。</p>
-        {opportunities.length > 0 && <div className={styles.printInvitation} aria-hidden="true"><div className={styles.samplePrints}>{printDesigns.map(item => <WoodblockArtwork key={item.id} design={item.id} texture={false} />)}</div><div><span>RINAN PRINT STUDIO</span><p>一張紙，四次套色。<br />留住一本書的時光。</p></div></div>}
+        <div className={styles.pageHeading}><h3>{opportunities.length ? "為這本書蓋章" : "你的下一枚章"}</h3></div>
+        {opportunities.length > 0 && <><p className={styles.intro}>挑一幅風景，套印四種顏色。</p><div className={styles.printInvitation} aria-hidden="true"><div className={styles.samplePrints}>{printDesigns.map(item => <WoodblockArtwork key={item.id} design={item.id} texture={false} />)}</div></div></>}
         {opportunities.length ? <div className={styles.opportunities}>{opportunities.slice(0, limit).map(({ loan, kind }) => <article className={styles.opportunity} key={loan.id + kind}>
           <div className={styles.bookCover}>{coverUrl(loan.cover) ? <img src={coverUrl(loan.cover)!} alt="" width={60} height={84} loading="lazy" /> : <BookSymbol />}</div>
           <div className={styles.bookCopy}><span className={styles.kind}>{kindName(kind)}</span><h4>{loan.title}</h4><p>{date(kind === "return" ? loan.receivedAt : loan.borrowedAt)}{kind === "return" ? " 完成點收" : " 借出"}</p></div>
           <button type="button" className={styles.claim} disabled={pending} onClick={event => setSelection({ loan, kind, trigger: event.currentTarget })} aria-label={`${loan.title}，蓋${kindName(kind)}`}>開始套色蓋章<NextSymbol /></button>
         </article>)}</div> : <div className={styles.empty}><BookSymbol /><h4>{data.loans.length ? "這一頁的章，都收好了。" : "從第一本喜歡的書開始。"}</h4><p>{data.loans.length ? "可以翻翻收藏章，看看自己的閱讀旅程。" : "到「找書借書」選一本，借好後就能來蓋章。"}</p>{data.loans.length > 0 && <button type="button" className={styles.secondary} onClick={() => choosePage("collection")}>看看收藏章</button>}</div>}
         {opportunities.length > limit && <button type="button" className={styles.more} onClick={() => setLimit(value => value + 6)}>還有 {opportunities.length - limit} 枚可以蓋，繼續看</button>}
-        <p className={styles.pageNote}>把書交給工作人員，等他確認收到，就能領取歸還紀念章。</p>
+        <p className={styles.pageNote}>還書交給工作人員；點收後，就能蓋還書章。</p>
       </>}
 
       {page === "collection" && <>
-        <div className={styles.pageHeading}><div><span className={styles.chapter}>02 / 你的私人小畫廊</span><h3>把閱讀，收藏成風景。</h3></div><span className={styles.pageNumber}>02</span></div>
-        {collection.length > 0 && <p className={styles.intro}>點開一幅版畫，再看看那一次與書的相遇。</p>}
+        <div className={styles.pageHeading}><h3>我的版畫收藏</h3></div>
+        {collection.length > 0 && <p className={styles.intro}>點開版畫，看看那一次借還。</p>}
         {collection.length ? <div className={styles.collection}>{collection.slice(0, limit).map((item, index) => {
           const loan = data.loans.find(value => value.id === item.loanId);
           return <article key={item.id} className={styles.collectedStamp}><button type="button" className={styles.collectedArt} disabled={!loan} aria-label={`放大《${loan?.title ?? "一段閱讀旅程"}》的${kindName(item.kind)}`} onClick={event => { if (loan) setSelection({ loan, kind: item.kind, existing: item, trigger: event.currentTarget }); }} style={{ "--print-turn": `${[-1.6, 1.2, -.7, 1.8][index % 4]}deg` } as CSSProperties}><WoodblockArtwork design={item.design} texture={false} /><span>RINAN / {printDesigns.find(design => design.id === item.design)?.name}</span></button><span className={styles.kind}>{kindName(item.kind)}</span><h4>{loan?.title ?? "一段閱讀旅程"}</h4><p>{date(item.eventAt)} {item.kind === "return" ? "點收" : "借出"}</p><small>{stampDesigns.find(design => design.id === item.design)?.name}章 · {date(item.stampedAt)} 蓋下</small></article>;
@@ -220,8 +219,8 @@ export function ReadingPassport({ load, stamp, onChanged, revision = 0, preview 
       </>}
 
       {page === "journey" && <>
-        <div className={styles.pageHeading}><div><span className={styles.chapter}>03 / 一本一本，慢慢走</span><h3>我的閱讀旅程</h3></div><span className={styles.pageNumber}>03</span></div>
-        <p className={styles.intro}>這裡記下借書與歸還的足跡。閱讀到哪裡，由你自己決定。</p>
+        <div className={styles.pageHeading}><h3>我的閱讀旅程</h3></div>
+        <p className={styles.intro}>每次借書、還書，都記在這裡。</p>
         {journey.length ? <ol className={styles.timeline}>{journey.slice(0, limit * 2).map(item => <li key={item.key}>
           <span className={`${styles.timelineDot} ${item.kind === "return" ? styles.returnDot : ""}`} aria-hidden="true">{item.kind === "return" ? "✓" : <BookSymbol />}</span>
           <div><time dateTime={item.at}>{date(item.at)}</time><span className={styles.timelineKind}>{item.text}</span><h4>{item.loan.title}</h4>

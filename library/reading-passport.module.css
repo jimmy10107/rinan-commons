@@ -10,10 +10,9 @@
 .logo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: center; }
 .privacy { display: inline-flex; align-items: center; gap: 5px; color: #536c75; font-size: 12px; letter-spacing: .02em; }
 .privacy svg { width: 17px; height: 17px; flex: 0 0 17px; }
-.coverTitle { position: relative; z-index: 1; padding-block: 22px 28px; }
+.coverTitle { position: relative; z-index: 1; padding-block: 15px 20px; }
 .eyebrow { margin: 0; font-size: 10px; letter-spacing: .2em; color: #667f88; font-weight: 650; }
-.coverTitle h2 { margin: 7px 0 10px; color: #294f67; font: 750 clamp(28px, 4vw, 42px)/1.35 "Noto Serif TC", "Songti TC", serif; letter-spacing: .065em; }
-.coverTitle > p:last-child { margin: 0; font-size: 15px; letter-spacing: .05em; color: #586a70; }
+.coverTitle h2 { margin: 0; color: #294f67; font: 750 clamp(28px, 4vw, 42px)/1.35 "Noto Serif TC", "Songti TC", serif; letter-spacing: .065em; }
 .coverLines { position: absolute; width: 330px; height: 240px; right: -42px; top: 50px; border: 1px solid #74919c35; border-radius: 50%; transform: rotate(-30deg); }
 .coverLines::before, .coverLines::after { content: ""; position: absolute; border: 1px solid #74919c35; border-radius: inherit; inset: 18px; }
 .coverLines::after { inset: 38px; }
@@ -35,10 +34,8 @@
 .page { position: relative; min-width: 0; padding: 30px 30px 24px; background: #fffdf7; border: 1px solid #d4d8cd; border-radius: 10px 24px 24px 10px; box-shadow: 5px 5px 0 -2px #e5e5dc, 5px 5px 0 -1px #ccd2c8; }
 .page::before { content: ""; position: absolute; inset: 0 auto 0 10px; border-left: 1px solid #ced4cf70; pointer-events: none; }
 .pageHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.chapter { font-size: 11px; letter-spacing: .06em; color: #7b8580; }
-.pageHeading h3 { margin: 10px 0 0; color: #2e5266; font: 700 clamp(20px, 2.5vw, 28px)/1.55 "Noto Serif TC", "Songti TC", serif; }
-.pageNumber { color: #b7c3bf; font: italic 34px Georgia, serif; }
-.intro { margin: 12px 0 24px; color: #627278; font-size: 14px; line-height: 1.85; }
+.pageHeading h3 { margin: 0; color: #2e5266; font: 700 clamp(20px, 2.5vw, 28px)/1.55 "Noto Serif TC", "Songti TC", serif; }
+.intro { margin: 8px 0 18px; color: #627278; font-size: 14px; line-height: 1.85; }
 .opportunities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .opportunity { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; min-width: 0; padding: 18px; border: 1px solid #d9dfd7; border-radius: 20px; background: #f9f8f0; }
 .bookCover { width: 58px; min-height: 80px; display: grid; place-items: center; border-radius: 5px 10px 10px 5px; background: #e8ede5; color: #779092; overflow: hidden; }
@@ -80,14 +77,12 @@
 .preview { padding: 10px 16px; color: #6f634c; background: #f2e9d6; border-radius: 10px; font-size: 13px; line-height: 1.6; }
 
 /* The print studio is a full, tactile workspace; collected prints use the same art. */
-.printInvitation { display: flex; align-items: center; gap: 24px; margin: 0 0 25px; padding: 22px 26px; overflow: hidden; background: #29474b; color: #f6eedb; border-radius: 19px; }
-.samplePrints { display: flex; align-items: center; flex: 0 0 200px; padding-left: 12px; }
-.samplePrints > svg { display: block; width: 74px; flex: 0 0 74px; height: auto; box-shadow: 0 4px 12px #132e435c; transform: rotate(-8deg); }
+.printInvitation { display: flex; align-items: center; justify-content: center; margin: 0 0 20px; padding: 17px 20px; overflow: hidden; background: #29474b; border-radius: 19px; }
+.samplePrints { display: flex; align-items: center; justify-content: center; padding-left: 0; }
+.samplePrints > svg { display: block; width: 68px; flex: 0 0 68px; height: auto; box-shadow: 0 4px 12px #132e435c; transform: rotate(-8deg); }
 .samplePrints > svg + svg { margin-left: -13px; }
 .samplePrints > svg:nth-child(2) { transform: translateY(-5px) rotate(3deg); }
 .samplePrints > svg:nth-child(3) { transform: rotate(10deg); }
-.printInvitation > div:last-child > span { font-size: 10px; letter-spacing: .17em; color: #d9bb82; }
-.printInvitation p { margin: 8px 0 0; font: 500 clamp(16px, 2vw, 22px)/1.7 "Noto Serif TC", "Songti TC", serif; letter-spacing: .04em; }
 .collectedArt.collectedArt { display: block; width: calc(100% - 10px); max-width: 250px; min-height: 0; margin: 0 auto 23px; padding: 9px 9px 7px; border: 1px solid #ddd3bc; border-radius: 3px; background: #f9f3e4; color: #6b716a; transform: rotate(var(--print-turn, 0deg)); box-shadow: 0 4px 7px #34463518, 0 16px 28px -17px #34463555; transition: transform .25s ease, box-shadow .25s ease; }
 .collectedArt > svg { display: block; width: 100%; height: auto; }
 .collectedArt > span { display: block; padding: 8px 0 2px; font-size: 9px; letter-spacing: .14em; }
@@ -177,17 +172,16 @@
 }
 @media (max-width: 680px) {
   .cover { padding: 22px 22px 18px; border-radius: 25px 25px 10px 10px; }
-  .coverTitle { padding-block: 20px 24px; }
+  .coverTitle { padding-block: 12px 16px; }
   .coverTitle h2 { font-size: 30px; }
   .coverLines { right: -180px; }
-  .logo { width: 60px; height: 60px; flex-basis: 60px; }
+  .logo { width: 48px; height: 48px; flex-basis: 48px; }
   .stats > div { padding-left: 13px; }
   .stats dd { font-size: 31px; }
   .page { padding: 24px 20px 21px; }
   .opportunities { grid-template-columns: minmax(0, 1fr); }
   .collection { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .pageHeading h3 { font-size: 22px; }
-  .pageNumber { font-size: 28px; }
   .dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 21px; }
   .ritualHeader { padding: 10px 17px; }
   .ritualHeader .logo { width: 40px; height: 40px; flex-basis: 40px; }
@@ -230,22 +224,19 @@
   .cover { padding: 20px 19px 16px; }
   .privacy { font-size: 10px; }
   .coverTitle h2 { font-size: 28px; letter-spacing: .035em; }
-  .coverTitle > p:last-child { font-size: 13px; }
   .stats dt { font-size: 11px; }
   .stats dd { font-size: 29px; }
   .stats small { font-size: 10px; padding-left: 3px; }
   .stats > div { padding-left: 10px; }
   .brandLine { font-size: 10px; }
-  .toolbar { gap: 5px; padding-top: 18px; }
+  .toolbar { gap: 5px; padding-top: 14px; }
   .pageTabs { gap: 2px; padding: 4px; }
-  .pageTabs button { min-height: 59px; flex-direction: column; gap: 4px; padding: 6px 3px; font-size: 13px; }
+  .pageTabs button { min-height: 48px; flex-direction: column; gap: 2px; padding: 4px 3px; font-size: 13px; }
   .pageTabs button span { padding: 0 4px; font-size: 10px; }
   .refresh.refresh { font-size: 11px; padding-inline: 5px; }
   .page { padding-inline: 19px; }
-  .chapter { font-size: 10px; }
   .pageHeading h3 { font-size: 21px; }
-  .pageNumber { display: none; }
-  .intro { font-size: 13px; margin-bottom: 19px; }
+  .intro { font-size: 13px; margin-bottom: 14px; }
   .opportunity { padding: 14px; gap: 12px; grid-template-columns: 50px minmax(0, 1fr); }
   .bookCover { width: 50px; min-height: 70px; }
   .bookCopy h4 { font-size: 16px; }
@@ -253,11 +244,8 @@
   .collectedStamp p { font-size: 11px; }
   .collectedArt.collectedArt { padding: 5px; width: 100%; }
   .collectedArt > span { font-size: 7px; letter-spacing: .08em; padding-top: 6px; }
-  .printInvitation { gap: 14px; padding: 19px 16px; }
-  .samplePrints { flex-basis: 130px; padding-left: 3px; }
+  .printInvitation { padding: 14px 16px; margin-bottom: 16px; }
   .samplePrints > svg { width: 52px; flex-basis: 52px; }
-  .printInvitation > div:last-child > span { font-size: 7px; letter-spacing: .12em; }
-  .printInvitation p { font-size: 14px; }
   .timeline { margin-top: 23px; }
   .timeline li { gap: 10px; }
   .timelineKind { display: block; margin: 3px 0; }
@@ -265,13 +253,9 @@
 }
 @media (max-width: 360px) {
   .coverTitle h2 { font-size: 25px; }
-  .coverTitle > p:last-child { font-size: 12px; }
   .stats > div { padding-left: 8px; }
   .stats dt { font-size: 10px; }
   .pageTabs button { font-size: 12px; }
-  .printInvitation { flex-direction: column; gap: 18px; text-align: center; }
-  .samplePrints { flex-basis: auto; }
-  .printInvitation p br { display: none; }
   .studioLayout { padding-inline: 13px; }
   .studioIntro { padding-inline: 15px; }
   .studioIntro h2 { font-size: 24px; }

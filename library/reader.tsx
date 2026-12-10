@@ -283,7 +283,7 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
   const [busy, setBusy] = useState(false);
   const [profileChecking, setProfileChecking] = useState(false);
   const [profileError, setProfileError] = useState("");
-  const [entryMode, setEntryMode] = useState<EntryMode>("choose");
+  const [entryMode, setEntryMode] = useState<EntryMode>("register");
   const [initialTab, setInitialTab] = useState<Tab>("books");
   const [lineIntent, setLineIntent] = useState<LineIntent | null>(null);
   const [pendingLineLogin, setPendingLineLogin] = useState(false);
@@ -562,10 +562,18 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
       <p role="status">{profileError || "讀取會員資料與借閱紀錄…"}</p>
       {profileError && <div className={styles.actions}><button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>重新讀取會員資料</button><button type="button" onClick={() => void logout()}>回到登入選擇</button></div>}
     </section>}
-    {phoneForm && <section ref={entryPanel} tabIndex={-1} className={shellStyles.loginForm} aria-label={needsLineLink ? "首次連結 LINE 會員" : "手機與信箱驗證"}>
-      {needsLineLink && <div className={styles.lineLinkIntro}><h2>再驗證一次，下次就能用 LINE 登入</h2><p>這個 LINE 還沒有連結借書會員。用自己的手機與信箱完成驗證後，我們會將兩個帳號連在一起。</p><p>已經有會員，選「登入」；第一次使用，選「點我註冊」。</p></div>}
+    {phoneForm && <section ref={entryPanel} tabIndex={-1} className={shellStyles.loginForm} aria-label={needsLineLink ? "首次連結 LINE 會員" : "手機與信箱驗證"} onFocusCapture={() => {
+      // A reader can now start typing without choosing an entry card first.
+      // A late LIFF initialization must not replace their in-progress form.
+      if (!auth && (entryMode === "register" || entryMode === "phone")) {
+        entryTouched.current = true;
+        setHideLine(true);
+        setAuthChoice("entry");
+      }
+    }}>
+      {needsLineLink && <div className={styles.lineLinkIntro}><h2>連結你的借書會員</h2><p>完成手機驗證，下次就能用 LINE 登入。</p></div>}
       {ticketNeedsPhone && <p className={styles.notice}>先驗證你的手機會員，接著確認 LINE 聊天室綁定。</p>}
-      <MemberLogin key={(needsLineLink ? "line-" : "phone-") + (entryMode === "register" ? "register" : "login")} initialMode={entryMode === "register" ? "register" : "login"} onBack={() => chooseEntry("choose")} completionLabel={needsLineLink ? "驗證並連結 LINE" : undefined} onLogin={nextToken => finishPhoneLogin(nextToken, needsLineLink)} />
+      <MemberLogin key={(needsLineLink ? "line-" : "phone-") + (entryMode === "register" ? "register" : "login")} initialMode={entryMode === "register" ? "register" : "login"} onLine={!needsLineLink && !ticketNeedsPhone ? () => startLineLogin() : undefined} completionLabel={needsLineLink ? "驗證並連結 LINE" : undefined} onLogin={nextToken => finishPhoneLogin(nextToken, needsLineLink)} />
     </section>}
     {state?.profile && <>
       <LineMemberBanner chat={state.chat} loginLinked={state.linked} checking={profileChecking} uncertain={Boolean(profileError)} onConnect={phoneSdk && auth === phoneSdk && !busy ? () => void connect() : undefined} />
@@ -610,10 +618,6 @@ export function LibraryReader({ admin = false, bookMetadata = emptyBookMetadata 
           <LibraryBrand admin={admin} />
           <a className={shellStyles.back} href={basePath + "/books/index.html"}>← 逛書架</a>
         </header>
-        {!admin && <details className={styles.privacy}>
-          <summary>借閱與還書說明</summary>
-          <p>一般借期 14 天。已完成資格確認的 LINE 好友可選 18 天；選擇好友方案，到期尚未歸還會自動延長 18 天一次。還書請面交工作人員，LINE 提醒可自行選擇。</p>
-        </details>}
         <Script
           src="https://static.line-scdn.net/liff/edge/2/sdk.js"
           onReady={() => {
@@ -631,6 +635,10 @@ export function LibraryReader({ admin = false, bookMetadata = emptyBookMetadata 
         </section>}
         {sdk && admin && <AccountSession sdk={sdk} admin={admin} liffUrl={liffUrl} />}
         <footer className={shellStyles.footer}>
+          {!admin && <details className={styles.privacy}>
+            <summary>借閱與還書說明</summary>
+            <p>一般借期 14 天。已完成資格確認的 LINE 好友可選 18 天；選擇好友方案，到期尚未歸還會自動延長 18 天一次。還書請面交工作人員，LINE 提醒可自行選擇。</p>
+          </details>}
           <p>在往返之間，認識日南。</p>
           <nav aria-label="借書頁尾導覽">
             <a href={`${basePath}/books/index.html`}>稻站書架</a>
@@ -1095,7 +1103,6 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           <p className={styles.eyebrow}>{preview ? "這是練習，不會真的借出" : "已經幫你記好了"}</p>
           <h2 id="receipt-title">{receipt.kind === "borrow" ? receipt.reconciled ? "查到了，借好了！" : "借好了，開心閱讀！" : "點收已完成"}</h2>
           <p>{receipt.kind === "borrow" ? `這 ${receipt.books.length} 本書，已放進「我的借閱」。` : `本次更新 ${receipt.changed ?? 0} 筆歸還紀錄。`}</p>
-          {receipt.kind === "borrow" && !preview && <p className={styles.supporting}>借閱紀錄已自動儲存，稻站工作人員也能查看。</p>}
           {receipt.kind === "return" && receipt.changed !== receipt.books.length && <p>部分書籍可能先前已點收，請到點收紀錄確認。</p>}
           <ol className={styles.receiptList}>
             {receipt.books.map((book, index) => <li key={book.contact_code ?? `${book.title}-${index}`}>
@@ -1107,7 +1114,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           {receipt.kind === "borrow" && <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span></p></div>}
           {receipt.kind === "borrow" && receipt.autoRenew && <p className={styles.supporting}>這次使用 LINE 好友借期。到期還沒還，依原規則自動續借一次。</p>}
           {receipt.kind === "borrow" && <section className={styles.stampInvitation} aria-label="收藏這次借書的紀念">
-            <div><span>這次相遇，由你留下一枚章</span><h3>為自己的閱讀護照蓋章吧。</h3><p>挑一個喜歡的圖案，再親手蓋下。也可以之後再蓋。</p></div>
+            <div><h3>把這次借書印下來</h3><p>選圖案，套印四種顏色。</p></div>
             <button type="button" onClick={() => openPassport(receipt.books[0]?.loanId)}>自己蓋一枚借書章 <span aria-hidden="true">↗</span></button>
           </section>}
           <div className={styles.actions}>
@@ -1121,7 +1128,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           <button type="button" className={styles.backButton} disabled={busy || checking} onClick={backToSelection}>← {admin ? "返回點收清單" : "回去選書"}</button>
           <p className={styles.eyebrow}>{admin ? "最後確認" : "第 2 步・對一對書名"}</p>
           <h2 id="confirm-title">{admin ? "核對手上的實體書" : "是手上的這幾本嗎？"}</h2>
-          <p>{admin ? "確認書名、借閱人與借閱碼，逐本點收。" : `你的書袋有 ${selectedBooks.length} 本書。對好了，再按下面的「借這 ${selectedBooks.length} 本」。`}</p>
+          <p>{admin ? "確認書名、借閱人與借閱碼，逐本點收。" : "對好書名，就能借出去。"}</p>
           <ol className={styles.confirmList}>
             {activeSelection.map(item => <li key={item.id}>
               {"cover" in item && item.cover && /^\/books\/assets\/covers\/\d+\.webp$/.test(item.cover) && <img src={basePath + item.cover} width={44} height={62} alt="" />}
@@ -1143,7 +1150,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
               </fieldset>
             </details>}
             <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span></p></div>
-            {!registered && <p className={styles.error}>第一次借書，要先完成登入。看不懂的地方，可以請工作人員幫忙。</p>}
+            {!registered && <p className={styles.error}>請先完成會員驗證，再借書。</p>}
           </>}
           {admin && <label className={styles.deskConfirm}><input type="checkbox" checked={deskConfirmed} disabled={locked} onChange={event => setDeskConfirmed(event.target.checked)} /><span>我已收到上述實體書，並逐本核對書名與借閱人。</span></label>}
           {checking && <p role="status">{admin ? "正在核對最新館藏與借閱紀錄…" : "等一下，看看這幾本還能不能借…"}</p>}
@@ -1185,10 +1192,11 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
               onRetry={() => setRevision(value => value + 1)}
             />
           </section>}
-          {tab === "current" && <><div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。閱讀護照裡，也會多一枚可以自己蓋的歸還紀念章。</span>{!preview && <a href={basePath + "/visit/"}>看看稻站在哪裡 ↗</a>}</p></div>
+          {tab === "current" && <>
             {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>重新讀取我的借閱</button></div>
               : loading ? <p className={styles.empty} role="status">正在打開你的書袋…</p>
                 : <LoanJournal loans={visibleRows.filter((row): row is ContactLoan => "due_at" in row).map(loan => ({ ...loan, overdue: Number(loanIsOverdue(loan)) }))} onPassport={openPassport} onFindBook={() => changeTab("books")} />}
+            <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span>{!preview && <a href={basePath + "/visit/"}>稻站位置 ↗</a>}</p></div>
           </>}
           {tab === "history" && <ReadingPassport load={loadPassport} stamp={claimStamp} revision={revision} preview={preview} onChanged={passportChanged} initialLoanId={passportLoanId} onInitialLoanHandled={passportTargetHandled} />}
           {admin && tab === "staff-loans" && <>
