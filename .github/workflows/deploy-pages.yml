@@ -31,6 +31,8 @@ jobs:
         run: npm run content:build && npm run test:content
       - name: Verify private media authorization
         run: npm run test:media-service
+      - name: Verify shared catalog and reading passport integration
+        run: node --experimental-strip-types --test tests/books-catalog.test.mjs tests/library-circulation.test.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Export site

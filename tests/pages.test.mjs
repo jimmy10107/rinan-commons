@@ -351,7 +351,7 @@ test('booking system is deployed only at the unlisted /booking/test/ path', () =
   }
 });
 
-test('library notice and staff routes opt out of indexing; shelf stays read-only', () => {
+test('personal library routes stay private while the bookshelf links into the shared catalog and reader journey', () => {
   for (const route of ['library', 'library/admin']) {
     const html = readFileSync(path.join(root, route, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="noindex, nofollow"/);
@@ -363,9 +363,11 @@ test('library notice and staff routes opt out of indexing; shelf stays read-only
   assert.doesNotMatch(sitemap, /\/library\//);
   const shelf = readFileSync(path.join(root, 'books', 'index.html'), 'utf8');
   const shelfApp = readFileSync(path.join(root, 'books', 'app.js'), 'utf8');
-  assert.doesNotMatch(shelf, /href="[^"]*(?:\/library\/|liff\.line\.me)/);
-  assert.doesNotMatch(shelfApp, /data-borrow|href="[^"]*\/library\//);
-  assert.match(shelfApp, /\/api\/shelf-status/);
+  assert.match(shelf, /href="[^"]*\/library\//);
+  assert.match(shelf, /view=loans/);
+  assert.match(shelf, /view=passport/);
+  assert.match(shelfApp, /\/api\/catalog/);
+  assert.doesNotMatch(shelfApp, /\/api\/me\/(?:loans|passport)/);
   const release = JSON.parse(readFileSync(new URL('../library/public-release.json', import.meta.url), 'utf8'));
   if (!release.borrowingEnabled) {
     const notice = readFileSync(path.join(root, 'library', 'index.html'), 'utf8');

@@ -8,8 +8,11 @@ import { LineFriendLink, LineIcon } from "./line-friend";
 import { LoginChoices, LineMemberBanner } from "./entry";
 import { BookBrowser, createInitialBookBrowserState } from "./book-browser";
 import { AdminMonitor } from "./admin-monitor";
+import { ReadingPassport, type PassportData, type StampRequest, type StampResult } from "./reading-passport";
+import { LoanJournal } from "./loan-journal";
+import { announceCirculationChange, circulationEvent, parseCatalog, readerDestination, readerBook, destinationView, type CatalogSnapshot } from "./circulation";
 import type { BookMetadataMap } from "./book-categories";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./reader.module.css";
 import accountStyles from "./account.module.css";
 import shellStyles from "./shell.module.css";
@@ -36,10 +39,13 @@ export type Book = { id: string; title: string; author: string; cover: string; s
 export type Loan = {
   id: string;
   title: string;
+  author?: string;
+  cover?: string;
   member_id?: string;
   borrowed_at: string;
   due_at: string;
   returned_at: string | null;
+  received_at?: string | null;
   book_id?: string;
   stamp?: number;
   overdue?: number;
@@ -51,9 +57,9 @@ type AuditEvent = { id: number; actor: string; action: string; created_at: strin
 export type Tab = "books" | "current" | "history" | "staff-loans" | "staff-events";
 
 const tabs: Record<Tab, string> = {
-  books: "我要借書",
-  current: "我借的書",
-  history: "借還紀錄",
+  books: "找書借書",
+  current: "我的借閱",
+  history: "閱讀護照",
   "staff-loans": "全部借閱",
   "staff-events": "異動日誌",
 };
@@ -295,12 +301,15 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
     const savedToken = sessionStorage.getItem("library-member-session") || "";
     setToken(savedToken);
     const params = new URLSearchParams(window.location.search);
+    setInitialTab(readerDestination(window.location.search));
+    const directBook = params.get("book") || "";
+    if (/^book-\d{3,}$/.test(directBook)) setWanted(directBook);
     const savedIntent = savedLineIntent(savedToken);
     // Reserve the LINE entry while LIFF restores its URL. Do not show a stale
     // phone identity or consume callback values before initialization finishes.
     if (params.get("login") === "line" || params.has("liff.state") || savedIntent) {
       setEntryMode("line");
-      setInitialTab("current");
+      setInitialTab(readerDestination(window.location.search, "current"));
       setLineIntent(savedIntent || "records");
       setAuthChoice(savedIntent === "link" ? "phone" : "line");
     }
@@ -319,7 +328,7 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
     if (!line) { urlCleanupPending.current = true; return; }
     urlCleanupPending.current = false;
     const url = new URL(window.location.href);
-    for (const name of ["login", "intent", "line_return", "view"]) url.searchParams.delete(name);
+    for (const name of ["login", "intent", "line_return"]) url.searchParams.delete(name);
     window.history.replaceState(window.history.state, "", url);
   }
 
@@ -342,7 +351,8 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
     setHideLine(false);
     setAuthChoice(intent === "link" ? "phone" : "line");
     setEntryMode("line");
-    setInitialTab("current");
+    const destination = readerDestination(window.location.search, "current");
+    setInitialTab(destination);
     setLineIntent(intent);
     setLineActionError("");
     setNotice("");
@@ -366,9 +376,10 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
       const redirect = new URL("https://www.rinancommons.com/library/");
       redirect.searchParams.set("login", "line");
       redirect.searchParams.set("intent", intent);
-      redirect.searchParams.set("view", "current");
+      redirect.searchParams.set("view", destinationView(destination));
       redirect.searchParams.set("line_return", "1");
-      if (wanted) redirect.searchParams.set("book", wanted);
+      const requestedBook = readerBook(window.location.search, wanted);
+      if (requestedBook) redirect.searchParams.set("book", requestedBook);
       if (ticket) redirect.hash = "chat=" + encodeURIComponent(ticket);
       line.login({ redirectUri: redirect.href });
     } catch (error) {
@@ -382,12 +393,13 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
     const params = new URLSearchParams(window.location.search);
     const book = params.get("book") || "";
     if (/^book-\d{3,}$/.test(book)) setWanted(book);
+    setInitialTab(readerDestination(window.location.search, line?.isInClient() ? "current" : "books"));
     setTicket(new URLSearchParams(window.location.hash.slice(1)).get("chat") || "");
     if (!line) return;
     entryUrlRead.current = true;
     const savedIntent = savedLineIntent(token);
     if (!entryTouched.current && (params.get("login") === "line" || savedIntent || line.isInClient())) {
-      setEntryMode("line"); setInitialTab("current");
+      setEntryMode("line"); setInitialTab(readerDestination(window.location.search, "current"));
       setAuthChoice(savedIntent === "link" ? "phone" : "line");
       setLineIntent(savedIntent || "records");
       // A cancelled callback must offer a retry instead of starting a new login.
@@ -405,9 +417,10 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
       const retry = new URL("https://liff.line.me/" + liffId + "/");
       retry.searchParams.set("login", "line");
       retry.searchParams.set("intent", lineIntent || "records");
-      retry.searchParams.set("view", "current");
+      retry.searchParams.set("view", destinationView(readerDestination(window.location.search, "current")));
       retry.searchParams.set("line_return", "1");
-      if (wanted) retry.searchParams.set("book", wanted);
+      const requestedBook = readerBook(window.location.search, wanted);
+      if (requestedBook) retry.searchParams.set("book", requestedBook);
       if (ticket) retry.hash = "chat=" + encodeURIComponent(ticket);
       window.location.assign(retry.href);
       return;
@@ -418,7 +431,7 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
   useEffect(() => {
     if (!ready || !line) return;
     if (line.isLoggedIn() && !hideLine) {
-      if (!phoneSdk || lineIntent) setInitialTab("current");
+      if (!phoneSdk || lineIntent) setInitialTab(readerDestination(window.location.search, "current"));
       if (lineIntent === "records") clearLineIntent();
       setLineActionError("");
       return;
@@ -510,7 +523,7 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
     }
     sessionStorage.setItem("library-member-session", nextToken);
     setToken(nextToken); setAuthChoice("phone"); setNotice(resultNotice);
-    setInitialTab(shouldLink ? "current" : "books");
+    setInitialTab(readerDestination(window.location.search, shouldLink ? "current" : "books"));
     setHideLine(false); setEntryMode("choose"); clearLineIntent();
   }
 
@@ -632,7 +645,7 @@ export function LibraryReader({ admin = false, bookMetadata = emptyBookMetadata 
 }
 
 type ContactLoan = Loan & LoanContactFields;
-type ReceiptBook = BorrowedBook & { due_at?: string };
+type ReceiptBook = BorrowedBook & { due_at?: string; loanId?: string };
 type Receipt = { kind: "borrow" | "return"; books: ReceiptBook[]; date: string; autoRenew: boolean; changed?: number; reconciled?: boolean };
 type PendingAttempt = { kind: "borrow" | "return"; books: Book[]; loans: ContactLoan[]; friend: boolean };
 
@@ -670,13 +683,15 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const [bookBrowserState, setBookBrowserState] = useState(createInitialBookBrowserState);
   const [deskSearch, setDeskSearch] = useState("");
   const [staffFilter, setStaffFilter] = useState<"pending" | "returned" | "all">("pending");
-  const [historyFilter, setHistoryFilter] = useState<"all" | "returned" | "current">("all");
   const [onlyOverdue, setOnlyOverdue] = useState(false);
   const [rows, setRows] = useState<(Book | ContactLoan | AuditEvent)[]>([]);
   const [basket, setBasket] = useState<Record<string, Book>>({});
   const [deskBasket, setDeskBasket] = useState<Record<string, ContactLoan>>({});
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogSnapshot | null>(null);
+  const [passportLoanId, setPassportLoanId] = useState("");
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [message, setMessage] = useState("");
@@ -689,6 +704,10 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const [noteFor, setNoteFor] = useState("");
   const [note, setNote] = useState("");
   const submitGuard = useRef(false);
+  const loadedTab = useRef<Tab | null>(null);
+  const listLoad = useRef<AbortController | null>(null);
+  const catalogGeneration = useRef(0);
+  const lastInitialTab = useRef(initialTab);
   const wantedApplied = useRef("");
   const confirmation = useRef<HTMLElement>(null);
   const receiptPanel = useRef<HTMLElement>(null);
@@ -703,27 +722,56 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   const locked = busy || checking || Boolean(uncertain);
   const expectedDate = taipeiDate(new Date(Date.now() + (term === "friend" ? 18 : 14) * 86400000).toISOString());
 
+  const loadPassport = useCallback((signal: AbortSignal) => api<PassportData>(sdk, "/api/me/passport", { signal }), [sdk, api]);
+  const claimStamp = useCallback((request: StampRequest) => api<StampResult>(sdk, "/api/me/stamps", { method: "POST", body: request }), [sdk, api]);
+  const passportChanged = useCallback(() => { if (!preview) announceCirculationChange(); }, [preview]);
+  const passportTargetHandled = useCallback(() => setPassportLoanId(""), []);
+
   useEffect(() => {
+    if (initialTab && initialTab !== lastInitialTab.current) {
+      lastInitialTab.current = initialTab;
+      setTab(initialTab);
+    }
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (tab === "history") { setLoading(false); setRefreshing(false); return; }
     const controller = new AbortController();
-    setLoading(true);
+    listLoad.current = controller;
+    const catalogVersion = tab === "books" ? ++catalogGeneration.current : 0;
+    const firstLoad = loadedTab.current !== tab;
+    setLoading(firstLoad);
+    setRefreshing(!firstLoad);
     setLoadError("");
-    setRows([]);
+    if (firstLoad) { setRows([]); loadedTab.current = null; }
     async function load() {
       try {
-        const path = tab === "books" ? "/api/books"
+        const path = tab === "books" ? "/api/catalog"
           : tab === "staff-loans" ? "/api/admin/loans"
           : tab === "staff-events" ? "/api/admin/events" : "/api/me/loans";
-        const data = await api<(Book | ContactLoan | AuditEvent)[]>(sdk, path, { signal: controller.signal });
+        const response = await api<unknown>(sdk, path, { signal: controller.signal });
         if (controller.signal.aborted) return;
+        if (tab === "books" && catalogVersion !== catalogGeneration.current) return;
+        const snapshot = tab === "books" ? parseCatalog(response) : null;
+        const data = snapshot ? snapshot.books : response as (Book | ContactLoan | AuditEvent)[];
+        if (!Array.isArray(data)) throw new Error("紀錄尚未讀取完成，請重新整理。");
+        if (snapshot) setCatalog(snapshot);
+        loadedTab.current = tab;
         setRows(data);
         if (tab === "books") {
           const fresh = data.filter((row): row is Book => "available" in row);
           const chosen = wanted && wantedApplied.current !== wanted ? fresh.find(book => book.id === wanted) : undefined;
-          if (chosen) wantedApplied.current = wanted;
+          if (wanted && wantedApplied.current !== wanted) {
+            wantedApplied.current = wanted;
+            setMessage(chosen ? chosen.available > 0 && snapshot?.publicBorrowingEnabled
+              ? `已把《${chosen.title}》放進書袋。核對手上的書，再按「下一步」。`
+              : `《${chosen.title}》目前${chosen.status || "暫時不能借閱"}，可以先看看其他書。`
+              : "這本書尚未同步到借閱館藏，可以先看看其他書。");
+          }
           setBasket(previous => {
             const next = { ...previous };
             for (const book of fresh) if (next[book.id]) next[book.id] = book;
-            if (chosen && chosen.available > 0) next[chosen.id] = chosen;
+            if (chosen && chosen.available > 0 && snapshot?.publicBorrowingEnabled) next[chosen.id] = chosen;
             return next;
           });
         }
@@ -737,7 +785,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
       } catch (error) {
         if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "暫時無法讀取，請再試一次。");
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) { setLoading(false); setRefreshing(false); }
       }
     }
     void load();
@@ -750,17 +798,22 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   }, [phase]);
 
   useEffect(() => {
-    if (!admin || preview) return;
+    if (preview) return;
     const refresh = () => {
       if (document.visibilityState !== "visible" || phase !== "list" || locked || selectedLoans.length > 0) return;
       setRevision(value => value + 1);
     };
-    const timer = window.setInterval(refresh, 60000);
+    const timer = window.setInterval(refresh, admin ? 60000 : 30000);
+    const storage = (event: StorageEvent) => { if (event.key === circulationEvent) refresh(); };
     window.addEventListener("focus", refresh);
+    window.addEventListener(circulationEvent, refresh);
+    window.addEventListener("storage", storage);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener(circulationEvent, refresh);
+      window.removeEventListener("storage", storage);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [admin, preview, phase, locked, selectedLoans.length]);
@@ -809,22 +862,32 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
 
   const visibleRows = useMemo(() => rows.filter(row => {
     if (tab === "current") return "due_at" in row && !row.returned_at;
-    if (tab === "history" && "due_at" in row) return historyFilter === "all" || (historyFilter === "returned" ? Boolean(row.returned_at) : !row.returned_at);
     if (tab !== "staff-loans" || !("due_at" in row)) return true;
     if (staffFilter === "pending" && row.returned_at) return false;
     if (staffFilter === "returned" && !row.returned_at) return false;
     if (onlyOverdue && !loanIsOverdue(row)) return false;
     const needle = deskSearch.trim().toLocaleLowerCase();
     return !needle || [row.title, row.book_id, row.contact_code, row.contact_name, row.member_id].some(value => value?.toLocaleLowerCase().includes(needle));
-  }), [rows, tab, historyFilter, staffFilter, onlyOverdue, deskSearch]);
+  }), [rows, tab, staffFilter, onlyOverdue, deskSearch]);
 
   function changeTab(next: Tab) {
     if (busy || checking) return;
     setTab(next);
     setPhase("list");
     setReceipt(null);
+    if (!admin && !preview && (next === "books" || next === "current" || next === "history")) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("view", destinationView(next));
+      url.searchParams.delete("book");
+      window.history.replaceState(window.history.state, "", url);
+    }
     if (!uncertain) { setMessage(""); setActionError(""); }
     if (tab === next) setRevision(value => value + 1);
+  }
+
+  function openPassport(loanId?: string) {
+    setPassportLoanId(loanId || "");
+    changeTab("history");
   }
 
   function backToSelection() {
@@ -833,7 +896,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   }
 
   function toggleBook(book: Book) {
-    if (locked) return;
+    if (locked || Boolean(loadError) || !catalog?.publicBorrowingEnabled) return;
     setBasket(previous => {
       const next = { ...previous };
       if (next[book.id]) delete next[book.id];
@@ -856,10 +919,17 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
   }
 
   async function refreshChosenBooks(books: Book[]) {
-    const found = await Promise.all(books.map(async book => {
-      const current = await api<Book[]>(sdk, "/api/books?q=" + encodeURIComponent(book.title));
-      return current.find(row => row.id === book.id) ?? { ...book, available: 0, status: "館藏狀態待確認" };
-    }));
+    const version = ++catalogGeneration.current;
+    listLoad.current?.abort();
+    setLoading(false); setRefreshing(false);
+    const current = parseCatalog(await api<unknown>(sdk, "/api/catalog"));
+    if (version !== catalogGeneration.current) throw new Error("書況已再次更新，請重新確認這次選書。");
+    setCatalog(current);
+    setRows(current.books);
+    loadedTab.current = "books";
+    setLoadError("");
+    if (!current.publicBorrowingEnabled) throw new Error("借閱服務目前暫停，可以先逛逛書架。");
+    const found = books.map(book => current.books.find(row => row.id === book.id) ?? { ...book, available: 0, status: "館藏狀態待確認" });
     setBasket(previous => {
       const next = { ...previous };
       for (const book of found) if (next[book.id]) next[book.id] = book;
@@ -869,6 +939,8 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
 
   async function startConfirmation() {
     if (locked || !activeSelection.length) return;
+    listLoad.current?.abort();
+    setLoading(false); setRefreshing(false);
     setPhase("confirm");
     setActionError("");
     setCheckError("");
@@ -902,7 +974,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           return next;
         });
         if (matched.length === uncertain.books.length) {
-          setReceipt({ kind: "borrow", books: matched.map(({ book, loan }) => ({ title: book.title, contact_code: loan.contact_code, due_at: loan.due_at })), date: "", autoRenew: uncertain.friend, reconciled: true });
+          setReceipt({ kind: "borrow", books: matched.map(({ book, loan }) => ({ title: book.title, loanId: loan.id, contact_code: loan.contact_code, due_at: loan.due_at })), date: "", autoRenew: uncertain.friend, reconciled: true });
           setPhase("success");
           setMessage("已從你的借閱紀錄確認這批書，請依下方日期歸還。");
         } else {
@@ -924,6 +996,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
       setUncertain(null);
       setCheckError("");
       setRevision(value => value + 1);
+      if (!preview) announceCirculationChange();
     } catch (error) {
       setActionError((error instanceof Error ? error.message : "目前無法讀取紀錄。") + " 結果仍待確認，請稍後重新核對，先不要重送。");
     } finally { submitGuard.current = false; setBusy(false); }
@@ -939,11 +1012,11 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
     setMessage("");
     try {
       if (attempt.kind === "borrow") {
-        const result = await api<{ due: string; loans?: { book_id: string; contact_code: string }[] }>(sdk, "/api/borrow", {
+        const result = await api<{ due: string; loans?: { id: string; book_id: string; contact_code: string }[] }>(sdk, "/api/borrow", {
           ids: attempt.books.map(book => book.id), extraHeaders: attempt.friend ? { "X-Library-Friend": "1" } : {},
         });
         const date = taipeiDate(result.due);
-        setReceipt({ kind: "borrow", date, autoRenew: attempt.friend, books: attempt.books.map(book => ({ title: book.title, due_at: result.due, contact_code: result.loans?.find(loan => loan.book_id === book.id)?.contact_code })) });
+        setReceipt({ kind: "borrow", date, autoRenew: attempt.friend, books: attempt.books.map(book => ({ title: book.title, loanId: result.loans?.find(loan => loan.book_id === book.id)?.id, due_at: result.due, contact_code: result.loans?.find(loan => loan.book_id === book.id)?.contact_code })) });
         setBasket({});
       } else {
         const result = await api<{ changed: number }>(sdk, "/api/admin/return", { ids: attempt.loans.map(loan => loan.id) });
@@ -953,6 +1026,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
       }
       setPhase("success");
       setRevision(value => value + 1);
+      if (!preview) announceCirculationChange();
     } catch (error) {
       const status = errorStatus(error);
       if (status === undefined || status >= 500) {
@@ -984,7 +1058,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
     finally { submitGuard.current = false; setBusy(false); }
   }
 
-  const selectionUnavailable = admin ? selectedLoans.some(loan => Boolean(loan.returned_at)) : selectedBooks.some(book => book.available <= 0);
+  const selectionUnavailable = admin ? selectedLoans.some(loan => Boolean(loan.returned_at)) : !catalog?.publicBorrowingEnabled || selectedBooks.some(book => book.available <= 0);
   const progressStep = phase === "success" ? 3 : phase === "confirm" ? 2 : 1;
   const showProgress = !admin && (tab === "books" || phase !== "list");
 
@@ -1020,7 +1094,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           <div className={styles.receiptMark}><ReaderIcon name="check" /></div>
           <p className={styles.eyebrow}>{preview ? "這是練習，不會真的借出" : "已經幫你記好了"}</p>
           <h2 id="receipt-title">{receipt.kind === "borrow" ? receipt.reconciled ? "查到了，借好了！" : "借好了，開心閱讀！" : "點收已完成"}</h2>
-          <p>{receipt.kind === "borrow" ? `這 ${receipt.books.length} 本書，已放進「我借的書」。` : `本次更新 ${receipt.changed ?? 0} 筆歸還紀錄。`}</p>
+          <p>{receipt.kind === "borrow" ? `這 ${receipt.books.length} 本書，已放進「我的借閱」。` : `本次更新 ${receipt.changed ?? 0} 筆歸還紀錄。`}</p>
           {receipt.kind === "borrow" && !preview && <p className={styles.supporting}>借閱紀錄已自動儲存，稻站工作人員也能查看。</p>}
           {receipt.kind === "return" && receipt.changed !== receipt.books.length && <p>部分書籍可能先前已點收，請到點收紀錄確認。</p>}
           <ol className={styles.receiptList}>
@@ -1032,6 +1106,10 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           </ol>
           {receipt.kind === "borrow" && <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。</span></p></div>}
           {receipt.kind === "borrow" && receipt.autoRenew && <p className={styles.supporting}>這次使用 LINE 好友借期。到期還沒還，依原規則自動續借一次。</p>}
+          {receipt.kind === "borrow" && <section className={styles.stampInvitation} aria-label="收藏這次借書的紀念">
+            <div><span>這次相遇，由你留下一枚章</span><h3>為自己的閱讀護照蓋章吧。</h3><p>挑一個喜歡的圖案，再親手蓋下。也可以之後再蓋。</p></div>
+            <button type="button" onClick={() => openPassport(receipt.books[0]?.loanId)}>自己蓋一枚借書章 <span aria-hidden="true">↗</span></button>
+          </section>}
           <div className={styles.actions}>
             <button type="button" className={styles.primaryButton} onClick={() => changeTab(admin ? "staff-loans" : "current")}>{admin ? "繼續點收" : "看看我借的書"}</button>
             {!admin && <button type="button" onClick={() => changeTab("books")}>再找別本書</button>}
@@ -1046,7 +1124,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           <p>{admin ? "確認書名、借閱人與借閱碼，逐本點收。" : `你的書袋有 ${selectedBooks.length} 本書。對好了，再按下面的「借這 ${selectedBooks.length} 本」。`}</p>
           <ol className={styles.confirmList}>
             {activeSelection.map(item => <li key={item.id}>
-              {"cover" in item && /^\/books\/assets\/covers\/\d+\.webp$/.test(item.cover) && <img src={basePath + item.cover} width={44} height={62} alt="" />}
+              {"cover" in item && item.cover && /^\/books\/assets\/covers\/\d+\.webp$/.test(item.cover) && <img src={basePath + item.cover} width={44} height={62} alt="" />}
               <div><strong>{item.title}</strong>
                 {"available" in item ? <small>{item.author} · {item.available > 0 ? "可以借" : item.status || "這本暫時不能借"}</small> : <small>借閱人 {item.contact_name || item.member_id || "請核對借閱碼"} · 借閱碼 {item.contact_code || item.id.slice(0, 8).toUpperCase()}{item.returned_at ? " · 已歸還或紀錄已變更" : ""}</small>}
               </div>
@@ -1078,10 +1156,17 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
         </section>
       ) : (
         <>
-          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : tab === "books" ? "第 1 步・挑一本喜歡的書" : "你的閱讀小書袋"}</p><h2>{tab === "books" ? "今天想讀哪一本？" : tab === "current" ? "這些書，在你這裡" : tab === "history" ? "你看過的書，都在這裡" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2>{tab === "books" && <p className={styles.headingHelp}>找到和手上一樣的書，按「我想借」。</p>}</div>
-            {tab !== "books" && <button type="button" className={styles.refreshButton} disabled={busy || loading} onClick={() => setRevision(value => value + 1)}>重新整理</button>}
-          </div>
+          {tab !== "history" && <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : tab === "books" ? "第 1 步・挑一本喜歡的書" : "你的閱讀小書袋"}</p><h2>{tab === "books" ? "今天想讀哪一本？" : tab === "current" ? "這些書，在你這裡" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2>{tab === "books" && <p className={styles.headingHelp}>找到和手上一樣的書，按「我想借」。</p>}</div>
+            {tab !== "books" && <button type="button" className={styles.refreshButton} disabled={busy || loading || refreshing} onClick={() => setRevision(value => value + 1)}>{refreshing ? "更新中…" : "重新整理"}</button>}
+          </div>}
           {tab === "books" && <section ref={selectionPanel} tabIndex={-1} className={styles.shelf} aria-label="選一本想借的書">
+            <section className={styles.catalogSummary} aria-label="館藏同步數量" data-stale={Boolean(loadError)}>
+              <div><span>館藏書目</span><strong>{catalog?.summary.titles ?? "—"}<small> 種</small></strong></div>
+              <div><span>現在可借</span><strong>{catalog?.summary.availableCopies ?? "—"}<small> 冊</small></strong></div>
+              <div><span>借閱中</span><strong>{catalog?.summary.borrowedCopies ?? "—"}<small> 冊</small></strong></div>
+              <p>{loadError ? "暫未取得最新數量，重新整理後再選書。" : catalog ? `與書架同步 · ${new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(catalog.generatedAt))}${refreshing ? " · 更新中" : ""}` : "正在同步館藏…"}<button type="button" disabled={loading || refreshing || locked} onClick={() => setRevision(value => value + 1)}>更新書況</button></p>
+            </section>
+            {catalog && !catalog.publicBorrowingEnabled && <p className={styles.notice}>借閱服務目前暫停，可以先逛逛書架。</p>}
             <BookBrowser
               books={rows.filter((row): row is Book => "available" in row)}
               metadata={bookMetadata}
@@ -1093,15 +1178,19 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
                 toggleBook(book);
               }}
               onActionFocus={revealFocusedBook}
-              disabled={locked}
+              disabled={locked || !catalog?.publicBorrowingEnabled}
               capacityReached={selectedBooks.length >= 20}
               loading={loading}
               error={loadError}
               onRetry={() => setRevision(value => value + 1)}
             />
           </section>}
-          {tab === "current" && <div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>想還書？把書交給工作人員。</strong><span>等他確認收到，這本會移到「借還紀錄」，顯示「還好了」。</span>{!preview && <a href={basePath + "/visit/"}>看看稻站在哪裡 ↗</a>}</p></div>}
-          {tab === "history" && <label className={styles.filterLabel}>想看哪些書？<select value={historyFilter} onChange={event => setHistoryFilter(event.target.value as typeof historyFilter)}><option value="all">全部</option><option value="current">還在我這裡</option><option value="returned">已經還好了</option></select></label>}
+          {tab === "current" && <><div className={styles.returnReminder}><ReaderIcon name="return" /><p><strong>還書時，把書交給工作人員。</strong><span>等他確認收到，這本書就還好了。閱讀護照裡，也會多一枚可以自己蓋的歸還紀念章。</span>{!preview && <a href={basePath + "/visit/"}>看看稻站在哪裡 ↗</a>}</p></div>
+            {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>重新讀取我的借閱</button></div>
+              : loading ? <p className={styles.empty} role="status">正在打開你的書袋…</p>
+                : <LoanJournal loans={visibleRows.filter((row): row is ContactLoan => "due_at" in row).map(loan => ({ ...loan, overdue: Number(loanIsOverdue(loan)) }))} onPassport={openPassport} onFindBook={() => changeTab("books")} />}
+          </>}
+          {tab === "history" && <ReadingPassport load={loadPassport} stamp={claimStamp} revision={revision} preview={preview} onChanged={passportChanged} initialLoanId={passportLoanId} onInitialLoanHandled={passportTargetHandled} />}
           {admin && tab === "staff-loans" && <>
             <div className={styles.deskFilters}>
               <label className={styles.filterLabel}>點收狀態<select value={staffFilter} onChange={event => setStaffFilter(event.target.value as typeof staffFilter)}><option value="pending">待點收</option><option value="returned">已歸還</option><option value="all">全部紀錄</option></select></label>
@@ -1109,7 +1198,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             </div>
             <label className={styles.searchLabel}>找這筆借閱<input className={styles.search} aria-label="查找面交書籍" placeholder="書名、借閱人、館藏編號或借閱碼" type="search" value={deskSearch} onChange={event => setDeskSearch(event.target.value)} /></label>
           </>}
-          {tab !== "books" && <><div className={styles.resultLine}><span role="status">{loading ? "正在讀取紀錄…" : `找到 ${visibleRows.length} 筆紀錄`}</span>{tab === "staff-loans" && (deskSearch || onlyOverdue) && <button type="button" onClick={() => { setDeskSearch(""); setOnlyOverdue(false); }}>清除篩選</button>}</div>
+          {admin && <><div className={styles.resultLine}><span role="status">{loading ? "正在讀取紀錄…" : `找到 ${visibleRows.length} 筆紀錄`}</span>{tab === "staff-loans" && (deskSearch || onlyOverdue) && <button type="button" onClick={() => { setDeskSearch(""); setOnlyOverdue(false); }}>清除篩選</button>}</div>
           {loadError ? <div className={styles.alert} role="alert"><p>{loadError}</p><button type="button" onClick={() => setRevision(value => value + 1)}>再試一次</button></div> : loading ? <p className={styles.empty}>等一下，紀錄馬上就來…</p> : !visibleRows.length ? <section className={styles.empty}><ReaderIcon name="search" /><h3>{tab === "current" ? "現在沒有借書" : "還沒有這樣的紀錄"}</h3><p>{tab === "staff-loans" ? "可換個關鍵字，或調整點收狀態篩選。" : "借書、還書後，就會記在這裡。"}</p>{tab === "current" && <button type="button" onClick={() => changeTab("books")}>去找一本書</button>}</section> : (
             <section ref={selectionPanel} tabIndex={-1} aria-label={tabs[tab]} className={styles.recordList}>
               {visibleRows.map(row => {
@@ -1126,7 +1215,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
                     {loan && <p className={styles.loanDate}>{loan.returned_at ? "還好的日子" : "還書日"}<strong>{admin ? taipeiDate(loan.returned_at || loan.due_at) : friendlyDate(loan.returned_at || loan.due_at)}</strong></p>}
                     {loan && <small>借出於 {taipeiDate(loan.borrowed_at)}</small>}
                     {loan && !loan.returned_at && loan.renewed != null && <small>{loan.renewed ? "已自動續借一次" : "到期還沒還，自動續借 18 天一次"}</small>}
-                    {loan?.stamp === 1 && <small>準時還書章 ＋1</small>}
+                    {loan?.stamp === 1 && <small>已準時點收</small>}
                     {loan && <details className={styles.inlineDetails}><summary>查看借閱碼</summary><code>{loan.contact_code || loan.id.slice(0, 8).toUpperCase()}</code></details>}
                     {loan && admin && <small>借閱人 {loan.contact_name || loan.member_id || "請核對借閱碼"}</small>}
                     {loan && admin && loan.followups && <details className={styles.inlineDetails}><summary>聯絡紀錄</summary><p className={styles.followupText}>{loan.followups}</p></details>}
@@ -1141,7 +1230,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
           )}
           </>}
           {admin && tab === "staff-loans" && <details className={styles.advanced}><summary>進階工具與統計</summary>
-            {preview ? <p>預覽不會開啟相機、修改館藏政策或外連聯絡方式。</p> : <><ScanBook onCode={code => { setDeskSearch(code); setStaffFilter("pending"); setOnlyOverdue(false); setMessage("請核對找到的借閱與手上的實體書，再加入點收清單。"); }} /><CatalogPolicies load={() => api(sdk, "/api/admin/catalog")} save={(ids, roomOnly) => api(sdk, "/api/admin/catalog", { body: { ids, roomOnly } })} /></>}
+            {preview ? <p>預覽不會開啟相機、修改館藏政策或外連聯絡方式。</p> : <><ScanBook onCode={code => { setDeskSearch(code); setStaffFilter("pending"); setOnlyOverdue(false); setMessage("請核對找到的借閱與手上的實體書，再加入點收清單。"); }} /><CatalogPolicies load={() => api(sdk, "/api/admin/catalog")} save={async (ids, roomOnly) => { const result = await api(sdk, "/api/admin/catalog", { body: { ids, roomOnly } }); announceCirculationChange(); setRevision(value => value + 1); return result; }} /></>}
             {!loading && !loadError && <Metrics loans={rows.filter((row): row is ContactLoan => "borrowed_at" in row)} />}
           </details>}
           {!admin && !preview && <aside className={styles.advanced}><ContactSettings state={contact} linked={linked} bindingUncertain={bindingUncertain} /></aside>}

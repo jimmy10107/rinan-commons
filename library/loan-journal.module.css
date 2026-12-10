@@ -1,0 +1,45 @@
+.journal { --ink: #264e65; --soft-ink: #587080; margin-top: 24px; }
+.invitation { display: flex; align-items: center; gap: 20px; padding: 26px; border: 1px solid #cbd8dd; border-radius: 28px; background: #edf3f5; }
+.mark { flex: 0 0 78px; width: 78px; height: 78px; color: var(--ink); transform: rotate(-12deg); }
+.mark svg { width: 100%; height: 100%; }
+.invitation > div:nth-child(2) { flex: 1; min-width: 0; }
+.eyebrow { color: var(--soft-ink); font-size: 13px; letter-spacing: .07em; }
+.invitation h3 { color: var(--ink); font-size: 23px; line-height: 1.5; margin: 3px 0 6px; }
+.invitation p { margin: 0; color: #496575; font-size: 15px; }
+.journal .invitation button { flex-shrink: 0; padding: 12px 18px; border: 1px solid #264e65; background: #264e65; color: white; font-weight: 650; }
+.count { margin: 27px 3px 14px; color: #5d655f; font-size: 15px; }
+.count strong { color: var(--ink); font-size: 22px; margin-inline: 3px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
+.ticket { overflow: hidden; border: 1px solid #ded9cd; border-radius: 24px; background: #fffcf5; box-shadow: 0 7px 18px #51462b06; }
+.ticketHead { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #e4dfd4; padding: 13px 23px; background: #f4efe4; font-size: 11px; letter-spacing: .09em; color: #706958; }
+.book { display: flex; align-items: flex-start; gap: 19px; padding: 25px 23px 19px; }
+.cover { flex: 0 0 80px; width: 80px; min-height: 112px; }
+.cover img { display: block; width: 80px; height: 112px; object-fit: contain; filter: drop-shadow(3px 5px 4px #352b2020); }
+.cover svg { width: 80px; height: 112px; color: var(--ink); }
+.book > div:last-child { min-width: 0; }
+.book h3 { margin: 9px 0 5px; font-size: 22px; line-height: 1.5; letter-spacing: -.01em; color: #243a42; }
+.book p { margin: 0; color: #6e7168; font-size: 13px; }
+.status { display: inline-block; border: 1px solid #d8e2d0; padding: 3px 10px; border-radius: 99px; background: #eef3e7; color: #426039; font-size: 12px; }
+.status[data-overdue="true"] { background: #fcf0dc; color: #80582b; border-color: #ead4b0; }
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 23px 21px; }
+.dates > div { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid #e2ddcf; }
+.dates span { color: #7b7568; font-size: 12px; }
+.dates time { color: var(--ink); font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.renewal { margin: -5px 23px 18px; color: #6c7066; font-size: 12px; }
+.perforation { position: relative; border-top: 1px dashed #c8c0b0; margin-inline: 14px; }
+.perforation::before, .perforation::after { content: ""; position: absolute; width: 20px; height: 20px; top: -10px; background: #ebebe8; border: 1px solid #ded9cd; border-radius: 50%; }
+.perforation::before { left: -25px; }
+.perforation::after { right: -25px; }
+.bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 13px 23px 16px; }
+.bottom details { color: #727268; font-size: 13px; }
+.bottom summary { min-height: 48px; padding: 13px 0; cursor: pointer; }
+.bottom code { display: block; color: var(--ink); font-size: 15px; }
+.journal .bottom button { display: flex; align-items: center; gap: 8px; min-height: 48px; border: 0; padding: 3px 0; color: var(--ink); background: transparent; font-size: 14px; font-weight: 600; }
+.bottom button svg { width: 38px; height: 38px; transform: rotate(-8deg); }
+.empty { padding: 48px 24px; margin-top: 22px; border-radius: 26px; border: 1px dashed #c6c5ba; text-align: center; background: #fffdf6; }
+.empty > svg { width: 72px; height: 72px; color: var(--ink); }
+.empty h3 { font-size: 23px; color: var(--ink); }
+.empty p { color: #6c746c; }
+.journal .empty button { color: white; background: var(--ink); border-color: var(--ink); }
+@media(max-width: 800px) { .invitation { flex-wrap: wrap; } .journal .invitation button { margin-left: 98px; } .grid { grid-template-columns: 1fr; } }
+@media(max-width: 480px) { .invitation { gap: 13px; padding: 20px; border-radius: 24px; } .mark { width: 56px; height: 56px; flex-basis: 56px; } .invitation h3 { font-size: 20px; } .invitation p { font-size: 14px; } .eyebrow { font-size: 11px; } .journal .invitation button { width: 100%; margin-left: 0; } .book { padding: 22px 18px 18px; gap: 15px; } .book h3 { font-size: 20px; } .dates { padding-inline: 18px; gap: 10px; } .dates time { font-size: 16px; } .ticketHead { padding-inline: 18px; } .bottom { padding-inline: 18px; } .renewal { margin-inline: 18px; } }
