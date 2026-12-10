@@ -1,4 +1,5 @@
 .journal { --ink: #264e65; --soft-ink: #587080; margin-top: 16px; }
+.journal button:focus-visible, .journal summary:focus-visible { outline: 3px solid #31553b; outline-offset: 4px; }
 .invitation { display: flex; align-items: center; gap: 15px; margin-top: 22px; padding: 17px 20px; border: 1px solid #cbd8dd; border-radius: 22px; background: #edf3f5; }
 .mark { flex: 0 0 48px; width: 48px; height: 48px; color: var(--ink); transform: rotate(-12deg); }
 .mark svg { width: 100%; height: 100%; }
@@ -20,11 +21,22 @@
 .book p { margin: 0; color: #6e7168; font-size: 13px; }
 .status { display: inline-block; border: 1px solid #d8e2d0; padding: 3px 10px; border-radius: 99px; background: #eef3e7; color: #426039; font-size: 12px; }
 .status[data-overdue="true"] { background: #fcf0dc; color: #80582b; border-color: #ead4b0; }
-.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 23px 21px; }
-.dates > div { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid #e2ddcf; }
-.dates span { color: #7b7568; font-size: 12px; }
-.dates time { color: var(--ink); font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.renewal { margin: -5px 23px 18px; color: #6c7066; font-size: 12px; }
+.dueDate { display: flex; align-items: center; gap: 13px; margin: 0 23px 16px; padding: 14px 17px; border-radius: 17px; background: #f0f3e9; color: #36533d; }
+.dueDate > svg { flex: 0 0 25px; width: 25px; height: 25px; }
+.dueDate > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 3px 16px; flex: 1; min-width: 0; }
+.dueDate span { font-size: 13px; }
+.dueDate time { color: #2d4935; font-size: clamp(23px, 3vw, 29px); font-weight: 750; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.dueDate[data-overdue="true"] { background: #faefdd; color: #80582b; }
+.dueDate[data-overdue="true"] time { color: #80582b; }
+.renewal { margin: -6px 23px 16px; color: #606657; font-size: 12px; line-height: 1.7; }
+.readingSteps { display: flex; align-items: center; gap: 10px; list-style: none; padding: 0 23px; margin: 0 0 19px; }
+.readingSteps li { display: flex; align-items: center; gap: 6px; color: #716e61; font-size: 12px; min-width: 0; }
+.readingSteps li:not(:last-child) { flex: 1; }
+.readingSteps li:not(:last-child)::after { content: ""; height: 1px; background: #d5d7cb; flex: 1; min-width: 8px; margin-left: 3px; }
+.readingSteps li > span { display: grid; place-items: center; width: 23px; height: 23px; flex: 0 0 23px; border: 1px solid #d7d7ca; border-radius: 50%; background: #fffdf6; color: #6e6b60; font-size: 11px; }
+.readingSteps li[data-complete="true"] > span { color: #4b6344; border-color: #c6d0bc; background: #edf2e7; }
+.readingSteps li[aria-current="step"] { color: #2e5138; font-weight: 650; }
+.readingSteps li[aria-current="step"] > span { color: white; border-color: #41614a; background: #41614a; }
 .perforation { position: relative; border-top: 1px dashed #c8c0b0; margin-inline: 14px; }
 .perforation::before, .perforation::after { content: ""; position: absolute; width: 20px; height: 20px; top: -10px; background: #ebebe8; border: 1px solid #ded9cd; border-radius: 50%; }
 .perforation::before { left: -25px; }
@@ -32,13 +44,18 @@
 .bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 13px 23px 16px; }
 .bottom details { color: #727268; font-size: 13px; }
 .bottom summary { min-height: 48px; padding: 13px 0; cursor: pointer; }
-.bottom code { display: block; color: var(--ink); font-size: 15px; }
+.bottom details[open] { flex-basis: 100%; }
+.bottom dl { margin: 0 0 6px; padding: 12px 14px; border-radius: 12px; background: #f5f2e9; }
+.bottom dl > div { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 5px 0; }
+.bottom dt { color: #6c6d60; min-width: 3em; }
+.bottom dd { margin: 0; color: var(--ink); }
+.bottom code { display: block; color: var(--ink); font-size: 14px; }
 .journal .bottom button { display: flex; align-items: center; gap: 8px; min-height: 48px; border: 0; padding: 3px 0; color: var(--ink); background: transparent; font-size: 14px; font-weight: 600; }
-.bottom button svg { width: 38px; height: 38px; transform: rotate(-8deg); }
+.bottom button svg { width: 30px; height: 30px; transform: rotate(-8deg); }
 .empty { padding: 30px 20px; margin-top: 0; border-radius: 26px; border: 1px dashed #c6c5ba; text-align: center; background: #fffdf6; }
 .empty > svg { width: 72px; height: 72px; color: var(--ink); }
 .empty h3 { font-size: 23px; color: var(--ink); }
 .empty p { color: #6c746c; }
 .journal .empty button { color: white; background: var(--ink); border-color: var(--ink); }
 @media(max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-@media(max-width: 480px) { .invitation { gap: 10px; padding: 14px; } .mark { width: 40px; height: 40px; flex-basis: 40px; } .invitation h3 { font-size: 17px; } .invitation p { font-size: 12px; line-height: 1.6; } .journal .invitation button { padding-inline: 12px; font-size: 14px; } .book { padding: 22px 18px 18px; gap: 15px; } .book h3 { font-size: 20px; } .dates { padding-inline: 18px; gap: 10px; } .dates time { font-size: 16px; } .ticketHead { padding-inline: 18px; } .bottom { padding-inline: 18px; } .renewal { margin-inline: 18px; } }
+@media(max-width: 480px) { .invitation { gap: 10px; padding: 14px; } .mark { width: 40px; height: 40px; flex-basis: 40px; } .invitation h3 { font-size: 17px; } .invitation p { font-size: 12px; line-height: 1.6; } .journal .invitation button { padding-inline: 12px; font-size: 14px; } .book { padding: 20px 18px 17px; gap: 15px; } .book h3 { font-size: 20px; } .dueDate { margin-inline: 18px; padding: 13px 14px; } .readingSteps { padding-inline: 18px; gap: 7px; } .readingSteps li { gap: 4px; font-size: 11px; } .readingSteps li > span { width: 21px; height: 21px; flex-basis: 21px; } .ticketHead { padding-inline: 18px; } .bottom { padding-inline: 18px; } .renewal { margin-inline: 18px; } }

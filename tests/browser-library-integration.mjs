@@ -21,6 +21,7 @@ if (server) await new Promise((resolve, reject) => {
 const browser = await chromium.launch({ executablePath: serverless ? await serverless.executablePath() : process.env.CHROMIUM_PATH || undefined, args: serverless?.args || ['--no-sandbox'] });
 const result = { checks: [], errors: [], outboundRequests: [], screenshots: [] };
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const recipeCode = recipe => [recipe.plant, recipe.palette, recipe.layout, recipe.pattern].map(value => value + 1).join('');
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
   await context.route('**/*', route => {
@@ -39,28 +40,75 @@ try {
   const stock = (await summary.locator(':scope > div > strong').allTextContents()).map(text => Number.parseInt(text));
   await first.getByRole('button', { name: /^我想借《/ }).click();
   await page.getByRole('button', { name: /下一步/ }).click();
+  const expectedDueDate = await page.getByRole('region', { name: '是手上的這幾本嗎？' }).locator('time').getAttribute('datetime');
   await page.getByRole('button', { name: /借這 1 本/ }).click();
   await page.getByRole('heading', { name: '借好了，開心閱讀！' }).waitFor();
-  await page.getByRole('button', { name: /自己蓋一枚借書章/ }).click();
+  await page.getByRole('button', { name: /選紙，蓋書名章/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   assert.match(await dialog.textContent(), new RegExp(escape(title)));
   assert.equal(await dialog.locator('canvas').count(), 0, 'layered printmaking works without WebGL');
-  await dialog.getByTestId('design-river').click();
-  for (let count = 1; count <= 4; count++) {
-    await dialog.getByTestId('print-next').click();
-    await page.waitForFunction(expected => document.querySelector('[data-testid=woodblock-workbench]')?.getAttribute('data-printed-count') === String(expected), count);
+  async function printBotanical(recipe) {
+    assert.equal(await dialog.getAttribute('data-step'), 'plant');
+    assert.equal(await dialog.getByTestId('print-next').count(), 0, 'printing stays hidden while choosing a plant');
+    await dialog.getByTestId(`plant-${recipe.plant}`).click();
+    await dialog.getByTestId('botanical-next').click();
+    assert.equal(await dialog.getAttribute('data-step'), 'palette');
+    assert.equal(await dialog.getByTestId(`layout-${recipe.layout}`).isVisible(), false, 'extra composition controls start collapsed');
+    await dialog.getByTestId(`palette-${recipe.palette}`).click();
+    await dialog.locator('summary').filter({ hasText: '再調整一下' }).click();
+    await dialog.getByTestId(`layout-${recipe.layout}`).click();
+    await dialog.getByTestId(`pattern-${recipe.pattern}`).click();
+    await dialog.getByTestId('botanical-next').click();
+    assert.equal(await dialog.getAttribute('data-step'), 'print');
+    assert.equal(await dialog.getByTestId('botanical-paper').getAttribute('data-recipe'), recipeCode(recipe));
+    for (let count = 1; count <= 4; count++) {
+      await dialog.getByTestId('print-next').click();
+      await page.waitForFunction(expected => document.querySelector('[data-testid=print-ritual]')?.getAttribute('data-printed-count') === String(expected), count);
+      if (count < 4) assert.notEqual(await dialog.getAttribute('data-phase'), 'success', 'the first three passes do not collect a stamp');
+    }
+    await page.waitForFunction(() => document.querySelector('[data-testid=print-ritual]')?.getAttribute('data-phase') === 'success');
+    assert.equal(await dialog.getByTestId('botanical-paper').getAttribute('data-recipe'), recipeCode(recipe), 'saved print preserves all four selected recipe choices');
+    await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
   }
-  await dialog.getByRole('heading', { name: '練習版畫，印好了。' }).waitFor();
+  const paper = 3;
+  await page.getByTestId('paper-title-ritual').waitFor();
+  assert.equal(await dialog.getByTestId('botanical-next').count(), 0, 'borrowing only offers paper and the book-title stamp');
+  await dialog.getByTestId(`paper-${paper}`).click();
+  await dialog.getByTestId('paper-stamp').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid=paper-title-ritual]')?.getAttribute('data-phase') === 'success');
+  assert.ok(await dialog.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0, 'borrowed print saves the selected paper');
+  assert.equal(await dialog.locator('[data-botanical-recipe]').count(), 0, 'the first title stamp does not contain a plant recipe');
+  assert.match(await dialog.textContent(), new RegExp(escape(title)));
+  const titleImprint = await dialog.locator('[data-book-title]').first().textContent();
+  assert.equal(titleImprint, title, 'borrowed paper carries the real book title');
   await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
-  result.checks.push('borrow receipt opens the exact loan ritual; four colour passes save one practice stamp with reduced motion');
-  await page.getByRole('tab', { name: /收藏章/ }).click();
+  result.checks.push('borrow receipt opens its exact loan; paper and the book-title stamp save the first state of one reading artwork');
+  await page.getByRole('tab', { name: /閱讀作品/ }).click();
   assert.equal(await page.getByRole('tabpanel').getByRole('heading', { name: title, exact: true }).count(), 1);
+  const readingCard = page.getByTestId('reading-artwork-card').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  assert.equal(await readingCard.count(), 1);
+  assert.ok(await readingCard.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0);
+  assert.equal(await readingCard.locator('[data-botanical-recipe]').count(), 0);
+  await page.getByRole('button', { name: '更新閱讀護照', exact: true }).click();
+  await page.getByRole('button', { name: '放大《' + title + '》的閱讀作品', exact: true }).click();
+  assert.equal(await dialog.getAttribute('data-phase'), 'success');
+  assert.ok(await dialog.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0);
+  assert.equal(await dialog.getByTestId('print-next').count(), 0, 'reopening a saved stamp cannot claim it again');
+  assert.equal(await dialog.getByTestId('paper-stamp').count(), 0, 'saved paper and title cannot be claimed again');
+  await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
+  await page.getByRole('tab', { name: /可以蓋章/ }).click();
+  assert.equal(await page.getByRole('button', { name: title + '，蓋歸還紀念章', exact: true }).count(), 0, 'return stamp remains unavailable before staff receives the book');
+  result.checks.push('refresh and saved-view reopen preserve the paper and title; plant printing is locked before physical staff receipt');
   await page.getByRole('button', { name: '找書借書', exact: true }).click();
   await page.waitForFunction(expected => [...document.querySelectorAll('section[aria-label="館藏同步數量"] > div > strong')].map(e => Number.parseInt(e.textContent))[1] === expected, stock[1] - 1);
   result.checks.push('reader catalog immediately reflects the new borrowed copy');
   await page.getByRole('button', { name: '我的借閱', exact: true }).click();
+  await page.getByRole('heading', { name: '我借的書', exact: true }).waitFor();
   await page.getByRole('heading', { name: title, exact: true }).waitFor();
+  const actualDue = await page.getByRole('region', { name: '目前借閱的書' }).locator('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).locator('time').first().getAttribute('datetime');
+  const taipeiDay = value => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+  assert.equal(taipeiDay(actualDue), expectedDueDate, 'the saved loan retains the confirmed due date');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: path.join(qa, 'borrowed-cards-390.png'), fullPage: true });
   result.screenshots.push('borrowed-cards-390.png');
@@ -77,16 +125,18 @@ try {
   await page.waitForFunction(expected => [...document.querySelectorAll('section[aria-label="館藏同步數量"] > div > strong')].map(e => Number.parseInt(e.textContent))[1] === expected, stock[1]);
   await page.getByRole('button', { name: '閱讀護照', exact: true }).click();
   await page.getByRole('button', { name: title + '，蓋歸還紀念章', exact: true }).click();
-  await dialog.getByTestId('design-rail').click();
-  for (let count = 1; count <= 4; count++) {
-    await dialog.getByTestId('print-next').click();
-    await page.waitForFunction(expected => document.querySelector('[data-testid=woodblock-workbench]')?.getAttribute('data-printed-count') === String(expected), count);
-  }
-  await dialog.getByRole('heading', { name: '練習版畫，印好了。' }).waitFor();
-  await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
-  await page.getByRole('tab', { name: /收藏章/ }).click();
-  assert.equal(await page.getByRole('tabpanel').getByRole('heading', { name: title, exact: true }).count(), 2);
-  result.checks.push('staff receipt restores inventory and unlocks a separate, reader-claimed return stamp');
+  assert.ok(await dialog.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0, 'return printing inherits the original paper');
+  const returnRecipe = { plant: 5, palette: 1, layout: 4, pattern: 2 };
+  await printBotanical(returnRecipe);
+  await page.getByRole('tab', { name: /閱讀作品/ }).click();
+  assert.equal(await page.getByRole('tabpanel').getByRole('heading', { name: title, exact: true }).count(), 1);
+  assert.equal(await readingCard.count(), 1, 'borrow and return remain one artwork for the same loan');
+  assert.equal(await readingCard.locator(`svg[data-botanical-recipe="${recipeCode(returnRecipe)}"]`).count(), 1);
+  assert.ok(await readingCard.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0, 'completed artwork still has its original paper');
+  assert.equal(await readingCard.locator('[data-book-title]').textContent(), titleImprint, 'plant layers preserve the original book-title imprint');
+  const stampSummary = page.getByRole('region', { name: '我的閱讀護照', exact: true }).locator('dl > div').filter({ has: page.getByText('留下印記', { exact: true }) });
+  assert.match(await stampSummary.locator('dd').textContent(), /^2枚$/, 'one artwork contains two separately recorded events');
+  result.checks.push('staff receipt restores inventory and unlocks plant/scenery overprinting on the same paper and title artwork');
   const passport = page.getByRole('region', { name: '我的閱讀護照', exact: true });
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
