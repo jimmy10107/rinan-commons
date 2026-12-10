@@ -1,63 +1,63 @@
-.browser { min-width: 0; }
-.controls { padding: 18px; border: 1px solid #d5d4cf; border-radius: 24px; background: #fff; }
+.browser { min-width: 0; color: var(--library-ink, #294b43); }
+.controls { padding: 0; border: 0; background: transparent; margin-bottom: 12px; }
 .searchWrap { position: relative; }
 .searchWrap > svg { position: absolute; top: 50%; left: 17px; width: 23px; height: 23px; transform: translateY(-50%); color: #6b675f; pointer-events: none; }
-.browser .search { display: block; width: 100%; min-width: 0; min-height: 56px; margin: 0; padding: 12px 16px 12px 50px; border: 1.5px solid #aaa79e; border-radius: 16px; color: #231f20; background: #fafaf7; font: inherit; font-size: 17px; }
+.browser .search { display: block; width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 8px 16px 8px 48px; border: 1px solid #aab8ab; border-radius: 12px; color: var(--library-ink, #294b43); background: #fff; font: inherit; font-size: 16px; }
 .search::placeholder { color: #767167; opacity: 1; }
-.filterRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 10px; }
+.filterRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 8px; }
 .categoryLabel, .availability legend { color: #5d584e; font-size: 14px; font-weight: 600; }
 .categoryLabel { display: block; min-width: 0; }
-.categoryLabel select { display: block; width: 100%; min-width: 0; min-height: 50px; margin: 0; padding: 10px 25px 10px 12px; border: 1.5px solid #aaa79e; border-radius: 14px; color: #231f20; background: #fff; font: inherit; font-size: 16px; cursor: pointer; }
-.availability { min-width: 0; border: 0; margin: 10px 0 0; padding: 0; }
+.categoryLabel select { display: block; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 7px 25px 7px 12px; border: 1px solid #aab8ab; border-radius: 12px; color: var(--library-ink, #294b43); background: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.availability { min-width: 0; border: 0; margin: 8px 0 0; padding: 0; }
 .availability legend { margin: 0 0 6px; padding: 0; }
-.availability > div { display: flex; gap: 4px; min-height: 52px; padding: 4px; border-radius: 16px; background: #eeeee8; }
-.browser .availability button { display: flex; align-items: center; justify-content: center; flex: 1 1 0; gap: 5px; min-width: 0; min-height: 46px; margin: 0; padding: 8px; border: 0; border-radius: 12px; background: transparent; color: #625b4f; font-size: 14px; font-weight: 650; white-space: nowrap; }
-.browser .availability button[aria-pressed="true"] { color: #fff; background: #31553b; box-shadow: 0 2px 6px #1c3d2022; }
-.availability button small { font-size: 12px; opacity: .85; font-variant-numeric: tabular-nums; }
-.browser .randomButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; margin: 0; padding: 10px 16px; border: 1px solid #d2ab65; border-radius: 14px; background: #f4ddb2; color: #4b371b; font-size: 16px; font-weight: 750; white-space: nowrap; }
-.randomButton svg, .pickAgain svg { width: 24px; height: 24px; flex-shrink: 0; }
-.resultLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 14px; min-height: 50px; margin: 12px 0 0; color: #696357; font-size: 14px; }
+.availability > div { display: flex; gap: 6px; padding: 0; }
+.browser .availability button { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; flex: 1 1 0; gap: 5px; min-width: 0; min-height: 44px; margin: 0; padding: 6px 8px; border: 1px solid var(--library-line, #d8dacc); border-radius: 12px; background: var(--library-surface, #fff); color: var(--library-muted, #58685f); font-size: 16px; font-weight: 650; }
+.browser .availability button[aria-pressed="true"] { color: var(--library-accent, #315b48); background: var(--library-soft, #edf2e9); border-color: #93aa96; }
+.availability button small { font-size: 14px; opacity: .85; font-variant-numeric: tabular-nums; }
+.browser .randomButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; padding: 7px 12px; border: 1px solid #d1bd91; border-radius: 12px; background: #f5e9cc; color: #63512d; font-size: 16px; font-weight: 650; white-space: nowrap; }
+.randomButton svg, .pickAgain svg { width: 20px; height: 20px; flex-shrink: 0; }
+.resultLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 14px; min-height: 44px; margin: 0 0 8px; color: #696357; font-size: 14px; }
 .resultLine p { margin: 0; }
-.resultLine strong { color: #231f20; font-size: 17px; }
+.resultLine strong { color: var(--library-ink, #294b43); font-size: 16px; }
 .browser .resultLine button { padding: 8px 12px; min-height: 44px; background: transparent; border: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
-.card { display: flex; flex-direction: column; min-width: 0; padding: 17px; border: 2px solid transparent; border-radius: 25px; background: #fff; box-shadow: 0 2px 9px #231f2007; scroll-margin-block-start: 20px; scroll-margin-block-end: calc(150px + env(safe-area-inset-bottom)); }
-.card[data-selected="true"] { border-color: #47734b; background: #f5faf1; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.card { display: flex; flex-direction: column; min-width: 0; padding: 14px; border: 1px solid var(--library-line, #d8dacc); border-radius: 18px; background: #fff; scroll-margin-block-start: 20px; scroll-margin-block-end: calc(150px + env(safe-area-inset-bottom)); }
+.card[data-selected="true"] { border-color: #47734b; background: #f5faf1; box-shadow: inset 0 0 0 1px #47734b; }
 .cardTop { min-width: 0; }
-.cover { display: flex; align-items: center; justify-content: center; position: relative; height: 210px; padding: 13px; border-radius: 18px; background: #f3f2ed; }
+.cover { display: flex; align-items: center; justify-content: center; position: relative; height: 164px; padding: 10px; border-radius: 12px; background: #f3f2ed; }
 .cover img { display: block; width: auto; max-width: 100%; height: 100%; object-fit: contain; box-shadow: 0 4px 9px #231f2018; }
 .coverPlaceholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; max-width: 80%; color: #9b927e; text-align: center; }
 .coverPlaceholder svg { width: 42px; height: 42px; }
 .coverPlaceholder > span { font-size: 17px; color: #6b604a; }
 .selectedMark { display: grid; place-items: center; position: absolute; top: 9px; right: 9px; width: 30px; height: 30px; color: white; border-radius: 50%; background: #3f6843; box-shadow: 0 2px 6px #231f2022; }
 .selectedMark svg { width: 20px; height: 20px; }
-.bookInfo { min-width: 0; padding-top: 12px; }
-.cardMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; margin-bottom: 7px; color: #6c6455; font-size: 12px; }
-.cardMeta > span { color: #6d6250; font-weight: 600; }
-.cardMeta small { font-size: 11px; }
-.status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; color: #6c675f; background: #eeeae3; border-radius: 99px; font-size: 12px; line-height: 1.7; }
+.bookInfo { min-width: 0; padding-top: 10px; }
+.cardMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; margin-bottom: 5px; color: var(--library-muted, #58685f); font-size: 14px; }
+.cardMeta > span { color: var(--library-muted, #58685f); font-weight: 600; }
+.cardMeta small { font-size: 14px; }
+.status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; color: var(--library-muted, #58685f); background: #f2efe7; border-radius: 8px; font-size: 14px; line-height: 1.7; }
 .status[data-available="true"] { color: #3d6130; background: #e8efdd; }
 .status > span { font-size: 9px; }
-.title { margin: 9px 0 5px; color: #231f20; font-size: 21px; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
-.author { margin: 0; color: #746e64; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.title { margin: 7px 0 4px; color: var(--library-ink, #294b43); font-size: 20px; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
+.author { margin: 0; color: var(--library-muted, #58685f); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
 .bookDescription { margin: 8px 0 0; border-top: 1px solid #e6e3da; color: #625e55; font-size: 14px; line-height: 1.8; }
-.bookDescription summary { min-height: 44px; padding: 10px 0 8px; cursor: pointer; font-size: 13px; }
+.bookDescription summary { min-height: 44px; padding: 10px 0 8px; cursor: pointer; font-size: 14px; }
 .bookDescription > strong { display: block; margin: 4px 0; color: #423b30; font-size: 14px; font-weight: 600; }
 .bookDescription p { margin: 5px 0 14px; }
-.cardAction { margin-top: auto; padding-top: 12px; }
-.browser .chooseButton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 11px 12px; border: 1px solid #231f20; border-radius: 16px; background: #231f20; color: white; font-size: 16px; font-weight: 750; }
+.cardAction { margin-top: auto; padding-top: 10px; }
+.browser .chooseButton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 7px 12px; border: 1px solid var(--library-accent, #315b48); border-radius: 12px; background: var(--library-accent, #315b48); color: white; font-size: 16px; font-weight: 650; }
 .browser .chooseButton[aria-pressed="true"] { border-color: #a3b894; background: #e7efdf; color: #34502a; }
 .browser .chooseButton:disabled { color: #767164; border-color: #dedbd2; background: #efeee8; }
-.cardHint { margin: 6px 0 0; color: #706a60; font-size: 11px; text-align: center; line-height: 1.6; }
+.cardHint { margin: 6px 0 0; color: #706a60; font-size: 14px; text-align: center; line-height: 1.6; }
 .more { display: grid; justify-items: center; gap: 8px; margin: 24px 0 8px; }
-.browser .more button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: min(100%, 280px); min-height: 56px; border: 1px solid #b4ae9f; border-radius: 18px; background: #fff; color: #353024; font-size: 17px; font-weight: 700; }
+.browser .more button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: min(100%, 280px); min-height: 48px; border: 1px solid #b4ae9f; border-radius: 12px; background: #fff; color: var(--library-ink, #294b43); font-size: 16px; font-weight: 700; }
 .more p { margin: 0; color: #5f5b51; font-size: 15px; }
-.more small { color: #7c7569; font-size: 13px; }
-.recommendation { margin: 22px 0; padding: 20px; border: 2px solid #d8bc84; border-radius: 26px; background: #f7ebd6; scroll-margin-block: 20px 140px; }
+.more small { color: var(--library-muted, #58685f); font-size: 14px; }
+.recommendation { margin: 14px 0; padding: 16px; border: 2px solid #d8bc84; border-radius: 18px; background: #f7ebd6; scroll-margin-block: 20px 140px; }
 .recommendationHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .recommendationHeading > div > span { color: #7a6640; font-size: 13px; }
 .recommendationHeading h3 { margin: 3px 0 0; color: #42351d; font-size: 25px; line-height: 1.4; }
-.browser .dismissButton { min-height: 44px; padding: 8px 10px; border: 0; color: #786441; background: transparent; font-size: 13px; white-space: nowrap; }
+.browser .dismissButton { min-height: 44px; padding: 8px 10px; border: 0; color: #786441; background: transparent; font-size: 14px; white-space: nowrap; }
 .recommendation .cardTop { display: flex; align-items: flex-start; gap: 20px; }
 .recommendation .cover { width: 140px; height: 190px; flex: 0 0 140px; }
 .recommendation .bookInfo { padding-top: 5px; flex: 1; }
@@ -75,38 +75,39 @@
 .browser button:focus-visible, .browser input:focus-visible, .browser select:focus-visible, .browser summary:focus-visible, .card:focus-visible, .recommendation:focus-visible { outline: 3px solid #31553b; outline-offset: 4px; }
 .srOnly { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 @keyframes turn { to { transform: rotate(360deg); } }
+@media (min-width: 800px) {
+  .controls { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 8px; }
+  .filterRow { margin: 0; }
+  .availability { grid-column: 1 / -1; justify-self: start; width: min(100%, 360px); margin: 0; }
+}
 @media (max-width: 850px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
-  .controls { padding: 14px; border-radius: 23px; }
   .filterRow { gap: 8px; }
-  .browser .search { min-height: 52px; font-size: 16px; }
-  .browser .randomButton { min-height: 50px; gap: 6px; padding-inline: 12px; font-size: 14px; }
+  .browser .search { min-height: 48px; }
+  .browser .randomButton { min-height: 44px; gap: 6px; padding-inline: 10px; }
   .randomButton svg { width: 20px; height: 20px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .card { padding: 15px; border-radius: 22px; }
-  .cardTop, .recommendation .cardTop { display: flex; align-items: flex-start; gap: 15px; }
-  .cover, .recommendation .cover { width: 88px; height: 128px; flex: 0 0 88px; padding: 8px; border-radius: 13px; }
+  .card { padding: 12px; border-radius: 16px; }
+  .cardTop, .recommendation .cardTop { display: flex; align-items: flex-start; gap: 12px; }
+  .cover, .recommendation .cover { width: 80px; height: 112px; flex: 0 0 80px; padding: 6px; border-radius: 10px; }
   .cover img { max-height: 100%; max-width: 100%; width: auto; height: auto; }
   .bookInfo, .recommendation .bookInfo { flex: 1; padding: 0; }
-  .title, .recommendation .title { font-size: 19px; margin-top: 8px; }
+  .title, .recommendation .title { font-size: 19px; margin-top: 6px; }
   .cardMeta { justify-content: flex-start; gap: 2px 8px; margin-bottom: 6px; }
-  .cardMeta small { font-size: 11px; }
-  .author { font-size: 12px; }
+  .cardMeta small { font-size: 14px; }
   .bookDescription summary { min-height: 44px; }
   .selectedMark { width: 25px; height: 25px; top: 5px; right: 5px; }
   .selectedMark svg { width: 17px; height: 17px; }
-  .recommendation { padding: 15px; border-radius: 23px; }
+  .recommendation { padding: 12px; border-radius: 18px; }
   .recommendationHeading h3 { font-size: 22px; }
 }
 @media (max-width: 360px) {
-  .controls { padding: 12px; }
   .browser .randomButton { gap: 5px; padding-inline: 10px; }
-  .browser .availability button { gap: 3px; padding-inline: 4px; font-size: 13px; }
-  .availability button small { font-size: 11px; }
+  .browser .availability button { gap: 4px; padding-inline: 6px; }
   .cardTop, .recommendation .cardTop { gap: 11px; }
-  .cover, .recommendation .cover { width: 76px; height: 114px; flex-basis: 76px; }
-  .card, .recommendation .card { padding: 13px; }
+  .cover, .recommendation .cover { width: 74px; height: 108px; flex-basis: 74px; }
+  .card, .recommendation .card { padding: 11px; }
   .title, .recommendation .title { font-size: 18px; }
-  .status { font-size: 11px; padding-inline: 7px; }
+  .status { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .loading > span { animation: none; } }

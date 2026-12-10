@@ -4,8 +4,8 @@ import { ScanBook, CatalogPolicies, Metrics } from "./desk-tools";
 import Script from "next/script";
 import { MemberLogin, libraryApi, type Profile } from "./member-login";
 import { LibraryBrand } from "./brand";
-import { LineFriendLink, LineIcon } from "./line-friend";
-import { LoginChoices, LineMemberBanner } from "./entry";
+import { LineIcon } from "./line-friend";
+import { LoginChoices } from "./entry";
 import { BookBrowser, createInitialBookBrowserState } from "./book-browser";
 import { AdminMonitor } from "./admin-monitor";
 import { ReadingPassport, type PassportData, type StampRequest, type StampResult } from "./reading-passport";
@@ -150,6 +150,11 @@ function ReturnGuide({ visit = false }: { visit?: boolean }) {
     <p className={styles.returnStampNote}>點收後，就能回到同一張紙，套印植物與風景。</p>
     {visit && <a href={basePath + "/visit/"}>稻站位置 ↗</a>}
   </details>;
+}
+
+function MemberContactSettings({ sdk, linked, bindingUncertain, embedded = false }: { sdk: Liff; linked: boolean; bindingUncertain: boolean; embedded?: boolean }) {
+  const contact = useReaderContact(sdk, callApi, true, linked);
+  return <ContactSettings state={contact} linked={linked} bindingUncertain={bindingUncertain} embedded={embedded} />;
 }
 
 let liffInitialization: Promise<Liff> | undefined;
@@ -556,6 +561,9 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
   const needsLineLink = Boolean(auth === line && state && !state.profile && line?.isLoggedIn());
   const ticketNeedsPhone = Boolean(ticket && (!phoneSdk || auth !== phoneSdk));
   const phoneForm = (!auth && ["phone", "register"].includes(entryMode)) || needsLineLink || ticketNeedsPhone;
+  const lineComplete = Boolean(state?.chat && state?.linked);
+  const lineStatus = profileError ? "LINE 狀態待確認" : profileChecking ? "確認 LINE 中…" : lineComplete ? "LINE 已綁定" : state?.linked ? "LINE 可登入" : state?.chat ? "LINE 聊天室已綁定" : "LINE 尚未綁定";
+  const lineStatusDescription = profileError ? "LINE 綁定狀態待確認" : profileChecking ? "正在確認 LINE 綁定" : lineComplete ? "LINE 登入與聊天室已綁定" : state?.linked ? "LINE 登入已連結，聊天室尚未綁定" : state?.chat ? "LINE 聊天室已綁定，登入尚未連結" : "LINE 登入與聊天室尚未綁定";
 
   return <>
     {!auth && entryMode === "choose" && !ticketNeedsPhone && <LoginChoices onLine={() => startLineLogin()} onPhone={() => chooseEntry("phone")} onRegister={() => chooseEntry("register")} />}
@@ -588,30 +596,26 @@ function PhoneReader({ line, lineError, bookMetadata }: { line: Liff | null; lin
       <MemberLogin key={(needsLineLink ? "line-" : "phone-") + (entryMode === "register" ? "register" : "login")} initialMode={entryMode === "register" ? "register" : "login"} onLine={!needsLineLink && !ticketNeedsPhone ? () => startLineLogin() : undefined} completionLabel={needsLineLink ? "驗證並連結 LINE" : undefined} onLogin={nextToken => finishPhoneLogin(nextToken, needsLineLink)} />
     </section>}
     {state?.profile && <>
-      <LineMemberBanner chat={state.chat} loginLinked={state.linked} checking={profileChecking} uncertain={Boolean(profileError)} onConnect={phoneSdk && auth === phoneSdk && !busy ? () => void connect() : undefined} />
       <details className={styles.memberSettings} open={Boolean(ticket) || undefined}>
-        <summary><span className={styles.memberIdentity}><span>{state.profile.name}</span></span><span>會員設定</span></summary>
-        <p>{state.profile.phone} · {state.profile.email}</p>
-        <section className={styles.lineMembership} aria-label="LINE 會員綁定">
-          <div className={styles.lineStatusPanel} data-kind={profileError ? "unknown" : profileChecking ? "checking" : state.chat ? "linked" : "unlinked"} role="status" aria-live="polite">
-            <span className={styles.lineStatusIcon} aria-hidden="true">{!profileChecking && !profileError && state.chat ? "✓" : "i"}</span>
-            <div><h3>LINE 聊天室與還書提醒</h3><strong>{profileError ? "暫時無法確認綁定狀態" : profileChecking ? "正在確認綁定狀態…" : state.chat ? "已綁定借書會員" : "尚未綁定聊天室"}</strong><p>{profileError ? "請按下方「重新確認綁定」。" : state.chat ? "你的借書會員已連結稻站 LINE 聊天室。" : "點開 LINE 後，傳送預先填好的「綁定借閱」，再確認回覆的連結。"}</p></div>
-          </div>
-          <LineFriendLink linked={state.chat} bind={!state.chat} />
-          <div className={styles.lineStatusActions}><button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>{profileChecking ? "確認中…" : "重新確認綁定"}</button><span>從 LINE 回來時，也會自動確認。</span></div>
+        <summary><span className={styles.memberIdentity}><span>{state.profile.name}</span><span className={styles.lineSummaryStatus} data-testid="member-binding-status" data-kind={profileError ? "unknown" : profileChecking ? "checking" : lineComplete ? "linked" : "partial"} role="status" aria-live="polite" aria-label={lineStatusDescription}>{lineComplete && !profileError && !profileChecking && <span aria-hidden="true">✓ </span>}{lineStatus}</span></span><span className={styles.memberSettingsLabel}>會員設定</span></summary>
+        <dl className={styles.memberContact}><div><dt>手機</dt><dd>{state.profile.phone}</dd></div><div><dt>信箱</dt><dd>{state.profile.email}</dd></div></dl>
+        <section className={styles.lineMembership} aria-label="LINE 聯絡與提醒">
+          {auth && <MemberContactSettings sdk={auth} linked={state.chat} bindingUncertain={Boolean(profileError)} embedded />}
           {ticket && phoneSdk && auth === phoneSdk && <button type="button" className={styles.primaryButton} disabled={busy} onClick={async () => {
             if (actionGuard.current) return;
             actionGuard.current = true; setBusy(true);
             try { const result = await callApi<{ url: string }>(phoneSdk, "/api/me/chat", { body: { ticket } }); window.location.assign(result.url); }
             catch (error) { setNotice(error instanceof Error ? error.message : "請重新開啟聊天室連結。"); }
             finally { actionGuard.current = false; setBusy(false); }
-          }}>確認綁定會員並接收還書提醒</button>}
-          {phoneSdk && auth === phoneSdk && !state.linked && <div className={styles.lineLinkIntro}><p>連結 LINE 登入後，下次不用再輸入手機與信箱驗證碼，也能查看借閱紀錄。</p><button type="button" disabled={busy} onClick={() => void connect()}>連結 LINE 登入</button></div>}
+          }}>確認綁定並接收還書提醒</button>}
+          {phoneSdk && auth === phoneSdk && !state.linked && <div className={styles.connectLogin}><button type="button" disabled={busy} onClick={() => void connect()}>連結 LINE 登入</button><p>下次可以直接用 LINE 登入。</p></div>}
+          <div className={styles.memberActions}>{!lineComplete && !profileError && <button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>{profileChecking ? "確認中…" : "更新 LINE 狀態"}</button>}<button type="button" disabled={busy} onClick={() => void logout()}>登出會員</button></div>
         </section>
-        <div className={styles.actions}><button type="button" disabled={busy} onClick={() => void logout()}>登出會員</button></div>
       </details>
+      {profileError && <div className={styles.memberAttention} role="alert"><p>{profileError}</p><button type="button" disabled={profileChecking} onClick={() => setRevision(value => value + 1)}>重新確認</button></div>}
     </>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
+    {auth && state && !state.profile && <MemberContactSettings sdk={auth} linked={state.chat} bindingUncertain={Boolean(profileError)} />}
     {auth && state && <LibraryRecords key={state.profile?.phone || "existing"} wanted={wanted} sdk={auth} admin={false} registered={Boolean(state.profile)} linked={state.chat} bindingUncertain={Boolean(profileError)} bookMetadata={bookMetadata} initialTab={initialTab} />}
   </>;
 }
@@ -623,7 +627,7 @@ export function LibraryReader({ admin = false, bookMetadata = emptyBookMetadata 
   const [loginError, setLoginError] = useState("");
   const liffUrl = "https://liff.line.me/" + liffId + (admin ? "/admin/" : "");
   return (
-    <div className={shellStyles.page} id="top">
+    <div className={`${shellStyles.page} ${styles.page}`} id="top">
       <a href="#content" className={shellStyles.skip}>跳至主要內容</a>
       <main id="content" className={styles.container}>
         <header className={shellStyles.header}>
@@ -697,7 +701,6 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
 }) {
   const [tier, setTier] = useState<"general" | "friend" | null>(null);
   const term = linked ? (tier ?? "friend") : "general";
-  const contact = useReaderContact(sdk, api, !admin && !preview, linked);
   const [tab, setTab] = useState<Tab>(initialTab ?? (admin ? "staff-loans" : "books"));
   const [phase, setPhase] = useState<"list" | "confirm" | "success">("list");
   const [bookBrowserState, setBookBrowserState] = useState(createInitialBookBrowserState);
@@ -1082,16 +1085,16 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
 
   const selectionUnavailable = admin ? selectedLoans.some(loan => Boolean(loan.returned_at)) : !catalog?.publicBorrowingEnabled || selectedBooks.some(book => book.available <= 0);
   const progressStep = phase === "success" ? 3 : phase === "confirm" ? 2 : 1;
-  const showProgress = !admin && (tab === "books" || phase !== "list");
+  const showProgress = !admin && phase !== "list";
 
   return (
     <div className={styles.workspace} data-reader={!admin || undefined} data-has-selection={phase === "list" && activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") || undefined}>
       <nav aria-label={admin ? "管理功能" : "借閱功能"} className={styles.tabs} data-admin={admin || undefined}>
         <span className={styles.tabIndicator} aria-hidden="true" style={{ transform: `translateX(${(admin ? ["staff-loans", "staff-events"] : ["books", "current", "history"]).indexOf(tab) * 100}%)` }} />
         {(admin ? ["staff-loans", "staff-events"] as const : ["books", "current", "history"] as const).map(name => (
-          <button type="button" key={name} aria-pressed={tab === name} disabled={busy || checking} onClick={() => changeTab(name)}>
+          <button type="button" key={name} aria-label={name === "staff-loans" ? "還書點收" : tabs[name]} aria-pressed={tab === name} disabled={busy || checking} onClick={() => changeTab(name)}>
             {!admin && <ReaderIcon name={name === "books" ? "book" : name === "current" ? "bag" : "return"} />}
-            <span>{name === "staff-loans" ? "還書點收" : tabs[name]}</span>
+            <span>{admin ? name === "staff-loans" ? "還書點收" : tabs[name] : name === "books" ? "找書" : name === "current" ? "我的借閱" : "閱讀護照"}</span>
             {name === "books" && selectedBooks.length > 0 && <span className={styles.tabCount}>{selectedBooks.length}</span>}
           </button>
         ))}
@@ -1114,7 +1117,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
       {phase === "success" && receipt ? (
         <section ref={receiptPanel} tabIndex={-1} className={styles.receipt} aria-labelledby="receipt-title">
           <div className={styles.receiptMark}><ReaderIcon name="check" /></div>
-          <p className={styles.eyebrow}>{preview ? "這是練習，不會真的借出" : "已經幫你記好了"}</p>
+          {preview && <p className={styles.eyebrow}>這是練習，不會真的借出</p>}
           <h2 id="receipt-title">{receipt.kind === "borrow" ? receipt.reconciled ? "查到了，借好了！" : "借好了，開心閱讀！" : "點收已完成"}</h2>
           <p>{receipt.kind === "borrow" ? `這 ${receipt.books.length} 本書，已放進「我的借閱」。` : `本次更新 ${receipt.changed ?? 0} 筆歸還紀錄。`}</p>
           {receipt.kind === "return" && receipt.changed !== receipt.books.length && <p>部分書籍可能先前已點收，請到點收紀錄確認。</p>}
@@ -1122,7 +1125,7 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             {receipt.books.map((book, index) => <li key={book.contact_code ?? `${book.title}-${index}`}>
               <strong>{book.title}</strong>
               {receipt.kind === "borrow" && <span>記得在 <b>{book.due_at ? friendlyDate(book.due_at) : receipt.date}</b> 前還書</span>}
-              <details className={styles.receiptCode}><summary>查看這本書的借閱碼</summary><code>{book.contact_code || "請在借還紀錄查看"}</code></details>
+              <details className={styles.receiptCode}><summary>借閱碼</summary><code>{book.contact_code || "請在借還紀錄查看"}</code></details>
             </li>)}
           </ol>
           {receipt.kind === "borrow" && <ReturnGuide />}
@@ -1140,9 +1143,8 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
       ) : phase === "confirm" ? (
         <section ref={confirmation} tabIndex={-1} className={styles.confirmation} aria-labelledby="confirm-title">
           <button type="button" className={styles.backButton} disabled={busy || checking} onClick={backToSelection}>← {admin ? "返回點收清單" : "回去選書"}</button>
-          <p className={styles.eyebrow}>{admin ? "最後確認" : "第 2 步・對一對書名"}</p>
-          <h2 id="confirm-title">{admin ? "核對手上的實體書" : "是手上的這幾本嗎？"}</h2>
-          <p>{admin ? "確認書名、借閱人與借閱碼，逐本點收。" : "對好書名，就能借出去。"}</p>
+          <h2 id="confirm-title">{admin ? "核對手上的實體書" : "確認借書"}</h2>
+          {admin && <p>確認書名、借閱人與借閱碼，逐本點收。</p>}
           <ol className={styles.confirmList}>
             {activeSelection.map(item => <li key={item.id}>
               {"cover" in item && item.cover && /^\/books\/assets\/covers\/\d+\.webp$/.test(item.cover) && <img src={basePath + item.cover} width={44} height={62} alt="" />}
@@ -1177,16 +1179,16 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
         </section>
       ) : (
         <>
-          {tab !== "history" && <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{admin ? "日常管理" : tab === "books" ? "第 1 步・挑一本喜歡的書" : "你的閱讀小書袋"}</p><h2>{tab === "books" ? "今天想讀哪一本？" : tab === "current" ? "我借的書" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2>{tab === "books" && <p className={styles.headingHelp}>找到和手上一樣的書，按「我想借」。</p>}</div>
+          {tab !== "history" && <div className={styles.sectionHeading}><div>{admin && <p className={styles.eyebrow}>日常管理</p>}<h2>{tab === "books" ? "找一本書" : tab === "current" ? "我借的書" : tab === "staff-loans" ? "收到書，再完成點收。" : "借還書異動紀錄"}</h2></div>
             {tab !== "books" && <button type="button" className={styles.refreshButton} disabled={busy || loading || refreshing} onClick={() => setRevision(value => value + 1)}>{refreshing ? "更新中…" : "重新整理"}</button>}
+            {tab === "books" && <section className={styles.catalogSummary} aria-label="館藏同步數量" data-stale={Boolean(loadError)} data-expanded={showCatalogDetails}>
+              <div id={`${catalogDetailsId}-titles`} hidden={!showCatalogDetails}><span>館藏書目</span><strong>{catalog?.summary.titles ?? "—"}<small> 種</small></strong></div>
+              <div id={`${catalogDetailsId}-available`} hidden={!showCatalogDetails}><span>現在可借</span><strong>{catalog?.summary.availableCopies ?? "—"}<small> 冊</small></strong></div>
+              <div id={`${catalogDetailsId}-borrowed`} hidden={!showCatalogDetails}><span>借閱中</span><strong>{catalog?.summary.borrowedCopies ?? "—"}<small> 冊</small></strong></div>
+              <p><span className={styles.syncTime}>{loadError ? "書況待更新" : catalog ? `與書架同步 · ${new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(catalog.generatedAt))}${refreshing ? " · 更新中" : ""}` : "正在同步館藏…"}</span><span className={styles.syncActions}><button type="button" aria-label={showCatalogDetails ? "收起書況" : "更多書況"} aria-expanded={showCatalogDetails} aria-controls={`${catalogDetailsId}-titles ${catalogDetailsId}-available ${catalogDetailsId}-borrowed`} onClick={() => setShowCatalogDetails(value => !value)}>{showCatalogDetails ? "收起" : "書況"}<span aria-hidden="true">{showCatalogDetails ? " −" : " ＋"}</span></button><button type="button" aria-label="更新書況" disabled={loading || refreshing || locked} onClick={() => setRevision(value => value + 1)}>更新</button></span></p>
+            </section>}
           </div>}
           {tab === "books" && <section ref={selectionPanel} tabIndex={-1} className={styles.shelf} aria-label="選一本想借的書">
-            <section className={styles.catalogSummary} aria-label="館藏同步數量" data-stale={Boolean(loadError)} data-expanded={showCatalogDetails}>
-              <div id={`${catalogDetailsId}-titles`} hidden={!showCatalogDetails}><span>館藏書目</span><strong>{catalog?.summary.titles ?? "—"}<small> 種</small></strong></div>
-              <div><span>現在可借</span><strong>{catalog?.summary.availableCopies ?? "—"}<small> 冊</small></strong></div>
-              <div id={`${catalogDetailsId}-borrowed`} hidden={!showCatalogDetails}><span>借閱中</span><strong>{catalog?.summary.borrowedCopies ?? "—"}<small> 冊</small></strong></div>
-              <p><span className={styles.syncTime}>{loadError ? "書況待更新" : catalog ? `與書架同步 · ${new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(catalog.generatedAt))}${refreshing ? " · 更新中" : ""}` : "正在同步館藏…"}</span><span className={styles.syncActions}><button type="button" aria-expanded={showCatalogDetails} aria-controls={`${catalogDetailsId}-titles ${catalogDetailsId}-borrowed`} onClick={() => setShowCatalogDetails(value => !value)}>{showCatalogDetails ? "收起書況" : "更多書況"}<span aria-hidden="true">{showCatalogDetails ? " −" : " ＋"}</span></button><button type="button" disabled={loading || refreshing || locked} onClick={() => setRevision(value => value + 1)}>更新書況</button></span></p>
-            </section>
             {catalog && !catalog.publicBorrowingEnabled && <p className={styles.notice}>借閱服務目前暫停，可以先逛逛書架。</p>}
             <BookBrowser
               books={rows.filter((row): row is Book => "available" in row)}
@@ -1255,7 +1257,6 @@ export function LibraryRecords({ sdk, admin, registered = true, linked = false, 
             {preview ? <p>預覽不會開啟相機、修改館藏政策或外連聯絡方式。</p> : <><ScanBook onCode={code => { setDeskSearch(code); setStaffFilter("pending"); setOnlyOverdue(false); setMessage("請核對找到的借閱與手上的實體書，再加入點收清單。"); }} /><CatalogPolicies load={() => api(sdk, "/api/admin/catalog")} save={async (ids, roomOnly) => { const result = await api(sdk, "/api/admin/catalog", { body: { ids, roomOnly } }); announceCirculationChange(); setRevision(value => value + 1); return result; }} /></>}
             {!loading && !loadError && <Metrics loans={rows.filter((row): row is ContactLoan => "borrowed_at" in row)} />}
           </details>}
-          {!admin && !preview && <aside className={styles.advanced}><ContactSettings state={contact} linked={linked} bindingUncertain={bindingUncertain} /></aside>}
           {activeSelection.length > 0 && (tab === "books" || tab === "staff-loans") && <aside ref={selectionBar} className={styles.selectionBar} aria-label={admin ? "本次點收清單" : "我的書袋"}>
             {!admin && <span className={styles.bagIcon}><ReaderIcon name="bag" /></span>}
             <div><strong>{admin ? "待核對" : "書袋裡有"} {activeSelection.length} 本</strong><small>{admin ? activeSelection.slice(0, 2).map(item => item.title).join("、") : "還沒借出，下一步看一看。"}</small></div>

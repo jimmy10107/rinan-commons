@@ -98,10 +98,10 @@ export function useReaderContact<S>(sdk: S, api: ContactApi<S>, enabled: boolean
 
 type ContactState = ReturnType<typeof useReaderContact>;
 
-export function ContactSettings({ state, linked = true, bindingUncertain = false }: { state: ContactState; linked?: boolean; bindingUncertain?: boolean }) {
+export function ContactSettings({ state, linked = true, bindingUncertain = false, embedded = false }: { state: ContactState; linked?: boolean; bindingUncertain?: boolean; embedded?: boolean }) {
   const { preferences, error, checking, retry } = state;
-  return <details className={style.settings}>
-    <summary>LINE 還書提醒</summary>
+  const content = <>
+    {embedded && <h3 className={style.heading}>LINE 聯絡與提醒</h3>}
     <LineFriendLink accountId={preferences?.officialAccountId} linked={linked} bind={!linked} />
     {error && <div className={style.feedback} role="status">
       <p>{preferences ? "暫時無法更新提醒狀態，以下保留上次確認的設定。" : "暫時無法確認提醒狀態。"}</p>
@@ -110,7 +110,8 @@ export function ContactSettings({ state, linked = true, bindingUncertain = false
     </div>}
     {!preferences && !error && <p role="status">正在確認提醒狀態…</p>}
     {preferences && <ReminderSettings preferences={preferences} linked={linked} bindingUncertain={bindingUncertain} save={state.save} />}
-  </details>;
+  </>;
+  return embedded ? <div className={style.embedded}>{content}</div> : <details className={style.settings}><summary>LINE 聯絡與提醒</summary>{content}</details>;
 }
 
 function ReminderSettings({ preferences, linked, bindingUncertain, save }: {
@@ -140,17 +141,17 @@ function ReminderSettings({ preferences, linked, bindingUncertain, save }: {
   return <div className={style.reminder}>
     <p className={style.status} data-active={active}>
       <span aria-hidden="true">{active ? "✓" : "○"}</span>
-      {bindingUncertain ? "LINE 綁定狀態待確認" : !linked ? "尚未完成 LINE 會員綁定" : active ? "已開啟還書提醒" : !preferences.lineReminder ? "還書提醒已關閉" : "已設定接收提醒，服務準備中"}
+      {bindingUncertain ? "提醒狀態待確認" : !linked ? "尚未啟用還書提醒" : active ? "已開啟還書提醒" : !preferences.lineReminder ? "還書提醒已關閉" : "還書提醒準備中"}
     </p>
     <p>{bindingUncertain
-      ? "提醒設定已保留，請到會員設定重新確認 LINE 綁定。"
+      ? "提醒設定已保留，請重新確認 LINE 綁定。"
       : !linked
-      ? "加入好友後，在聊天室傳送「綁定借閱」，再開啟回覆的連結完成會員綁定。"
+      ? "開啟 LINE，傳送「綁定借閱」，再點回覆的連結。"
       : !preferences.pushConfigured
-        ? "自動提醒服務尚未開通，請以借閱紀錄上的還書日為準。"
+        ? "提醒服務尚未開通，請以還書日為準。"
         : active
-          ? "稻站預計在還書日前一天透過 LINE 提醒你。記得保持稻站好友，才能收到訊息。"
-          : "想收到還書日前一天的 LINE 提醒，可以按下方按鈕開啟。"}</p>
+          ? "還書日前一天提醒你。請保持稻站好友。"
+          : "開啟後，會在還書日前一天提醒你。"}</p>
     {(linked || preferences.lineReminder) && <div className={style.actions}>
       <button className={style.preferenceButton} type="button" onClick={() => void toggle()} disabled={saving || (!preferences.lineReminder && (bindingUncertain || !linked || !preferences.pushConfigured))}>
         {saving ? "更新中…" : preferences.lineReminder ? "關閉還書提醒" : "開啟還書提醒"}

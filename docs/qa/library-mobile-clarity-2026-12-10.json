@@ -1,0 +1,218 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Taipei",
+  "baseline_commit": "aeeb5b358b09137e51ae0e1c92824f0b117e0dfa",
+  "fixture": "Synthetic authenticated reader, identical before/after catalog and loan data. No production membership or circulation writes.",
+  "unit": "CSS pixels in available browser viewport",
+  "metrics": [
+    {
+      "case": "books-1440x1000",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "before_first_action_top": 1324.14,
+      "after_first_action_top": 763.94,
+      "after_first_action_bottom": 807.94,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 3,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "loans-1440x1000",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "before_first_action_top": 903.73,
+      "after_first_action_top": 584.19,
+      "after_first_action_bottom": 628.19,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 3,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "passport-1440x1000",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "before_first_action_top": 965.09,
+      "after_first_action_top": 366,
+      "after_first_action_bottom": 458,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 4,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "books-390x844",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "before_first_action_top": 960.28,
+      "after_first_action_top": 577.64,
+      "after_first_action_bottom": 621.64,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 2,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "loans-390x844",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "before_first_action_top": 780.16,
+      "after_first_action_top": 520.19,
+      "after_first_action_bottom": 564.19,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 2,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "passport-390x844",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "before_first_action_top": 846.3,
+      "after_first_action_top": 308,
+      "after_first_action_bottom": 400,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 4,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "books-402x874",
+      "viewport": {
+        "width": 402,
+        "height": 874
+      },
+      "before_first_action_top": 960.28,
+      "after_first_action_top": 577.64,
+      "after_first_action_bottom": 621.64,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 2,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "loans-402x874",
+      "viewport": {
+        "width": 402,
+        "height": 874
+      },
+      "before_first_action_top": 780.16,
+      "after_first_action_top": 520.19,
+      "after_first_action_bottom": 564.19,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 2,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "passport-402x874",
+      "viewport": {
+        "width": 402,
+        "height": 874
+      },
+      "before_first_action_top": 846.3,
+      "after_first_action_top": 308,
+      "after_first_action_bottom": 400,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 4,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "books-320x667",
+      "viewport": {
+        "width": 320,
+        "height": 667
+      },
+      "before_first_action_top": 934.36,
+      "after_first_action_top": 575.14,
+      "after_first_action_bottom": 619.14,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 1,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "loans-320x667",
+      "viewport": {
+        "width": 320,
+        "height": 667
+      },
+      "before_first_action_top": 773.45,
+      "after_first_action_top": 520.19,
+      "after_first_action_bottom": 564.19,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 2,
+      "horizontal_overflow": false
+    },
+    {
+      "case": "passport-320x667",
+      "viewport": {
+        "width": 320,
+        "height": 667
+      },
+      "before_first_action_top": 862.89,
+      "after_first_action_top": 308,
+      "after_first_action_bottom": 400,
+      "after_first_action_visible": true,
+      "after_visible_book_count": 3,
+      "horizontal_overflow": false
+    }
+  ],
+  "checks": {
+    "authenticated_density": {
+      "passed": 22,
+      "total": 22
+    },
+    "botanical_paper_flow": {
+      "passed": 28,
+      "total": 28
+    },
+    "final_modal_layouts": {
+      "passed": 6,
+      "total": 6
+    },
+    "final_modal_text_zoom": {
+      "passed": 4,
+      "total": 4
+    },
+    "final_saved_legacy_keyboard": {
+      "passed": 1,
+      "total": 1
+    },
+    "authentication": {
+      "passed": 12,
+      "total": 12
+    },
+    "entry": {
+      "passed": 2,
+      "total": 2
+    },
+    "next_integration": {
+      "passed": 5,
+      "total": 5
+    },
+    "static_catalog_circulation": {
+      "passed": 21,
+      "total": 21
+    },
+    "pages": {
+      "passed": 18,
+      "total": 18
+    },
+    "media_privacy": {
+      "passed": 2,
+      "total": 2
+    },
+    "typescript": "passed",
+    "build_pages": "passed",
+    "diff_check": "passed"
+  },
+  "limitations": [
+    "Programmatic text resizing and viewport screenshots are engineering checks, not a claim of child usability research or accessibility certification.",
+    "Wrapping may differ with installed fonts, system text settings and actual title lengths."
+  ]
+}

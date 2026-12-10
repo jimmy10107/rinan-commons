@@ -18,25 +18,15 @@ export function LineFriendLink({ accountId, linked = false, bind = false }: { ac
   const needsBinding = bind && !linked;
   const mobileUrl = lineChatUrl(account, needsBinding ? "綁定借閱" : undefined);
   if (!mobileUrl) return null;
-  return <section className={styles.entry} aria-label="選擇開啟稻站 LINE 的方式">
-    <div className={styles.heading}>
-      <span className={styles.icon} aria-hidden="true"><LineIcon /></span>
-      <div className={styles.copy}>
-        <strong>用 LINE <span className={styles.keepTogether}>聯絡稻站</span></strong>
-        <span>{linked ? "✓ 聊天室已綁定" : "還不是好友？開啟後就能加入。"}</span>
-      </div>
-    </div>
-    <p className={styles.intro}>選你正在使用的裝置。</p>
+  return <section className={styles.entry} aria-label="開啟稻站 LINE">
     <div className={styles.choices}>
       <a className={`${styles.choice} ${styles.mobile}`} href={mobileUrl} aria-label="手機直接開啟 LINE">
         <span className={styles.deviceIcon} aria-hidden="true"><DeviceIcon /></span>
-        <strong><span>手機直接</span><span>開啟 LINE</span></strong>
-        <small>前往 LINE <span aria-hidden="true">↗</span></small>
+        <span>手機開啟</span>
       </a>
       <LineChatAction className={`${styles.choice} ${styles.desktop}`} accountId={account} bind={needsBinding} ariaLabel="電腦版操作說明">
         <span className={styles.deviceIcon} aria-hidden="true"><DeviceIcon desktop /></span>
-        <strong><span>電腦版</span><span>操作說明</span></strong>
-        <small>查看步驟 <span aria-hidden="true">→</span></small>
+        <span>電腦說明</span>
       </LineChatAction>
     </div>
   </section>;

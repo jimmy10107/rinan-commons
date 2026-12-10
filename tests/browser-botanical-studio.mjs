@@ -286,7 +286,7 @@ try {
         await page.getByTestId('layout-3').click();await page.getByTestId('pattern-5').click();
         await page.getByTestId('layout-3').scrollIntoViewIfNeeded();await screenshot(page,'botanical-advanced-390');
         await next(page).click();await pass(page,1);await pass(page,2);
-        await page.getByRole('button',{name:'先收起',exact:true}).click();await noDialog(page);
+        await page.getByRole('button',{name:'關閉蓋章視窗',exact:true}).click();await noDialog(page);
         assert.equal(await postCount(page),0);await openFirst(page);
         assert.equal(await ritual(page).getAttribute('data-step'),'print');assert.equal(await printed(page),'2');
         assert.equal(await paper(page).locator('svg[data-botanical-recipe]').getAttribute('data-botanical-recipe'),'5346');
@@ -356,6 +356,14 @@ try {
           const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:title,exact:true})});
           const trigger=card.getByRole('button',{name:/放大/});await trigger.click();await visible(page.getByRole('dialog'));
           assert.equal(await page.getByRole('dialog').locator(selector).count(),1);assert.equal(await print(page).count(),0);
+          assert.equal(await next(page).count(),0,'Saved artwork does not re-enter the selection flow');
+          assert.equal(await page.getByRole('dialog').locator('button[data-testid^="plant-"]:visible,button[data-testid^="palette-"]:visible,button[data-testid^="paper-"]:visible').count(),0,'Saved artwork has no editable plant, colour or paper options');
+          const record=page.getByRole('dialog').locator('summary').filter({hasText:'作品資料'});
+          if(await record.count()) {
+            await page.getByRole('dialog').getByRole('button',{name:'收好，回到我的護照'}).focus();await page.keyboard.press('Tab');
+            assert.ok(await record.evaluate(node=>node===document.activeElement),'Saved-artwork keyboard order follows the visible main action then optional details');
+            await page.keyboard.press('Enter');assert.equal(await record.evaluate(node=>node.parentElement.open),true);
+          }
           await geometry(page,320);await page.keyboard.press('Escape');await noDialog(page);await hasFocus(trigger);
         }
         assert.equal(await postCount(page),0);return {legacyReadOnly:true,customReadOnly:true,titlePaperReadOnly:true,smallScreen:true};

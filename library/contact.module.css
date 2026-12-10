@@ -1,14 +1,18 @@
 .settings, .chat {
-  margin-block: 14px;
-  padding: 12px 16px;
-  border: 1px solid #bcc8b9;
-  border-radius: 20px;
-  background: #fbfcf8;
-  color: #28392d;
+  margin-block: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--library-line, #d8dacc);
+  border-radius: 14px;
+  background: var(--library-surface, #fff);
+  color: var(--library-ink, #294b43);
 }
+.embedded { min-width: 0; color: var(--library-ink, #294b43); font-size: 14px; }
+.heading { margin: 0 0 8px; font-size: 16px; font-weight: 650; color: var(--library-ink, #294b43); }
+.embedded p { margin: 8px 0; color: var(--library-muted, #58685f); line-height: 1.65; }
 .settings summary, .chat summary {
-  padding-block: 3px;
-  color: #344e41;
+  min-height: 44px;
+  padding-block: 10px;
+  color: var(--library-ink, #294b43);
   font-weight: 650;
   cursor: pointer;
 }
@@ -16,12 +20,12 @@
   margin-block: 8px;
   line-height: 1.6;
 }
-.reminder { margin-top: 16px; }
-.reminder .status { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #5b5b51; }
+.reminder { margin-top: 12px; }
+.reminder .status { display: flex; align-items: center; gap: 7px; font-weight: 650; color: var(--library-muted, #58685f); }
 .status[data-active="true"] { color: #28633c; }
-.status > span { flex: 0 0 auto; font-size: 20px; }
-.reminder .actions { margin-top: 12px; }
-.reminder .preferenceButton { font-size: 14px; min-height: 48px; }
+.status > span { flex: 0 0 auto; font-size: 17px; }
+.reminder .actions { margin-top: 8px; }
+.reminder .preferenceButton { font-size: 14px; min-height: 44px; padding: 8px 14px; border-radius: 12px; }
 .notice:not(:empty), .feedback { margin-top: 12px; }
 .feedback { padding: 12px; border: 1px solid #d8c799; border-radius: 14px; background: #fff9e9; color: #51462c; }
 .fallback textarea {
