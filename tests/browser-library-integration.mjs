@@ -49,6 +49,22 @@ try {
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
+  async function completedArtwork(title,stage) {
+    await page.getByRole('dialog').waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.querySelector('[role="tab"][aria-selected="true"]')?.textContent.includes('閱讀作品'));
+    const card=page.getByTestId('reading-artwork-card').filter({has:page.getByRole('heading',{name:title,exact:true})});
+    const preview=card.getByRole('button',{name:'放大《'+title+'》的閱讀作品',exact:true});
+    await preview.waitFor();
+    await page.waitForFunction(expected=>document.activeElement?.getAttribute('aria-label')==='放大《'+expected+'》的閱讀作品',title);
+    const position=await preview.evaluate(node=>{
+      const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+      return {inViewport:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,unobstructed:hit===node||node.contains(hit)};
+    });
+    assert.ok(position.inViewport&&position.unobstructed,stage+': exact completed artwork is visible without another tab click or scroll');
+    assert.equal(await page.getByRole('heading',{name:'我的閱讀護照',exact:true}).evaluate(node=>node===document.activeElement||node.matches(':focus-visible')),false,'Completion does not create a false clickable heading outline');
+    const filename='completion-'+stage+'.png';await page.screenshot({path:path.join(qa,filename)});result.screenshots.push(filename);
+    return card;
+  }
   await page.goto(origin + '/library/review/', { waitUntil: 'networkidle' });
   const summary = page.getByRole('region', { name: '館藏同步數量' });
   const first = page.locator('article[data-book-id]').first();
@@ -88,7 +104,7 @@ try {
     }
     await page.waitForFunction(() => document.querySelector('[data-testid=print-ritual]')?.getAttribute('data-phase') === 'success');
     assert.equal(await dialog.getByTestId('botanical-paper').getAttribute('data-recipe'), recipeCode(recipe), 'saved print preserves all four selected recipe choices');
-    await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
+    await dialog.getByRole('button', { name: '查看我的作品', exact: true }).click();
   }
   const paper = 3;
   await page.getByTestId('paper-title-ritual').waitFor();
@@ -101,11 +117,10 @@ try {
   assert.match(await dialog.textContent(), new RegExp(escape(title)));
   const titleImprint = await dialog.locator('[data-book-title]').first().textContent();
   assert.equal(titleImprint, title, 'borrowed paper carries the real book title');
-  await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
+  await dialog.getByRole('button', { name: '查看我的作品', exact: true }).click();
   result.checks.push('borrow receipt opens its exact loan; paper and the book-title stamp save the first state of one reading artwork');
-  await page.getByRole('tab', { name: /閱讀作品/ }).click();
+  const readingCard = await completedArtwork(title,'borrow');
   assert.equal(await page.getByRole('tabpanel').getByRole('heading', { name: title, exact: true }).count(), 1);
-  const readingCard = page.getByTestId('reading-artwork-card').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
   assert.equal(await readingCard.count(), 1);
   assert.ok(await readingCard.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0);
   assert.equal(await readingCard.locator('[data-botanical-recipe]').count(), 0);
@@ -115,7 +130,7 @@ try {
   assert.ok(await dialog.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0);
   assert.equal(await dialog.getByTestId('print-next').count(), 0, 'reopening a saved stamp cannot claim it again');
   assert.equal(await dialog.getByTestId('paper-stamp').count(), 0, 'saved paper and title cannot be claimed again');
-  await dialog.getByRole('button', { name: '收好，回到我的護照' }).click();
+  await dialog.getByRole('button', { name: '回到閱讀作品', exact: true }).click();
   await page.getByRole('tab', { name: /可以蓋章/ }).click();
   assert.equal(await page.getByRole('button', { name: title + '，蓋歸還紀念章', exact: true }).count(), 0, 'return stamp remains unavailable before staff receives the book');
   result.checks.push('refresh and saved-view reopen preserve the paper and title; plant printing is locked before physical staff receipt');
@@ -147,7 +162,7 @@ try {
   assert.ok(await dialog.locator(`[data-paper="${paper}"], [data-paper-stock="${paper}"]`).count() > 0, 'return printing inherits the original paper');
   const returnRecipe = { plant: 5, palette: 1, layout: 4, pattern: 2 };
   await printBotanical(returnRecipe);
-  await page.getByRole('tab', { name: /閱讀作品/ }).click();
+  await completedArtwork(title,'return');
   assert.equal(await page.getByRole('tabpanel').getByRole('heading', { name: title, exact: true }).count(), 1);
   assert.equal(await readingCard.count(), 1, 'borrow and return remain one artwork for the same loan');
   assert.equal(await readingCard.locator(`svg[data-botanical-recipe="${recipeCode(returnRecipe)}"]`).count(), 1);

@@ -32,7 +32,7 @@
  * while optional statistics and explanations stay behind one disclosure. */
 .compactHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 2px; }
 .compactHeader h2 { margin: 0; color: var(--ink); font: 650 22px/1.4 "Noto Sans TC", system-ui, sans-serif; letter-spacing: 0; }
-.compactHeader h2:focus-visible, .flatPage:focus-visible { outline: 3px solid #ac7634; outline-offset: 4px; }
+.flatPage:focus-visible { outline: 3px solid #ac7634; outline-offset: 4px; }
 .compactRefresh.compactRefresh { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .compactRefresh svg { width: 20px; height: 20px; }
 .flatToolbar { margin: 0; }
@@ -55,7 +55,7 @@
 .bookRow > .nextSymbol { width: 20px; height: 20px; color: var(--muted); }
 .plainCollection { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; margin-top: 18px; }
 .plainCollection > .collectedStamp { width: 100%; min-width: 0; padding: 0; text-align: left; border: 0; }
-.plainCollection > .collectedStamp:only-child { max-width: 260px; }
+.plainCollection > .collectedStamp:only-child { grid-column: 1 / -1; justify-self: center; max-width: 280px; }
 .plainCollection .collectedArt.collectedArt { display: block; width: 100%; max-width: none; min-height: 44px; margin: 0 0 11px; padding: 0; border: 0; border-radius: 3px; background: transparent; box-shadow: 0 3px 7px #294b4314; transform: none; }
 .plainCollection .collectedArt:hover { transform: none; box-shadow: 0 4px 10px #294b4325; }
 .plainCollection h4 { margin: 0 0 5px; color: var(--ink); font-size: 16px; font-weight: 650; line-height: 1.5; }
