@@ -34,25 +34,19 @@ export function LoanJournal({ loans, onPassport, onFindBook }: {
       <p className={style.count}>現在有 <strong>{loans.length}</strong> 本書在你這裡</p>
       <section className={style.grid} aria-label="目前借閱的書">
         {loans.map(loan => <article className={style.ticket} key={loan.id}>
-          <div className={style.ticketHead}><span>我的閱讀小卡</span><span>書架 {loan.book_id?.replace("book-", "") || "—"}</span></div>
           <div className={style.book}>
             <div className={style.cover}>{loan.cover && /^\/books\/assets\/covers\/\d+\.webp$/.test(loan.cover)
               ? <img src={basePath + loan.cover} alt="" width={80} height={112} loading="lazy" />
               : <JournalMark />}</div>
-            <div><span className={style.status} data-overdue={Boolean(loan.overdue)}>{loan.overdue ? "該還書了" : "閱讀中"}</span><h3>{loan.title}</h3>{loan.author && <p>{loan.author}</p>}</div>
+            <div>{Boolean(loan.overdue) && <span className={style.status} data-overdue="true">該還書了</span>}<h3>{loan.title}</h3>{loan.author && <p>{loan.author}</p>}</div>
           </div>
           <div className={style.dueDate} data-overdue={Boolean(loan.overdue)}>
             <CalendarMark /><div><span>還書日</span><time dateTime={isoDate(loan.due_at)}>{date(loan.due_at)}</time></div>
           </div>
           {loan.renewed != null && <p className={style.renewal}>{loan.renewed ? "已自動續借一次" : "好友借期：到期未還，自動續借一次。"}</p>}
-          <ol className={style.readingSteps} aria-label="這本書的閱讀進度">
-            <li data-complete="true"><span aria-hidden="true">✓</span>已借到</li>
-            <li aria-current="step"><span aria-hidden="true">2</span>閱讀中</li>
-            <li><span aria-hidden="true">3</span>待歸還</li>
-          </ol>
           <div className={style.perforation} aria-hidden="true" />
           <div className={style.bottom}>
-            <details><summary>借閱明細</summary><dl><div><dt>借書日</dt><dd><time dateTime={isoDate(loan.borrowed_at)}>{date(loan.borrowed_at, true)}</time></dd></div><div><dt>借閱碼</dt><dd><code>{loan.contact_code || loan.id.slice(0, 8).toUpperCase()}</code></dd></div></dl></details>
+            <details><summary>借閱明細</summary><dl><div><dt>書架</dt><dd>{loan.book_id?.replace("book-", "") || "—"}</dd></div><div><dt>借書日</dt><dd><time dateTime={isoDate(loan.borrowed_at)}>{date(loan.borrowed_at, true)}</time></dd></div><div><dt>借閱碼</dt><dd><code>{loan.contact_code || loan.id.slice(0, 8).toUpperCase()}</code></dd></div></dl></details>
             <button type="button" onClick={() => onPassport(loan.id)} aria-label={`打開《${loan.title}》的閱讀護照`}><JournalMark /><span>閱讀護照</span></button>
           </div>
         </article>)}

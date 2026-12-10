@@ -160,7 +160,7 @@ try {
       await settle(page);
       assert.ok(heldRoute, 'the background catalogue response is deliberately held');
       await page.getByRole('button', { name: /下一步/ }).click();
-      const confirmation = page.getByRole('region', { name: '是手上的這幾本嗎？' });
+      const confirmation = page.getByRole('region', { name: '確認借書' });
       const borrow = page.getByRole('button', { name: /借這 1 本/ });
       await page.getByText('有一本書現在不能借了。請按它旁邊的「先不借」，再借其他本。', { exact: true }).waitFor();
       assert.equal(await borrow.isDisabled(), true);

@@ -32,6 +32,23 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('pageerror', error => result.errors.push(error.message));
+  async function captureAction(name, action) {
+    for (const [width, height] of [[1440, 1000], [390, 844], [402, 874], [320, 667]]) {
+      await page.setViewportSize({ width, height });
+      await action.focus(); await action.scrollIntoViewIfNeeded();
+      const geometry = await action.evaluate(node => {
+        const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const target = document.elementFromPoint(x, y);
+        return { width: r.width, height: r.height, x, y, inViewport: x >= 0 && x < innerWidth && y >= 0 && y < innerHeight,
+          hit: target === node || node.contains(target), scrollWidth: document.documentElement.scrollWidth, viewport: innerWidth };
+      });
+      assert.ok(geometry.width >= 44 && geometry.height >= 44 && geometry.inViewport && geometry.hit, `${name}-${width}: primary action remains unobstructed ${JSON.stringify(geometry)}`);
+      assert.equal(geometry.scrollWidth, geometry.viewport, `${name}-${width}: no horizontal overflow`);
+      const filename = `${name}-${width}.png`;
+      await page.screenshot({ path: path.join(qa, filename), fullPage: false }); result.screenshots.push(filename);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  }
   await page.goto(origin + '/library/review/', { waitUntil: 'networkidle' });
   const summary = page.getByRole('region', { name: '館藏同步數量' });
   const first = page.locator('article[data-book-id]').first();
@@ -40,9 +57,11 @@ try {
   const stock = (await summary.locator(':scope > div > strong').allTextContents()).map(text => Number.parseInt(text));
   await first.getByRole('button', { name: /^我想借《/ }).click();
   await page.getByRole('button', { name: /下一步/ }).click();
-  const expectedDueDate = await page.getByRole('region', { name: '是手上的這幾本嗎？' }).locator('time').getAttribute('datetime');
+  const expectedDueDate = await page.getByRole('region', { name: '確認借書' }).locator('time').getAttribute('datetime');
+  await captureAction('confirmation', page.getByRole('button', { name: /借這 1 本/ }));
   await page.getByRole('button', { name: /借這 1 本/ }).click();
   await page.getByRole('heading', { name: '借好了，開心閱讀！' }).waitFor();
+  await captureAction('borrow-success', page.getByRole('button', { name: /選紙，蓋書名章/ }));
   await page.getByRole('button', { name: /選紙，蓋書名章/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();

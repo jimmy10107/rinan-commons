@@ -53,7 +53,6 @@ export function BotanicalWorkbench({recipe, printed, activeInk, pressId, reduced
   function reset(){stage.current?.style.setProperty("--tilt-x","0deg");stage.current?.style.setProperty("--tilt-y","0deg");}
 
   return <div className={styles.workbench} style={{"--active-ink":palette[activeIndex]} as CSSProperties} data-testid="botanical-workbench" data-animation={playing?"printing":"idle"} data-printing={printing} data-printed-count={printed.length} data-complete={complete} data-reduced-motion={reducedMotion} data-book-paper={title!==undefined}>
-    <div className={styles.caption}><span>{complete?"你的植物套色章":botanicalInkNames[activeInk]}</span></div>
     <div ref={stage} className={styles.stage} onPointerMove={tilt} onPointerLeave={reset}>
       <div className={styles.blotter} aria-hidden="true" />
       <div className={styles.registration} aria-hidden="true"><i /><i /><i /><i /></div>
@@ -74,6 +73,5 @@ export function BotanicalWorkbench({recipe, printed, activeInk, pressId, reduced
       <div className={styles.trays} aria-hidden="true">{palette.map((color,i)=><span key={i} style={{"--well":color} as CSSProperties} data-active={!complete&&i===activeIndex} data-done={printed.includes(layers[i])}><i />{printed.includes(layers[i])&&<b>✓</b>}</span>)}</div>
       <span className={styles.craftMark} aria-hidden="true">RINAN · PLANT IMPRESSIONS</span>
     </div>
-    <p className={styles.hint}>{printing?"輕壓，讓顏色留在紙上。":complete?(saved?"這一枚，已收進閱讀護照。":"四層顏色，都留好了。"):`${botanicalPlants[recipe.plant].name} · ${botanicalPalettes[recipe.palette].name}`}</p>
   </div>;
 }

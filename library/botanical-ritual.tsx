@@ -141,16 +141,11 @@ export function BotanicalRitual({ selection, claim, verify, onDismiss, returnFoc
     if (locked.current || result) return;
     setPrinted([]); setStep("plant"); setPhase("ready"); setFeedback("");
   }
-  function randomRecipe() {
-    const values = new Uint32Array(4); crypto.getRandomValues(values);
-    setRecipe({ version: 1, plant: values[0] % 6, palette: values[1] % 6, layout: values[2] % 6, pattern: values[3] % 6 });
-    setFeedback("幫你配好了，也可以再調整。");
-  }
-  const heading = result ? "這張作品，完成了。" : step === "plant" ? "書回來了，添一株植物。" : step === "palette" ? "為這段閱讀，配上顏色。" : "一色一色，留下風景。";
+  const heading = result ? "作品已收藏" : step === "plant" ? "選一株植物" : step === "palette" ? "選一組顏色" : "一層層套印";
   const savedName = legacyResult ? printDesigns.find(item => item.id === result!.design)?.name : botanicalRecipeName(recipe);
   const status = phase === "printing" ? `${passNames[pass]}…` : phase === "saving" ? "正在收進護照…" : phase === "verifying" ? "正在確認…" : feedback;
 
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} data-testid="print-ritual" data-step={step} data-phase={phase} data-printed-count={printed.length}
+  return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-book`} data-testid="print-ritual" data-step={step} data-phase={phase} data-printed-count={printed.length}
     onCancel={event => { event.preventDefault(); onDismiss(); }} onClose={event => { if (!event.currentTarget.open) onDismiss(); }}
     onClick={event => { if (event.target !== event.currentTarget) return; const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onDismiss(); }}
     onKeyDown={event => {
@@ -162,54 +157,41 @@ export function BotanicalRitual({ selection, claim, verify, onDismiss, returnFoc
     }}>
     <header className={styles.header}>
       <span className={styles.logo}><img src={`${basePath}/images/rinan-commons-circle-logo.png`} alt="日南稻站 Rinan Commons" width={1638} height={2048} /></span>
-      <span className={styles.studioName}>回到同一張紙，繼續套色</span>
+      <h2 ref={title} tabIndex={-1} className={styles.modalTitle} id={`${id}-title`}>{heading}</h2>
       <button ref={close} type="button" className={styles.close} aria-label="關閉蓋章視窗" onClick={onDismiss}>×</button>
     </header>
-    <div className={styles.intro}>
-      <p className={styles.event}>{preview ? "練習章" : selection.kind === "return" ? "還書紀念章" : "借書紀念章"}{result && <span><Check /> 已收藏</span>}</p>
-      <h2 ref={title} tabIndex={-1} id={`${id}-title`}>{heading}</h2>
-      <p className={styles.book}>{selection.loan.title}</p>
-    </div>
+    <p className={styles.srOnly} id={`${id}-book`}>{selection.loan.title}</p>
+    {preview && <p className={styles.previewNotice}>練習作品，重新整理後會重置。</p>}
     {!result && <ol className={styles.steps} aria-label="製作自己的章">{(["plant", "palette", "print"] as Step[]).map((item, index) => <li key={item} aria-current={step === item ? "step" : undefined} data-complete={index < ["plant", "palette", "print"].indexOf(step)}><span aria-hidden="true">{index < ["plant", "palette", "print"].indexOf(step) ? <Check /> : index + 1}</span>{["選植物", "配顏色", "蓋章"][index]}</li>)}</ol>}
     <div className={styles.layout}>
       <div className={styles.visual}>
-        {step === "print" ? legacyResult ? <div className={styles.proof}><WoodblockArtwork design={result!.design} label={savedName} /></div> : <BotanicalWorkbench recipe={recipe} {...sheetProps} printed={printed} activeInk={activeInk} pressId={pressId} reducedMotion={reduce || simple} printing={phase === "printing"} saved={!!result} onPrint={!result && printed.length < 4 ? () => void press() : undefined} /> : <div className={styles.proof} data-testid="botanical-proof"><BotanicalArtwork recipe={recipe} {...sheetProps} label={`${botanicalRecipeName(recipe)}的完成預覽`} /><span>原來的紙，新的風景</span></div>}
-        {(step !== "print" || result) && <p className={styles.artName}>{savedName}{!legacyResult && <small>{botanicalPlants[recipe.plant].note}</small>}</p>}
+        {step === "print" ? legacyResult ? <div className={styles.proof}><WoodblockArtwork design={result!.design} label={savedName} /><p className={styles.legacyTitle}>{selection.loan.title}</p></div> : <BotanicalWorkbench recipe={recipe} {...sheetProps} printed={printed} activeInk={activeInk} pressId={pressId} reducedMotion={reduce || simple} printing={phase === "printing"} saved={!!result} onPrint={!result && printed.length < 4 ? () => void press() : undefined} /> : <div className={styles.proof} data-testid="botanical-proof"><BotanicalArtwork recipe={recipe} {...sheetProps} label={`${botanicalRecipeName(recipe)}的完成預覽`} /><span>完成預覽</span></div>}
       </div>
       <div className={styles.tools}>
-        {!result && step === "plant" && <fieldset className={styles.options}><legend>喜歡哪一株？</legend><div className={styles.plants}>{botanicalPlants.map(plant => <button type="button" key={plant.id} data-testid={`plant-${plant.id}`} aria-pressed={recipe.plant === plant.id} onClick={() => { setRecipe(value => ({ ...value, plant: plant.id })); setFeedback(""); }}><BotanicalArtwork recipe={{ ...recipe, plant: plant.id }} texture={false} /><span>{plant.name}</span>{recipe.plant === plant.id && <i><Check /></i>}</button>)}</div></fieldset>}
+        {!result && step === "plant" && <fieldset className={styles.options}><legend className={styles.srOnly}>喜歡哪一株？</legend><div className={styles.plants}>{botanicalPlants.map(plant => <button type="button" key={plant.id} data-testid={`plant-${plant.id}`} aria-pressed={recipe.plant === plant.id} onClick={() => { setRecipe(value => ({ ...value, plant: plant.id })); setFeedback(""); }}><BotanicalArtwork recipe={{ ...recipe, plant: plant.id }} texture={false} /><span>{plant.name}</span>{recipe.plant === plant.id && <i><Check /></i>}</button>)}</div></fieldset>}
         {!result && step === "palette" && <>
-          <fieldset className={styles.options}><legend>哪一組顏色，像今天的你？</legend><div className={styles.palettes}>{botanicalPalettes.map(item => <button type="button" key={item.id} data-testid={`palette-${item.id}`} aria-pressed={recipe.palette === item.id} onClick={() => { setRecipe(value => ({ ...value, palette: item.id })); setFeedback(""); }}><span className={styles.swatches} aria-hidden="true">{item.colors.map((color, index) => <i key={index} style={{ backgroundColor: color }} />)}</span><span>{item.name}</span>{recipe.palette === item.id && <Check />}</button>)}</div></fieldset>
+          <fieldset className={styles.options}><legend className={styles.srOnly}>哪一組顏色，像今天的你？</legend><div className={styles.palettes}>{botanicalPalettes.map(item => <button type="button" key={item.id} data-testid={`palette-${item.id}`} aria-pressed={recipe.palette === item.id} onClick={() => { setRecipe(value => ({ ...value, palette: item.id })); setFeedback(""); }}><span className={styles.swatches} aria-hidden="true">{item.colors.map((color, index) => <i key={index} style={{ backgroundColor: color }} />)}</span><span>{item.name}</span>{recipe.palette === item.id && <Check />}</button>)}</div></fieldset>
           <details className={styles.adjust}><summary>再調整一下 <span>構圖・風景</span></summary>
             <fieldset className={styles.options}><legend>植物怎麼排列？</legend><div className={styles.miniOptions}>{botanicalLayouts.map(item => <button type="button" key={item.id} data-testid={`layout-${item.id}`} aria-pressed={recipe.layout === item.id} onClick={() => setRecipe(value => ({ ...value, layout: item.id }))}><BotanicalArtwork recipe={{ ...recipe, layout: item.id }} texture={false} /><span>{item.name}</span></button>)}</div></fieldset>
             <fieldset className={styles.options}><legend>想留下哪一片風景？</legend><div className={styles.miniOptions}>{botanicalPatterns.map(item => <button type="button" key={item.id} data-testid={`pattern-${item.id}`} aria-pressed={recipe.pattern === item.id} onClick={() => setRecipe(value => ({ ...value, pattern: item.id }))}><BotanicalArtwork recipe={{ ...recipe, pattern: item.id }} texture={false} /><span>{item.name}</span></button>)}</div></fieldset>
-            <p className={styles.combinations}>6 種植物 × 配色 × 構圖 × 風景，共 1,296 種套色；搭配借書時的紙材，能留下 7,776 種作品。</p>
           </details>
         </>}
         {!result && step === "print" && <div className={styles.printingGuide}>
-          <h3>{printed.length === 4 ? "四層顏色，印好了。" : `第 ${printed.length + 1} 色・${passNames[pass]}`}</h3>
           <ol className={styles.layers} aria-label={`已印 ${printed.length} 色，共 4 色`}>{inks.map((ink, index) => <li key={ink} data-done={printed.includes(ink)} aria-current={ink === activeInk && printed.length < 4 ? "step" : undefined}><span style={{ "--dye": palette.colors[index] } as CSSProperties}>{printed.includes(ink) ? <Check /> : index + 1}</span><small>{passLabels[index]}</small></li>)}</ol>
-          <p>按一下，印一色。</p>
         </div>}
-        {result && <div className={styles.complete}>
-          <span className={styles.savedMark} aria-hidden="true"><Check /></span><h3>從書名到風景，一段往返留好了。</h3>
-          <dl><div><dt>{selection.kind === "return" ? "還書點收" : "借書完成"}</dt><dd>{date(result.eventAt)}</dd></div><div><dt>套色完成</dt><dd>{date(result.stampedAt)}</dd></div></dl>
-          <details className={styles.record}><summary>看看這枚章</summary><p>{savedName}</p>{result.recipe && <p>{botanicalLayouts[result.recipe.layout].name}・{botanicalPatterns[result.recipe.pattern].name}</p>}<p>這枚章對應這一次{selection.kind === "return" ? "還書點收" : "借書"}。</p></details>
-        </div>}
-        <p className={`${styles.feedback} ${phase === "error" ? styles.error : ""}`} role={phase === "error" ? "alert" : "status"} aria-live="polite" id={`${id}-status`}>{status}</p>
+        <p className={phase === "error" ? `${styles.feedback} ${styles.error}` : styles.srOnly} role={phase === "error" ? "alert" : "status"} aria-live="polite" id={`${id}-status`}>{status}</p>
         <div className={styles.actions}>
           {result ? <button ref={done} type="button" className={styles.primary} onClick={onDismiss}>收好，回到我的護照 <Arrow /></button> : step !== "print" ? <button type="button" className={styles.primary} data-testid="botanical-next" onClick={() => { setStep(step === "plant" ? "palette" : "print"); setFeedback(""); }}>{step === "plant" ? "選好了，配顏色" : "配好了，開始蓋章"}<Arrow /></button> : <button type="button" className={styles.primary} data-testid="print-next" disabled={busy} onClick={() => void press()} aria-describedby={`${id}-status`}>{phase === "printing" ? "輕輕壓印…" : phase === "saving" ? "正在收進護照…" : phase === "verifying" ? "正在確認…" : printed.length === 4 ? "再存一次" : <><span className={styles.dyeDot} style={{ backgroundColor: palette.colors[pass] }} />蓋第 {printed.length + 1} 色 <span className={styles.passCount}>{printed.length + 1} / 4</span></>}</button>}
           {!result && phase === "error" && <button type="button" className={styles.secondary} onClick={() => void check()}>確認是否已收好</button>}
         </div>
+        {result && <div className={styles.complete}>
+          <details className={styles.record}><summary>作品資料</summary><p>{savedName}</p>{result.recipe && <p>{botanicalLayouts[result.recipe.layout].name}・{botanicalPatterns[result.recipe.pattern].name}</p>}<dl><div><dt>{selection.kind === "return" ? "還書點收" : "借書完成"}</dt><dd>{date(result.eventAt)}</dd></div><div><dt>套色完成</dt><dd>{date(result.stampedAt)}</dd></div></dl></details>
+        </div>}
         {!result && <div className={styles.secondaryActions}>
-          {step === "plant" && <button type="button" onClick={randomRecipe}>幫我配一枚 ↻</button>}
           {step === "palette" && <button type="button" onClick={() => setStep("plant")}>← 換植物</button>}
           {step === "print" && printed.length === 0 && <button type="button" onClick={() => setStep("palette")} disabled={busy}>← 調整顏色</button>}
-          {step === "print" && printed.length > 0 && printed.length < 4 && <button type="button" onClick={reset} disabled={busy}>重新設計</button>}
-          <button type="button" onClick={onDismiss}>{printed.length > 0 ? "先收起" : "下次再蓋"}</button>
         </div>}
-        {!result && step === "print" && <details className={styles.help}><summary>小提醒與動態設定</summary><p>四色完成後，才會收進護照。蓋章不會改變借還書紀錄。</p><p>先收起後，留在這一頁就能繼續；重新整理會從新紙開始。</p>{!reduce && <button type="button" aria-pressed={simple} disabled={busy} onClick={() => setSimple(value => !value)}>{simple ? "開啟壓印動態" : "減少動態效果"}</button>}{reduce && <p>已使用減少動態模式。</p>}</details>}
-        {step !== "print" && <p className={styles.materialNote}>植物染意象・數位套色創作</p>}
+        {!result && step === "print" && <details className={styles.help}><summary>操作說明與設定</summary><p>四色印完才會收藏。關閉後，留在這一頁可以繼續；重新整理會重置未完成的套色。</p>{printed.length > 0 && printed.length < 4 && <button type="button" onClick={reset} disabled={busy}>重新設計</button>}{!reduce && <button type="button" aria-pressed={simple} disabled={busy} onClick={() => setSimple(value => !value)}>{simple ? "開啟壓印動態" : "減少動態效果"}</button>}{reduce && <p>已使用減少動態模式。</p>}</details>}
       </div>
     </div>
   </dialog>;

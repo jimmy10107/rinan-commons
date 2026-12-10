@@ -157,7 +157,7 @@ export function BookBrowser({
           {isSelected && <span className={style.selectedMark} aria-label="已選好"><BrowserIcon name="check" /></span>}
         </div>
         <div className={style.bookInfo}>
-          <div className={style.cardMeta}><span>{getCategory(book)}</span><small>書架 {book.id.replace("book-", "")}</small></div>
+          <div className={style.cardMeta}>{getCategory(book) !== "未分類" && <span>{getCategory(book)}</span>}<small>書架 {book.id.replace("book-", "")}</small></div>
           <span className={style.status} data-available={available}><span aria-hidden="true">●</span> {status}</span>
           <Heading className={style.title}>{book.title}</Heading>
           <p className={style.author}>{book.author || "日南稻站藏書"}</p>
@@ -212,7 +212,7 @@ export function BookBrowser({
       {bookCard(pickedBook, undefined, true)}
       <button type="button" className={style.pickAgain} disabled={disabled || !randomCandidates.length || capacityReached} onClick={pickOne}><BrowserIcon name="dice" />再挑一本</button>
     </section>}
-    <div className={style.resultLine}>
+    <div className={hasFilters || loading || error ? style.resultLine : style.srOnly}>
       <p role="status">{loading ? "正在讀取書架…" : error ? "書架暫時沒有讀取成功" : <>找到 <strong>{matches.length}</strong> 本書{matches.length > visibleBooks.length && <>，先看 {visibleBooks.length} 本</>}</>}</p>
       {hasFilters && <button type="button" disabled={disabled} onClick={clearFilters}>清除篩選</button>}
     </div>
