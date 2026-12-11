@@ -49,6 +49,9 @@ Google Sheets token 交換到 JSON 解析有 20 秒整體等待上限、HTTP 有
 
 - `/sources` 使用既有登入驗證，逐一檢查 Google Sheets、BigQuery 每日/串流表 metadata 與 Cloudflare 聚合，不因單一來源失敗而隱藏其他來源。BigQuery metadata 不證明官網 stream 事件內容；仍需實際唯讀查詢。不可將 404 當成沒有訪客。
 - Cloudflare 使用 GraphQL Analytics API。僅在 production 設定 Secret 類型的 `CLOUDFLARE_ANALYTICS_TOKEN`（舊 UI 為 Sensitive），限指定帳號的 Account Analytics Read、指定網域的 Analytics Read。Account Analytics 的授權邊界是整個選定帳號，程式的 Worker/D1 篩選不會將 Token 權限縮成單一資源。另設 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_ZONE_ID`、`CLOUDFLARE_WORKER_NAME`、`CLOUDFLARE_D1_DATABASE_ID`，依實際帳戶與系統盤點填寫。不要使用 Global API Key、寫入 D1 權限或將 token 貼入對話、原始碼。各資料集依權限及方案回傳；獨立顯示錯誤、未設定、空結果和真實 0。
+- 多個已核實的 Worker 改用 `CLOUDFLARE_WORKER_NAMES`，以逗號分隔明確名稱，最多 5 個。多個已核實的 D1 改用 `CLOUDFLARE_D1_DATABASES`，值為 JSON 陣列，每項只含 `name` 與 `id`，最多 5 組；實際資料庫 ID 僅存於伺服器環境變數。未提供複數設定時才沿用原本單一設定。空白、非法或衝突清單會停止該類查詢，不回退或擴大到整個帳號。
+- 每個 Worker 與 D1 都以名稱獨立呈現，使用各自資源的等值條件查詢，不加總分位數。單資源查詢含回應解析最多等待 8 秒；同一資源與日期的併發請求共用查詢，成功數值快取 2 分鐘。單筆授權失敗或逾時不會隱藏其他資源的成功結果。
+- 共用 Sheets 讀取失敗時，總覽顯示讀取失敗，不將來源狀態與覆蓋天數顯示成零。登入後的 `/sources` 僅顯示固定中文說明、允許清單內的結構化 Google 錯誤代碼與 HTTP 狀態；未分類的 403 不推測為 API 未啟用。原始錯誤本文、憑證、資源 ID 與請求標頭不會寫入診斷紀錄。
 - Zone HTTP 與 Workers 採臺灣前一完整日的 UTC 起訖；D1 日桶明列 UTC，不與臺灣日總量合併；不從查詢數推論借閱成功。Zone 可能有取樣且包含選定 zone 的其他主機。D1 指標不含 SQL 前失敗；CPU 原單位需依實際 schema 核對。
 - `/brand-guide/lesson/01/`–`24/` 為新公開課堂頁面；前端、Apps Script、私有 BigQuery 報表同步允許，超範圍 lesson ID 排除。未完成實際發布與 GA4 收集驗證。
 - Cloudflare 原始文件：https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/ 、https://developers.cloudflare.com/d1/observability/metrics-analytics/ 。本版測試僅使用 mock response，不宣稱已接通 Cloudflare 帳戶。
