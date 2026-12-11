@@ -1,0 +1,194 @@
+[
+  {
+    "goal": "把一份可編輯的首頁帶回電腦。",
+    "before": "打開教室的第一步，準備一個找得到的資料夾。",
+    "example": "下載的檔名是 index.html。",
+    "success": "下載清單裡出現首頁檔案。",
+    "recovery": "若瀏覽器改成預覽，回到教室用「下載首頁範本」再試一次。",
+    "aliases": "下載 保存 範例"
+  },
+  {
+    "goal": "從下載紀錄定位剛才的首頁。",
+    "before": "先完成一次範本下載。",
+    "example": "在下載清單選 index.html 旁的資料夾圖示。",
+    "success": "檔案管理員選到剛下載的檔。",
+    "recovery": "同名檔案很多時，依修改日期排序，選時間最新的一份。",
+    "aliases": "資料夾 找不到 下載紀錄"
+  },
+  {
+    "goal": "在電腦上看見自己的第一個網頁。",
+    "before": "找到 index.html。",
+    "example": "雙擊後，分頁顯示「溪邊手作社」。",
+    "success": "畫面出現店名和開放時間按鈕。",
+    "recovery": "若看到程式碼，改用「開啟方式」選瀏覽器。",
+    "aliases": "打開 預覽 瀏覽器"
+  },
+  {
+    "goal": "讓訪客一按就知道何時能來。",
+    "before": "在瀏覽器開啟範本。",
+    "example": "按「看開放時間」後，網址末尾會有 #visit。",
+    "success": "畫面移到可閱讀的開放時段。",
+    "recovery": "若網址變了但沒有移動，確認目標有 id=\"visit\"，且頁面有足夠捲動空間。",
+    "aliases": "按鈕 連結 錨點"
+  },
+  {
+    "goal": "辨認朋友也能打開的網址。",
+    "before": "準備本機預覽與已發布網站的網址。",
+    "example": "file:///…/index.html 只指向這部裝置的檔案。",
+    "success": "能挑出已公開的 https 網址並用另一部裝置開啟。",
+    "recovery": "若朋友看到登入畫面，請改複製 Pages 的 Visit site 網址。",
+    "aliases": "分享 本機 file 網址"
+  },
+  {
+    "goal": "決定哪些材料適合放上公開首頁。",
+    "before": "先列出打算放上網的文字和圖片。",
+    "example": "可使用自己畫的店招和已公告的營業時段。",
+    "success": "上傳清單只留下已確認可以公開的檔案。",
+    "recovery": "不確定照片授權時，先以自己的插圖或純文字替代。",
+    "aliases": "著作權 授權 隱私 照片"
+  },
+  {
+    "goal": "讓編輯器顯示可以更改的文字。",
+    "before": "準備首頁範本與純文字編輯器。",
+    "example": "用記事本開啟 index.html，可找到 <h1>。",
+    "success": "能搜尋到店名左右的 HTML 標籤。",
+    "recovery": "Mac 若只顯示排好版的文字，在「文字編輯」設定選擇將 HTML 顯示為原始碼，再重新開檔。",
+    "aliases": "記事本 Mac Windows 原始碼"
+  },
+  {
+    "goal": "讓瀏覽器分頁顯示品牌名稱。",
+    "before": "在純文字編輯器中開啟首頁。",
+    "example": "把 <title>溪邊手作社</title> 裡的店名換成「日南紙舖」。",
+    "success": "重新整理後，分頁籤出現新店名。",
+    "recovery": "若只有頁面上的大字改了，請找 title 再存檔。",
+    "aliases": "分頁 標籤 title 店名"
+  },
+  {
+    "goal": "替訪客一進站看到的大字換名字。",
+    "before": "在原始碼找到 <h1>。",
+    "example": "把兩個 h1 標籤之間改成「日南紙舖」。",
+    "success": "首頁最大的一行文字顯示新名稱。",
+    "recovery": "若只改到瀏覽器分頁，回到編輯器搜尋 h1。",
+    "aliases": "大字 h1 店名 標題"
+  },
+  {
+    "goal": "寫出訪客看得懂的一句品牌介紹。",
+    "before": "想一個服務對象和一件他能在這裡做的事。",
+    "example": "「週三來紙舖，把舊月曆裝訂成自己的小書。」",
+    "success": "讀完第一句就知道來這裡可以做什麼。",
+    "recovery": "若只有「專業用心」等形容詞，換成一個具體活動或作品。",
+    "aliases": "文案 自介 服務 介紹"
+  },
+  {
+    "goal": "讓到訪的人看懂哪一天、幾點可以來。",
+    "before": "先確認可對外公告的時段。",
+    "example": "「每週三 14:00–17:00，最後入場 16:30。」",
+    "success": "從首頁按鈕能找到正確的星期與時段。",
+    "recovery": "若採預約制，用「須預約」取代尚未確定的營業時間。",
+    "aliases": "時段 營業 星期 開門"
+  },
+  {
+    "goal": "把編輯器中的改動帶進預覽畫面。",
+    "before": "同時開著編輯器與本機預覽。",
+    "example": "先在編輯器按儲存，再到瀏覽器重新整理。",
+    "success": "剛改的句子出現在預覽中。",
+    "recovery": "核對兩邊的資料夾位置；常見原因是改到了另一份下載檔。",
+    "aliases": "重新整理 更新 儲存 沒變"
+  },
+  {
+    "goal": "讓副檔名回到瀏覽器認得的格式。",
+    "before": "打開檔案管理員並顯示副檔名。",
+    "example": "把 index.html.txt 更名為 index.html。",
+    "success": "完整檔名只以 .html 結尾。",
+    "recovery": "在記事本「另存新檔」時將檔案類型選成「所有檔案」。",
+    "aliases": "副檔名 txt 純文字"
+  },
+  {
+    "goal": "替首頁準備一個自己的公開專案。",
+    "before": "登入你有權使用的 GitHub 帳號，備妥可公開範本。",
+    "example": "專案可取名 brand-site，選 Public。",
+    "success": "進到專案首頁，看得到自己的專案名稱。",
+    "recovery": "名稱已被自己的其他專案使用時，換成 brand-site-demo。",
+    "aliases": "repository repo 新增 專案"
+  },
+  {
+    "goal": "讓 index.html 出現在專案最外層。",
+    "before": "開啟自己的專案首頁。",
+    "example": "在 Add file 選 Upload files，只拖入首頁檔案。",
+    "success": "待上傳清單看得到 index.html。",
+    "recovery": "若拖成整個資料夾，先移除待上傳項目，再單獨選取首頁。",
+    "aliases": "拖曳 upload 上傳"
+  },
+  {
+    "goal": "替剛上傳的首頁留下一筆版本。",
+    "before": "先確認待上傳的檔案和內容。",
+    "example": "版本說明可寫「放上第一版品牌首頁」。",
+    "success": "返回專案檔案列表時，看得到剛存的首頁與版本說明。",
+    "recovery": "若列表沒有檔案，回到上傳畫面確認已按 Commit changes。",
+    "aliases": "commit 提交 版本 儲存"
+  },
+  {
+    "goal": "告訴 GitHub 要從哪裡產生公開頁。",
+    "before": "使用自己可管理、已有檔案的公開專案。",
+    "example": "到 Settings 的 Pages，把 Source 選為 Deploy from a branch。",
+    "success": "頁面出現可選擇分支和資料夾的欄位。",
+    "recovery": "找不到 Settings 時先確認目前開的是自己的專案。",
+    "aliases": "設定 settings source pages"
+  },
+  {
+    "goal": "選到真正存有首頁的資料夾。",
+    "before": "確認 index.html 位於 main 分支最外層。",
+    "example": "在 Pages 選 main 和 /(root)，再按 Save。",
+    "success": "重新進入設定仍顯示剛儲存的來源。",
+    "recovery": "若檔案其實在另一層，先把首頁移到所選的發布資料夾。",
+    "aliases": "根目錄 branch root main"
+  },
+  {
+    "goal": "拿到訪客實際瀏覽的品牌網址。",
+    "before": "等 Pages 完成第一次部署。",
+    "example": "從 Visit site 開啟網站，再複製網址列。",
+    "success": "網址開啟後直接呈現品牌首頁。",
+    "recovery": "看到檔案列表代表複製到專案網址，回到 Pages 找 Visit site。",
+    "aliases": "公開網址 連結 visit site 分享"
+  },
+  {
+    "goal": "在另一部裝置確認誰都看得到。",
+    "before": "將公開網址傳到自己的手機。",
+    "example": "在手機的私密瀏覽視窗開啟後，按「看開放時間」。",
+    "success": "沒有登入也能看見店名、時段並操作按鈕。",
+    "recovery": "若手機開到舊版，核對網址與最新部署的完成狀態。",
+    "aliases": "無痕 手機 訪客 驗收"
+  },
+  {
+    "goal": "找出網站回傳找不到頁面的原因。",
+    "before": "開啟專案的 Pages 設定和檔案列表。",
+    "example": "比對發布來源與首頁檔名，小寫 index.html 應位於指定位置。",
+    "success": "再次開啟 Visit site 時出現首頁。",
+    "recovery": "若剛發布，先看部署是否完成；已完成才回查路徑與大小寫。",
+    "aliases": "找不到頁面 404 錯誤"
+  },
+  {
+    "goal": "確認不碰滑鼠也能找到主要操作。",
+    "before": "用桌機開啟自己的頁面，把滑鼠放到旁邊。",
+    "example": "按 Tab 移到「看開放時間」，再按 Enter。",
+    "success": "看得到焦點框，按鍵啟動後到達正確區段。",
+    "recovery": "焦點消失時檢查樣式是否移除了 outline，替連結加上明顯的 focus-visible。",
+    "aliases": "鍵盤 焦點 tab 無障礙"
+  },
+  {
+    "goal": "讓首頁照片穩定出現，方便手機閱讀。",
+    "before": "使用一張有權公開的圖片，先記下原本的尺寸。",
+    "example": "輸出適合顯示寬度的 WebP，並填寫對應的 width、height。",
+    "success": "慢速預覽中，照片出現前後的下方文字位置穩定。",
+    "recovery": "若照片變形，先核對長寬比，再設定寬度自適應和高度自動。",
+    "aliases": "照片 圖片 壓縮 跑版 webp"
+  },
+  {
+    "goal": "用同一件任務判斷改版有沒有幫助。",
+    "before": "選一個訪客任務，先記錄原版的觀察。",
+    "example": "請人找開放時間，記錄完成與否、耗時和點錯次數。",
+    "success": "兩版本有條件相同的紀錄，可指出哪一步變容易。",
+    "recovery": "若同時改了多處，下次先單改一處並記錄測試條件。",
+    "aliases": "比較 數據 測試 改版"
+  }
+]

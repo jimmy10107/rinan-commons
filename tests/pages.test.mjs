@@ -67,7 +67,9 @@ test('passport preview stays private while the production passport is indexable 
 });
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
-  assert.equal(htmlFiles.length, 25);
+  const lessons = JSON.parse(readFileSync(new URL('../app/brand-guide/films.json', import.meta.url), 'utf8'));
+  assert.equal(htmlFiles.length, 25 + lessons.length);
+  for (const { id } of lessons) assert.ok(htmlFiles.includes(path.join(root, 'brand-guide/lesson', id, 'index.html')));
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);

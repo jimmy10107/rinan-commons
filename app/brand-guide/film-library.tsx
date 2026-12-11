@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import films from './films.json';
+import notes from './lesson-notes.json';
 import { sitePath } from '../site-path';
 
 const groups = ['打開範本', '換上品牌', '發布網址', '驗收與改版'];
@@ -32,8 +33,9 @@ export function FilmLibrary() {
     document.addEventListener('click', followClick);
     return () => {window.removeEventListener('hashchange',followHash);document.removeEventListener('click', followClick);};
   }, []);
-  const term=query.trim().toLocaleLowerCase();
-  const visible=films.filter(f=>term ? [f.title,...f.steps].join(' ').toLocaleLowerCase().includes(term) : f.group===group);
+  const normalize=(value:string)=>value.normalize('NFKC').toLocaleLowerCase().trim();
+  const term=normalize(query);
+  const visible=films.filter((f,i)=>term ? term.split(/\s+/).every(word=>normalize([f.title,notes[i].aliases,...f.steps].join(' ')).includes(word)) : f.group===group);
   const first=films.find(f=>f.group===group)!;
   function play(film: Film) {
     select(film); setState('loading'); retry(n=>n+1);
@@ -62,10 +64,10 @@ export function FilmLibrary() {
       <details className="film-script"><summary>直接讀本章的操作分鏡</summary>
         {films.filter(f=>f.group===group).map(f=><div key={f.id}><h3>{f.title}</h3><ol>{f.steps.map(t=><li key={t}>{t}</li>)}</ol></div>)}
       </details>
-      <noscript><p>可直接開啟獨立影片。</p>{films.map(f=><a key={f.id} href={media(f.id,'mp4')}>{f.title}</a>)}</noscript>
-      <div className="film-search"><label htmlFor="film-search">找操作</label><input id="film-search" type="search" placeholder="輸入檔名、404 或手機" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" onClick={()=>setQuery('')}>清除搜尋</button>}</div>
-      <p aria-live="polite" className="guide-note">{term?'全站影片搜尋':'本章'} · {visible.length} 支{!visible.length?'。可縮短關鍵字，例如「檔名」。':''}</p>
-      <ul className="film-list">{visible.map(f=><li key={f.id}><button type="button" aria-pressed={selected?.id===f.id} data-rinan-control={'guide_film_'+f.id} onClick={()=>play(f)}><span>{selected?.id===f.id?'已選 · ':''}{f.title}</span><small>{f.seconds} 秒</small></button></li>)}</ul>
+      <noscript><p>逐課文字教學與影片</p>{films.map(f=><a key={f.id} href={sitePath('/brand-guide/lesson/'+f.id+'/')}>{f.title}</a>)}</noscript>
+      <div className="film-search"><label htmlFor="film-search">搜尋全部 24 支短片</label><input id="film-search" type="search" placeholder="輸入檔名、404 或手機" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" onClick={()=>setQuery('')}>清除搜尋</button>}</div>
+      <p aria-live="polite" className="guide-note">{term?'全部短片搜尋':'本章'} · {visible.length} 支{!visible.length?'。可縮短關鍵字，例如「檔名」。':''}</p>
+      <ul className="film-list">{visible.map(f=><li key={f.id}><button type="button" aria-pressed={selected?.id===f.id} data-rinan-control={'guide_film_'+f.id} onClick={()=>play(f)} aria-label={'播放：'+f.title}><span>{selected?.id===f.id?'已選 · ':''}{f.title}</span><small>{f.seconds} 秒</small></button><a className="film-read" href={sitePath('/brand-guide/lesson/'+f.id+'/')} aria-label={'圖文步驟：'+f.title}>圖文步驟</a></li>)}</ul>
     </div>
   </section>;
 }
