@@ -11,16 +11,25 @@ type State='idle'|'loading'|'ready'|'error'|'refining'|'refine-error';
 const places:Record<string,string>={casuarina:'海風裡的枝梢',rice:'田間的稻穗',taro:'舒展的盾形葉',koelreuteria:'換季的樹色',saccharum:'河床的銀白穗',broussonetia:'路旁的葉與果'};
 const focus:Record<string,string>={casuarina:'細看綠色小枝的節段，再找找木質果序上的裂口。',rice:'沿著分枝往下看，穀粒各自掛在細梗上。',taro:'從葉面中央往外看，細脈順著彎曲的葉面展開。',koelreuteria:'近看三瓣蒴果的紙質表面，再回到複葉的排列。',saccharum:'靠近銀白花序，看看分枝間細細的長毛。',broussonetia:'比較葉面的粗糙感，以及熟果上密集的橙紅突起。'};
 const urls:Record<string,{title:string,url:string}>={casuarina:{title:'NParks｜Casuarina equisetifolia',url:'https://www.nparks.gov.sg/florafaunaweb/flora/2/7/2793'},rice:{title:'Julius Kühn-Institut｜BBCH 生育期圖譜',url:'https://www.julius-kuehn.de/media/Veroeffentlichungen/bbch%20epaper%20en/page.pdf'},taro:{title:'NC State Extension｜Colocasia esculenta',url:'https://plants.ces.ncsu.edu/plants/colocasia-esculenta/'},koelreuteria:{title:'中央研究院｜數位典藏植物資料',url:'https://digiarch.sinica.edu.tw/content/subject/resource_content.jsp?id=442'},saccharum:{title:'中國植物志｜甜根子草',url:'https://db.kib.ac.cn/CNFlora/SearchResult.aspx?cpni=CPNI-233-12069'},broussonetia:{title:'NC State Extension｜Broussonetia papyrifera',url:'https://plants.ces.ncsu.edu/plants/broussonetia-papyrifera/'}};
+// Observations tied to modeled states, not equal-duration steps.
+const observations:Record<string,{question:string,macro:string,cues:string[],details:string[]}>={
+ casuarina:{question:'細細的枝條，怎麼長成一棵海岸樹？',macro:'看枝節與木質果序',cues:['細枝冒出','枝條增加','樹冠展開','木質果序','老枝更新'],details:['從幼苗細小的綠色枝條開始觀察。','枝條逐漸增加，樹形開始展開。','看看成樹垂拂的枝梢與樹冠。','在枝梢間找找木質果序。','比較新舊枝條，木麻黃並非整株落葉。']},
+ rice:{question:'稻穗是什麼時候長出來的？',macro:'看一粒粒稻穀',cues:['細長新葉','基部多枝','稻穗抽出','穀粒充實','稻穗黃熟'],details:['秧苗以細長綠葉為主，還沒有稻穗。','從植株基部長出更多分蘗，葉叢變密。','穗從葉鞘抽出，開始開花。','穀粒逐漸充實，穗部重量增加。','稻穗轉黃、逐漸低垂，不等於病態枯萎。']},
+ taro:{question:'芋葉如何從一片小葉，長成大大的葉傘？',macro:'看葉背與放射葉脈',cues:['小葉冒出','葉片展開','葉柄伸長','塊莖膨大','老葉退化'],details:['新芽剛長出，小葉尚未完全展開。','葉片舒展，盾形輪廓逐漸清楚。','大葉與長葉柄形成層次，看看整株葉面的方向。','此時地下塊莖持續膨大；外觀仍以葉片為主，不能只靠葉形辨認。','老葉逐漸黃化或下垂，觀察新舊葉的差異。']},
+ koelreuteria:{question:'樹上的黃色和紅色，都是花嗎？',macro:'看黃花與三瓣蒴果',cues:['幼小葉片','複葉展開','黃色小花','紅色蒴果','葉片掉落'],details:['幼苗先長出葉片與細枝。','樹冠展開，留意複葉的排列。','樹冠出現黃色小花。','紅色部分主要是膨大的蒴果，而不是紅花。','落葉期樹冠變疏，枝幹更容易看見。']},
+ saccharum:{question:'河床上的草，怎麼變成銀白色？',macro:'看花穗上的細毛',cues:['細葉冒出','草稈成叢','花穗伸出','銀白細毛','枯穗褐化'],details:['新芽與狹長葉從基部長出。','多根草稈形成一叢，留意葉片排列。','花序逐漸從草叢上方伸出。','銀白色的細毛讓成熟花序看起來蓬鬆。','花穗轉為較乾的色澤，與銀白期比較。']},
+ broussonetia:{question:'同一棵構樹，葉子的形狀都一樣嗎？',macro:'看裂葉與橙紅果序',cues:['幼小葉片','不同葉形','雌花成球','橙紅果序','葉片掉落'],details:['從幼苗的葉片與細小枝條開始。','比較全緣與裂葉，同株可能出現不同葉形。','雌株出現球狀雌花序。','果序成熟轉為橙紅色，留意表面突起。','落葉後枝條更明顯；這套花果模型以雌株為例。']}
+};
 const assetURL=(file:string)=>sitePath('/plants/'+file);
 const mb=(bytes:number)=>(bytes/1048576).toFixed(1)+' MB';
 export default function PlantExplorer(){
  const [index,setIndex]=useState(2),[stage,setStage]=useState(2),[mode,setMode]=useState<'macro'|'whole'>('whole'),[quality,setQuality]=useState<'auto'|'lite'|'balanced'|'detail'>('auto');
- const [active,setActive]=useState(false),[status,setStatus]=useState<State>('idle'),[rotating,setRotating]=useState(false),[backlit,setBacklit]=useState(false),[wire,setWire]=useState(false),[dark,setDark]=useState(false),[references,setReferences]=useState(false),[snapshotting,setSnapshotting]=useState(false),[mounted,setMounted]=useState(0),[zoomed,setZoomed]=useState(false),[shown,setShown]=useState(''),[generation,setGeneration]=useState(0);
+ const [active,setActive]=useState(false),[status,setStatus]=useState<State>('idle'),[rotating,setRotating]=useState(false),[backlit,setBacklit]=useState(false),[wire,setWire]=useState(false),[dark,setDark]=useState(false),[references,setReferences]=useState(false),[snapshotting,setSnapshotting]=useState(false),[mounted,setMounted]=useState(0),[zoomed,setZoomed]=useState(false),[generation,setGeneration]=useState(0);
  const [handoff,setHandoff]=useState(false),[playing,setPlaying]=useState(false),[frame,setFrame]=useState(0),[elapsed,setElapsed]=useState(0),[replay,setReplay]=useState(0);
  const [offline,setOffline]=useState(false),[reduced,setReduced]=useState(false),[snapshotMessage,setSnapshotMessage]=useState(''),[filmPreparing,setFilmPreparing]=useState(false),[filmMessage,setFilmMessage]=useState('');
  const filmRequest=useRef(0);
- const host=useRef<HTMLDivElement>(null),viewer=useRef<PlantViewer|null>(null),keyRef=useRef(''),selectionRef=useRef({quality});selectionRef.current={quality};
- const plant=assets[index],base=mode==='macro'?plant.organ:plant.stages[stage];
+ const sceneRef=useRef<HTMLDivElement>(null),host=useRef<HTMLDivElement>(null),dragStart=useRef<{x:number,y:number}|null>(null),dragTracked=useRef(''),viewer=useRef<PlantViewer|null>(null),keyRef=useRef(''),selectionRef=useRef({quality});selectionRef.current={quality};
+ const plant=assets[index],observation=observations[plant.id],base=mode==='macro'?plant.organ:plant.stages[stage];
  const asset=quality==='lite'||quality==='auto'&&!zoomed?base.lite:mode==='macro'&&(quality==='detail'||quality==='auto'&&zoomed)?plant.detail:base;
  const key=plant.id+':'+mode+':'+stage;
  const frameURL=(n:number)=>assetURL('frames/'+plant.id+'_'+String(n+1).padStart(2,'0')+'.svg');
@@ -29,7 +38,7 @@ export default function PlantExplorer(){
  const downloadAsset=playing?plant.stages[frame].lite:asset;
  const modelReady=active&&['ready','refining','refine-error'].includes(status);
  const ready=modelReady&&!playing;
- const heading=mode==='macro'?'葉與花果特寫':plant.stages[onStage].label;
+ const heading=mode==='macro'?observation.macro:plant.stages[onStage].label;
  useEffect(()=>{
   const params=new URLSearchParams(location.search),i=assets.findIndex(p=>p.id===params.get('plant'));
   if(i>=0){setIndex(i);setDark(i===4);}
@@ -41,6 +50,17 @@ export default function PlantExplorer(){
   syncMotion();syncNetwork();motion.addEventListener('change',syncMotion);window.addEventListener('online',syncNetwork);window.addEventListener('offline',syncNetwork);
   return()=>{filmRequest.current++;motion.removeEventListener('change',syncMotion);window.removeEventListener('online',syncNetwork);window.removeEventListener('offline',syncNetwork);};
  },[]);
+ // No mandatory start button: prepare one light model when the viewer is visible.
+ // Data saver, offline and slow connections retain static comparison until requested.
+ useEffect(()=>{
+  if(!sceneRef.current||!allowBackgroundModels())return;
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)&&!document.hidden&&allowBackgroundModels()){
+    observer.disconnect();setActive(true);setStatus('loading');
+   }
+  },{rootMargin:'0px',threshold:.1});
+  observer.observe(sceneRef.current);return()=>observer.disconnect();
+ },[]);
  useEffect(()=>{
   if(!active)return;let stopped=false;setStatus('loading');
   import('./renderer').then(({createPlantViewer})=>{
@@ -50,7 +70,7 @@ export default function PlantExplorer(){
   }).catch(()=>{if(!stopped)setStatus('error');});
   return()=>{stopped=true;viewer.current?.destroy();viewer.current=null;};
  },[active,generation]);
- // Opt-in film: no model or five-frame download before visitors choose to explore.
+ // Opt-in film: comparison is visible; playback is never mandatory.
  useEffect(()=>{
   if(!playing)return;let last=performance.now(),time=0,raf=0,lastPercent=-1;
   function tick(now:number){
@@ -66,7 +86,7 @@ export default function PlantExplorer(){
   const target=quality==='auto'&&!allowBackgroundModels()?base.lite:asset;
   instance.retain([...plant.stages.map(s=>assetURL(s.lite.file)),...plant.stages.map(s=>assetURL(s.file)),assetURL(plant.organ.lite.file),assetURL(plant.organ.file),assetURL(plant.detail.file)]);
   const same=keyRef.current===key;keyRef.current=key;
-  void instance.load(assetURL(target.file),same).then(ok=>{if(!cancelled&&ok){setShown(target.file);trackInteraction('plant_model_ready',plant.id+':'+mode);}});
+  void instance.load(assetURL(target.file),same).then(ok=>{if(!cancelled&&ok){trackInteraction('plant_model_ready',plant.id+':'+mode);}});
   return()=>{cancelled=true;};
  },[key,quality,zoomed,mounted,active]);
  useEffect(()=>{viewer.current?.rotate(rotating&&!playing&&!reduced);},[rotating,status,playing,reduced]);
@@ -86,7 +106,7 @@ export default function PlantExplorer(){
  }
  function cancelFilmPreparation(){filmRequest.current++;setFilmPreparing(false);setFilmMessage('');}
  function resetSelection(){
-  cancelFilmPreparation();setHandoff(false);setPlaying(false);setQuality('auto');setZoomed(false);setShown('');setRotating(false);setSnapshotMessage('');
+  cancelFilmPreparation();setHandoff(false);setPlaying(false);setQuality('auto');setZoomed(false);setRotating(false);setSnapshotMessage('');
   if(active)setStatus('loading');
  }
  function select(i:number){
@@ -134,35 +154,44 @@ export default function PlantExplorer(){
   }catch{setSnapshotMessage('無法儲存視角，請稍後重試，或下載 SVG。');}finally{setSnapshotting(false);}
  }
  const showFilm=playing||(handoff&&modelReady);
+ function trackDrag(){if(dragTracked.current===key)return;dragTracked.current=key;trackInteraction('plant_controls','drag:'+plant.id);}
+
  return <section data-intro={playing} data-handoff={handoff} className="plant-observatory" aria-label="植物模型探索">
   <div className="plant-picker" role="group" aria-label="選擇植物">{assets.map((p,i)=><button key={p.id} aria-pressed={i===index} className={i===index?'selected':''} onClick={()=>select(i)}><img src={assetURL('previews/'+p.id+'-480.webp')} alt="" width={64} height={64} loading="lazy" decoding="async"/><span>{p.name}</span><span className="plant-selected-mark" aria-hidden="true">{i===index?'✓':''}</span></button>)}</div>
   <div className="plant-workbench">
    <div className="plant-visual-column">
     <div className="plant-identity"><div><p className="plant-place">{places[plant.id]}</p><h2>{plant.name}</h2><p className="plant-latin" lang="la">{plant.latin}</p></div><span className="plant-count">{String(index+1).padStart(2,'0')} / 06</span></div>
-    <div className="plant-modes" role="group" aria-label="觀察範圍"><button aria-pressed={mode==='whole'} onClick={()=>selectMode('whole')}>全株生長</button><button aria-pressed={mode==='macro'} onClick={()=>selectMode('macro')}>葉與花果特寫</button></div>
-    <div className="plant-scene" data-state={status} data-dark={dark&&active}>
+    <div className="plant-stage-block">
+     <div className="plant-stage-heading"><div><p className="plant-section-label">五個生長樣貌</p><h3>{observation.question}</h3></div>{!reduced&&<button className="plant-film-button" onClick={play}>{playing?'■ 停止':filmPreparing?'取消準備':'▷ 看完整變化'}{!playing&&!filmPreparing&&<small>12 秒</small>}</button>}</div>
+     <div className="plant-stages" role="group" aria-label={plant.name+'的五個生長樣貌，選擇圖片放大觀察'}>{plant.stages.map((s,i)=><button key={s.label} aria-pressed={mode==='whole'&&onStage===i} onClick={()=>selectStage(i)} aria-label={s.label+'：'+observation.cues[i]}><span className="plant-stage-image" data-dark={plant.id==='saccharum'}><img src={frameURL(i)} alt="" width={100} height={104} decoding="async" loading="lazy"/><span className="plant-stage-check" aria-hidden="true">{mode==='whole'&&onStage===i?'✓':''}</span></span><strong>{s.label}</strong><small>{observation.cues[i]}</small></button>)}</div>
+     <p className="plant-stage-explanation" aria-live={playing?'off':'polite'}>{mode==='macro'?focus[plant.id]:observation.details[onStage]}</p>
+    </div>
+    <div className="plant-scene" ref={sceneRef} data-state={status} data-dark={dark&&active}
+     onPointerDown={e=>{if(ready&&e.target instanceof HTMLCanvasElement)dragStart.current={x:e.clientX,y:e.clientY};}}
+     onPointerMove={e=>{const p=dragStart.current;if(ready&&p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>8){trackDrag();dragStart.current=null;}}}
+     onPointerUp={()=>{dragStart.current=null;}} onPointerCancel={()=>{dragStart.current=null;}}>
      <div ref={host} className="plant-canvas-host" style={{opacity:playing||!modelReady?0:1,pointerEvents:playing||!modelReady?'none':undefined}} hidden={!active||status==='error'}/>
      {!ready&&!showFilm&&<img className="plant-poster" src={poster} srcSet={mode==='macro'?assetURL('previews/'+plant.id+'-480.webp')+' 480w, '+poster+' 960w':undefined} sizes="(max-width:760px) 100vw, 65vw" alt={plant.name+'｜'+heading+'的模型預覽'} width={720} height={720} fetchPriority="high" decoding="async"/>}
      {showFilm&&<div className={'plant-film'+(!playing&&modelReady?' plant-film-release':'')} aria-label="植物生長影格動畫">{plant.stages.map((s,i)=><img key={s.label} src={frameURL(i)} className={i===frame?'current':''} alt={i===frame?plant.name+'・'+s.label:''} aria-hidden={i!==frame} width={1000} height={1040} fetchPriority={i===0?'high':'auto'}/>)}</div>}
-     <span className="plant-scene-label">{heading}{mode==='whole'?' · '+(onStage+1)+' / 5':''}</span>
+     <span className="plant-scene-label">{heading}</span>
      {playing&&<div className="plant-film-track" role="progressbar" aria-label="生長影格播放進度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed*100)}><i style={{transform:'scaleX('+elapsed+')'}}/></div>}
-     {ready&&<span className="plant-image-caption">拖曳旋轉・雙指縮放</span>}
+     {ready&&<span className="plant-image-caption">↔ 拖動植物，換個角度看</span>}
     </div>
     <div className="plant-primary-actions">
-     {playing?<button className="plant-primary" onClick={()=>selectStage(frame)}>■ 停在這個階段</button>:active&&status==='error'?<button className="plant-primary" onClick={start3D}>重試 3D</button>:active?<button className="plant-primary" onClick={stop}>{status==='loading'?'取消載入':'回到圖片'}</button>:<button className="plant-primary" onClick={start3D}>◉ 旋轉看 3D</button>}
-     {mode==='whole'&&!playing&&!reduced&&<button className="plant-secondary" onClick={play}>{filmPreparing?'取消準備動畫':'▷ 看生長動畫'} {!filmPreparing&&<small>12 秒</small>}</button>}
+     {mode==='macro'?<button className="plant-primary" onClick={()=>selectMode('whole')}>← 回到全株</button>:<button className="plant-primary" onClick={()=>selectMode('macro')}>⌕ {observation.macro} →</button>}
+     {!active&&!playing&&<button className="plant-secondary" onClick={start3D}>開啟可旋轉模型</button>}
+     {active&&status==='error'&&!playing&&<button className="plant-secondary" onClick={start3D}>重試 3D</button>}
     </div>
     {filmPreparing&&<p className="plant-message" role="status">正在準備生長影格…</p>}{filmMessage&&<p className="plant-message" role="alert">{filmMessage}</p>}
     {offline&&<p className="plant-message" role="status">目前離線。已快取的內容仍可能可用，連線後可重試。</p>}
-    {active&&!playing&&<p className="plant-message" role={status==='error'?'alert':'status'}>{status==='loading'?'正在載入 3D，圖片仍可瀏覽。':status==='error'?'3D 暫時無法顯示，可重試或繼續看圖片。':status==='refining'?'正在補載細節…':status==='refine-error'?'精細模型載入失敗，仍可操作目前模型。':shown.includes('-lite')?'輕量 3D 已就緒':'3D 已就緒'}</p>}
-    {mode==='whole'&&<div className="plant-stage-block"><p className="plant-section-label">選擇生長階段</p><div className="plant-stages" role="group" aria-label={plant.name+'的生長狀態'}>{plant.stages.map((s,i)=><button key={s.label} aria-pressed={onStage===i} onClick={()=>selectStage(i)}><small>{String(i+1).padStart(2,'0')}</small><span>{s.label}</span></button>)}</div></div>}
-    {ready&&<div className="plant-view-controls" role="group" aria-label="3D 視角與縮放"><div><button onClick={()=>{viewer.current?.view('front');trackInteraction('plant_controls','front');}}>正面</button><button onClick={()=>{viewer.current?.view('back');trackInteraction('plant_controls','back');}}>葉背</button><button onClick={()=>{viewer.current?.view('side');trackInteraction('plant_controls','side');}}>側面</button></div><div><button aria-label="放大模型" onClick={()=>viewer.current?.zoom(.78)}>＋</button><button aria-label="縮小模型" onClick={()=>viewer.current?.zoom(1.28)}>－</button></div></div>}
+    {active&&!playing&&<p className="plant-message" role={status==='error'?'alert':'status'}>{status==='loading'?'正在準備可旋轉模型，已可切換上方圖片。':status==='error'?'3D 暫時無法顯示，可重試或繼續看圖片。':status==='refining'?'正在補載細節…':status==='refine-error'?'精細模型載入失敗，仍可操作目前模型。':'可拖動植物或使用下方視角工具。'}</p>}
+    {ready&&<div className="plant-view-controls" role="group" aria-label="3D 視角與縮放"><div><button onClick={()=>{viewer.current?.view('front');trackInteraction('plant_controls','front');}}>正面</button><button onClick={()=>{viewer.current?.view('back');trackInteraction('plant_controls','back');}}>葉背</button><button onClick={()=>{viewer.current?.view('side');trackInteraction('plant_controls','side');}}>側面</button></div><div><button aria-label="放大模型" onClick={()=>{viewer.current?.zoom(.78);trackInteraction('plant_controls','zoom_in');}}>＋</button><button aria-label="縮小模型" onClick={()=>{viewer.current?.zoom(1.28);trackInteraction('plant_controls','zoom_out');}}>－</button></div></div>}
    </div>
    <aside className="plant-info">
-    <p className="plant-section-label">找找看</p><h3>{mode==='macro'?'靠近一點':heading}</h3><p className="plant-focus">{focus[plant.id]}</p>
-    <button className="plant-reference-thumb" onClick={()=>{setReferences(true);requestAnimationFrame(()=>document.getElementById('plant-reference-heading')?.focus());}}><img src={assetURL(plant.photos[onStage%plant.photos.length].file)} alt={plant.name+"的參考照片"} width={360} height={220} loading="lazy" decoding="async"/><span><strong>對照真實照片 ↗</strong><small>{plant.photos[onStage%plant.photos.length].author} · {plant.photos[onStage%plant.photos.length].license}</small></span></button>
+    <p className="plant-section-label">從模型回到真實植物</p>
+    <button className="plant-reference-thumb" onClick={()=>{setReferences(true);requestAnimationFrame(()=>document.getElementById('plant-reference-heading')?.focus());}}><img src={assetURL(plant.photos[onStage%plant.photos.length].file)} alt={plant.name+"的參考照片"} width={360} height={220} loading="lazy" decoding="async"/><span><strong>形態參考圖 ↗</strong><small>{plant.photos[onStage%plant.photos.length].author} · {plant.photos[onStage%plant.photos.length].license}</small></span></button>
     <details className="plant-disclosure"><summary>認識這株植物</summary><p className="plant-note">{plant.note}</p><p>學名：<i lang="la">{plant.latin}</i></p><p>五個觀察姿態並非等長生長時間；以實株觀察為準。</p></details>
-    {active&&<details className="plant-disclosure" ><summary>進階 3D 工具</summary><div className="plant-advanced-controls" role="group" aria-label="進階觀察工具"><button disabled={!ready} aria-pressed={dark} onClick={()=>setDark(!dark)}>深色背景</button><button disabled={!ready} aria-pressed={wire} onClick={()=>setWire(!wire)}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>setBacklit(!backlit)}>逆光</button>{!reduced&&<button disabled={!ready} aria-pressed={rotating} onClick={()=>setRotating(!rotating)}>{rotating?'停止旋轉':'自動旋轉'}</button>}</div><label className="plant-quality">模型細節<select value={quality} disabled={playing||status==='loading'} onChange={e=>{setQuality(e.target.value as typeof quality);setZoomed(false);}}><option value="auto">自動・放大時補載</option><option value="lite">輕量（{mb(base.lite.bytes)}）</option><option value="balanced">細緻（{mb(base.bytes)}）</option>{mode==='macro'&&<option value="detail">精細（{mb(plant.detail.bytes)}）</option>}</select></label><p>慢速連線或省流量模式下，自動設定使用輕量模型。</p></details>}
+    {active&&<details className="plant-disclosure" ><summary>進階 3D 工具</summary><button className="plant-static-button" onClick={stop}>{status==='loading'?'取消模型載入':'只看圖片（省流量）'}</button><div className="plant-advanced-controls" role="group" aria-label="進階觀察工具"><button disabled={!ready} aria-pressed={dark} onClick={()=>setDark(!dark)}>深色背景</button><button disabled={!ready} aria-pressed={wire} onClick={()=>setWire(!wire)}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>setBacklit(!backlit)}>逆光</button>{!reduced&&<button disabled={!ready} aria-pressed={rotating} onClick={()=>setRotating(!rotating)}>{rotating?'停止旋轉':'自動旋轉'}</button>}</div><label className="plant-quality">模型細節<select value={quality} disabled={playing||status==='loading'} onChange={e=>{setQuality(e.target.value as typeof quality);setZoomed(false);}}><option value="auto">自動・放大時補載</option><option value="lite">輕量（{mb(base.lite.bytes)}）</option><option value="balanced">細緻（{mb(base.bytes)}）</option>{mode==='macro'&&<option value="detail">精細（{mb(plant.detail.bytes)}）</option>}</select></label><p>慢速連線或省流量模式下，自動設定使用輕量模型。</p></details>}
     <details className="plant-disclosure"><summary>下載模型與圖片</summary><div className="plant-actions"><a href={assetURL(downloadAsset.file)} download={plant.id+'-'+(mode==='macro'?'macro':onStage+1)+'.glb'} onClick={()=>trackInteraction('plant_download','glb:'+plant.id)}>3D 模型 GLB <small>{mb(downloadAsset.bytes)}</small></a>{mode==='whole'&&<a href={assetURL('svg/'+plant.id+'_'+String(onStage+1).padStart(2,'0')+'.svg')} download onClick={()=>trackInteraction('plant_download','svg:'+plant.id)}>向量圖 SVG</a>}<button disabled={!ready||snapshotting} onClick={snapshot}>{snapshotting?'正在儲存…':'目前視角 PNG'}</button></div><p>{!ready?'開啟 3D 後可儲存目前視角。':'可儲存目前的 3D 視角。'}模型為美術重建，可用於支援 glTF 的三維軟體。</p>{snapshotMessage&&<p role="status">{snapshotMessage}</p>}</details>
    </aside>
   </div>
