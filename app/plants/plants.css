@@ -147,3 +147,37 @@
 @media (prefers-reduced-motion: reduce) {
   .plants-page .plant-observatory button, .plants-page .plant-canvas-host, .plants-page .plant-film, .plants-page .plant-film img { transition: none; }
 }
+
+/* V7: a visual sequence conveys the differences before any interaction. */
+.plants-page .plant-stage-block { margin: 0 0 14px; }
+.plants-page .plant-stage-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; }
+.plants-page .plant-stage-heading .plant-section-label { margin:0 0 3px; }
+.plants-page .plant-stage-heading h3 { font:500 clamp(17px,2vw,22px)/1.5 var(--serif,serif); margin:0; }
+.plants-page .plant-observatory .plant-film-button { flex:none; font-size:13px; padding:8px 10px; white-space:normal; text-align:center; }
+.plants-page .plant-film-button small { display:block; font-size:11px; color:var(--plant-muted); }
+.plants-page .plant-stages { gap:7px; }
+.plants-page .plant-stages button { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; min-width:0; min-height:44px; padding:4px; gap:4px; text-align:center; line-height:1.4; }
+.plants-page .plant-stage-image { position:relative; display:block; width:100%; aspect-ratio:1/1.04; background:var(--plant-stage); border-radius:4px; overflow:hidden; }
+.plants-page .plant-stage-image[data-dark=true] { background:#17231c; }
+.plants-page .plant-stage-image img { display:block; width:100%; height:100%; object-fit:contain; }
+.plants-page .plant-stage-check { position:absolute; top:3px; right:3px; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--plant-green); color:white; font-size:12px; }
+.plants-page .plant-stage-check:empty { display:none; }
+.plants-page .plant-stages strong { font-size:13px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
+.plants-page .plant-stages small { font-size:12px; line-height:1.35; padding-bottom:3px; }
+.plants-page .plant-stage-explanation { margin:10px 0 0; min-height:2.8em; line-height:1.55; font-size:14px; color:var(--plant-text); }
+.plants-page .plant-info { padding-top:12px; }
+.plants-page .plant-observatory .plant-static-button { display:block; width:100%; margin-bottom:10px; font-size:13px; }
+.plants-page .plant-scene[data-state=ready] .plant-canvas-host canvas { cursor:grab; }
+.plants-page .plant-scene[data-state=ready] .plant-canvas-host canvas:active { cursor:grabbing; }
+@media(max-width:760px){
+ .plants-page .plant-stage-heading { gap:8px; }
+ .plants-page .plant-stage-heading h3 { font-size:17px; line-height:1.4; }
+ .plants-page .plant-observatory .plant-film-button { font-size:12px; padding:6px; max-width:108px; }
+ .plants-page .plant-stages { gap:4px; }
+ .plants-page .plant-stages button { padding:3px; gap:3px; }
+ .plants-page .plant-stages strong { font-size:12px; }
+ .plants-page .plant-stages small { font-size:11px; }
+ .plants-page .plant-stage-check { width:17px; height:17px; top:2px; right:2px; }
+ .plants-page .plant-stage-explanation { font-size:13px; margin-top:8px; }
+ .plants-page .plant-scene { height:clamp(280px,42svh,420px); }
+}
