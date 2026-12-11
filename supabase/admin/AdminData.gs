@@ -15,6 +15,7 @@ function doGet(e) {
   if (p.key !== ADMIN_DATA_KEY) return adminJson_({ ok: false, error: '金鑰不對' });
   const out = { ok: true, generated_at: new Date().toISOString(), errors: {} };
   const tasks = {
+    w01_sheet: adminW01_,
     field_sheet: adminField_,
     badge_live: adminBadge_,
     sales_live: adminSales_,
@@ -52,6 +53,20 @@ function adminCol_(head, name, prefix) {
   const r = head.map(adminCell_);
   const i = prefix ? r.findIndex(function (c) { return c.indexOf(name) === 0; }) : r.indexOf(name);
   return i;
+}
+
+// 牆 1：W01_累積人次 的指標區（累積人次＝植生牆互動＋來訪流水帳、目標、統計起點、每週人次），只有數字與說明
+function adminW01_() {
+  const sh = SpreadsheetApp.openById(WALL_BOOK_ID).getSheetByName('W01_累積人次');
+  if (!sh) throw new Error('找不到 W01_累積人次 分頁');
+  const rows = sh.getRange('A6:H12').getDisplayValues();
+  return rows.filter(function (r) { return adminCell_(r[0]); }).map(function (r) {
+    const t = adminCell_(r[2]).replace(/,/g, '');
+    return {
+      metric_key: adminCell_(r[0]), label: adminCell_(r[1]), value: t === '' || isNaN(Number(t)) ? null : Number(t),
+      unit: adminCell_(r[3]), date: adminCell_(r[4]) || null, status: adminCell_(r[5]), source: adminCell_(r[6]), note: adminCell_(r[7]),
+    };
+  });
 }
 
 // 牆 7：W07_田與溪 A12:F46（只有公開氣象、水位與稻作季節）
@@ -131,7 +146,7 @@ function adminSponsor_() {
 function testAdminData() {
   const r = JSON.parse(doGet({ parameter: { key: ADMIN_DATA_KEY } }).getContent());
   Logger.log(JSON.stringify({
-    field: r.field_sheet && r.field_sheet.length, badge: r.badge_live && r.badge_live.length,
+    w01: r.w01_sheet && r.w01_sheet.length, field: r.field_sheet && r.field_sheet.length, badge: r.badge_live && r.badge_live.length,
     sales: r.sales_live && r.sales_live.length, sponsor: r.sponsor_live && r.sponsor_live.length, errors: r.errors,
   }));
 }

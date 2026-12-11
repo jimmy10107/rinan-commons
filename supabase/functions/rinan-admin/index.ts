@@ -26,7 +26,14 @@ type Member = { email: string; display_name: string; role: Role; walls: number[]
 const ALL_WALLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const ROLE_LABEL: Record<Role, string> = { admin: '管理者', editor: '編輯者', viewer: '檢視者' };
 // 即時資料各屬於哪一面牆
-const LIVE_WALL: Record<string, number> = { field_sheet: 7, badge_live: 3, sales_live: 11, sponsor_live: 11 };
+const LIVE_WALL: Record<string, number> = { w01_sheet: 1, field_sheet: 7, badge_live: 3, sales_live: 11, sponsor_live: 11 };
+
+// 牆 1：植生牆互動總數＝LINE 互動次數＋現場平板次數，直接從資料庫算（只取總數，不讀個人資料）
+async function plantWallTotal() {
+  const r = await sql<{ total: number }[]>`
+    select (coalesce((select sum(visit_count) from public.line_users), 0) + (select count(*) from public.kiosk_sessions))::int as total`;
+  return Number(r[0]?.total ?? 0);
+}
 
 class HttpError extends Error {
   status: number;
@@ -144,6 +151,22 @@ async function loadData(m: Member) {
     if (!canSee(m, wall)) continue;
     const v = (live as Record<string, unknown>)[id];
     liveOut[id] = Array.isArray(v) ? v : null;
+  }
+  // 累積人次＝植生牆互動（資料庫即時值）＋流水帳（試算表 W01）
+  if (Array.isArray(liveOut.w01_sheet)) {
+    try {
+      const rows = (liveOut.w01_sheet as Record<string, unknown>[]).map(r => ({ ...r }));
+      const plant = await plantWallTotal();
+      const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+      const pr = rows.find(r => r.metric_key === 'visits_plant');
+      const lr = rows.find(r => r.metric_key === 'visits_log');
+      const cr = rows.find(r => r.metric_key === 'visits_cum');
+      if (pr) { pr.value = plant; pr.date = today; pr.note = '後台即時從資料庫計算'; }
+      if (cr && lr && typeof lr.value === 'number') { cr.value = plant + lr.value; cr.date = today; }
+      liveOut.w01_sheet = rows;
+    } catch (e) {
+      console.error('plant total failed', e);
+    }
   }
   return {
     me: { email: m.email, display_name: m.display_name, role: m.role, walls: wallsOf(m) },
