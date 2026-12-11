@@ -8,7 +8,7 @@ export const metadata:Metadata={title:'日南植物形態室',description:'從�
 export default function PlantsPage(){return <div className="commons-site plants-page" id="top">
   <SiteHeader active="plants"/>
   <main id="content">
-    <div className="plant-intro"><h1>日南植物形態室</h1><p>選一株植物，看看它如何生長。</p></div>
+    <div className="plant-intro"><h1>日南植物形態室</h1><p>選一株植物，旋轉、放大，近看日南的植物。</p></div>
     <PlantExplorer/>
     <section className="plant-reading" aria-label="相關展覽"><a className="underlined-link" href={sitePath('/exhibition/to-and-from/')}>走進《往・返》展覽 ↗</a></section>
   </main><SiteFooter note="在葉與穗之間，慢慢認識日南。"/>
