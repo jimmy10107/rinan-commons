@@ -92,7 +92,7 @@ test('plant readiness, downloads and composite action IDs reach GA4 safely',()=>
  track('plant_mode','replay:taro');
  track('plant_controls','drag:taro');
  track('plant_mode','private input with spaces');
- const events=ga.filter(([,name])=>name.startsWith('rinan_plant_'));
+ const events=ga.filter(([,name])=>typeof name==='string'&&name.startsWith('rinan_plant_'));
  assert.deepEqual(events.map(([,name,params])=>[name,params.rinan_item]),[
   ['rinan_plant_model_ready','taro-whole'],
   ['rinan_plant_download','glb-taro'],
