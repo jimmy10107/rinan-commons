@@ -5,7 +5,7 @@ const DETAIL_DAYS = 7;
 const DETAIL_LIMIT = 25000;
 const SITE_HOSTS = ['www.rinancommons.com'];
 const EVENT_PATTERN = '^rinan_.*$';
-const PUBLIC_PATH = /^\/(?:brand-guide\/|about\/|visit\/|explore\/|maps\/|stories\/(?:[a-z0-9-]+\/)?|plants\/|books\/|passport\/|copyright\/|motion2026\/(?:market\/)?|walk\/2026\/|exhibition\/to-and-from\/|library\/|rinan-game\/|rinan-talk\/)?$/;
+const PUBLIC_PATH = /^\/(?:brand-guide\/(?:lesson\/(?:0[1-9]|1[0-9]|2[0-4])\/)?|about\/|visit\/|explore\/|maps\/|stories\/(?:[a-z0-9-]+\/)?|plants\/|books\/|passport\/|copyright\/|motion2026\/(?:market\/)?|walk\/2026\/|exhibition\/to-and-from\/|library\/|rinan-game\/|rinan-talk\/)?$/;
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('稻站網站分析')

@@ -4,7 +4,8 @@ import helmet from 'helmet';
 import { OAuth2Client } from 'google-auth-library';
 import { SignJWT, jwtVerify } from 'jose';
 import writeExcelFile from 'write-excel-file/node';
-import { columns, dataSource, filters, rowKeys } from './data.js';
+import { columns, dataSource, exportMetadataSource, filters, rowKeys } from './data.js';
+import { cloudflareSource } from './cloudflare.js';
 import { dailyMatrix, integrationSource, metricColumns, statusColumns } from './integration.js';
 
 const env = process.env;
@@ -21,6 +22,8 @@ const oauth = new OAuth2Client(env.GOOGLE_OAUTH_CLIENT_ID);
 const secret = new TextEncoder().encode(env.ANALYTICS_AUTH_SECRET || '');
 const readData = dataSource(env);
 const readIntegrations = integrationSource(env);
+const readExportMetadata = exportMetadataSource(env);
+const readCloudflare = cloudflareSource(env);
 const app = express();
 
 app.disable('x-powered-by');
@@ -174,7 +177,7 @@ ${data.events.length ? table(columns, eventRows(data)) : '<p>這段期間沒有�
 app.get('/integrations', async (req,res)=>{
   const filter=filters({from:req.query.from,to:req.query.to});
   if(!filter)return res.status(400).send(layout('篩選條件錯誤','<p>日期最多31天，<a href="/integrations">重新選擇</a>。</p>'));
-  const heading='<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>數位營運決策中心</h1></div><div class="nav-actions"><a class="button" href="/">GA4 逐筆事件</a><form action="/logout" method="post"><button type="submit">登出</button></form></div></header>';
+  const heading='<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>數位營運決策中心</h1></div><div class="nav-actions"><a class="button" href="/sources">來源健康檢查</a><a class="button" href="/">GA4 逐筆事件</a><form action="/logout" method="post"><button type="submit">登出</button></form></div></header>';
   const form='<form class="filters"><label>起日<input type="date" name="from" value="'+escape(filter.from)+'" required></label><label>迄日<input type="date" name="to" value="'+escape(filter.to)+'" required></label><button type="submit">套用</button></form>';
   try{
     const feed=await readIntegrations();
@@ -194,6 +197,25 @@ app.get('/integrations', async (req,res)=>{
     console.error('integration_feed_failed',{code:/^integration_(?:not_configured|auth|feed_schema|http_\d+)$/.test(error.message)?error.message:'unavailable'});
     res.status(503).send(layout('跨平台來源暫不可用',heading+form+'<section><h2>整合資料暫時無法讀取</h2><p>請確認服務帳戶的唯讀授權與 Google Sheets API。此狀態不代表零流量或零成果；既有 GA4 逐筆事件功能不受影響。</p></section>'));
   }
+});
+
+// Only accessible after the same verified Google session. No data, IDs or secrets on public endpoints.
+app.get('/sources', async (req,res)=>{
+  const yesterday=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',dateStyle:'short'}).format(new Date(Date.now()-864e5));
+  const date=req.query.date??yesterday;
+  const filter=filters({from:date,to:date});
+  if(!filter||date>yesterday)return res.status(400).send(layout('日期錯誤','<p>請選擇已結束的一日。<a href="/sources">返回來源檢查</a>。</p>'));
+  const jobs=await Promise.allSettled([readExportMetadata(date),readCloudflare(date),readIntegrations()]);
+  const bq=jobs[0].status==='fulfilled'?jobs[0].value:[['BigQuery','查詢失敗','未核實資料']];
+  const cf=jobs[1].status==='fulfilled'?jobs[1].value:[{name:'Cloudflare',state:'查詢失敗',period:date,values:[]}];
+  const feed=jobs[2].status==='fulfilled'?jobs[2].value:null;
+  const render=(item)=>'<section><h2>'+escape(item.name)+'</h2><p class="muted">'+escape(item.period)+' · '+escape(item.state)+'</p>'+
+    (item.values.length?table(['指標','數值','單位'],item.values.map(row=>[row[0],row[1]??'—',row[2]])):'<p>沒有可核實的數值；不是零。</p>')+'</section>';
+  res.send(layout('來源健康檢查','<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>來源健康檢查</h1></div><a class="button" href="/integrations">回跨平台總覽</a></header>'+
+    '<form class="filters"><label>完整日期<input name="date" type="date" required max="'+escape(yesterday)+'" value="'+escape(date)+'"></label><button type="submit">唯讀檢查</button></form>'+
+    '<section><h2>Google Sheets</h2><p>'+ (feed?'讀取成功：'+feed.rows.length+' 筆整合紀錄。':'尚未成功讀取；請核對 OIDC、API 及授權。')+'</p></section>'+
+    '<section><h2>BigQuery 匯出表</h2><p class="muted">GA4 資源日期；僅讀表 metadata，不掃描資料，也不能證明官網事件已匯出。</p>'+table(['表／來源','狀態','證據'],bq)+'</section>'+
+    cf.map(render).join('')+'<p class="muted">Cloudflare 使用限定資源的唯讀聚合。Zone 含設定區域內經 Cloudflare 的請求，可能經取樣；與 GA4 人次不同。D1 以 UTC 日桶呈現；SQL 延遲不含網路與 Worker 前置錯誤。</p>'));
 });
 
 export function createWorkbook(data, filter) {

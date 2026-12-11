@@ -39,7 +39,7 @@
     return path.endsWith('/') ? path : path + '/';
   }
   function allowed(path) {
-    return publicPages.has(path) || story.test(path);
+    return publicPages.has(path) || story.test(path) || /^\/brand-guide\/lesson\/(?:0[1-9]|1[0-9]|2[0-4])\/$/.test(path);
   }
   function privacySignal() {
     return navigator.globalPrivacyControl === true || ['1', 'yes'].includes(navigator.doNotTrack);

@@ -101,3 +101,10 @@ test('plant readiness, downloads and composite action IDs reach GA4 safely',()=>
   ['rinan_plant_mode',undefined],
  ]);
 });
+
+ test('only published classroom lesson paths are measured',()=>{
+  const publicLesson=setup({analytics:true,marketing:false,path:'/brand-guide/lesson/24/'});
+  assert.equal(publicLesson.ga.filter(([,name])=>name==='page_view').length,1);
+  const excluded=setup({analytics:true,marketing:false,path:'/brand-guide/lesson/25/'});
+  assert.equal(excluded.ga.filter(([,name])=>name==='page_view').length,0);
+ });

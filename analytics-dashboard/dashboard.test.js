@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { OAuth2Client } from 'google-auth-library';
-import { filters } from './data.js';
+import { filters,exportMetadataSource } from './data.js';
+import { cloudflareSource,taiwanDay,classifyGraphql } from './cloudflare.js';
 import { parseIntegrationFeed,dailyMatrix,metricColumns,statusColumns } from './integration.js';
 
 test('filters use Taiwan dates and reject invalid or excessive query ranges', () => {
@@ -12,6 +13,8 @@ test('filters use Taiwan dates and reject invalid or excessive query ranges', ()
   assert.equal(filters({ from: '2026-11-08' }, now), null);
   assert.equal(filters({ page: '/private/' }, now), null);
   assert.equal(filters({ page: '/brand-guide/' }, now).page, '/brand-guide/');
+  assert.equal(filters({page:'/brand-guide/lesson/24/'},now).page,'/brand-guide/lesson/24/');
+  assert.equal(filters({page:'/brand-guide/lesson/25/'},now),null);
 });
 
 test('dashboard and Excel require a signed session even when OAuth is configured', async t => {
@@ -26,6 +29,9 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   const base = 'http://127.0.0.1:' + server.address().port;
   const visit = (path, options) => fetch(base + path, { redirect: 'manual', ...options });
 
+  const sourcePage=await visit('/sources');
+  assert.equal(sourcePage.status,302);
+  assert.equal(sourcePage.headers.get('location'),'/login');
   const integration = await visit('/integrations');
   assert.equal(integration.status,302);
   assert.equal(integration.headers.get('location'),'/login');
@@ -95,4 +101,36 @@ test('cross-platform feed preserves unknown versus zero and separates snapshots'
  assert.deepEqual(dailyMatrix(feed.rows,{from:'2026-12-10',to:'2026-12-11'}),[['2026-12-10',139,null,42,0,null]]);
  assert.equal(feed.state[0][1],'待授權');
  assert.throws(()=>parseIntegrationFeed({valueRanges:[{values:[['wrong']]},{values:[statusColumns]}]}));
+});
+
+test('Cloudflare limits scope and distinguishes unavailable, empty, and actual zero',async()=>{
+ assert.deepEqual(taiwanDay('2026-12-10'),{start:'2026-12-09T16:00:00.000Z',end:'2026-12-10T16:00:00.000Z'});
+ assert.throws(()=>taiwanDay('2026-02-30'));
+ assert.equal(classifyGraphql({errors:[{message:'does not have access to the path'}]},200),'方案或資料集不可用');
+ assert.equal(classifyGraphql({},403),'授權失敗');
+ const env={VERCEL_ENV:'production',CLOUDFLARE_ANALYTICS_TOKEN:'fixture',CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_ZONE_ID:'b'.repeat(32),CLOUDFLARE_WORKER_NAME:'fixture-worker',CLOUDFLARE_D1_DATABASE_ID:'00000000-0000-0000-0000-000000000001'};
+ const missing=await cloudflareSource({},()=>{throw Error('must not call')})('2026-12-10');
+ assert.ok(missing.every(x=>x.state==='未設定唯讀授權或資源'));
+ const calls=[];
+ const source=cloudflareSource(env,async(url,options)=>{
+   assert.equal(url,'https://api.cloudflare.com/client/v4/graphql');
+   const body=JSON.parse(options.body);calls.push(body);
+   const data=body.query.includes('ZoneDay')?{zones:[{httpRequestsAdaptiveGroups:[{count:0,sum:{edgeResponseBytes:10},avg:{sampleInterval:1}}]}]}:body.query.includes('WorkerDay')?{accounts:[{workersInvocationsAdaptive:[]}]}:{accounts:[{d1AnalyticsAdaptiveGroups:[{sum:{readQueries:3,writeQueries:0}}]}]};
+   return {status:200,json:async()=>({data:{viewer:data}})};
+ });
+ const result=await source('2026-12-10');
+ assert.equal(calls.length,3);
+ assert.equal(result[0].values[0][1],0);
+ assert.equal(result[0].values[2][1],null);
+ assert.equal(result[1].state,'期間無回傳');
+ assert.match(result[2].period,/UTC/);
+ assert.equal(result[2].values[1][1],0);
+ assert.equal(result[2].values[2][1],null);
+});
+test('export metadata does not run BigQuery scans and distinguishes errors',async()=>{
+ const fake={property:'123',bigquery:{dataset:()=>({table:name=>({getMetadata:async()=>{if(name.includes('intraday'))throw Object.assign(new Error('fixture'),{code:404});return [{numRows:'9'}];}})})}};
+ const rows=await exportMetadataSource({VERCEL_ENV:'production'},()=>fake)('2026-12-10');
+ assert.equal(rows[0][1],'表存在');
+ assert.match(rows[0][2],/9 筆/);
+ assert.equal(rows[1][1],'找不到表或資源');
 });

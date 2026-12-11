@@ -26,3 +26,11 @@ Vercel 正式環境支援以短效 OIDC 權杖讀取 BigQuery。Google Cloud 的
 - 每日整合資料表採「跨平台指標」A:J 及「來源與驗收」A:E。日期、資料型態、來源、專案、指標形成唯一鍵。完整日按臺灣時區對齊；當下快照獨立。零僅限完整查詢證實；失敗或未授權維持空白和來源狀態。以原有 GA4 匯總、已授權 GitHub/Vercel/Supabase 查詢為首批來源，其他來源待各自授權。
 - 新增 `plant_model_ready`、`plant_download`，修復 plant 固定複合代碼及 `/brand-guide/` 兩個報表的範圍。Apps Script 必須將 repository 中 Code.gs 另行更新至綁定的指令碼，不能把本次 repository 修改當已同步。
 - 發布門檻：執行 npm test（dashboard）、node --test tests/analytics-controls.test.mjs（repo root）、確認 production OIDC 能讀工作簿且未登入不可讀、驗證真正的 GA4 事件。BigQuery 查詢失敗須從原始錯誤查證，不能直接宣告修復。Cloudflare、Search Console、Meta、實際成本/效能仍要逐一驗證權限與指標口徑。
+
+## 第二期：來源健康與授權
+
+- `/sources` 使用既有登入驗證，逐一檢查 Google Sheets、BigQuery 每日/串流表 metadata 與 Cloudflare 聚合，不因單一來源失敗而隱藏其他來源。BigQuery metadata 不證明官網 stream 事件內容；仍需實際唯讀查詢。不可將 404 當成沒有訪客。
+- Cloudflare 使用 GraphQL Analytics API。僅在 production 設定敏感環境變數 `CLOUDFLARE_ANALYTICS_TOKEN`，限相關 Account Analytics Read／Zone Analytics Read。另設 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_ZONE_ID`、`CLOUDFLARE_WORKER_NAME`、`CLOUDFLARE_D1_DATABASE_ID`，依實際帳戶與系統盤點填寫。不要使用 Global API Key、寫入 D1 權限或將 token 貼入對話、原始碼。各資料集依權限及方案回傳；獨立顯示錯誤、未設定、空結果和真實 0。
+- Zone HTTP 與 Workers 採臺灣前一完整日的 UTC 起訖；D1 日桶明列 UTC，不與臺灣日總量合併；不從查詢數推論借閱成功。Zone 可能有取樣且包含選定 zone 的其他主機。D1 指標不含 SQL 前失敗；CPU 原單位需依實際 schema 核對。
+- `/brand-guide/lesson/01/`–`24/` 為新公開課堂頁面；前端、Apps Script、私有 BigQuery 報表同步允許，超範圍 lesson ID 排除。未完成實際發布與 GA4 收集驗證。
+- Cloudflare 原始文件：https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/ 、https://developers.cloudflare.com/d1/observability/metrics-analytics/ 。本版測試僅使用 mock response，不宣稱已接通 Cloudflare 帳戶。
