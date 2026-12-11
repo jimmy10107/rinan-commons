@@ -186,3 +186,9 @@ Next actions: 正式資訊補入 seed.sql；如需雲端 CMS，另取得獨立�
 - 2026-12-09 戶外照片少一張：依使用者要求，戶外休憩區輪播拿掉 `/images/commons-exterior-800.webp`（木棧板平台、長椅和樹），資料庫套用 migration `rinan_booking_remove_outdoor_deck_photo`（008），現在室內 6 張、戶外 2 張；檔案首頁也在用，保留。修改前備份 `backup/pre-remove-outdoor-deck-photo-2026-12-09` 指向 `62faf14`。
 - 2026-12-10 公開的場地行事曆：借場地頁第一個畫面下方新增場地行事曆（只顯示時間、地方、核准且公開的活動名稱，不含個資），已借出／審核中的時間鎖住並標示；申請表說明活動名稱會公開並送 `public_title = true`；後台可逐筆切換公開，新增 migration `rinan_booking_public_calendar_titles`（009）。修改前備份 `backup/pre-public-calendar-2026-12-09` 指向 `cc11f76`。
 - 2026-12-11 場地預約正式上架：`app/booking/test/` 搬到 `app/booking/`，網址 `/booking/`（`/booking/test/*` 在 Vercel 轉址到 `/booking/*`，舊信連結可用）；借場地頁與說明頁可收錄，後台／審核頁 noindex；資料庫 `site_url` 改 `/booking`（migration 010）。官網導覽新增「租借服務」（桌機下拉、手機子項目、頁尾），底下是借書（稻站書架 `/books/index.html`）與借場地（`/booking/`），入口頁 `/rental/`；sitemap 加 `/rental/`、`/booking/`、`/booking/sop/`。修改前備份 `backup/pre-booking-launch-2026-12-11`。
+
+## 2026-12-11 數據牆後台 /admin
+
+- 新增 `www.rinancommons.com/admin`：登入（Supabase Auth，與預約後台共用帳號）後看日南稻站數據牆，依角色（管理者／編輯者／檢視者）與牆面分權限；可編輯手動資料、管理成員與試算表資料接口。不收錄、不放選單與 sitemap。
+- 後端：Edge Function `rinan-admin`、私有 schema `rinan_admin`（migration `rinan_admin_v1`）。即時資料由試算表 Apps Script 接口提供（`supabase/admin/AdminData.gs`，repo 版不含金鑰）。
+- 修改前備份 `backup/pre-admin-dashboard-2026-12-11`。詳見 docs/admin-dashboard-2026-12-11.md。

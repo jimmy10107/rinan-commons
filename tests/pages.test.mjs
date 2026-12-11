@@ -6,7 +6,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'admin', 'index.html'));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -385,5 +385,19 @@ test('personal library routes stay private while the bookshelf links into the sh
     assert.match(notice, /借閱服務(?:<br[^>]*\/?>)?尚未開放/);
     assert.match(notice, /繼續逛書架/);
     assert.doesNotMatch(notice, /<form|<input|static\.line-scdn\.net|確認借閱|首次借書・加入會員/);
+  }
+});
+
+test('data wall back office stays private at /admin/', () => {
+  // 數據牆後台：需登入、不收錄、不進 sitemap，官網其他頁也不連過去
+  const html = readFileSync(path.join(root, 'admin', 'index.html'), 'utf8');
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(html, /rel="canonical"/);
+  assert.match(html, /<main[^>]*class="adm-page"/);
+  assert.match(html, /rinan-commons-circle-logo\.png/);
+  const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(sitemap, /rinancommons\.com\/admin/);
+  for (const file of walk(root).filter(f => f.endsWith('.html') && f !== path.join(root, 'admin', 'index.html'))) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /href="(?:\/rinan-commons)?\/admin\/?"/, file);
   }
 });
