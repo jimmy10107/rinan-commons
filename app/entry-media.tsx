@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import {Quiz} from "./exhibition/to-and-from/quiz";
 
 /** A site-wide, dismissible entry point for the Rinan eight-question game. */
-export function EntryMedia({autoOpen: _autoOpen = true}: {autoOpen?: boolean}) {
+export function EntryMedia({autoOpen: _autoOpen = true, inline = false}: {autoOpen?: boolean; inline?: boolean}) {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
 
@@ -27,7 +27,7 @@ export function EntryMedia({autoOpen: _autoOpen = true}: {autoOpen?: boolean}) {
 
   if (hidden) return null;
 
-  return <aside className={`entry-media entry-quiz-only${open ? " is-open" : ""}`} aria-label="日南到站互動問答">
+  return <aside className={`entry-media entry-quiz-only${inline ? " entry-media-inline" : ""}${open ? " is-open" : ""}`} aria-label="日南到站互動問答">
     {open ? <div className="entry-media-panel">
       <div className="entry-media-head">
         <div><span>RINAN QUIZ / 到站互動</span><strong>日南到站小測驗</strong></div>

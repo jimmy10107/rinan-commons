@@ -292,7 +292,9 @@ test('people stories lead the home journal and the full journal, with covers', (
     assert.ok(section.indexOf('走傱的日南人 3') < section.indexOf('日南稻站：打開車站旁的舊營房'));
   }
   assert.ok(homeStories.indexOf('走傱的日南人 1') > homeStories.indexOf('<picture>'));
-  assert.ok(journal.indexOf('人物故事</button>') < journal.indexOf('鐵道文史</button>'));
+  const categoryButtons = [...journal.matchAll(/<button[^>]*aria-pressed[^>]*>(.*?)<\/button>/g)].map(match => match[1].replace(/<[^>]+>/g, ''));
+  assert.ok(categoryButtons.findIndex(label => label.startsWith('人物故事')) >= 0);
+  assert.ok(categoryButtons.findIndex(label => label.startsWith('人物故事')) < categoryButtons.findIndex(label => label.startsWith('鐵道文史')));
 });
 
 

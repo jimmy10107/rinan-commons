@@ -8,6 +8,7 @@ import { SiteHeader, SiteFooter } from '../../site-shell';
 import { StoryPhoto, StoryGallery } from '../story-photo';
 import { mapPlaceHref, mapPlacesForStory } from '../../map-links';
 import '../stories.css';
+import { EntryMedia } from '../../entry-media';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return articles.map(a => ({ slug: a.slug })); }
@@ -47,10 +48,10 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   return <main className="commons-page" id="top"><SiteHeader active="stories" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
     <article className={`reading-page illustrated-story ${people ? 'people-story' : 'journal-story'}`} id="content">
-      <a className="underlined-link" href={sitePath(`/stories/?category=${categoryId}`)}>← {a.category}</a>
+      <nav className="story-breadcrumb" aria-label="麵包屑"><a href={sitePath('/stories/')}>地方筆記</a><span aria-hidden="true">／</span><a href={sitePath(`/stories/?category=${categoryId}`)}>{a.category}</a></nav>
       <header><p className="kicker">{a.category} / 約 {a.readingMinutes} 分鐘</p><h1>{a.title}</h1><p className="article-deck">{a.summary}</p><p className="article-byline">日南稻站・編輯整理 <span>更新於 <time dateTime={a.updatedAt}>{a.updatedAt}</time></span></p></header>
       {a.cover ? <figure className={`people-cover ${a.cover.height > a.cover.width ? 'portrait-cover' : ''}`}><StoryPhoto photo={a.cover} priority /><figcaption>{a.cover.alt}<span>{a.cover.sourceUrl ? <a href={a.cover.sourceUrl} target="_blank" rel="noreferrer">{a.imageCredit} ↗</a> : a.imageCredit}</span></figcaption></figure> : a.image && <figure><ResponsivePhoto src={a.image} alt={a.imageAlt} priority sizes="(max-width: 760px) calc(100vw - 44px), 1000px" /><figcaption><a href={photoSource}>影像來源：臺中市文化資產處</a></figcaption></figure>}
-      {!people && <nav className="article-toc" aria-label="本篇內容"><strong>本篇內容</strong><ol>{a.sections.map((section, i) => <li key={i}><a href={`#section-${i + 1}`}>{section.heading}</a></li>)}</ol></nav>}
+      {!people && <details className="article-toc"><summary>本篇內容・快速跳讀</summary><nav aria-label="本篇內容"><ol>{a.sections.map((section, i) => <li key={i}><a href={`#section-${i + 1}`}>{section.heading}</a></li>)}</ol></nav></details>}
       <div className={people ? 'people-narrative' : 'journal-narrative'}>
         {a.sections.map((section, i) => <Fragment key={`${a.id}-${i}`}>
           <section id={`section-${i + 1}`} className={people ? 'people-paragraph' : 'journal-paragraph'}>{section.heading && <h2>{section.heading}</h2>}<p>{section.text}</p>
@@ -70,6 +71,6 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
         {articles.filter(other => other.slug !== slug && (!people || other.category === '人物故事')).map(other => <a key={other.id} href={sitePath(`/stories/${other.slug}/`)}>{other.title} ↗</a>)}
         <a href={sitePath('/stories/')}>所有地方筆記 ↗</a>
       </nav>
-    </article><SiteFooter note="從一段故事，走進日南的生活。" />
+    </article><EntryMedia inline/><SiteFooter note="從一段故事，走進日南的生活。" />
   </main>;
 }

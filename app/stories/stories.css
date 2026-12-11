@@ -61,3 +61,60 @@
 .journal-story .people-gallery-single:has(.portrait-photo){max-width:650px}
 .journal-story .people-gallery .portrait-photo{max-width:650px}
 @media(max-width:760px){.article-toc{padding:20px;margin:30px 0}.journal-narrative{margin:34px 0}.journal-paragraph{margin-bottom:30px}.journal-paragraph p{font-size:17px;line-height:1.95}.article-links{display:block}.article-links li{margin:4px 0}.journal-paragraph{scroll-margin-top:90px}}
+
+/* Journal refresh: a compact masthead and an editorial two-column reading shelf. */
+.commons-page .journal-intro{max-width:1360px;margin:auto;padding:38px max(28px,6vw) 28px}
+.journal-intro h1{font-size:clamp(28px,3.4vw,46px);line-height:1.5;margin:14px 0;text-wrap:balance}
+.journal-intro>p:last-child{font-size:17px;line-height:1.85;margin-bottom:0;max-width:40em}
+.commons-page .journal-index{padding-top:18px}
+.journal-index .journal-controls{border-block:1px solid var(--line);padding:18px 0;gap:18px}
+.journal-index .filter-buttons{gap:8px}
+.journal-index .filter-buttons button{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:9px 14px;cursor:pointer}
+.category-count{font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
+.journal-index .journal-search{margin:0;gap:10px}
+.journal-search:focus-within{color:var(--ink)}
+.journal-index input:focus-visible,.journal-index a:focus-visible{outline:3px solid var(--clay);outline-offset:4px}
+.journal-result-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.journal-result-bar .result-count{margin:12px 0;overflow-wrap:anywhere}
+.journal-reset{background:none;border:0;text-decoration:underline;text-underline-offset:4px;color:var(--ink);min-height:44px;flex-shrink:0;cursor:pointer}
+.journal-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.journal-index .journal-result{display:block;padding:0 0 28px;min-width:0}
+.journal-result>picture{display:block;overflow:hidden;background:#e8ede5}
+.journal-index .journal-result img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.journal-result>div:not(.type-cover){padding-top:20px}
+.journal-index .journal-result .kicker{margin:0;font-size:12px;letter-spacing:.08em}
+.journal-index .journal-result h2{font-size:clamp(23px,2.2vw,29px);line-height:1.55;margin:12px 0;text-wrap:pretty}
+.journal-index .journal-result p:not(.kicker){font-size:16px;line-height:1.85;margin:10px 0}
+.journal-result:hover h2{color:var(--clay)}
+.journal-result .underlined-link{font-size:14px;margin-top:4px}
+.illustrated-story{padding-top:28px}
+.story-breadcrumb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+.story-breadcrumb a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:5px}
+.illustrated-story>header{padding-top:18px;padding-bottom:24px}
+.illustrated-story>header h1{text-wrap:pretty;font-size:clamp(29px,3.6vw,46px);margin:16px 0}
+.illustrated-story .article-deck{margin:14px 0 8px;line-height:1.85}
+.illustrated-story>.people-cover{max-width:860px;margin-inline:auto}
+.article-toc{padding:0;border-inline:0}
+.article-toc summary{cursor:pointer;padding:18px 0;min-height:44px;font-weight:600}
+.article-toc nav{padding:0 16px 16px}
+.article-toc summary:focus-visible{outline:3px solid var(--clay);outline-offset:4px}
+.illustrated-story .article-next{padding-block:24px;margin-top:32px;gap:12px}
+.illustrated-story .article-next>a{font-size:20px;min-height:44px;display:flex;align-items:center;line-height:1.7}
+@media(max-width:760px){
+ .commons-page .journal-intro{padding:26px 22px 22px}
+ .journal-intro h1{max-width:11em;font-size:30px;line-height:1.5}
+ .commons-page .journal-index{padding-top:0}
+ .journal-index .journal-controls{display:flex;align-items:stretch;padding:14px 0}
+ .journal-index .filter-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+ .journal-index .filter-buttons button{justify-content:space-between;padding-inline:14px}
+ .journal-index .journal-search{width:100%;flex-wrap:nowrap}
+ .journal-index .journal-search span{flex-shrink:0}
+ .journal-index .journal-search input{width:100%;min-width:0}
+ .journal-results{grid-template-columns:1fr;gap:26px}
+ .journal-index .journal-result h2{font-size:25px}
+ .journal-result>div:not(.type-cover){padding-top:16px}
+ .illustrated-story{padding-top:18px}
+ .illustrated-story>header{padding-top:12px}
+ .illustrated-story>header h1{font-size:29px;line-height:1.5}
+ .illustrated-story .article-next>a{font-size:19px}
+}
