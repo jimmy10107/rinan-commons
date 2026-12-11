@@ -25,7 +25,7 @@ const mobileNavigation = [
   passportLink,
   ['discovery',discoveryLabel,null,discoveryLinks.map(([id,label,,path]) => [id,label,path] as const)],
   ...navigation,
-  rentalLink, ['books','借書｜稻站書架','/books/index.html','sub'], ['booking','借場地｜場地預約','/booking/','sub'],
+  ['services', '租借服務', null, [rentalLink, ['books','借書｜稻站書架','/books/index.html'], ['booking','借場地｜場地預約','/booking/']]],
   homeLink,
 ] as const;
 

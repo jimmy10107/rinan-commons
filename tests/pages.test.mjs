@@ -259,7 +259,7 @@ test('passport leads both navigation systems and the annual event lives under th
   assert.deepEqual(links(desktop), expectedLinks);
   assert.deepEqual(links(mobile), expectedLinks);
   const desktopDiscovery = desktop.match(/<div class="nav-group nav-disclosure">([\s\S]*?)<\/div><\/div>/)?.[1];
-  const mobileDiscovery = mobile.match(/<div class="mobile-nav-group" role="group" aria-label="關於稻站">([\s\S]*?)<\/div>/)?.[1];
+  const mobileDiscovery = mobile.match(/<details class="mobile-nav-group" name="mobile-navigation-group"><summary[^>]*><span>關於稻站<\/span>([\s\S]*?)<\/details>/)?.[1];
   assert.ok(desktopDiscovery && mobileDiscovery);
   assert.match(desktopDiscovery, /aria-expanded="false" aria-controls="[^"]+">關於稻站/);
   assert.match(desktopDiscovery, /class="nav-sub" hidden=""/);
@@ -272,7 +272,13 @@ test('passport leads both navigation systems and the annual event lives under th
     assert.equal(html.split(current).length - 1, 2, route);
   }
   assert.match(desktop, /href="\/rinan-commons\/">首頁<\/a>\s*$/);
-  assert.match(mobile, /href="\/rinan-commons\/">首頁<span[^>]*>↗<\/span><\/a>\s*$/);
+  assert.match(mobile, /href="\/rinan-commons\/"><span class="mobile-link-label">首頁<\/span><span[^>]*>→<\/span><\/a>\s*$/);
+  const mobileGroups = [...mobile.matchAll(/<details([^>]*)>/g)];
+  assert.equal(mobileGroups.length, 2);
+  for (const [, attributes] of mobileGroups) {
+    assert.match(attributes, /name="mobile-navigation-group"/);
+    assert.doesNotMatch(attributes, /\bopen(?:=|\s|$)/);
+  }
   assert.doesNotMatch(desktop, /href="\/rinan-commons\/motion2026\/"/);
   for (const label of ['查看三場活動回顧', '02 / 活動', 'class="home-event-recap"']) {
     const start = home.indexOf(label);
