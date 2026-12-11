@@ -25,3 +25,4 @@
 .ov-app,.ov-sidebar,.ov-sidebar nav,.ov-page-heading>div{min-width:0}.ov-sidebar nav{max-width:100%}.ov-source-date time{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:1000px){.ov-app{grid-template-columns:minmax(0,1fr)}.ov-sidebar nav{overflow-x:auto;overscroll-behavior-x:contain}.ov-sidebar nav a{flex-shrink:0}}
 @media(max-width:480px){.ov-sidebar nav{margin-inline:0;padding-inline:0}.ov-intro{max-width:none}.ov-intro span{display:block;white-space:nowrap}.ov-page-heading>.ov-button{flex-shrink:0}}
+@media(max-width:360px){.ov-date-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%}.ov-date-form label{min-width:0}.ov-date-form input{width:100%;max-width:none}.ov-date-separator{display:none}.ov-date-form>.ov-button{grid-column:1/-1;width:100%}}
