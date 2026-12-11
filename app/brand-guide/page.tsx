@@ -55,8 +55,8 @@ export default function Guide() {
         <a className="guide-film-link" href="#films-3">看驗收與改版 · 3 支短片</a>
       </div></section>
       <section id="tools" className="guide-section"><header><p className="guide-label">延伸閱讀</p><h2>教材與工具</h2></header><div>
-        <a className="guide-resource" href={sitePath('/brand-guide-files/guide.docx')} download>下載案例講義 <small>Word</small></a>
-        <a className="guide-resource" href={sitePath('/brand-guide-files/versions.xlsx')} download>下載歷程與工具清單 <small>Excel</small></a>
+        <a className="guide-resource" href={sitePath('/brand-guide-files/guide.docx')} download>下載三步實作講義 <small>Word</small></a>
+        <a className="guide-resource" href={sitePath('/brand-guide-files/versions.xlsx')} download>下載課程索引、歷程與工具表 <small>Excel</small></a>
         <details><summary>看稻站使用的技術與服務</summary>{data.tools.map(([name,tools])=><p key={name}><strong>{name}</strong><br/>{tools}</p>)}</details>
         <p className="guide-note">本頁供自由閱讀，無須填寫姓名或交作業。範本在你的裝置上修改，只有你上傳的檔案才會發布到 GitHub。</p>
       </div></section>
