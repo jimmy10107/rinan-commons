@@ -5,9 +5,9 @@ import { sitePath } from './site-path';
 import { site } from './content';
 import './site-nav.css';
 export type SiteSection = 'home' | 'passport' | 'about' | 'stories' | 'walk' | 'market' | 'exhibition' | 'visit' | 'explore' | 'plants' | 'books' | 'booking' | 'rental' | 'copyright';
-const discoveryLabel = '認識日南';
+const discoveryLabel = '關於稻站';
 const discoveryLinks = [
-  ['about','關於稻站','舊營房的故事與空間','/about/'],
+  ['about','認識稻站','舊營房的故事與空間','/about/'],
   ['stories','地方筆記','日南的人物與地方故事','/stories/'],
   ['visit','交通資訊','到站路線與開放時間','/visit/'],
 ] as const;

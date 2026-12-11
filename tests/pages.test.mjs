@@ -259,9 +259,9 @@ test('passport leads both navigation systems and the annual event lives under th
   assert.deepEqual(links(desktop), expectedLinks);
   assert.deepEqual(links(mobile), expectedLinks);
   const desktopDiscovery = desktop.match(/<div class="nav-group nav-disclosure">([\s\S]*?)<\/div><\/div>/)?.[1];
-  const mobileDiscovery = mobile.match(/<div class="mobile-nav-group" role="group" aria-label="認識日南">([\s\S]*?)<\/div>/)?.[1];
+  const mobileDiscovery = mobile.match(/<div class="mobile-nav-group" role="group" aria-label="關於稻站">([\s\S]*?)<\/div>/)?.[1];
   assert.ok(desktopDiscovery && mobileDiscovery);
-  assert.match(desktopDiscovery, /aria-expanded="false" aria-controls="[^"]+">認識日南/);
+  assert.match(desktopDiscovery, /aria-expanded="false" aria-controls="[^"]+">關於稻站/);
   assert.match(desktopDiscovery, /class="nav-sub" hidden=""/);
   assert.deepEqual(links(desktopDiscovery), discoveryRoutes);
   assert.deepEqual(links(mobileDiscovery), discoveryRoutes);
