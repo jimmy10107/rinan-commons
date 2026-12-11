@@ -1,7 +1,7 @@
 // 一句話預約解析器測試：node --test tests/booking-nl.test.mjs（Node 22.18+ 可直接載入 .ts）
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseBookingText, normalize, cnToInt } from '../app/booking/test/lib/nl-parse.ts';
+import { parseBookingText, normalize, cnToInt } from '../app/booking/lib/nl-parse.ts';
 
 const spaces = [
   { id: 'indoor', name: '室內空間', short_name: '室內' },

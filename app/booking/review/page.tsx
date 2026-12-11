@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SiteFooter, SiteHeader } from '../../../site-shell';
+import { SiteFooter, SiteHeader } from '../../site-shell';
 import { ReviewApp } from './review-app';
 import '../booking.css';
 

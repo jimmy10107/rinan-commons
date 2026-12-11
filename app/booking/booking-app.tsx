@@ -423,7 +423,7 @@ export function BookingApp() {
     {/* 錨點 #calendar 在靜態 HTML 就要存在（上方連結與 #calendar 網址用），行事曆載入後再放進來 */}
     {step === 'space' && <div id="calendar" className="bk-shared-anchor">{config && <SharedCalendar config={config} events={events} today={today} />}</div>}
 
-    <p className="bk-easy-foot">有問題可以寫信到 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a>・<Link href="/booking/test/sop/">看借場地規則</Link></p>
+    <p className="bk-easy-foot">有問題可以寫信到 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a>・<Link href="/booking/sop/">看借場地規則</Link></p>
   </div>;
 }
 

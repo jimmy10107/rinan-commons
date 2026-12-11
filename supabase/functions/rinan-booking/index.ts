@@ -2,7 +2,7 @@
 // 1. type=notify：資料庫（pg_net）新增通知時呼叫，透過 Gmail SMTP 寄信。
 // 2. type=review_get / review_decide：Gmail 信中的「審核這筆預約」連結，用簽章 token 檢視與核准／婉拒。
 // 3. GET ?feed=<token>：已核准預約的 iCal 行事曆，可在 Google 日曆「透過網址新增」訂閱。
-// 信件連結以 rinan_booking.config 的 site_url 為「預約頁面網址」：測試版 https://www.rinancommons.com/booking/test，正式上架改成 /booking。
+// 信件連結以 rinan_booking.config 的 site_url 為「預約頁面網址」：正式上架後是 https://www.rinancommons.com/booking（舊的 /booking/test 連結由網站轉址）。
 // 部署時 verify_jwt=false：notify 只會寄出尚未寄出的佇列信件，review 需要伺服器簽發的 token，feed 需要私密金鑰。
 import nodemailer from "npm:nodemailer@6.9.16";
 
@@ -224,7 +224,7 @@ async function notify(id: unknown) {
   if (typeof id !== "number" && typeof id !== "string") return json({ ok: false, error: "缺少 notification_id" }, 400);
   const job = await rpc<{ notification: { id: number; kind: string }; request: Booking; notify_to: string; site_url: string; location: string } | null>("booking_srv_claim", { p_notification: Number(id) });
   if (!job) return json({ ok: true, skipped: true });
-  const ctx = { notifyTo: job.notify_to || GMAIL_USER, siteUrl: job.site_url || "https://www.rinancommons.com/booking/test", location: job.location || "日南稻站" };
+  const ctx = { notifyTo: job.notify_to || GMAIL_USER, siteUrl: job.site_url || "https://www.rinancommons.com/booking", location: job.location || "日南稻站" };
   let recipient = "";
   try {
     const mail = await compose(job.notification.kind, job.request, ctx);

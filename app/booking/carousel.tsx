@@ -2,7 +2,7 @@
 // 照片輪播：手機左右滑（下一張露出一點邊，看得出可以滑）、左右箭頭、張數、圓點（目前那張拉長成膠囊）。
 // 圖片路徑若是 xxx-1280.webp，會自動搭配 xxx-640.webp 給手機用。
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { sitePath } from '../../site-path';
+import { sitePath } from '../site-path';
 
 export type Photo = { src: string; alt: string };
 

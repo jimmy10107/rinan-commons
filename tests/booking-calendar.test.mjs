@@ -1,7 +1,7 @@
 // 公開「場地行事曆」整理邏輯測試：node --test tests/booking-calendar.test.mjs（Node 22.18+ 可直接載入 .ts）
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agenda, markDays } from '../app/booking/test/lib/agenda.ts';
+import { agenda, markDays } from '../app/booking/lib/agenda.ts';
 
 const order = ['indoor', 'outdoor'];
 // 臺灣時間 = UTC+8

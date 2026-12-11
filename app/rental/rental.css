@@ -1,0 +1,23 @@
+.rental-services { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; max-width:1100px; margin:0 auto; padding-top:8px; }
+.rental-card { display:flex; flex-direction:column; padding:30px 30px 28px; border:1px solid var(--line); border-radius:6px; background:var(--white); }
+.rental-icon { margin:0 0 10px; font-size:40px; line-height:1; }
+.rental-kicker { margin:0; color:var(--clay); font-size:12px; font-weight:700; letter-spacing:.12em; }
+.rental-card h2 { margin:6px 0 8px; color:var(--ink); font:500 34px/1.4 "Noto Serif TC",serif; }
+.rental-lead { margin:0 0 16px; color:var(--brown); font-size:17px; line-height:1.8; }
+.rental-steps { margin:0 0 24px; padding:16px 18px 16px 38px; border-radius:4px; background:var(--light); color:var(--brown); font-size:15px; line-height:1.8; }
+.rental-steps li + li { margin-top:6px; }
+.rental-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:auto; }
+.rental-actions a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 20px; border-radius:4px; font-size:16px; font-weight:700; }
+.rental-primary { background:var(--ink); color:var(--white); }
+.rental-primary:hover { background:var(--clay); }
+.rental-secondary { border:1px solid var(--line); background:var(--white); color:var(--ink); }
+.rental-secondary:hover { border-color:var(--clay); color:var(--clay); }
+.rental-contact { max-width:1100px; margin:6px auto 48px; padding:0 max(28px,6vw); color:var(--muted); font-size:15px; line-height:1.8; }
+.rental-contact a { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:760px) {
+  .rental-services { grid-template-columns:1fr; gap:18px; }
+  .rental-card { padding:24px 20px 22px; }
+  .rental-card h2 { font-size:30px; }
+  .rental-actions a { flex:1 1 100%; }
+  .rental-contact { padding:0 22px; margin-bottom:36px; }
+}

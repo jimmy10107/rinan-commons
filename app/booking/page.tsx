@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
-import { SiteFooter, SiteHeader } from '../../site-shell';
+import { SiteFooter, SiteHeader } from '../site-shell';
 import { BookingApp } from './booking-app';
 import './booking.css';
 
 export const metadata: Metadata = {
   title: '借場地｜五個步驟借稻站',
   description: '選地方、選日子、選時間、說說要做什麼、留下聯絡方式，五個步驟就能向日南稻站借場地。稻站確認後會寄 Email 給你。',
-  robots: { index: false, follow: false },
+  alternates: { canonical: 'https://www.rinancommons.com/booking/' },
+  openGraph: { title: '借場地｜日南稻站', description: '五個步驟，線上向日南稻站借場地。先看場地行事曆，挑一個空的時間。', url: 'https://www.rinancommons.com/booking/' },
 };
 
 export default function BookingPage() {

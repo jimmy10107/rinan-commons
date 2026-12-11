@@ -1,0 +1,18 @@
+/* 租借服務：桌機選單的下拉（滑過或鍵盤聚焦時展開）與手機選單的子項目 */
+.site-navigation .nav-group { position:relative; display:flex; align-items:center; }
+.site-navigation .nav-caret { margin-left:4px; font-size:10px; line-height:1; }
+.site-header .site-navigation .nav-sub { position:absolute; top:calc(100% - 14px); left:50%; z-index:120; display:none; flex-direction:column; gap:2px; min-width:230px; padding:8px; background:#fffef9; border:1px solid var(--line); border-radius:4px; box-shadow:0 14px 30px #183e3518; transform:translateX(-50%); }
+.site-header .site-navigation .nav-group:hover .nav-sub,
+.site-header .site-navigation .nav-group:focus-within .nav-sub { display:flex; }
+.site-header .site-navigation .nav-sub a { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:10px 12px; border:0; border-radius:3px; color:var(--ink); font-size:15px; white-space:nowrap; }
+.site-header .site-navigation .nav-sub a::after { display:none; }
+.site-header .site-navigation .nav-sub a:hover,
+.site-header .site-navigation .nav-sub a:focus-visible,
+.site-header .site-navigation .nav-sub a[aria-current=page] { background:#f1efe6; color:var(--clay); }
+.site-header .site-navigation .nav-sub small { color:var(--muted); font-size:12px; font-weight:500; }
+.site-header .mobile-menu nav > a.mobile-sub[href] { padding-left:26px; font-size:16px; }
+.site-header .mobile-menu nav > a.mobile-sub[href]::before { content:"└"; margin-right:8px; color:var(--muted); }
+.site-header .mobile-menu nav > a.mobile-sub[href] { justify-content:flex-start; }
+.site-header .mobile-menu nav > a.mobile-sub[href] > span { margin-left:auto; }
+/* 手機選單打開時，先讓到站互動小卡讓位，選單底部的項目才點得到；選單關上就回來 */
+body:has(.site-header .mobile-menu[open]) .entry-media { display:none; }

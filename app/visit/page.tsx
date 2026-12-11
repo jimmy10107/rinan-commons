@@ -10,7 +10,7 @@ export default function VisitPage(){return <main className="commons-page" id="to
   <h2 id="visit-services-title">稻站服務與開放狀態</h2>
   <dl className="public-info-grid">
     <div><dt>已開放</dt><dd>到站參觀與休息。{site.opening}。</dd><dd><a href={sitePath('/library/')}>查看稻站書架與借閱方式</a></dd></div>
-    <div><dt>須預約</dt><dd>固定開放時段以外的到訪。風土米食依活動公告或預約合作安排。</dd></div>
+    <div><dt>須預約</dt><dd>固定開放時段以外的到訪。風土米食依活動公告或預約合作安排。</dd><dd><a href={sitePath('/booking/')}>線上借場地</a></dd></div>
     <div><dt>開放狀態待確認</dt><dd>飲水、充電、淋浴及無障礙廁所，請在到訪前透過<a href="https://www.instagram.com/rinan.commons/">稻站官方 Instagram</a>確認。</dd></div>
   </dl>
 </section>

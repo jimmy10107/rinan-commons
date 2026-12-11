@@ -39,7 +39,7 @@ export function ReviewApp() {
     {loading && <div className="bk-card"><div className="bk-skeleton" aria-hidden="true"><i /><i /><i /></div><p className="bk-muted">讀取預約資料中…</p></div>}
     {!loading && error && !booking && <div className="bk-card">
       <div className="bk-alert" role="alert"><p>{error}</p></div>
-      <p className="bk-actions"><Link className="bk-btn" href="/booking/test/admin/">前往管理後台</Link></p>
+      <p className="bk-actions"><Link className="bk-btn" href="/booking/admin/">前往管理後台</Link></p>
     </div>}
     {booking && <article className="bk-card bk-req">
       <div className="bk-req-top"><StatusBadge status={booking.status} /><h2 style={{ margin: 0, font: '600 22px/1.4 var(--serif)', color: 'var(--ink)' }}>{booking.title}</h2><span className="code">{booking.code}</span></div>
@@ -64,7 +64,7 @@ export function ReviewApp() {
           <button type="button" className={`bk-btn ${confirmReject ? 'danger' : 'ghost'}`} disabled={state !== 'idle'} onClick={() => decide('reject')}>{confirmReject ? '確定婉拒' : '婉拒'}</button>
           <SubmitButton type="button" state={state} onClick={() => decide('approve')}>核准預約</SubmitButton>
         </div>
-      </div> : <div className="bk-note">這筆預約目前為「{STATUS_LABEL[booking.status]}」。需要調整請到 <Link href="/booking/test/admin/">管理後台</Link>。</div>}
+      </div> : <div className="bk-note">這筆預約目前為「{STATUS_LABEL[booking.status]}」。需要調整請到 <Link href="/booking/admin/">管理後台</Link>。</div>}
     </article>}
   </div></section>;
 }

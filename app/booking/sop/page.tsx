@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SiteFooter, SiteHeader } from '../../../site-shell';
+import { SiteFooter, SiteHeader } from '../../site-shell';
 import { EasyRules } from './sop-live';
 import '../booking.css';
 
 export const metadata: Metadata = {
   title: '借場地說明｜跟著做就好',
   description: '五個步驟借日南稻站的場地：選地方、選日子、選時間、說說要做什麼、留下聯絡方式。還有要記得的事和常見問題。',
-  robots: { index: false, follow: false },
+  alternates: { canonical: 'https://www.rinancommons.com/booking/sop/' },
 };
 
 const STEPS = [
@@ -24,7 +24,7 @@ const FAQ = [
   ['怎麼查我的預約？', '到借場地頁右上角「已經預約過？查詢或取消」。有預約號碼，輸入號碼就能查；忘記號碼，用手機和 Email 找。'],
   ['想取消怎麼辦？', '查到預約後按「我要取消這個預約」。用號碼查的，要再輸入預約時的 Email 或電話，確認是你本人。活動開始前都可以取消。'],
   ['想換時間怎麼辦？', '先取消，再重新借一次；或直接回信告訴我們。'],
-  ['別人看得到我的名字嗎？', '看不到。別人只會知道那段時間有人借了。'],
+  ['別人看得到我的名字嗎？', '看不到。場地行事曆只會顯示時間、地方和活動名稱，不會有你的名字、電話和 Email。'],
   ['兩天內就要用，怎麼辦？', '線上來不及，請寫信到 rinancommons@gmail.com。'],
 ] as const;
 
@@ -51,7 +51,7 @@ export default function BookingGuidePage() {
           <span aria-hidden="true">📩</span>
           <div><b>然後呢？</b><p>稻站確認後，會寄 Email 給你。<strong>收到確認信，才算借到！</strong></p></div>
         </div>
-        <Link className="bk-easy-btn" href="/booking/test/">開始借場地 →</Link>
+        <Link className="bk-easy-btn" href="/booking/">開始借場地 →</Link>
       </section>
 
       <section aria-labelledby="sop-rules-h">
@@ -65,7 +65,7 @@ export default function BookingGuidePage() {
       </section>
 
       <p className="bk-easy-foot">還有問題？寫信到 <a href="mailto:rinancommons@gmail.com">rinancommons@gmail.com</a></p>
-      <p className="bk-sop-staff"><Link href="/booking/test/admin/">稻站夥伴：管理後台與操作說明</Link></p>
+      <p className="bk-sop-staff"><Link href="/booking/admin/">稻站夥伴：管理後台與操作說明</Link></p>
     </div>
 
     <SiteFooter note="在往返之間，認識日南。" />

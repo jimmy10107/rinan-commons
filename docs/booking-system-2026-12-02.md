@@ -22,6 +22,8 @@
 
 > **2026-12-10 公開的場地行事曆。** 借場地頁第一個畫面下方加上「📅 場地行事曆」（`app/booking/test/shared-calendar.tsx`，整理邏輯在 `lib/agenda.ts`，測試 `tests/booking-calendar.test.mjs`），上方有「看場地行事曆」連結，網址加 `#calendar` 可以直接打開。資料來源仍是 `booking_calendar`：只有空間、時間、狀態，核准且 `public_title = true` 才附活動名稱；名字、電話、Email、單位、留言都不在公開資料裡。已核准（已借出）和審核中的時段在選時間時鎖住並標示原因，下面列出這一天已經有人借的時間；資料庫的 `slots_no_overlap` 排他限制本來就擋重複借用。申請表在活動名稱旁說明「核准後會公開在場地行事曆」，送出時 `public_title = true`；說明頁新增一條規則。管理後台每筆預約可切換「改成公開／改成不公開」，用新的 `booking_admin_set_public_title`（migration `rinan_booking_public_calendar_titles`，`supabase/booking/009_public_calendar_titles.sql`）。這版以前送出的 2 筆已核准預約維持不公開名稱，要公開請在後台逐筆切換。
 
+> **2026-12-11 正式上架與「租借服務」。** 頁面從 `app/booking/test/` 搬到 `app/booking/`，網址改為 `https://www.rinancommons.com/booking/`（`/booking/sop/`、`/booking/admin/`、`/booking/review/`）；借場地頁與說明頁改為可收錄並加 canonical，後台與審核頁維持 `noindex`。`next.config.ts` 把 `/booking/test/*` 轉到 `/booking/*`（307，查詢參數保留），已寄出的舊審核信連結仍可用；GitHub Pages 靜態版沒有轉址。資料庫 `site_url` 改為 `/booking`（migration `rinan_booking_launch_site_url`，`supabase/booking/010_booking_launch_site_url.sql`），Edge Function `rinan-booking` 的備用網址一併更新。官網導覽新增「租借服務」：桌機是下拉（滑過或鍵盤聚焦展開）列出「借書｜稻站書架 `/books/index.html`」和「借場地 `/booking/`」，手機選單是租借服務加兩個子項目，頁尾也有連結；新增入口頁 `/rental/`（`app/rental/`），兩張卡片分別連到稻站書架、借書・我的借閱（`/library/`）、開始借場地、場地行事曆、借場地說明。sitemap 加入 `/rental/`、`/booking/`、`/booking/sop/`；交通資訊「須預約」加上線上借場地連結；手機選單打開時暫時收起到站互動小卡，選單底部才點得到。說明頁問答「別人看得到我的名字嗎？」改成說明行事曆只公開時間、地方和活動名稱。修改前備份分支 `backup/pre-booking-launch-2026-12-11`。
+
 主網站原生新增場地預約：`/booking/`（預約）、`/booking/sop/`（流程與規則）、`/booking/admin/`（管理後台，noindex）、`/booking/review/`（Gmail 審核連結，noindex）。行事曆互動沿用「日南稻站 元件展示牆」01 日曆（彈簧滑動選取、事件圓點、今天外圈、等寬數字），色彩改用主站 token。
 
 ## 架構

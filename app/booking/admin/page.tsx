@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SiteFooter, SiteHeader } from '../../../site-shell';
+import { SiteFooter, SiteHeader } from '../../site-shell';
 import { AdminApp } from './admin-app';
 import '../booking.css';
 
@@ -21,7 +21,7 @@ export default function BookingAdminPage() {
     <AdminApp />
     <section className="bk-easy bk-adm-guide" aria-labelledby="staff-h">
       <h2 id="staff-h">操作說明</h2>
-      <p className="bk-easy-lead">點開需要的項目就好。給申請人看的說明在 <Link href="/booking/test/sop/">借場地說明</Link>。</p>
+      <p className="bk-easy-lead">點開需要的項目就好。給申請人看的說明在 <Link href="/booking/sop/">借場地說明</Link>。</p>
       <div className="bk-sop-faq">
         <details id="staff-review"><summary>確認一筆申請</summary><ul>
           <li>有新申請時，rinancommons@gmail.com 會收到主旨是【新預約待審核】的信。直接回覆這封信，就會寄給申請人。</li>

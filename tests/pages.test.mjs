@@ -67,13 +67,13 @@ test('passport preview stays private while the production passport is indexable 
 });
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
-  assert.equal(htmlFiles.length, 23);
+  assert.equal(htmlFiles.length, 24);
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);
     assert.match(html, /id="content"/);
     // 預覽頁不被搜尋引擎收錄，其餘公開頁維持可收錄
-    if (file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || file.includes(`${path.sep}booking${path.sep}test${path.sep}`)) assert.match(html, /name="robots" content="noindex, nofollow"/);
+    if (file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || /\/booking\/(?:admin|review)\//.test(file.split(path.sep).join('/'))) assert.match(html, /name="robots" content="noindex, nofollow"/);
     else assert.match(html, /name="robots" content="index, follow"/);
     assert.doesNotMatch(html, /從一粒米出發/);
     assert.doesNotMatch(html, /中山路二段\s*1\s*號對面/, file);
@@ -251,8 +251,9 @@ test('passport leads both navigation systems and the annual event lives under th
   assert.ok(desktop && mobile);
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
   assert.equal(links(desktop)[0], '/rinan-commons/passport/');
-  assert.deepEqual(links(desktop).slice(-2), ['/rinan-commons/books/index.html', '/rinan-commons/']);
-  assert.deepEqual(links(mobile), ['/rinan-commons/passport/', '/rinan-commons/about/', '/rinan-commons/visit/', '/rinan-commons/stories/', '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/', '/rinan-commons/books/index.html', '/rinan-commons/']);
+  // 租借服務：一個入口，底下是借書（稻站書架）與借場地兩個系統首頁
+  assert.deepEqual(links(desktop).slice(-4), ['/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/']);
+  assert.deepEqual(links(mobile), ['/rinan-commons/passport/', '/rinan-commons/about/', '/rinan-commons/visit/', '/rinan-commons/stories/', '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/', '/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/']);
   assert.match(desktop, /href="\/rinan-commons\/">首頁<\/a>\s*$/);
   assert.match(mobile, /href="\/rinan-commons\/">首頁<span[^>]*>↗<\/span><\/a>\s*$/);
   assert.doesNotMatch(desktop, /href="\/rinan-commons\/motion2026\/"/);
@@ -330,25 +331,35 @@ test('standalone reading room ships all 133 books and appears immediately before
   assert.ok(shelf.includes('12/2・大澤種下</span></div><h3>流浪者之歌</h3>'));
   for (let n = 1; n <= 133; n++) assert.ok(existsSync(path.join(root, 'books/assets/covers', String(n).padStart(3, '0') + '.webp')));
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(home, /href="\/rinan-commons\/books\/index\.html">稻站書架<\/a><a[^>]*href="\/rinan-commons\/">首頁<\/a><\/nav>/);
+  assert.match(home, /<div class="nav-group"><a[^>]*href="\/rinan-commons\/rental\/">租借服務[\s\S]*?href="\/rinan-commons\/books\/index\.html"><strong>借書<\/strong><small>稻站書架/);
   assert.match(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /https:\/\/www\.rinancommons\.com\/books\/index\.html/);
   for (const asset of ['app.js', 'data.js', 'styles.css', 'planted.css', 'covers.js', 'covers-20261112.js', 'assets/covers/001.webp', 'assets/covers/132.webp']) {
     assert.ok(existsSync(path.join(root, 'books', asset)), asset);
   }
 });
 
-test('booking system is deployed only at the unlisted /booking/test/ path', () => {
-  // 場地預約系統測試版：只部署在 /booking/test/，不出現在選單、頁尾、sitemap，也不被搜尋引擎收錄
-  for (const page of ['booking/test', 'booking/test/sop', 'booking/test/admin', 'booking/test/review']) {
+test('booking system is launched at /booking/ and grouped with the bookshelf under 租借服務', () => {
+  // 場地預約正式上架：借場地首頁與說明頁可被收錄，管理後台與審核頁維持不收錄
+  for (const page of ['booking', 'booking/sop']) {
+    const html = readFileSync(path.join(root, page, 'index.html'), 'utf8');
+    assert.match(html, /name="robots" content="index, follow"/, page);
+    assert.match(html, new RegExp(`rel="canonical" href="https://www\\.rinancommons\\.com/${page}/"`), page);
+  }
+  for (const page of ['booking/admin', 'booking/review']) {
     const html = readFileSync(path.join(root, page, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="noindex, nofollow"/, page);
     assert.doesNotMatch(html, /rel="canonical"/, page);
   }
-  assert.ok(!existsSync(path.join(root, 'booking/index.html')), '/booking/ itself must not exist');
-  assert.doesNotMatch(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /\/booking/);
-  for (const file of walk(root).filter(f => f.endsWith('.html') && !f.includes(`${path.sep}booking${path.sep}`))) {
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /href="[^"]*\/booking\//, file);
-  }
+  assert.ok(!existsSync(path.join(root, 'booking/test')), 'the /booking/test/ preview path is retired');
+  const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  for (const page of ['/rental/', '/booking/', '/booking/sop/']) assert.ok(sitemap.includes(`<loc>https://www.rinancommons.com${page}</loc>`), page);
+  assert.doesNotMatch(sitemap, /\/booking\/(?:admin|review|test)/);
+  const rental = readFileSync(path.join(root, 'rental/index.html'), 'utf8');
+  assert.match(rental, /name="robots" content="index, follow"/);
+  for (const href of ['/rinan-commons/books/index.html', '/rinan-commons/library/', '/rinan-commons/booking/', '/rinan-commons/booking/sop/']) assert.ok(rental.includes(`href="${href}"`), href);
+  const home = readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(home, /<nav aria-label="頁尾導覽">[\s\S]*?href="\/rinan-commons\/rental\/">租借服務<\/a>/);
+  for (const file of walk(root).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(file, 'utf8'), /\/booking\/test/, file);
 });
 
 test('personal library routes stay private while the bookshelf links into the shared catalog and reader journey', () => {
