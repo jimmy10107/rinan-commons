@@ -3,7 +3,7 @@ import { IdentityPoolClient } from 'google-auth-library';
 import { getVercelOidcToken } from '@vercel/oidc';
 
 const timezone = 'Asia/Taipei';
-const paths = '^/(?:about/|visit/|explore/|maps/|stories/(?:[a-z0-9-]+/)?|plants/|books/|passport/|copyright/|motion2026/(?:market/)?|walk/2026/|exhibition/to-and-from/|library/|rinan-game/|rinan-talk/)?$';
+const paths = '^/(?:brand-guide/|about/|visit/|explore/|maps/|stories/(?:[a-z0-9-]+/)?|plants/|books/|passport/|copyright/|motion2026/(?:market/)?|walk/2026/|exhibition/to-and-from/|library/|rinan-game/|rinan-talk/)?$';
 export const columns = ['臺灣時間', '頁面', '事件', '元件代碼', '元件所在頁面', '工作階段代碼', '裝置'];
 export const rowKeys = ['occurred', 'path', 'event', 'item', 'surface', 'session', 'device'];
 

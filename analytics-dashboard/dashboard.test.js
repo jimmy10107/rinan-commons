@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { OAuth2Client } from 'google-auth-library';
 import { filters } from './data.js';
+import { parseIntegrationFeed,dailyMatrix,metricColumns,statusColumns } from './integration.js';
 
 test('filters use Taiwan dates and reject invalid or excessive query ranges', () => {
   const now = new Date('2026-12-09T17:00:00Z');
@@ -10,6 +11,7 @@ test('filters use Taiwan dates and reject invalid or excessive query ranges', ()
   assert.equal(filters({ from: '2026-11-31' }, now), null);
   assert.equal(filters({ from: '2026-11-08' }, now), null);
   assert.equal(filters({ page: '/private/' }, now), null);
+  assert.equal(filters({ page: '/brand-guide/' }, now).page, '/brand-guide/');
 });
 
 test('dashboard and Excel require a signed session even when OAuth is configured', async t => {
@@ -24,6 +26,9 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   const base = 'http://127.0.0.1:' + server.address().port;
   const visit = (path, options) => fetch(base + path, { redirect: 'manual', ...options });
 
+  const integration = await visit('/integrations');
+  assert.equal(integration.status,302);
+  assert.equal(integration.headers.get('location'),'/login');
   const dashboard = await visit('/');
   assert.equal(dashboard.status, 302);
   assert.equal(dashboard.headers.get('location'), '/login');
@@ -75,4 +80,19 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   assert.equal(workbook.subarray(0, 4).toString('hex'), '504b0304');
   assert.ok(workbook.includes(Buffer.from('xl/worksheets/sheet4.xml')));
 
+});
+
+test('cross-platform feed preserves unknown versus zero and separates snapshots',()=>{
+ const make=(date,kind,source,scope,metric,value)=>[date,kind,source,scope,metric,value,'次','測試','測試來源','測試口徑'];
+ const feed=parseIntegrationFeed({valueRanges:[{values:[metricColumns,
+  make('2026-12-10','完整日','GA4','www.rinancommons.com','頁面瀏覽',139),
+  make('2026-12-10','完整日','GA4','www.rinancommons.com','頁面瀏覽',null),
+  make('2026-12-10','完整日','GitHub','rinan-commons/main','Commit（含合併）',42),
+  make('2026-12-10','完整日','Vercel','官網','正式部署建立數',0),
+  make('2026-12-11','當下快照','Supabase','rinan-commons-os','營運紀錄',56),
+ ]},{values:[statusColumns,['Cloudflare','待授權']]}]});
+ assert.equal(feed.rows.length,4);
+ assert.deepEqual(dailyMatrix(feed.rows,{from:'2026-12-10',to:'2026-12-11'}),[['2026-12-10',139,null,42,0,null]]);
+ assert.equal(feed.state[0][1],'待授權');
+ assert.throws(()=>parseIntegrationFeed({valueRanges:[{values:[['wrong']]},{values:[statusColumns]}]}));
 });

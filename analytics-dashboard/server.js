@@ -5,6 +5,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { SignJWT, jwtVerify } from 'jose';
 import writeExcelFile from 'write-excel-file/node';
 import { columns, dataSource, filters, rowKeys } from './data.js';
+import { dailyMatrix, integrationSource, metricColumns, statusColumns } from './integration.js';
 
 const env = process.env;
 const origin = 'https://analytics.rinancommons.com';
@@ -19,6 +20,7 @@ const authReady = env.GOOGLE_OAUTH_CLIENT_ID
 const oauth = new OAuth2Client(env.GOOGLE_OAUTH_CLIENT_ID);
 const secret = new TextEncoder().encode(env.ANALYTICS_AUTH_SECRET || '');
 const readData = dataSource(env);
+const readIntegrations = integrationSource(env);
 const app = express();
 
 app.disable('x-powered-by');
@@ -146,7 +148,7 @@ async function read(req, res, next) {
     next();
   } catch (error) {
     console.error('analytics_query_failed', { code: error.code || 'unavailable' });
-    res.status(503).send(layout('資料暫不可用', '<p>BigQuery 目前無法讀取。請稍後重試。</p>'));
+    res.status(503).send(layout('資料暫不可用', '<h1>逐筆事件暫不可用</h1><p>BigQuery 目前無法讀取；其他來源仍可獨立查看。</p><a class="button" href="/integrations">跨平台總覽</a>'));
   }
 }
 
@@ -156,7 +158,7 @@ app.get('/', read, (req, res) => {
   const filtered = filter.page ? '<p class="muted">到訪漏斗需檢視全站。清除頁面篩選即可顯示。</p>' :
     `<div class="funnel">${funnelRows(data).map(([name, count]) => `<div><span>${escape(name)}</span><strong>${count.toLocaleString('zh-TW')}</strong></div>`).join('')}</div>`;
   res.send(layout('網站分析', `<header><div><p class="eyebrow">日南稻站</p><h1>網站分析</h1></div>
-<form action="/logout" method="post"><button type="submit">登出</button></form></header>
+<div class="nav-actions"><a class="button" href="/integrations">跨平台總覽</a><form action="/logout" method="post"><button type="submit">登出</button></form></div></header>
 <form class="filters"><label>起日<input type="date" name="from" value="${escape(filter.from)}" required></label>
 <label>迄日<input type="date" name="to" value="${escape(filter.to)}" required></label>
 <label>公開頁面路徑<input name="page" placeholder="所有頁面" value="${escape(filter.page)}"></label>
@@ -165,6 +167,33 @@ app.get('/', read, (req, res) => {
 <section><h2>點擊排行</h2>${data.ranking.length ? table(rankColumns, rankRows(data)) : '<p>這段期間沒有點擊資料。</p>'}</section>
 <section><h2>逐筆操作</h2><p class="muted">臺灣時間，最新事件在前。${data.truncated ? ' 這段期間僅顯示與匯出最新 5,000 筆。' : ''}</p>
 ${data.events.length ? table(columns, eventRows(data)) : '<p>這段期間沒有事件。</p>'}</section>`));
+});
+
+
+// Behind the same verified Google session as the existing event and export routes.
+app.get('/integrations', async (req,res)=>{
+  const filter=filters({from:req.query.from,to:req.query.to});
+  if(!filter)return res.status(400).send(layout('篩選條件錯誤','<p>日期最多31天，<a href="/integrations">重新選擇</a>。</p>'));
+  const heading='<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>數位營運決策中心</h1></div><div class="nav-actions"><a class="button" href="/">GA4 逐筆事件</a><form action="/logout" method="post"><button type="submit">登出</button></form></div></header>';
+  const form='<form class="filters"><label>起日<input type="date" name="from" value="'+escape(filter.from)+'" required></label><label>迄日<input type="date" name="to" value="'+escape(filter.to)+'" required></label><button type="submit">套用</button></form>';
+  try{
+    const feed=await readIntegrations();
+    const daily=dailyMatrix(feed.rows,filter);
+    const last=daily[0];
+    const display=v=>v===null||v===undefined?'—':v;
+    const kpis=last?'<div class="funnel">'+[['頁面瀏覽',last[1]],['工作階段',last[2]],['主線 Commit',last[3]],['官網正式部署',last[4]]].map(([name,val])=>'<div><span>'+escape(name)+'</span><strong>'+escape(display(val))+'</strong></div>').join('')+'</div>':'<p>所選期間尚無對齊的完整日資料。</p>';
+    const snapshot=feed.rows.filter(row=>row[1]==='當下快照'&&row[0]>=filter.from&&row[0]<=filter.to);
+    const scoped=feed.rows.filter(row=>row[0]>=filter.from&&row[0]<=filter.to);
+    res.send(layout('跨平台分析',heading+form+
+      '<section><h2>同日交叉分析</h2><p class="muted">'+(last?'最近有完整日指標：'+escape(last[0])+'。':'')+'空白代表未取得，不是零。不同單位不可相加，部署與流量變化不等於因果。</p>'+kpis+
+      (daily.length?table(['台灣日期','GA4 瀏覽','工作階段','GitHub Commit','官網正式部署','READY 部署'],daily.map(row=>row.map(display))):'')+'</section>'+
+      '<section><h2>資料來源與驗收</h2><p class="muted">來源狀態由每日整合工作更新；未接通的來源不產生假數值。</p>'+table(statusColumns,feed.state)+'</section>'+
+      '<section><h2>資料庫與系統快照</h2><p class="muted">查詢當下的累計狀態，與完整日流量分開。</p>'+(snapshot.length?table(metricColumns,snapshot):'<p>所選期間尚無快照。</p>')+'</section>'+
+      '<section><h2>跨平台指標明細</h2><p class="muted">保留日期、單位、來源和口徑。以下最多顯示1,000筆；原始整合工作簿保留全部紀錄。</p>'+(scoped.length?table(metricColumns,scoped.slice(0,1000)):'<p>所選期間尚無資料。</p>')+'</section>'));
+  }catch(error){
+    console.error('integration_feed_failed',{code:/^integration_(?:not_configured|auth|feed_schema|http_\d+)$/.test(error.message)?error.message:'unavailable'});
+    res.status(503).send(layout('跨平台來源暫不可用',heading+form+'<section><h2>整合資料暫時無法讀取</h2><p>請確認服務帳戶的唯讀授權與 Google Sheets API。此狀態不代表零流量或零成果；既有 GA4 逐筆事件功能不受影響。</p></section>'));
+  }
 });
 
 export function createWorkbook(data, filter) {

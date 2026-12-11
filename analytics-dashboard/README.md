@@ -18,3 +18,11 @@ Vercel 正式環境支援以短效 OIDC 權杖讀取 BigQuery。Google Cloud 的
 以官網專屬 GA4 的 BigQuery 匯出為來源，預設顯示最近七日。當日使用串流匯出表，完整日表優先。到訪漏斗按單一工作階段內的「瀏覽首頁、瀏覽到訪頁、點擊導航」順序計算。套用單一頁面篩選時，畫面和 Excel 省略全站漏斗。
 
 使用 `npm ci` 安裝及 `npm test` 執行測試。試算表接線使用上一層的 [Apps Script](../docs/analytics/README.md)。
+
+## 跨平台整合（第一期）
+
+- `/integrations` 與舊 GA4 逐筆功能共用既有 Google 登入及允許名單，獨立讀取整合工作簿；BigQuery 暫不可用不阻塞此入口。
+- 設定私有 Vercel production 環境變數 `INTEGRATION_SHEET_ID`，以原有 production OIDC 服務帳戶取得 Google Sheets readonly scope。工作簿只授權該服務帳戶 reader，需啟用 Sheets API；不公開分享、不提供匿名 API。不把工作簿 ID 或實際私有資料提交至 repository。
+- 每日整合資料表採「跨平台指標」A:J 及「來源與驗收」A:E。日期、資料型態、來源、專案、指標形成唯一鍵。完整日按臺灣時區對齊；當下快照獨立。零僅限完整查詢證實；失敗或未授權維持空白和來源狀態。以原有 GA4 匯總、已授權 GitHub/Vercel/Supabase 查詢為首批來源，其他來源待各自授權。
+- 新增 `plant_model_ready`、`plant_download`，修復 plant 固定複合代碼及 `/brand-guide/` 兩個報表的範圍。Apps Script 必須將 repository 中 Code.gs 另行更新至綁定的指令碼，不能把本次 repository 修改當已同步。
+- 發布門檻：執行 npm test（dashboard）、node --test tests/analytics-controls.test.mjs（repo root）、確認 production OIDC 能讀工作簿且未登入不可讀、驗證真正的 GA4 事件。BigQuery 查詢失敗須從原始錯誤查證，不能直接宣告修復。Cloudflare、Search Console、Meta、實際成本/效能仍要逐一驗證權限與指標口徑。
