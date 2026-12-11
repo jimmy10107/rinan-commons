@@ -1,0 +1,36 @@
+name: Analytics integration checks
+
+on:
+  pull_request:
+    paths:
+      - 'analytics-dashboard/**'
+      - 'public/analytics/**'
+      - 'docs/analytics/**'
+      - 'tests/analytics-controls.test.mjs'
+      - '.github/workflows/analytics-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analytics-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: analytics-dashboard/package-lock.json
+      - name: Verify tracking event and consent contracts
+        run: node --test tests/analytics-controls.test.mjs
+      - name: Install dashboard dependencies
+        working-directory: analytics-dashboard
+        run: npm ci --ignore-scripts
+      - name: Test private dashboard authentication and integration data
+        working-directory: analytics-dashboard
+        run: npm test

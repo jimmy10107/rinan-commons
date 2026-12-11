@@ -47,7 +47,7 @@ function setup({ analytics, marketing, path = '/', embedded = false }) {
     },
   });
   return {
-    ga, meta, forwarded, body, Element,
+    ga, meta, forwarded, body, Element, track: (action,id)=>window.RinanAnalytics.track(action,id),
     click: target => listeners.get('click')({ target }),
   };
 }
@@ -84,3 +84,27 @@ test('the same-origin embedded map forwards the click and its original surface',
   assert.deepEqual(map.forwarded, [['map-zoom-in', '/maps/']]);
   assert.equal(map.ga.length + map.meta.length, 0);
 });
+
+test('plant readiness, downloads and composite action IDs reach GA4 safely',()=>{
+ const {ga,track}=setup({analytics:true,marketing:false,path:'/plants/'});
+ track('plant_model_ready','taro:whole');
+ track('plant_download','glb:taro');
+ track('plant_mode','replay:taro');
+ track('plant_controls','drag:taro');
+ track('plant_mode','private input with spaces');
+ const events=ga.filter(([,name])=>typeof name==='string'&&name.startsWith('rinan_plant_'));
+ assert.deepEqual(events.map(([,name,params])=>[name,params.rinan_item]),[
+  ['rinan_plant_model_ready','taro-whole'],
+  ['rinan_plant_download','glb-taro'],
+  ['rinan_plant_mode','replay-taro'],
+  ['rinan_plant_controls','drag-taro'],
+  ['rinan_plant_mode',undefined],
+ ]);
+});
+
+ test('only published classroom lesson paths are measured',()=>{
+  const publicLesson=setup({analytics:true,marketing:false,path:'/brand-guide/lesson/24/'});
+  assert.equal(publicLesson.ga.filter(([,name])=>name==='page_view').length,1);
+  const excluded=setup({analytics:true,marketing:false,path:'/brand-guide/lesson/25/'});
+  assert.equal(excluded.ga.filter(([,name])=>name==='page_view').length,0);
+ });

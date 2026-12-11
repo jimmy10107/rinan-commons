@@ -18,7 +18,7 @@
   const actions = new Set([
     'book_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place',
     'map_route', 'map_filter', 'map_search', 'map_toggle', 'plant_model', 'plant_stage',
-    'plant_mode', 'plant_controls', 'event_tab', 'quiz_open', 'quiz_answer', 'quiz_complete',
+    'plant_mode', 'plant_controls', 'plant_model_ready', 'plant_download', 'event_tab', 'quiz_open', 'quiz_answer', 'quiz_complete',
     'quiz_line_open', 'wall_mode', 'game_action', 'talk_navigation',
   ]);
   let choice = readChoice();
@@ -39,7 +39,7 @@
     return path.endsWith('/') ? path : path + '/';
   }
   function allowed(path) {
-    return publicPages.has(path) || story.test(path);
+    return publicPages.has(path) || story.test(path) || /^\/brand-guide\/lesson\/(?:0[1-9]|1[0-9]|2[0-4])\/$/.test(path);
   }
   function privacySignal() {
     return navigator.globalPrivacyControl === true || ['1', 'yes'].includes(navigator.doNotTrack);
@@ -201,7 +201,10 @@
   }
   function track(action, id) {
     if (!actions.has(action)) return;
-    const value = typeof id === 'string' && /^[a-z0-9_-]{1,64}$/i.test(id) ? id : undefined;
+    // Plant-specific composite IDs come from fixed model/action names, not user input.
+    const safeId = typeof id === 'string' && action.startsWith('plant_')
+      && /^[a-z0-9_-]+(?::[a-z0-9_-]+){1,2}$/i.test(id) ? id.replaceAll(':', '-') : id;
+    const value = typeof safeId === 'string' && /^[a-z0-9_-]{1,64}$/i.test(safeId) ? safeId : undefined;
     send('rinan_' + action, value ? { rinan_item: value } : {});
   }
 

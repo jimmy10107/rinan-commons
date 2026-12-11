@@ -3,7 +3,7 @@ import { IdentityPoolClient } from 'google-auth-library';
 import { getVercelOidcToken } from '@vercel/oidc';
 
 const timezone = 'Asia/Taipei';
-const paths = '^/(?:about/|visit/|explore/|maps/|stories/(?:[a-z0-9-]+/)?|plants/|books/|passport/|copyright/|motion2026/(?:market/)?|walk/2026/|exhibition/to-and-from/|library/|rinan-game/|rinan-talk/)?$';
+const paths = '^/(?:brand-guide/(?:lesson/(?:0[1-9]|1[0-9]|2[0-4])/)?|about/|visit/|explore/|maps/|stories/(?:[a-z0-9-]+/)?|plants/|books/|passport/|copyright/|motion2026/(?:market/)?|walk/2026/|exhibition/to-and-from/|library/|rinan-game/|rinan-talk/)?$';
 export const columns = ['臺灣時間', '頁面', '事件', '元件代碼', '元件所在頁面', '工作階段代碼', '裝置'];
 export const rowKeys = ['occurred', 'path', 'event', 'item', 'surface', 'session', 'device'];
 
@@ -23,13 +23,13 @@ export function filters(query, now = new Date()) {
   return { from, to, page };
 }
 
-export function dataSource(env) {
+function bigQueryClient(env, requireSalt = true) {
   const projectId = env.BQ_PROJECT;
   const property = env.GA4_PROPERTY_ID;
   if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId || '') || !env.BQ_LOCATION
       || !/^[1-9][0-9]+$/.test(property || '') || property === '568563472'
-      || !env.SESSION_HASH_SALT || env.SESSION_HASH_SALT.length < 32) {
-    return async () => { throw new Error('BigQuery configuration missing'); };
+      || (requireSalt && (!env.SESSION_HASH_SALT || env.SESSION_HASH_SALT.length < 32))) {
+    return null;
   }
   const options = { projectId };
   if (env.GOOGLE_SERVICE_ACCOUNT_JSON) {
@@ -49,7 +49,33 @@ export function dataSource(env) {
       },
     });
   }
-  const bigquery = new BigQuery(options);
+  return { bigquery:new BigQuery(options), projectId, property };
+}
+
+export function exportMetadataSource(env, makeClient=bigQueryClient) {
+  return async date=>{
+    if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date) throw new Error('invalid_date');
+    if(env.VERCEL_ENV!=='production'&&!env.GOOGLE_SERVICE_ACCOUNT_JSON)return [['BigQuery','未設定','只在已授權正式環境查詢']];
+    const client=makeClient(env,false);
+    if(!client)return [['BigQuery','未設定','缺少資料集設定']];
+    const dataset=client.bigquery.dataset('analytics_'+client.property);
+    const day=date.replaceAll('-','');
+    return Promise.all(['events_'+day,'events_intraday_'+day].map(async name=>{
+      try{
+        const [meta]=await dataset.table(name).getMetadata();
+        return [name,'表存在',meta.numRows==null?'資料列數未回傳':String(meta.numRows)+' 筆（整張匯出表，尚未篩官網 stream）'];
+      }catch(error){
+        const code=Number(error.code);
+        return [name,code===404?'找不到表或資源':code===401||code===403?'授權失敗':'查詢失敗','未核實資料列數；不視為零'];
+      }
+    }));
+  };
+}
+
+export function dataSource(env) {
+  const client=bigQueryClient(env);
+  if(!client)return async()=>{throw new Error('BigQuery configuration missing');};
+  const {bigquery,projectId,property}=client;
   const tables = '\x60' + projectId + '.analytics_' + property + '.events_*\x60';
   return async (filter) => {
     // Daily tables supersede the same day's intraday table when both exist.
