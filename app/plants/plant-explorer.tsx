@@ -6,7 +6,7 @@ import {sitePath} from '../site-path';
 import {allowBackgroundModels} from './model-cache';
 import type {PlantViewer} from './renderer';
 
-const FILM_DURATION=12000, FRAME_DURATION=2400, HANDOFF_DURATION=800;
+const FILM_DURATION=12000, FRAME_DURATION=2400, HANDOFF_DURATION=300;
 type State='idle'|'loading'|'ready'|'error'|'refining'|'refine-error';
 const places:Record<string,string>={casuarina:'海風裡的枝梢',rice:'田間的稻穗',taro:'舒展的盾形葉',koelreuteria:'換季的樹色',saccharum:'河床的銀白穗',broussonetia:'路旁的葉與果'};
 const focus:Record<string,string>={casuarina:'細看綠色小枝的節段，再找找木質果序上的裂口。',rice:'沿著分枝往下看，穀粒各自掛在細梗上。',taro:'從葉面中央往外看，細脈順著彎曲的葉面展開。',koelreuteria:'近看三瓣蒴果的紙質表面，再回到複葉的排列。',saccharum:'靠近銀白花序，看看分枝間細細的長毛。',broussonetia:'比較葉面的粗糙感，以及熟果上密集的橙紅突起。'};
@@ -23,11 +23,11 @@ const observations:Record<string,{question:string,macro:string,cues:string[],det
 const assetURL=(file:string)=>sitePath('/plants/'+file);
 const mb=(bytes:number)=>(bytes/1048576).toFixed(1)+' MB';
 export default function PlantExplorer(){
- const [index,setIndex]=useState(2),[stage,setStage]=useState(2),[mode,setMode]=useState<'macro'|'whole'>('whole'),[quality,setQuality]=useState<'auto'|'lite'|'balanced'|'detail'>('auto');
+ const [index,setIndex]=useState(2),[stage,setStage]=useState(0),[mode,setMode]=useState<'macro'|'whole'>('whole'),[quality,setQuality]=useState<'auto'|'lite'|'balanced'|'detail'>('auto');
  const [active,setActive]=useState(false),[auto3D,setAuto3D]=useState(true),[status,setStatus]=useState<State>('idle'),[rotating,setRotating]=useState(false),[backlit,setBacklit]=useState(false),[wire,setWire]=useState(false),[dark,setDark]=useState(false),[references,setReferences]=useState(false),[snapshotting,setSnapshotting]=useState(false),[mounted,setMounted]=useState(0),[zoomed,setZoomed]=useState(false),[generation,setGeneration]=useState(0);
- const [handoff,setHandoff]=useState(false),[playing,setPlaying]=useState(false),[frame,setFrame]=useState(0),[elapsed,setElapsed]=useState(0),[replay,setReplay]=useState(0);
+ const [handoff,setHandoff]=useState(false),[playing,setPlaying]=useState(false),[frame,setFrame]=useState(0),[replay,setReplay]=useState(0),[autoFilm,setAutoFilm]=useState(false),[sceneVisible,setSceneVisible]=useState(false),[initialised,setInitialised]=useState(false);
  const [offline,setOffline]=useState(false),[reduced,setReduced]=useState(false),[snapshotMessage,setSnapshotMessage]=useState(''),[filmPreparing,setFilmPreparing]=useState(false),[filmMessage,setFilmMessage]=useState('');
- const filmRequest=useRef(0);
+ const filmRequest=useRef(0),filmTime=useRef(0);
  const sceneRef=useRef<HTMLDivElement>(null),host=useRef<HTMLDivElement>(null),dragStart=useRef<{x:number,y:number}|null>(null),dragTracked=useRef(''),viewer=useRef<PlantViewer|null>(null),keyRef=useRef(''),selectionRef=useRef({quality});selectionRef.current={quality};
  const plant=assets[index],observation=observations[plant.id],base=mode==='macro'?plant.organ:plant.stages[stage];
  const asset=quality==='lite'||quality==='auto'&&!zoomed?base.lite:mode==='macro'&&(quality==='detail'||quality==='auto'&&zoomed)?plant.detail:base;
@@ -37,32 +37,43 @@ export default function PlantExplorer(){
  const onStage=playing?frame:stage;
  const downloadAsset=playing?plant.stages[frame].lite:asset;
  const modelReady=active&&['ready','refining','refine-error'].includes(status);
- const ready=modelReady&&!playing;
- const heading=mode==='macro'?observation.macro:plant.stages[onStage].label;
+ const ready=modelReady&&!playing&&!filmPreparing&&!autoFilm;
+ const reference=plant.photos.find(p=>p.type==='photograph')??plant.photos[0];
+ const heading=mode==='macro'?observation.macro:plant.stages[onStage].label+' · '+observation.cues[onStage];
  useEffect(()=>{
   const params=new URLSearchParams(location.search),i=assets.findIndex(p=>p.id===params.get('plant'));
   if(i>=0){setIndex(i);setDark(i===4);}
-  const s=Number(params.get('stage'));if(params.has('stage')&&Number.isInteger(s)&&s>=1&&s<=5)setStage(s-1);
-  if(params.get('mode')==='macro')setMode('macro');
+  const s=Number(params.get('stage')),hasStage=params.has('stage')&&Number.isInteger(s)&&s>=1&&s<=5,macro=params.get('mode')==='macro';
+  if(hasStage)setStage(s-1);
+  if(macro)setMode('macro');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const syncMotion=()=>{setReduced(motion.matches);if(motion.matches){filmRequest.current++;setFilmPreparing(false);setPlaying(false);setHandoff(false);setRotating(false);}};
-  const syncNetwork=()=>setOffline(!navigator.onLine);
+  setAutoFilm(!hasStage&&!macro&&!motion.matches&&allowBackgroundModels());
+  setAuto3D(allowBackgroundModels());setInitialised(true);
+  const syncMotion=()=>{setReduced(motion.matches);if(motion.matches){filmRequest.current++;setAutoFilm(false);setFilmPreparing(false);setHandoff(false);setRotating(false);}};
+  const syncNetwork=()=>{setOffline(!navigator.onLine);if(!navigator.onLine)setAutoFilm(false);};
   syncMotion();syncNetwork();motion.addEventListener('change',syncMotion);window.addEventListener('online',syncNetwork);window.addEventListener('offline',syncNetwork);
   return()=>{filmRequest.current++;motion.removeEventListener('change',syncMotion);window.removeEventListener('online',syncNetwork);window.removeEventListener('offline',syncNetwork);};
  },[]);
- // No mandatory start button: prepare one light model when the viewer is visible.
- // Data saver, offline and slow connections retain static comparison until requested.
+ // Start only when the observation area is actually visible.
  useEffect(()=>{
-  if(!allowBackgroundModels()){setAuto3D(false);return;}
   if(!sceneRef.current)return;
-  if(typeof IntersectionObserver==='undefined'){setActive(true);setStatus('loading');return;}
-  const observer=new IntersectionObserver(entries=>{
-   if(entries.some(entry=>entry.isIntersecting)&&!document.hidden&&allowBackgroundModels()){
-    observer.disconnect();setActive(true);setStatus('loading');
-   }
-  },{rootMargin:'0px',threshold:.1});
+  if(typeof IntersectionObserver==='undefined'){setSceneVisible(true);return;}
+  const observer=new IntersectionObserver(entries=>setSceneVisible(entries.some(entry=>entry.isIntersecting)),{rootMargin:'0px',threshold:.15});
   observer.observe(sceneRef.current);return()=>observer.disconnect();
  },[]);
+ useEffect(()=>{
+  if(!initialised||!sceneVisible||!autoFilm)return;
+  if(reduced||mode==='macro'||!allowBackgroundModels()){setAutoFilm(false);return;}
+  setAutoFilm(false);void playFrom(0,true);
+ },[initialised,sceneVisible,autoFilm,index,reduced,mode]);
+ useEffect(()=>{
+  if(!initialised||!sceneVisible||!auto3D||active||autoFilm||filmPreparing)return;
+  if(!allowBackgroundModels()){setAuto3D(false);return;}
+  setActive(true);setStatus('loading');
+ },[initialised,sceneVisible,auto3D,active,autoFilm,filmPreparing]);
+ useEffect(()=>{
+  if(reduced&&playing){selectStage(frame);}
+ },[reduced,playing,frame]);
  useEffect(()=>{
   if(!active)return;let stopped=false;setStatus('loading');
   import('./renderer').then(({createPlantViewer})=>{
@@ -72,25 +83,31 @@ export default function PlantExplorer(){
   }).catch(()=>{if(!stopped)setStatus('error');});
   return()=>{stopped=true;viewer.current?.destroy();viewer.current=null;};
  },[active,generation]);
- // Opt-in film: comparison is visible; playback is never mandatory.
+ // Single playback surface. Off-screen/hidden pages do not advance the film.
  useEffect(()=>{
-  if(!playing)return;let last=performance.now(),time=0,raf=0,lastPercent=-1;
+  if(!playing||!sceneVisible)return;let last=performance.now(),raf=0,lastFrame=-1;
   function tick(now:number){
    const delta=Math.max(0,now-last);last=now;
-   if(!document.hidden){time+=delta;const percent=Math.floor(Math.min(time/FILM_DURATION,1)*100);if(percent!==lastPercent){lastPercent=percent;setElapsed(percent/100);}setFrame(Math.min(4,Math.floor(time/FRAME_DURATION)));}
-   if(time<FILM_DURATION)raf=requestAnimationFrame(tick);else{setFrame(4);setHandoff(active);setPlaying(false);trackInteraction('plant_mode','film_complete:'+plant.id);}
+   if(!document.hidden){
+    filmTime.current=Math.min(FILM_DURATION,filmTime.current+delta);
+    const next=Math.min(4,Math.floor(filmTime.current/FRAME_DURATION));
+    if(next!==lastFrame){lastFrame=next;setFrame(next);}
+   }
+   if(filmTime.current<FILM_DURATION)raf=requestAnimationFrame(tick);
+   else{setFrame(4);setHandoff(true);setPlaying(false);trackInteraction('plant_mode','film_complete:'+plant.id);}
   }
-  const visibility=()=>{last=performance.now();};document.addEventListener('visibilitychange',visibility);raf=requestAnimationFrame(tick);
+  const visibility=()=>{last=performance.now();};
+  document.addEventListener('visibilitychange',visibility);raf=requestAnimationFrame(tick);
   return()=>{cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility);};
- },[index,playing,replay,plant.id,active]);
+ },[playing,replay,plant.id,sceneVisible]);
  useEffect(()=>{
-  const instance=viewer.current;if(!active||!instance)return;let cancelled=false;
+  const instance=viewer.current;if(!active||!instance||autoFilm||filmPreparing)return;let cancelled=false;
   const target=quality==='auto'&&!allowBackgroundModels()?base.lite:asset;
   instance.retain([...plant.stages.map(s=>assetURL(s.lite.file)),...plant.stages.map(s=>assetURL(s.file)),assetURL(plant.organ.lite.file),assetURL(plant.organ.file),assetURL(plant.detail.file)]);
   const same=keyRef.current===key;keyRef.current=key;
   void instance.load(assetURL(target.file),same).then(ok=>{if(!cancelled&&ok){trackInteraction('plant_model_ready',plant.id+':'+mode);}});
   return()=>{cancelled=true;};
- },[key,quality,zoomed,mounted,active]);
+ },[key,quality,zoomed,mounted,active,autoFilm,filmPreparing]);
  useEffect(()=>{viewer.current?.rotate(rotating&&!playing&&!reduced);},[rotating,status,playing,reduced]);
  useEffect(()=>{viewer.current?.backlight(backlit);},[backlit,status]);
  useEffect(()=>{viewer.current?.wireframe(wire);},[wire,status]);
@@ -106,46 +123,53 @@ export default function PlantExplorer(){
   if(m==='macro'){u.searchParams.delete('stage');u.searchParams.set('mode','macro');}else{u.searchParams.set('stage',String(s+1));u.searchParams.delete('mode');}
   history.replaceState(null,'',u);
  }
- function cancelFilmPreparation(){filmRequest.current++;setFilmPreparing(false);setFilmMessage('');}
+ function cancelFilmPreparation(){filmRequest.current++;setAutoFilm(false);setFilmPreparing(false);setFilmMessage('');}
  function resetSelection(){
   cancelFilmPreparation();setHandoff(false);setPlaying(false);setQuality('auto');setZoomed(false);setRotating(false);setSnapshotMessage('');
   if(active)setStatus('loading');
  }
  function select(i:number){
-  if(i===index)return;trackInteraction('plant_model',assets[i].id);resetSelection();setIndex(i);setStage(2);setMode('whole');setDark(i===4);setBacklit(false);setWire(false);setReferences(false);saveURL(assets[i].id,'whole',2);
+  if(i===index)return;trackInteraction('plant_model',assets[i].id);resetSelection();setIndex(i);setStage(0);setFrame(0);setMode('whole');setDark(i===4);setBacklit(false);setWire(false);setReferences(false);
+  setAutoFilm(!matchMedia('(prefers-reduced-motion: reduce)').matches&&allowBackgroundModels());
+  const u=new URL(location.href);u.searchParams.set('plant',assets[i].id);u.searchParams.delete('stage');u.searchParams.delete('mode');history.replaceState(null,'',u);
  }
  function selectStage(s:number){
+  cancelFilmPreparation();
   if(!playing&&mode==='whole'&&s===stage)return;
   trackInteraction('plant_stage',plant.id+'-'+(s+1));
   if(mode!=='whole'||s!==stage){resetSelection();setStage(s);setMode('whole');}
-  else {setHandoff(false);setPlaying(false);}
-  saveURL(plant.id,'whole',s);
+  else{setHandoff(false);setPlaying(false);}
+  setFrame(s);saveURL(plant.id,'whole',s);
  }
  function selectMode(m:'macro'|'whole'){
   if(m===mode&&!playing)return;
-  trackInteraction('plant_mode',m);if(m===mode){selectStage(frame);return;}
-  resetSelection();setMode(m);saveURL(plant.id,m,stage);
+  trackInteraction('plant_mode',m);const selected=playing?frame:stage;
+  resetSelection();setStage(selected);setMode(m);saveURL(plant.id,m,selected);
  }
  function start3D(){
   cancelFilmPreparation();trackInteraction('plant_mode','3d');setHandoff(false);setStatus('loading');setSnapshotMessage('');setActive(true);setAuto3D(false);setGeneration(n=>n+1);
  }
  function stop(){
-  cancelFilmPreparation();trackInteraction('plant_mode','static');setHandoff(false);setActive(false);setAuto3D(false);setStatus('idle');setRotating(false);setBacklit(false);setWire(false);setZoomed(false);setSnapshotMessage('');
+  cancelFilmPreparation();trackInteraction('plant_mode','static');if(playing){setStage(frame);saveURL(plant.id,'whole',frame);}setPlaying(false);setHandoff(false);setActive(false);setAuto3D(false);setStatus('idle');setRotating(false);setBacklit(false);setWire(false);setZoomed(false);setSnapshotMessage('');
  }
- async function play(){
-  if(playing){selectStage(frame);return;}
-  if(filmPreparing){cancelFilmPreparation();return;}
-  if(reduced){selectStage(0);return;}
-  trackInteraction('plant_mode','replay');const token=++filmRequest.current;setFilmPreparing(true);setFilmMessage('');
+ async function playFrom(start:number,automatic=false){
+  if(reduced||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  setAutoFilm(false);const token=++filmRequest.current;setFilmPreparing(true);setFilmMessage('');
+  trackInteraction('plant_mode',(automatic?'film_auto:':'replay:')+plant.id);
   let timer:ReturnType<typeof setTimeout>|undefined;
   try{
    await Promise.race([Promise.all(plant.stages.map((_,i)=>{const image=new Image();image.src=frameURL(i);return image.decode();})),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('frame timeout')),8000);})]);
    if(token!==filmRequest.current)return;
    setFilmPreparing(false);
    if(mode!=='whole'||stage!==4)resetSelection();
-   setHandoff(false);setMode('whole');setStage(4);setRotating(false);setFrame(0);setElapsed(0);setReplay(n=>n+1);setPlaying(true);saveURL(plant.id,'whole',4);
-  }catch{if(token===filmRequest.current){setFilmPreparing(false);setFilmMessage('動畫暫時無法載入，仍可直接切換生長階段。');}}
+   filmTime.current=start*FRAME_DURATION;setHandoff(false);setMode('whole');setStage(4);setRotating(false);setFrame(start);setReplay(n=>n+1);setPlaying(true);
+  }catch{if(token===filmRequest.current){setFilmPreparing(false);setFilmMessage('動畫暫時無法載入，拖動時間軸仍可觀看各階段。');}}
   finally{if(timer)clearTimeout(timer);}
+ }
+ function toggleFilm(){
+  if(playing){trackInteraction('plant_mode','film_pause:'+plant.id);selectStage(frame);return;}
+  if(filmPreparing||autoFilm){cancelFilmPreparation();return;}
+  void playFrom(stage===4?0:stage);
  }
  async function snapshot(){
   if(!viewer.current)return;setSnapshotting(true);setSnapshotMessage('');
@@ -163,37 +187,38 @@ export default function PlantExplorer(){
   <div className="plant-workbench">
    <div className="plant-visual-column">
     <div className="plant-identity"><div><p className="plant-place">{places[plant.id]}</p><h2>{plant.name}</h2><p className="plant-latin" lang="la">{plant.latin}</p></div><span className="plant-count">{String(index+1).padStart(2,'0')} / 06</span></div>
-    <div className="plant-stage-block">
-     <div className="plant-stage-heading"><div><p className="plant-section-label">五個生長樣貌 · 選圖看大圖</p><h3>{observation.question}</h3></div>{!reduced&&<button className="plant-film-button" onClick={play}>{playing?'■ 停止':filmPreparing?'取消準備':'▷ 看完整變化'}{!playing&&!filmPreparing&&<small>12 秒</small>}</button>}</div>
-     <div className="plant-stages" role="group" aria-label={plant.name+'的五個生長樣貌，選擇圖片放大觀察'}>{plant.stages.map((s,i)=><button key={s.label} aria-pressed={mode==='whole'&&onStage===i} onClick={()=>selectStage(i)} aria-label={s.label+'：'+observation.cues[i]}><span className="plant-stage-image" data-dark={plant.id==='saccharum'}><img src={frameURL(i)} alt="" width={100} height={104} decoding="async" loading="lazy"/><span className="plant-stage-check" aria-hidden="true">{mode==='whole'&&onStage===i?'✓':''}</span></span><strong>{observation.cues[i]}</strong></button>)}</div>
-     <p className="plant-stage-explanation" aria-live={playing?'off':'polite'}>{mode==='macro'?focus[plant.id]:observation.details[onStage]}</p>
-    </div>
-    <div className="plant-scene" ref={sceneRef} data-state={status} data-dark={dark&&active}
+    <p className="plant-observation-question">{observation.question}</p>
+    <div className="plant-scene" ref={sceneRef} data-state={status} data-dark={dark}
      onPointerDown={e=>{if(ready&&e.target instanceof HTMLCanvasElement)dragStart.current={x:e.clientX,y:e.clientY};}}
      onPointerMove={e=>{const p=dragStart.current;if(ready&&p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>8){trackDrag();dragStart.current=null;}}}
      onPointerUp={()=>{dragStart.current=null;}} onPointerCancel={()=>{dragStart.current=null;}}>
-     <div ref={host} className="plant-canvas-host" style={{opacity:playing||!modelReady?0:1,pointerEvents:playing||!modelReady?'none':undefined}} hidden={!active||status==='error'}/>
+     <div ref={host} className="plant-canvas-host" style={{opacity:ready?1:0,pointerEvents:ready?undefined:'none'}} hidden={!active||status==='error'} aria-hidden={!ready}/>
      {!ready&&!showFilm&&<img className="plant-poster" src={poster} srcSet={mode==='macro'?assetURL('previews/'+plant.id+'-480.webp')+' 480w, '+poster+' 960w':undefined} sizes="(max-width:760px) 100vw, 65vw" alt={plant.name+'｜'+heading+'的模型預覽'} width={720} height={720} fetchPriority="high" decoding="async"/>}
-     {showFilm&&<div className={'plant-film'+(!playing&&modelReady?' plant-film-release':'')} aria-label="植物生長影格動畫">{plant.stages.map((s,i)=><img key={s.label} src={frameURL(i)} className={i===frame?'current':''} alt={i===frame?plant.name+'・'+s.label:''} aria-hidden={i!==frame} width={1000} height={1040} fetchPriority={i===0?'high':'auto'}/>)}</div>}
+     {showFilm&&<div className={'plant-film'+(!playing&&modelReady?' plant-film-release':'')} role="img" aria-label={plant.name+'・生長動畫・'+plant.stages[frame].label}>{plant.stages.map((s,i)=><img key={s.label} src={frameURL(i)} className={i===frame?'current':''} alt="" aria-hidden="true" width={1000} height={1040} fetchPriority={i===0?'high':'auto'}/>)}</div>}
      <span className="plant-scene-label">{heading}</span>
-     {playing&&<div className="plant-film-track" role="progressbar" aria-label="生長影格播放進度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed*100)}><i style={{transform:'scaleX('+elapsed+')'}}/></div>}
      {ready&&<span className="plant-image-caption">↔ 拖動旋轉・雙指放大</span>}
     </div>
+    {mode==='whole'&&<div className="plant-player" role="group" aria-label="植物生長時間軸">
+     {!reduced&&<button className="plant-play-toggle" onClick={toggleFilm} aria-label={playing?'暫停生長動畫':filmPreparing||autoFilm?'取消自動播放':stage===4?'重播生長動畫':'播放生長動畫'}><span aria-hidden="true">{playing?'Ⅱ':filmPreparing||autoFilm?'×':'▷'}</span><span>{playing?'暫停':filmPreparing||autoFilm?'取消':stage===4?'重播':'播放'}</span></button>}
+     <div className="plant-time-control"><input type="range" min={0} max={4} step={1} value={onStage} onChange={e=>selectStage(Number(e.currentTarget.value))} aria-label="選擇生長階段" aria-valuetext={plant.stages[onStage].label+'，'+(onStage+1)+' / 5'} /><div className="plant-time-labels" aria-hidden="true"><span>{plant.stages[0].label}</span><span>{plant.stages[4].label}</span></div></div>
+     <span className="plant-time-count" aria-hidden="true">{onStage+1}/5</span>
+    </div>}
+    <div className="plant-stage-caption" aria-live={playing?'off':'polite'}><p>{mode==='macro'?focus[plant.id]:observation.details[onStage]}</p></div>
     <div className="plant-primary-actions">
      {mode==='macro'?<button className="plant-primary" onClick={()=>selectMode('whole')}>← 回到全株</button>:<button className="plant-primary" onClick={()=>selectMode('macro')}>⌕ {observation.macro} →</button>}
      {!active&&!auto3D&&!playing&&<button className="plant-secondary" onClick={start3D}>開啟可旋轉模型</button>}
      {active&&status==='error'&&!playing&&<button className="plant-secondary" onClick={start3D}>重試 3D</button>}
     </div>
-    {filmPreparing&&<p className="plant-message" role="status">正在準備生長影格…</p>}{filmMessage&&<p className="plant-message" role="alert">{filmMessage}</p>}
+    {filmPreparing&&<p className="plant-message" role="status">正在準備生長動畫…</p>}{filmMessage&&<p className="plant-message" role="alert">{filmMessage}</p>}
     {offline&&<p className="plant-message" role="status">目前離線。已快取的內容仍可能可用，連線後可重試。</p>}
-    {active&&!playing&&status!=='ready'&&<p className="plant-message" role={status==='error'?'alert':'status'}>{status==='loading'?'正在準備可旋轉模型，已可切換上方圖片。':status==='error'?'3D 暫時無法顯示，可重試或繼續看圖片。':status==='refining'?'正在補載細節…':status==='refine-error'?'精細模型載入失敗，仍可操作目前模型。' :''}</p>}
+    {active&&!playing&&status!=='ready'&&!filmPreparing&&<p className="plant-message" role={status==='error'?'alert':'status'}>{status==='loading'?'正在準備可旋轉模型，仍可拖動時間軸。':status==='error'?'3D 暫時無法顯示，可重試或繼續看圖片。':status==='refining'?'正在補載細節…':status==='refine-error'?'精細模型載入失敗，仍可操作目前模型。' :''}</p>}
     {ready&&<div className="plant-view-controls" role="group" aria-label="3D 視角與縮放"><div><button onClick={()=>{viewer.current?.view('front');trackInteraction('plant_controls','front');}}>正面</button><button onClick={()=>{viewer.current?.view('back');trackInteraction('plant_controls','back');}}>葉背</button><button onClick={()=>{viewer.current?.view('side');trackInteraction('plant_controls','side');}}>側面</button></div><div><button aria-label="放大模型" onClick={()=>{viewer.current?.zoom(.78);trackInteraction('plant_controls','zoom_in');}}>＋</button><button aria-label="縮小模型" onClick={()=>{viewer.current?.zoom(1.28);trackInteraction('plant_controls','zoom_out');}}>－</button></div></div>}
    </div>
    <aside className="plant-info">
     <p className="plant-section-label">從模型回到真實植物</p>
-    <button className="plant-reference-thumb" onClick={()=>{setReferences(true);requestAnimationFrame(()=>document.getElementById('plant-reference-heading')?.focus());}}><img src={assetURL(plant.photos[onStage%plant.photos.length].file)} alt={plant.name+'的形態參考，非同一株的階段紀錄'} width={360} height={220} loading="lazy" decoding="async"/><span><strong>形態參考圖 ↗</strong><small>{plant.photos[onStage%plant.photos.length].author} · {plant.photos[onStage%plant.photos.length].license}</small></span></button>
+    <button className="plant-reference-thumb" onClick={()=>{setReferences(true);requestAnimationFrame(()=>document.getElementById('plant-reference-heading')?.focus());}}><img src={assetURL(reference.file)} alt={plant.name+'的形態參考，非同一株的階段紀錄'} width={360} height={220} loading="lazy" decoding="async"/><span><strong>形態參考圖 ↗</strong><small>{reference.author} · {reference.license}</small></span></button>
     <details className="plant-disclosure"><summary>認識這株植物</summary><p className="plant-note">{plant.note}</p><p>學名：<i lang="la">{plant.latin}</i></p><p>五個觀察姿態並非等長生長時間；以實株觀察為準。</p></details>
-    {active&&<details className="plant-disclosure" ><summary>進階 3D 工具</summary><button className="plant-static-button" onClick={stop}>{status==='loading'?'取消模型載入':'只看圖片（省流量）'}</button><div className="plant-advanced-controls" role="group" aria-label="進階觀察工具"><button disabled={!ready} aria-pressed={dark} onClick={()=>setDark(!dark)}>深色背景</button><button disabled={!ready} aria-pressed={wire} onClick={()=>setWire(!wire)}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>setBacklit(!backlit)}>逆光</button>{!reduced&&<button disabled={!ready} aria-pressed={rotating} onClick={()=>setRotating(!rotating)}>{rotating?'停止旋轉':'自動旋轉'}</button>}</div><label className="plant-quality">模型細節<select value={quality} disabled={playing||status==='loading'} onChange={e=>{setQuality(e.target.value as typeof quality);setZoomed(false);}}><option value="auto">自動・放大時補載</option><option value="lite">輕量（{mb(base.lite.bytes)}）</option><option value="balanced">細緻（{mb(base.bytes)}）</option>{mode==='macro'&&<option value="detail">精細（{mb(plant.detail.bytes)}）</option>}</select></label><p>慢速連線或省流量模式下，自動設定使用輕量模型。</p></details>}
+    {active&&<details className="plant-disclosure" ><summary>進階 3D 工具</summary><button className="plant-static-button" onClick={stop}>{status==='loading'?'取消模型載入':'只看圖片（省流量）'}</button><div className="plant-advanced-controls" role="group" aria-label="進階觀察工具"><button disabled={!ready} aria-pressed={dark} onClick={()=>setDark(!dark)}>深色背景</button><button disabled={!ready} aria-pressed={wire} onClick={()=>setWire(!wire)}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>setBacklit(!backlit)}>逆光</button>{!reduced&&<button disabled={!ready} aria-pressed={rotating} onClick={()=>setRotating(!rotating)}>{rotating?'停止旋轉':'自動旋轉'}</button>}</div><label className="plant-quality">模型細節<select value={quality} disabled={playing||filmPreparing||status==='loading'} onChange={e=>{setQuality(e.target.value as typeof quality);setZoomed(false);}}><option value="auto">自動・放大時補載</option><option value="lite">輕量（{mb(base.lite.bytes)}）</option><option value="balanced">細緻（{mb(base.bytes)}）</option>{mode==='macro'&&<option value="detail">精細（{mb(plant.detail.bytes)}）</option>}</select></label><p>慢速連線或省流量模式下，自動設定使用輕量模型。</p></details>}
     <details className="plant-disclosure"><summary>下載模型與圖片</summary><div className="plant-actions"><a href={assetURL(downloadAsset.file)} download={plant.id+'-'+(mode==='macro'?'macro':onStage+1)+'.glb'} onClick={()=>trackInteraction('plant_download','glb:'+plant.id)}>3D 模型 GLB <small>{mb(downloadAsset.bytes)}</small></a>{mode==='whole'&&<a href={assetURL('svg/'+plant.id+'_'+String(onStage+1).padStart(2,'0')+'.svg')} download onClick={()=>trackInteraction('plant_download','svg:'+plant.id)}>向量圖 SVG</a>}<button disabled={!ready||snapshotting} onClick={snapshot}>{snapshotting?'正在儲存…':'目前視角 PNG'}</button></div><p>{!ready?'開啟 3D 後可儲存目前視角。':'可儲存目前的 3D 視角。'}模型為美術重建，可用於支援 glTF 的三維軟體。</p>{snapshotMessage&&<p role="status">{snapshotMessage}</p>}</details>
    </aside>
   </div>

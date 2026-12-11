@@ -61,18 +61,12 @@
 .plants-page .plant-scene-label, .plants-page .plant-image-caption { position: absolute; z-index: 3; pointer-events: none; border-radius: 4px; padding: 5px 8px; background: #fffef9ed; color: var(--plant-text); font-size: 12px; line-height: 1.4; }
 .plants-page .plant-scene-label { top: 10px; left: 10px; }
 .plants-page .plant-image-caption { bottom: 10px; left: 10px; }
-.plants-page .plant-film-track { position: absolute; bottom: 0; left: 0; width: 100%; height: 5px; z-index: 3; background: #b9c5b6; }
-.plants-page .plant-film-track i { display: block; background: var(--plant-green); width: 100%; height: 100%; transform-origin: left; }
 .plants-page .plant-primary-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 .plants-page .plant-primary-actions button { flex: 1 1 140px; min-height: 48px; font-size: 15px; }
 .plants-page .plant-primary-actions .plant-primary { background: var(--plant-green); color: #fff; border-color: var(--plant-green); font-weight: 600; }
 .plants-page .plant-secondary small { margin-left: 4px; font-size: 12px; color: var(--plant-muted); }
 .plants-page .plant-message { font-size: 13px; line-height: 1.5; color: var(--plant-muted); margin: 8px 0 0; }
-.plants-page .plant-stage-block { margin-top: 18px; }
 .plants-page .plant-section-label { font-size: 12px; font-weight: 600; letter-spacing: .045em; color: var(--plant-muted); margin: 0 0 8px; }
-.plants-page .plant-stages { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; }
-.plants-page .plant-stages button { min-width: 44px; min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 3px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
-.plants-page .plant-stages small { font-size: 11px; color: var(--plant-muted); font-variant-numeric: tabular-nums; }
 .plants-page .plant-view-controls { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .plants-page .plant-view-controls > div { display: flex; flex-wrap: wrap; gap: 5px; }
 .plants-page .plant-view-controls button { font-size: 14px; }
@@ -132,7 +126,6 @@
   .plants-page .plant-place, .plants-page .plant-latin { font-size: 11px; }
   .plants-page .plant-scene { height: clamp(270px, 42svh, 420px); }
   .plants-page .plant-poster { padding: 10px; }
-  .plants-page .plant-stages button { font-size: 12px; min-height: 58px; }
   .plants-page .plant-info { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--plant-line); }
   .plants-page .plant-info h3 { font-size: 21px; }
   .plants-page .plant-reference-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -142,42 +135,35 @@
   .plants-page .plant-picker img { width: 24px; height: 24px; }
   .plants-page .plant-picker button > span:not(.plant-selected-mark) { font-size: 12px; }
   .plants-page .plant-selected-mark { min-width: 0; }
-  .plants-page .plant-stages button { font-size: 11px; }
-}
+  }
 @media (prefers-reduced-motion: reduce) {
   .plants-page .plant-observatory button, .plants-page .plant-canvas-host, .plants-page .plant-film, .plants-page .plant-film img { transition: none; }
 }
 
-/* V7: a visual sequence conveys the differences before any interaction. */
-.plants-page .plant-stage-block { margin: 0 0 14px; }
-.plants-page .plant-stage-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; }
-.plants-page .plant-stage-heading .plant-section-label { margin:0 0 3px; }
-.plants-page .plant-stage-heading h3 { font:500 clamp(17px,2vw,22px)/1.5 var(--serif,serif); margin:0; }
-.plants-page .plant-observatory .plant-film-button { flex:none; font-size:13px; padding:8px 10px; white-space:normal; text-align:center; }
-.plants-page .plant-film-button small { display:block; font-size:11px; color:var(--plant-muted); }
-.plants-page .plant-stages { gap:7px; }
-.plants-page .plant-stages button { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; min-width:0; min-height:44px; padding:4px; gap:4px; text-align:center; line-height:1.4; }
-.plants-page .plant-stage-image { position:relative; display:block; width:100%; aspect-ratio:1/1.04; background:var(--plant-stage); border-radius:4px; overflow:hidden; }
-.plants-page .plant-stage-image[data-dark=true] { background:#17231c; }
-.plants-page .plant-stage-image img { display:block; width:100%; height:100%; object-fit:contain; }
-.plants-page .plant-stage-check { position:absolute; top:3px; right:3px; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--plant-green); color:white; font-size:12px; }
-.plants-page .plant-stage-check:empty { display:none; }
-.plants-page .plant-stages strong { font-size:13px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
-.plants-page .plant-stages small { font-size:12px; line-height:1.35; padding-bottom:3px; }
-.plants-page .plant-stage-explanation { margin:10px 0 0; min-height:2.8em; line-height:1.55; font-size:14px; color:var(--plant-text); }
-.plants-page .plant-info { padding-top:12px; }
+
+/* V8: one shared surface, a native scrubber, and no duplicated stage thumbnails. */
+.plants-page .plant-observation-question { font:500 clamp(16px,2vw,22px)/1.55 var(--serif,serif); margin:0 0 10px; color:var(--plant-text); }
+.plants-page .plant-film img { transition:opacity .3s ease; }
+.plants-page .plant-canvas-host,.plants-page .plant-film { transition:opacity .3s ease; }
+.plants-page .plant-player { display:flex; align-items:center; gap:10px; margin:8px 0 0; }
+.plants-page .plant-observatory .plant-play-toggle { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:68px; min-height:44px; font-size:13px; padding:6px 9px; }
+.plants-page .plant-play-toggle > span:first-child { font-size:17px; line-height:1; }
+.plants-page .plant-time-control { flex:1; min-width:0; }
+.plants-page .plant-time-control input[type=range] { display:block; width:100%; min-height:44px; margin:0; cursor:pointer; accent-color:var(--plant-green); touch-action:pan-y; }
+.plants-page .plant-time-control input[type=range]:focus-visible { outline:3px solid var(--plant-green); outline-offset:2px; border-radius:5px; }
+.plants-page .plant-time-labels { display:flex; justify-content:space-between; gap:6px; margin-top:-7px; color:var(--plant-muted); font-size:11px; line-height:1.45; }
+.plants-page .plant-time-count { flex:none; color:var(--plant-muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.plants-page .plant-stage-caption { min-height:2.8em; margin:10px 0 12px; }
+.plants-page .plant-stage-caption p { margin:0; color:var(--plant-text); font-size:14px; line-height:1.65; }
 .plants-page .plant-observatory .plant-static-button { display:block; width:100%; margin-bottom:10px; font-size:13px; }
 .plants-page .plant-scene[data-state=ready] .plant-canvas-host canvas { cursor:grab; }
 .plants-page .plant-scene[data-state=ready] .plant-canvas-host canvas:active { cursor:grabbing; }
 @media(max-width:760px){
- .plants-page .plant-stage-heading { gap:8px; }
- .plants-page .plant-stage-heading h3 { font-size:17px; line-height:1.4; }
- .plants-page .plant-observatory .plant-film-button { font-size:12px; padding:6px; max-width:108px; }
- .plants-page .plant-stages { gap:4px; }
- .plants-page .plant-stages button { padding:3px; gap:3px; }
- .plants-page .plant-stages strong { font-size:12px; }
- .plants-page .plant-stages small { font-size:11px; }
- .plants-page .plant-stage-check { width:17px; height:17px; top:2px; right:2px; }
- .plants-page .plant-stage-explanation { font-size:13px; margin-top:8px; }
- .plants-page .plant-scene { height:clamp(280px,42svh,420px); }
+ .plants-page .plant-observation-question { font-size:16px; margin-bottom:8px; }
+ .plants-page .plant-player { gap:7px; }
+ .plants-page .plant-stage-caption p { font-size:13px; }
+ .plants-page .plant-scene { height:clamp(270px,42svh,420px); }
+}
+@media(prefers-reduced-motion:reduce){
+ .plants-page .plant-film img,.plants-page .plant-canvas-host,.plants-page .plant-film { transition:none; }
 }
