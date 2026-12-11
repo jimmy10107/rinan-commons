@@ -3,7 +3,7 @@
   const embeddedMap = window.parent !== window;
   if (!owner.includes(location.hostname) || window.RinanAnalytics) return;
   const publicPages = new Set([
-    '/', '/about/', '/visit/', '/explore/', '/maps/', '/stories/', '/plants/',
+    '/', '/brand-guide/', '/about/', '/visit/', '/explore/', '/maps/', '/stories/', '/plants/',
     '/books/', '/passport/', '/copyright/', '/motion2026/', '/motion2026/market/',
     '/walk/2026/', '/exhibition/to-and-from/', '/library/', '/rinan-game/', '/rinan-talk/',
   ]);

@@ -1,25 +1,56 @@
 import type { Metadata } from 'next';
-import { SiteFooter } from '../site-shell';
 import { sitePath } from '../site-path';
+import { CourseNav } from './reading-tools';
+import { starter } from './starter';
 import data from './course.json';
 import './guide.css';
 
-export const metadata: Metadata = {title:'從零開始做品牌官網｜日南稻站建站教室', description:'從走傱日南活動站到日南稻站品牌官網。透過七個建站步驟，學會規劃、發布與優化自己的品牌網站。', alternates:{canonical:'https://www.rinancommons.com/brand-guide/'}};
-const lessons = [
- ['選一個訪客任務','想像一位第一次聽到品牌的人。他拿出手機，是想找到店、報名活動，還是預約服務？','稻站的第一個網址服務活動參加者。後來，日南車站下車的旅客需要一個全年可用的入口。'],
- ['排出第一頁','準備一句品牌定位、一張自己的現場照、正確的時間與地址，以及一個主要按鈕。','稻站換上舊守橋營房的實景照，讓初訪者能辨認目的地。'],
- ['發布第一個網址','在 Sites 建立網站，交代品牌、受眾、內容與主要按鈕，檢查預覽後發布。確認分享對象能開啟。','2026 年 8 月 16 日，走傱日南活動指南已有成功發布紀錄。'],
- ['接上版本與網域','把網站原始碼存進 GitHub。在 Vercel 匯入專案、選擇框架與正式分支，完成預覽部署。加入自己的網域，依平台提供的紀錄設定 DNS，再驗證 HTTPS。','稻站用 GitHub 保留變更歷史，Vercel 發布 www 正式站，GitHub Actions 另建置 Pages 靜態版。'],
- ['讓手機訪客找到路','用訪客的問題命名導覽。先測觸控，再用 Tab、Enter 和 Escape 試一次。','「怎麼去」和「附近有什麼」分別帶往交通資訊與九里地圖。'],
- ['把服務接到現場','畫出申請人和工作人員各自的操作，寫下資料何時新增、何時改變、誰能看見。','借書後庫存改變，還書則在工作人員逐本點收後完成；公開場地行事曆只顯示可公開資訊。'],
- ['用一項證據改版','選一個問題，記錄基線，改一項設計，再用相同任務重測。需要數據時先設定量測偏好與事件。','植物頁先顯示生長影格，再準備輕量 3D；團隊分別量測看到首張畫面與模型就緒的時間。']
-];
-export default function Guide(){return <div className="fieldguide" id="top">
-<a className="skip-link" href="#content">跳至主要內容</a>
-<header className="fg-bar"><a className="fg-brand" href={sitePath('/')}><img src={sitePath('/images/rinan-commons-circle-logo.png')} alt=""/>日南稻站</a><nav aria-label="教學章節">{[['history','建站歷程'],['practice','建站步驟'],['tools','工具與講義']].map(([id,title])=><a key={id} href={'#'+id}>{title}</a>)}</nav></header>
-<main id="content"><section className="fg-hero"><div className="fg-intro"><p className="fg-tag">日南稻站・建站教室</p><h1>從零開始，<br/>做品牌官網<span>。</span></h1><p>稻站官網從一場活動開始。跟著七個步驟，做出你的品牌網站。</p><a className="fg-button" href="#practice">閱讀建站步驟</a></div><figure><img src={sitePath('/images/commons-exterior-1200.webp')} alt="木平台沿著營房外牆延伸，兩旁種著綠植"/><figcaption>臺中大甲 · 日南車站旁的舊守橋營房</figcaption></figure></section>
-<section id="history" className="fg-section"><div className="fg-aside"><p className="fg-tag">2026.08 — 12</p><h2>稻站官網怎麼長出來</h2></div><div className="fg-history">{data.history.map(([date,what,why])=><article key={date}><p className="fg-date">{date}</p><h3>{what}</h3><p>{why}</p></article>)}</div></section>
-<section id="practice" className="fg-section fg-practice"><div className="fg-aside"><p className="fg-tag">品牌網站實作</p><h2>把案例變成<br/>你的第一版</h2><p>閱讀每個步驟的做法與稻站案例。</p></div><div>{lessons.map(([title,action,example],i)=><details key={title} open={i===0}><summary><small>第 {i+1} 課</small>{title}</summary><div className="fg-body"><p>{action}</p><h4>稻站怎麼做</h4><p>{example}</p></div></details>)}</div></section>
-<section className="fg-section"><div className="fg-aside"><p className="fg-tag">現場與架構</p><h2>技術用在哪裡？</h2><p>從訪客操作往回看，找出介面、資料與營運規則的關係。</p></div><div>{data.skills.map(([name,decision,check])=><article className="fg-skill" key={name}><h3>{name}</h3><p>{decision}</p><p><strong>驗收方式　</strong>{check}</p></article>)}</div></section>
-<section id="tools" className="fg-section fg-tools"><div className="fg-aside"><p className="fg-tag">課程資源</p><h2>工具與講義</h2><p>按用途查函式庫與平台，或下載公開版教材備課。</p></div><div>{data.tools.map(([name,tools,purpose])=><details key={name}><summary>{name}</summary><div className="fg-body"><h4>{tools}</h4><p>{purpose.replace('見上文','依專案紀錄為待專用像素啟用')}</p></div></details>)}<div className="fg-download"><a href={sitePath('/brand-guide-files/guide.docx')} download>下載教學講義 · Word</a><a href={sitePath('/brand-guide-files/versions.xlsx')} download>下載歷程與工具清單 · Excel</a></div><p className="fg-source">案例整理至 2026 年 12 月 11 日。<a href={sitePath('/motion2026/')}>走傱日南活動頁</a></p></div></section></main>
-<SiteFooter note="在往返之間，認識日南。"/></div>}
+export const metadata: Metadata = {
+  title: '做出第一個品牌網站｜日南稻站建站教室',
+  description: '從一份可離線打開的首頁開始，跟著三個步驟改文字、發布網址，用手機確認成果。',
+  alternates: { canonical: 'https://www.rinancommons.com/brand-guide/' },
+};
+const pagesDocs = 'https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site';
+
+export default function Guide() {
+  const photo = (w: number) => sitePath(w === 480 ? '/images/guide-courtyard-480.webp' : '/images/commons-exterior-'+w+'.webp');
+  return <div className="fieldguide" id="top">
+    <a className="guide-skip" href="#content">跳到主要內容</a>
+    <header className="guide-header"><a href={sitePath('/')} className="guide-brand">日南稻站</a><span aria-hidden="true">／</span><a href="#top">建站教室</a></header>
+    <main id="content">
+      <section className="guide-hero">
+        <div><p className="guide-label">日南稻站・建站手冊</p><h1>做出第一個<br/>品牌網站<span>。</span></h1><p className="guide-deck">帶走一份首頁，換上你的文字，再把網址傳給朋友。</p><a className="guide-primary" data-rinan-control="guide_start" href="#practice">從第一步開始</a><p className="guide-note">建議用電腦製作，手機驗收。教材免費，公開發布需 GitHub 帳號。</p></div>
+        <figure><img src={photo(800)} srcSet={[480,800,1200].map(w=>photo(w)+' '+w+'w').join(', ')} sizes="(max-width: 700px) 92vw, 49vw" width="1200" height="900" fetchPriority="high" alt="舊營房外的木平台、長椅與植栽"/><figcaption>日南車站旁，守橋營房外的木平台</figcaption></figure>
+      </section>
+      <CourseNav/>
+      <section id="practice" className="guide-section"><header><p className="guide-label">入門教學</p><h2>三步發布首頁</h2></header><div className="guide-lessons">
+        <article><p className="guide-number">第一步</p><h3>先打開一個能用的首頁</h3>
+          <p>下載範本，在「下載」資料夾雙擊 <code>index.html</code>。瀏覽器會打開一間虛構的「溪邊手作社」。</p>
+          <a className="guide-action" data-rinan-control="guide_template_download" download="index.html" href={'data:text/html;charset=utf-8,'+encodeURIComponent(starter)}>下載首頁範本 <small>HTML</small></a>
+          <p className="guide-check"><strong>看這裡確認</strong>點「看開放時間」，會跳到同頁的開放時段。</p>
+        </article>
+        <article><p className="guide-number">第二步</p><h3>換上你的名字與介紹</h3>
+          <ol><li>用純文字編輯器開啟剛下載的檔案。Windows 可用記事本；Mac 可用「文字編輯」；在設定的「打開與儲存」勾選以 HTML 原始碼顯示檔案，再開啟範本。</li><li>搜尋「溪邊手作社」，把兩處都換成你的品牌名。再改介紹與開放時間，保留尖括號內的標記。</li><li>存檔，回到瀏覽器重新整理。檢查分頁名稱、頁面標題和開放時間。</li></ol>
+          <details><summary>存檔後還是舊名字？</summary><p>確認編輯和瀏覽的是同一份檔案。若檔名結尾變成 <code>.html.txt</code>，請改回 <code>index.html</code> 再開啟。</p></details>
+        </article>
+        <article><p className="guide-number">第三步</p><h3>發布，讓別人也打得開</h3>
+          <p>使用可公開的品牌資料。GitHub Pages 可以從免費帳號的公開專案發布首頁。</p>
+          <ol><li><a data-rinan-control="guide_open_publisher" href="https://github.com/new">建立 GitHub 專案</a>，名稱填 <code>brand-site</code>，選 <b>Public</b>，開啟 <b>Add README</b>，再按 <b>Create repository</b>。</li><li>在專案首頁選 <b>Add file → Upload files</b>，上傳改好的 <code>index.html</code>，按 <b>Commit changes</b> 儲存。</li><li>進入 <b>Settings → Pages</b>。來源選 <b>Deploy from a branch</b>，分支選 <b>main</b>、資料夾選 <b>/(root)</b>，按 <b>Save</b>。</li></ol>
+          <p className="guide-check"><strong>看這裡確認</strong>等 Pages 顯示 <b>Visit site</b>，複製那個網址，用手機的無痕視窗打開。能看到自己的品牌，才是公開版。</p>
+          <details><summary>看到 404 或找不到 Pages？</summary><p>先等部署完成。確認檔名為小寫 <code>index.html</code>，放在剛才選的分支最外層。若沒有 Settings，請使用自己有管理權限的專案。</p><a href={pagesDocs}>查看 GitHub 官方發布說明</a></details>
+        </article>
+      </div></section>
+      <section id="history" className="guide-section"><header><p className="guide-label">2026 年 8 月至 12 月</p><h2>稻站怎麼改版</h2></header><div>
+        {data.history.map(([date,title,text])=><article className="guide-event" key={date}><small>{date}</small><div><h3>{title}</h3><p>{text}</p></div></article>)}
+        <details><summary>第一版之後，怎麼決定先改哪裡？</summary><p>稻站曾把九里地圖放在交通頁最上方，後來發現找路和探索地方需要不同資訊，於是拆成兩個入口。</p><p>你也可以請五位第一次看網站的人各自找開放時間。記錄找到的人數、花多久、點錯幾次；改一處，再用相同任務比較。這些數字比「看起來比較好」更容易討論。</p></details>
+      </div></section>
+      <section id="tools" className="guide-section"><header><p className="guide-label">延伸閱讀</p><h2>教材與工具</h2></header><div>
+        <a className="guide-resource" href={sitePath('/brand-guide-files/guide.docx')} download>下載案例講義 <small>Word</small></a>
+        <a className="guide-resource" href={sitePath('/brand-guide-files/versions.xlsx')} download>下載歷程與工具清單 <small>Excel</small></a>
+        <details><summary>看稻站使用的技術與服務</summary>{data.tools.map(([name,tools])=><p key={name}><strong>{name}</strong><br/>{tools}</p>)}</details>
+        <p className="guide-note">本頁供自由閱讀，無須填寫姓名或交作業。範本在你的裝置上修改，只有你上傳的檔案才會發布到 GitHub。</p>
+      </div></section>
+    </main>
+    <footer className="guide-footer"><a href={sitePath('/')}>日南稻站 Rinan Commons</a><a href="#top">回到頁首</a><a href={sitePath('/copyright/')}>版權聲明</a><small>© 2026 日南稻站・保留所有權利</small></footer>
+  </div>;
+}
