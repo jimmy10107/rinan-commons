@@ -15,6 +15,22 @@ const nextConfig: NextConfig = {
         // LINE's LIFF endpoint is /library/. Keep that URL untouched until
         // liff.init() finishes; retain the site's usual redirects elsewhere.
         skipTrailingSlashRedirect: true,
+        async headers() {
+          // 數據牆後台：不能被別的網站用 iframe 包住、不帶來源網址、不快取、不給搜尋引擎收錄
+          const adminHeaders = [
+            { key: "X-Frame-Options", value: "DENY" },
+            { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+            { key: "Referrer-Policy", value: "no-referrer" },
+            { key: "X-Content-Type-Options", value: "nosniff" },
+            { key: "Cache-Control", value: "no-store, max-age=0" },
+            { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+            { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          ];
+          return [
+            { source: "/admin", headers: adminHeaders },
+            { source: "/admin/:path*", headers: adminHeaders },
+          ];
+        },
         async redirects() {
           return [
             {

@@ -1,48 +1,18 @@
-/* 桌機下拉選單與手機選單的子項目 */
+/* 租借服務：桌機選單的下拉（滑過或鍵盤聚焦時展開）與手機選單的子項目 */
 .site-navigation .nav-group { position:relative; display:flex; align-items:center; }
 .site-navigation .nav-caret { margin-left:4px; font-size:10px; line-height:1; }
 .site-header .site-navigation .nav-sub { position:absolute; top:calc(100% - 14px); left:50%; z-index:120; display:none; flex-direction:column; gap:2px; min-width:230px; padding:8px; background:#fffef9; border:1px solid var(--line); border-radius:4px; box-shadow:0 14px 30px #183e3518; transform:translateX(-50%); }
-.site-header .site-navigation .nav-group:not(.nav-disclosure):hover .nav-sub,
-.site-header .site-navigation .nav-group:not(.nav-disclosure):focus-within .nav-sub,
-.site-header .site-navigation .nav-disclosure .nav-sub:not([hidden]) { display:flex; }
-.site-navigation .nav-disclosure button { position:relative; display:inline-flex; min-height:44px; align-items:center; padding:30px 0; color:var(--muted); font-size:14px; font-weight:550; white-space:nowrap; cursor:pointer; }
-.site-navigation .nav-disclosure button:hover,
-.site-navigation .nav-disclosure button[aria-expanded="true"],
-.site-navigation .nav-disclosure button.active { color:var(--ink); }
-.site-navigation .nav-disclosure button.active::after { position:absolute; right:0; bottom:20px; left:0; height:2px; background:var(--clay); content:""; }
-.site-navigation .nav-disclosure button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.site-header .site-navigation .nav-group:hover .nav-sub,
+.site-header .site-navigation .nav-group:focus-within .nav-sub { display:flex; }
 .site-header .site-navigation .nav-sub a { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:10px 12px; border:0; border-radius:3px; color:var(--ink); font-size:15px; white-space:nowrap; }
 .site-header .site-navigation .nav-sub a::after { display:none; }
 .site-header .site-navigation .nav-sub a:hover,
 .site-header .site-navigation .nav-sub a:focus-visible,
 .site-header .site-navigation .nav-sub a[aria-current=page] { background:#f1efe6; color:var(--clay); }
 .site-header .site-navigation .nav-sub small { color:var(--muted); font-size:12px; font-weight:500; }
+.site-header .mobile-menu nav > a.mobile-sub[href] { padding-left:26px; font-size:16px; }
+.site-header .mobile-menu nav > a.mobile-sub[href]::before { content:"└"; margin-right:8px; color:var(--muted); }
+.site-header .mobile-menu nav > a.mobile-sub[href] { justify-content:flex-start; }
+.site-header .mobile-menu nav > a.mobile-sub[href] > span { margin-left:auto; }
 /* 手機選單打開時，先讓到站互動小卡讓位，選單底部的項目才點得到；選單關上就回來 */
 body:has(.site-header .mobile-menu[open]) .entry-media { display:none; }
-
-/* Compact mobile navigation: destinations and disclosures have distinct cues. */
-.site-header .mobile-menu>summary{min-height:44px;cursor:pointer}
-.site-header .mobile-menu>summary .menu-label-open{display:none}
-.site-header .mobile-menu[open]>summary .menu-label-closed{display:none}
-.site-header .mobile-menu[open]>summary .menu-label-open{display:inline}
-.site-header .mobile-menu>summary span:not(.menu-toggle-icon){font-size:15px;transform:none}
-.site-header .mobile-menu>summary .menu-toggle-icon{font-size:22px;line-height:1}
-.site-header .mobile-menu[open]>summary .menu-toggle-icon{transform:rotate(45deg)}
-.site-header .mobile-menu nav{padding:8px 20px calc(16px + env(safe-area-inset-bottom));max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
-.site-header .mobile-menu nav>a[href]:not(.mobile-sub),
-.site-header .mobile-menu .mobile-nav-group>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:12px 8px;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font-size:17px;font-weight:500;line-height:1.5;list-style:none;text-decoration:none;cursor:pointer}
-.site-header .mobile-menu .mobile-nav-group>summary::-webkit-details-marker{display:none}
-.site-header .mobile-menu .mobile-nav-group>summary span{font-size:inherit;transform:none}
-.site-header .mobile-menu .mobile-nav-group>summary .mobile-group-chevron{font:400 22px/1 var(--sans);transition:transform .16s ease}
-.site-header .mobile-menu .mobile-nav-group[open]>summary .mobile-group-chevron{transform:rotate(180deg)}
-.site-header .mobile-menu .mobile-group-links{padding:4px 12px 8px;margin:0 0 4px;background:#f1f3ed;border-radius:0 0 6px 6px}
-.site-header .mobile-menu nav a.mobile-sub[href]{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 8px;min-height:46px;border:0;font-size:16px;font-weight:400;line-height:1.6}
-.site-header .mobile-menu nav a.mobile-sub[href]::before{content:none}
-.site-header .mobile-menu .mobile-link-label{min-width:0}
-.site-header .mobile-menu .mobile-link-arrow{flex-shrink:0;font-size:18px;color:var(--muted)}
-.site-header .mobile-menu nav a[aria-current=page],
-.site-header .mobile-menu .mobile-nav-group>summary.mobile-group-current{font-weight:700;color:var(--clay)}
-.site-header .mobile-menu nav a[aria-current=page] .mobile-link-label::after{content:"目前頁面";display:inline-block;font-size:11px;letter-spacing:0;margin-left:10px;font-weight:500;vertical-align:middle}
-.site-header .mobile-menu :is(a,summary):focus-visible{outline:2px solid var(--clay);outline-offset:-2px;border-radius:3px}
-@media(hover:hover){.site-header .mobile-menu nav :is(a,summary):hover{background:#edf0e7}}
-@media(prefers-reduced-motion:reduce){.site-header .mobile-menu .mobile-group-chevron{transition:none}}

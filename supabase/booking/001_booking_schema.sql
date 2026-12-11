@@ -128,10 +128,8 @@ insert into rinan_booking.hours (weekday, opens, closes)
 select d, time '09:00', time '22:00' from generate_series(0, 6) d
 on conflict (weekday) do nothing;
 
-insert into rinan_booking.admins (email, display_name) values
-  ('rinancommons@rinancommons.com', '日南稻站'),
-  ('rinancommons@gmail.com', '日南稻站 Gmail')
-on conflict (email) do nothing;
+-- 管理者名單（rinan_booking.admins）直接在資料庫新增，登入帳號不寫在公開 repo：
+-- insert into rinan_booking.admins (email, display_name) values ('<管理者 Email>', '<稱呼>') on conflict (email) do nothing;
 
 -- ── 內部函式 ────────────────────────────────────────────────────────────
 create or replace function rinan_booking.cfg(p_key text)

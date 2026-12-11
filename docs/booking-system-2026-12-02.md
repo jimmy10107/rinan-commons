@@ -46,7 +46,7 @@
 
 ## 上線前需要使用者完成
 1. **Gmail 應用程式密碼**：rinancommons@gmail.com 開啟兩步驟驗證 → 建立應用程式密碼 → Supabase Edge Functions Secrets 設定 `GMAIL_APP_PASSWORD`。未設定前，通知信會在後台顯示「寄送失敗」，設定後按「重寄」即可。
-2. **管理者帳號**：目前 `rinancommons@rinancommons.com`（既有叫號系統帳號）與 `rinancommons@gmail.com` 在管理名單；後者需在 Supabase Auth 建立帳號才能登入。
+2. **管理者帳號**：管理名單存在資料庫 `rinan_booking.admins`，登入帳號不寫在公開 repo；名單上的 Email 需在 Supabase Auth 有帳號才能登入。
 3. **確認規則文字**：開放時間、48 小時、容量、取消方式、個資說明為系統預設，請依營運決定調整。
 
 ## 驗證紀錄

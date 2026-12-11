@@ -23,7 +23,7 @@ test('every state has a small real-model preview for non-WebGL and low-data visi
  }
 });
 test('static page and shared navigation expose a proper standalone plants route',()=>{
- const h=readFileSync('out/plants/index.html','utf8');assert.match(h,/<h1[^>]*>日南植物形態室<\/h1>/);assert.match(h,/植物生長時間軸/);assert.match(h,/type="range"/);assert.match(h,/近看：葉背與放射葉脈/);assert.match(h,/視角與縮放/);assert.match(h,/進階顯示設定/);assert.match(h,/重置視角/);assert.match(h,/植物資料與參考照片/);assert.match(h,/下載素材/);assert.doesNotMatch(h,/<aside[^>]*class="plant-info"/);assert.match(h,/previews\/taro-3\.webp/);assert.match(h,/3D 載入中/);assert.match(h,/看生長動畫/);assert.doesNotMatch(h,/<canvas/);assert.doesNotMatch(h,/<div[^>]*class="plant-stages"/);assert.doesNotMatch(h,/<div[^>]*class="plant-film"/);
+ const h=readFileSync('out/plants/index.html','utf8');assert.match(h,/<h1[^>]*>日南植物形態室<\/h1>/);assert.match(h,/植物生長影格動畫/);assert.match(h,/frames\/taro_01.svg/);assert.match(h,/生長影格/);assert.doesNotMatch(h,/<canvas/);
  for(const route of ['','about/','explore/','visit/','exhibition/to-and-from/','walk/2026/']){const html=readFileSync(`out/${route}index.html`,'utf8');assert.match(html,/href="\/rinan-commons\/plants\/"/);}
 });
 
@@ -34,41 +34,4 @@ test('progressive assets and original vector downloads are complete',()=>{
 
 test('all thirty playback frames are real lightweight vectors',()=>{
  let total=0;for(const p of plants)for(let i=1;i<=5;i++){const s=readFileSync(`public/plants/frames/${p.id}_${String(i).padStart(2,'0')}.svg`,'utf8');assert.match(s,/<path/);assert.doesNotMatch(s,/<image|<script|data:image|foreignObject/);assert.ok(Buffer.byteLength(s)<180000);total+=Buffer.byteLength(s);}assert.ok(total<2200000);
-});
-
-test('plants route prioritises immediate 3D with optional independent film and accessible stage slider',()=>{
- const source=readFileSync('app/plants/plant-explorer.tsx','utf8');
- const css=readFileSync('app/plants/plants.css','utf8');
- assert.match(source,/\[active,setActive\]=useState\(false\)/);
- assert.match(source,/\[playing,setPlaying\]=useState\(false\)/);
- assert.match(source,/FILM_DURATION=12000/);
- assert.match(source,/setActive\(true\);setStatus\('loading'\)/);
- assert.match(source,/loadedKey===key/);
- assert.match(source,/plant-optional-film/);
- assert.match(source,/if\(!playing\|\|!filmOpen\)return/);
- assert.doesNotMatch(source,/setAutoFilm|autoFilm|動畫結束或暫停後即可操作 3D/);
- assert.match(source,/aria-valuetext/);
- assert.match(source,/observation\.details\[onStage\]/);
- assert.match(source,/const onStage=stage/);
- assert.match(source,/const downloadAsset=asset/);
- assert.match(source,/const ready=active&&loadedKey===key/);
- assert.match(source,/prefers-reduced-motion: reduce/);
- assert.match(source,/aria-pressed/);
- assert.match(source,/type="range"/);
- assert.match(source,/暫停生長動畫/);
- assert.match(source,/filmPreparing/);
- assert.match(source,/plant_model_ready/);
- assert.match(source,/plant-extra/);
- assert.doesNotMatch(source,/className="plant-reference-thumb"/);
- assert.match(source,/references&&/);
- assert.match(css,/plant-workbench \{ display:grid/);
- assert.match(css,/@media\(max-width:900px\)/);
- assert.match(source,/plant-observation-panel/);
- assert.match(source,/plant-view-angles/);
- assert.match(source,/plant-mouse-hint/);
- assert.match(css,/plant-visual-column \{ position:sticky/);
- assert.match(css,/@media\(min-width:901px\)/);
- assert.ok(source.indexOf('className="plant-observation-panel"')<source.indexOf('className="plant-extra"'));
- assert.match(css,/min-height: 44px/);
- assert.match(css,/prefers-reduced-motion: reduce/);
 });

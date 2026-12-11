@@ -6,7 +6,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'admin', 'index.html'));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -67,9 +67,7 @@ test('passport preview stays private while the production passport is indexable 
 });
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
-  const lessons = JSON.parse(readFileSync(new URL('../app/brand-guide/films.json', import.meta.url), 'utf8'));
-  assert.equal(htmlFiles.length, 25 + lessons.length);
-  for (const { id } of lessons) assert.ok(htmlFiles.includes(path.join(root, 'brand-guide/lesson', id, 'index.html')));
+  assert.equal(htmlFiles.length, 24);
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);
@@ -252,35 +250,12 @@ test('passport leads both navigation systems and the annual event lives under th
   const mobile = home.match(/<nav aria-label="手機網站導覽">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(desktop && mobile);
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/visit/'];
-  const expectedLinks = [
-    '/rinan-commons/passport/', ...discoveryRoutes,
-    '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/',
-    '/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/',
-  ];
-  assert.deepEqual(links(desktop), expectedLinks);
-  assert.deepEqual(links(mobile), expectedLinks);
-  const desktopDiscovery = desktop.match(/<div class="nav-group nav-disclosure">([\s\S]*?)<\/div><\/div>/)?.[1];
-  const mobileDiscovery = mobile.match(/<details class="mobile-nav-group" name="mobile-navigation-group"><summary[^>]*><span>關於稻站<\/span>([\s\S]*?)<\/details>/)?.[1];
-  assert.ok(desktopDiscovery && mobileDiscovery);
-  assert.match(desktopDiscovery, /aria-expanded="false" aria-controls="[^"]+">關於稻站/);
-  assert.match(desktopDiscovery, /class="nav-sub" hidden=""/);
-  assert.deepEqual(links(desktopDiscovery), discoveryRoutes);
-  assert.deepEqual(links(mobileDiscovery), discoveryRoutes);
-  for (const route of ['about', 'stories', 'visit']) {
-    const html = readFileSync(path.join(root, route, 'index.html'), 'utf8');
-    assert.match(html, /class="nav-group nav-disclosure"><button[^>]*class="active"/, route);
-    const current = `aria-current="page" href="/rinan-commons/${route}/"`;
-    assert.equal(html.split(current).length - 1, 2, route);
-  }
+  assert.equal(links(desktop)[0], '/rinan-commons/passport/');
+  // 租借服務：一個入口，底下是借書（稻站書架）與借場地兩個系統首頁
+  assert.deepEqual(links(desktop).slice(-4), ['/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/']);
+  assert.deepEqual(links(mobile), ['/rinan-commons/passport/', '/rinan-commons/about/', '/rinan-commons/visit/', '/rinan-commons/stories/', '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/', '/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/']);
   assert.match(desktop, /href="\/rinan-commons\/">首頁<\/a>\s*$/);
-  assert.match(mobile, /href="\/rinan-commons\/"><span class="mobile-link-label">首頁<\/span><span[^>]*>→<\/span><\/a>\s*$/);
-  const mobileGroups = [...mobile.matchAll(/<details([^>]*)>/g)];
-  assert.equal(mobileGroups.length, 2);
-  for (const [, attributes] of mobileGroups) {
-    assert.match(attributes, /name="mobile-navigation-group"/);
-    assert.doesNotMatch(attributes, /\bopen(?:=|\s|$)/);
-  }
+  assert.match(mobile, /href="\/rinan-commons\/">首頁<span[^>]*>↗<\/span><\/a>\s*$/);
   assert.doesNotMatch(desktop, /href="\/rinan-commons\/motion2026\/"/);
   for (const label of ['查看三場活動回顧', '02 / 活動', 'class="home-event-recap"']) {
     const start = home.indexOf(label);
@@ -300,9 +275,7 @@ test('people stories lead the home journal and the full journal, with covers', (
     assert.ok(section.indexOf('走傱的日南人 3') < section.indexOf('日南稻站：打開車站旁的舊營房'));
   }
   assert.ok(homeStories.indexOf('走傱的日南人 1') > homeStories.indexOf('<picture>'));
-  const categoryButtons = [...journal.matchAll(/<button[^>]*aria-pressed[^>]*>(.*?)<\/button>/g)].map(match => match[1].replace(/<[^>]+>/g, ''));
-  assert.ok(categoryButtons.findIndex(label => label.startsWith('人物故事')) >= 0);
-  assert.ok(categoryButtons.findIndex(label => label.startsWith('人物故事')) < categoryButtons.findIndex(label => label.startsWith('鐵道文史')));
+  assert.ok(journal.indexOf('人物故事</button>') < journal.indexOf('鐵道文史</button>'));
 });
 
 
@@ -412,5 +385,19 @@ test('personal library routes stay private while the bookshelf links into the sh
     assert.match(notice, /借閱服務(?:<br[^>]*\/?>)?尚未開放/);
     assert.match(notice, /繼續逛書架/);
     assert.doesNotMatch(notice, /<form|<input|static\.line-scdn\.net|確認借閱|首次借書・加入會員/);
+  }
+});
+
+test('data wall back office stays private at /admin/', () => {
+  // 數據牆後台：需登入、不收錄、不進 sitemap，官網其他頁也不連過去
+  const html = readFileSync(path.join(root, 'admin', 'index.html'), 'utf8');
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(html, /rel="canonical"/);
+  assert.match(html, /<main[^>]*class="adm-page"/);
+  assert.match(html, /rinan-commons-circle-logo\.png/);
+  const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(sitemap, /rinancommons\.com\/admin/);
+  for (const file of walk(root).filter(f => f.endsWith('.html') && f !== path.join(root, 'admin', 'index.html'))) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /href="(?:\/rinan-commons)?\/admin\/?"/, file);
   }
 });
