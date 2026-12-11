@@ -24,7 +24,7 @@ const assetURL=(file:string)=>sitePath('/plants/'+file);
 const mb=(bytes:number)=>(bytes/1048576).toFixed(1)+' MB';
 export default function PlantExplorer(){
  const [index,setIndex]=useState(2),[stage,setStage]=useState(2),[mode,setMode]=useState<'macro'|'whole'>('whole'),[quality,setQuality]=useState<'auto'|'lite'|'balanced'|'detail'>('auto');
- const [active,setActive]=useState(false),[status,setStatus]=useState<State>('idle'),[rotating,setRotating]=useState(false),[backlit,setBacklit]=useState(false),[wire,setWire]=useState(false),[dark,setDark]=useState(false),[references,setReferences]=useState(false),[snapshotting,setSnapshotting]=useState(false),[mounted,setMounted]=useState(0),[zoomed,setZoomed]=useState(false),[generation,setGeneration]=useState(0);
+ const [active,setActive]=useState(false),[auto3D,setAuto3D]=useState(true),[status,setStatus]=useState<State>('idle'),[rotating,setRotating]=useState(false),[backlit,setBacklit]=useState(false),[wire,setWire]=useState(false),[dark,setDark]=useState(false),[references,setReferences]=useState(false),[snapshotting,setSnapshotting]=useState(false),[mounted,setMounted]=useState(0),[zoomed,setZoomed]=useState(false),[generation,setGeneration]=useState(0);
  const [handoff,setHandoff]=useState(false),[playing,setPlaying]=useState(false),[frame,setFrame]=useState(0),[elapsed,setElapsed]=useState(0),[replay,setReplay]=useState(0);
  const [offline,setOffline]=useState(false),[reduced,setReduced]=useState(false),[snapshotMessage,setSnapshotMessage]=useState(''),[filmPreparing,setFilmPreparing]=useState(false),[filmMessage,setFilmMessage]=useState('');
  const filmRequest=useRef(0);
@@ -53,7 +53,9 @@ export default function PlantExplorer(){
  // No mandatory start button: prepare one light model when the viewer is visible.
  // Data saver, offline and slow connections retain static comparison until requested.
  useEffect(()=>{
-  if(!sceneRef.current||!allowBackgroundModels())return;
+  if(!allowBackgroundModels()){setAuto3D(false);return;}
+  if(!sceneRef.current)return;
+  if(typeof IntersectionObserver==='undefined'){setActive(true);setStatus('loading');return;}
   const observer=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting)&&!document.hidden&&allowBackgroundModels()){
     observer.disconnect();setActive(true);setStatus('loading');
@@ -80,7 +82,7 @@ export default function PlantExplorer(){
   }
   const visibility=()=>{last=performance.now();};document.addEventListener('visibilitychange',visibility);raf=requestAnimationFrame(tick);
   return()=>{cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility);};
- },[index,playing,replay,active,plant.id]);
+ },[index,playing,replay,plant.id,active]);
  useEffect(()=>{
   const instance=viewer.current;if(!active||!instance)return;let cancelled=false;
   const target=quality==='auto'&&!allowBackgroundModels()?base.lite:asset;
@@ -125,10 +127,10 @@ export default function PlantExplorer(){
   resetSelection();setMode(m);saveURL(plant.id,m,stage);
  }
  function start3D(){
-  cancelFilmPreparation();trackInteraction('plant_mode','3d');setHandoff(false);setStatus('loading');setSnapshotMessage('');setActive(true);setGeneration(n=>n+1);
+  cancelFilmPreparation();trackInteraction('plant_mode','3d');setHandoff(false);setStatus('loading');setSnapshotMessage('');setActive(true);setAuto3D(false);setGeneration(n=>n+1);
  }
  function stop(){
-  cancelFilmPreparation();trackInteraction('plant_mode','static');setHandoff(false);setActive(false);setStatus('idle');setRotating(false);setBacklit(false);setWire(false);setZoomed(false);setSnapshotMessage('');
+  cancelFilmPreparation();trackInteraction('plant_mode','static');setHandoff(false);setActive(false);setAuto3D(false);setStatus('idle');setRotating(false);setBacklit(false);setWire(false);setZoomed(false);setSnapshotMessage('');
  }
  async function play(){
   if(playing){selectStage(frame);return;}
@@ -162,8 +164,8 @@ export default function PlantExplorer(){
    <div className="plant-visual-column">
     <div className="plant-identity"><div><p className="plant-place">{places[plant.id]}</p><h2>{plant.name}</h2><p className="plant-latin" lang="la">{plant.latin}</p></div><span className="plant-count">{String(index+1).padStart(2,'0')} / 06</span></div>
     <div className="plant-stage-block">
-     <div className="plant-stage-heading"><div><p className="plant-section-label">五個生長樣貌</p><h3>{observation.question}</h3></div>{!reduced&&<button className="plant-film-button" onClick={play}>{playing?'■ 停止':filmPreparing?'取消準備':'▷ 看完整變化'}{!playing&&!filmPreparing&&<small>12 秒</small>}</button>}</div>
-     <div className="plant-stages" role="group" aria-label={plant.name+'的五個生長樣貌，選擇圖片放大觀察'}>{plant.stages.map((s,i)=><button key={s.label} aria-pressed={mode==='whole'&&onStage===i} onClick={()=>selectStage(i)} aria-label={s.label+'：'+observation.cues[i]}><span className="plant-stage-image" data-dark={plant.id==='saccharum'}><img src={frameURL(i)} alt="" width={100} height={104} decoding="async" loading="lazy"/><span className="plant-stage-check" aria-hidden="true">{mode==='whole'&&onStage===i?'✓':''}</span></span><strong>{s.label}</strong><small>{observation.cues[i]}</small></button>)}</div>
+     <div className="plant-stage-heading"><div><p className="plant-section-label">五個生長樣貌 · 選圖看大圖</p><h3>{observation.question}</h3></div>{!reduced&&<button className="plant-film-button" onClick={play}>{playing?'■ 停止':filmPreparing?'取消準備':'▷ 看完整變化'}{!playing&&!filmPreparing&&<small>12 秒</small>}</button>}</div>
+     <div className="plant-stages" role="group" aria-label={plant.name+'的五個生長樣貌，選擇圖片放大觀察'}>{plant.stages.map((s,i)=><button key={s.label} aria-pressed={mode==='whole'&&onStage===i} onClick={()=>selectStage(i)} aria-label={s.label+'：'+observation.cues[i]}><span className="plant-stage-image" data-dark={plant.id==='saccharum'}><img src={frameURL(i)} alt="" width={100} height={104} decoding="async" loading="lazy"/><span className="plant-stage-check" aria-hidden="true">{mode==='whole'&&onStage===i?'✓':''}</span></span><strong>{observation.cues[i]}</strong></button>)}</div>
      <p className="plant-stage-explanation" aria-live={playing?'off':'polite'}>{mode==='macro'?focus[plant.id]:observation.details[onStage]}</p>
     </div>
     <div className="plant-scene" ref={sceneRef} data-state={status} data-dark={dark&&active}
@@ -175,21 +177,21 @@ export default function PlantExplorer(){
      {showFilm&&<div className={'plant-film'+(!playing&&modelReady?' plant-film-release':'')} aria-label="植物生長影格動畫">{plant.stages.map((s,i)=><img key={s.label} src={frameURL(i)} className={i===frame?'current':''} alt={i===frame?plant.name+'・'+s.label:''} aria-hidden={i!==frame} width={1000} height={1040} fetchPriority={i===0?'high':'auto'}/>)}</div>}
      <span className="plant-scene-label">{heading}</span>
      {playing&&<div className="plant-film-track" role="progressbar" aria-label="生長影格播放進度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed*100)}><i style={{transform:'scaleX('+elapsed+')'}}/></div>}
-     {ready&&<span className="plant-image-caption">↔ 拖動植物，換個角度看</span>}
+     {ready&&<span className="plant-image-caption">↔ 拖動旋轉・雙指放大</span>}
     </div>
     <div className="plant-primary-actions">
      {mode==='macro'?<button className="plant-primary" onClick={()=>selectMode('whole')}>← 回到全株</button>:<button className="plant-primary" onClick={()=>selectMode('macro')}>⌕ {observation.macro} →</button>}
-     {!active&&!playing&&<button className="plant-secondary" onClick={start3D}>開啟可旋轉模型</button>}
+     {!active&&!auto3D&&!playing&&<button className="plant-secondary" onClick={start3D}>開啟可旋轉模型</button>}
      {active&&status==='error'&&!playing&&<button className="plant-secondary" onClick={start3D}>重試 3D</button>}
     </div>
     {filmPreparing&&<p className="plant-message" role="status">正在準備生長影格…</p>}{filmMessage&&<p className="plant-message" role="alert">{filmMessage}</p>}
     {offline&&<p className="plant-message" role="status">目前離線。已快取的內容仍可能可用，連線後可重試。</p>}
-    {active&&!playing&&<p className="plant-message" role={status==='error'?'alert':'status'}>{status==='loading'?'正在準備可旋轉模型，已可切換上方圖片。':status==='error'?'3D 暫時無法顯示，可重試或繼續看圖片。':status==='refining'?'正在補載細節…':status==='refine-error'?'精細模型載入失敗，仍可操作目前模型。':'可拖動植物或使用下方視角工具。'}</p>}
+    {active&&!playing&&status!=='ready'&&<p className="plant-message" role={status==='error'?'alert':'status'}>{status==='loading'?'正在準備可旋轉模型，已可切換上方圖片。':status==='error'?'3D 暫時無法顯示，可重試或繼續看圖片。':status==='refining'?'正在補載細節…':status==='refine-error'?'精細模型載入失敗，仍可操作目前模型。' :''}</p>}
     {ready&&<div className="plant-view-controls" role="group" aria-label="3D 視角與縮放"><div><button onClick={()=>{viewer.current?.view('front');trackInteraction('plant_controls','front');}}>正面</button><button onClick={()=>{viewer.current?.view('back');trackInteraction('plant_controls','back');}}>葉背</button><button onClick={()=>{viewer.current?.view('side');trackInteraction('plant_controls','side');}}>側面</button></div><div><button aria-label="放大模型" onClick={()=>{viewer.current?.zoom(.78);trackInteraction('plant_controls','zoom_in');}}>＋</button><button aria-label="縮小模型" onClick={()=>{viewer.current?.zoom(1.28);trackInteraction('plant_controls','zoom_out');}}>－</button></div></div>}
    </div>
    <aside className="plant-info">
     <p className="plant-section-label">從模型回到真實植物</p>
-    <button className="plant-reference-thumb" onClick={()=>{setReferences(true);requestAnimationFrame(()=>document.getElementById('plant-reference-heading')?.focus());}}><img src={assetURL(plant.photos[onStage%plant.photos.length].file)} alt={plant.name+"的參考照片"} width={360} height={220} loading="lazy" decoding="async"/><span><strong>形態參考圖 ↗</strong><small>{plant.photos[onStage%plant.photos.length].author} · {plant.photos[onStage%plant.photos.length].license}</small></span></button>
+    <button className="plant-reference-thumb" onClick={()=>{setReferences(true);requestAnimationFrame(()=>document.getElementById('plant-reference-heading')?.focus());}}><img src={assetURL(plant.photos[onStage%plant.photos.length].file)} alt={plant.name+'的形態參考，非同一株的階段紀錄'} width={360} height={220} loading="lazy" decoding="async"/><span><strong>形態參考圖 ↗</strong><small>{plant.photos[onStage%plant.photos.length].author} · {plant.photos[onStage%plant.photos.length].license}</small></span></button>
     <details className="plant-disclosure"><summary>認識這株植物</summary><p className="plant-note">{plant.note}</p><p>學名：<i lang="la">{plant.latin}</i></p><p>五個觀察姿態並非等長生長時間；以實株觀察為準。</p></details>
     {active&&<details className="plant-disclosure" ><summary>進階 3D 工具</summary><button className="plant-static-button" onClick={stop}>{status==='loading'?'取消模型載入':'只看圖片（省流量）'}</button><div className="plant-advanced-controls" role="group" aria-label="進階觀察工具"><button disabled={!ready} aria-pressed={dark} onClick={()=>setDark(!dark)}>深色背景</button><button disabled={!ready} aria-pressed={wire} onClick={()=>setWire(!wire)}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>setBacklit(!backlit)}>逆光</button>{!reduced&&<button disabled={!ready} aria-pressed={rotating} onClick={()=>setRotating(!rotating)}>{rotating?'停止旋轉':'自動旋轉'}</button>}</div><label className="plant-quality">模型細節<select value={quality} disabled={playing||status==='loading'} onChange={e=>{setQuality(e.target.value as typeof quality);setZoomed(false);}}><option value="auto">自動・放大時補載</option><option value="lite">輕量（{mb(base.lite.bytes)}）</option><option value="balanced">細緻（{mb(base.bytes)}）</option>{mode==='macro'&&<option value="detail">精細（{mb(plant.detail.bytes)}）</option>}</select></label><p>慢速連線或省流量模式下，自動設定使用輕量模型。</p></details>}
     <details className="plant-disclosure"><summary>下載模型與圖片</summary><div className="plant-actions"><a href={assetURL(downloadAsset.file)} download={plant.id+'-'+(mode==='macro'?'macro':onStage+1)+'.glb'} onClick={()=>trackInteraction('plant_download','glb:'+plant.id)}>3D 模型 GLB <small>{mb(downloadAsset.bytes)}</small></a>{mode==='whole'&&<a href={assetURL('svg/'+plant.id+'_'+String(onStage+1).padStart(2,'0')+'.svg')} download onClick={()=>trackInteraction('plant_download','svg:'+plant.id)}>向量圖 SVG</a>}<button disabled={!ready||snapshotting} onClick={snapshot}>{snapshotting?'正在儲存…':'目前視角 PNG'}</button></div><p>{!ready?'開啟 3D 後可儲存目前視角。':'可儲存目前的 3D 視角。'}模型為美術重建，可用於支援 glTF 的三維軟體。</p>{snapshotMessage&&<p role="status">{snapshotMessage}</p>}</details>
