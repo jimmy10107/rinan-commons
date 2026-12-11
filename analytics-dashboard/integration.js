@@ -1,5 +1,6 @@
 import { IdentityPoolClient } from 'google-auth-library';
 import { getVercelOidcToken } from '@vercel/oidc';
+import { withDeadline } from './source-timeout.js';
 
 const provider = '//iam.googleapis.com/projects/64508055806/locations/global/workloadIdentityPools/website-dashboard/providers/vercel-production';
 const serviceAccount = 'website-analytics-reader@rinan-commons-web-analytics.iam.gserviceaccount.com';
@@ -44,35 +45,64 @@ export function dailyMatrix(rows, filter) {
   }
   return [...byDate.entries()].sort(([a],[b])=>b.localeCompare(a)).map(([date,vals])=>[date,...vals]);
 }
-export function integrationSource(env, fetcher=fetch) {
+export function integrationSource(env, fetcher=fetch, clientFactory=options=>new IdentityPoolClient(options), {timeoutMs=20000}={}) {
   const id=env.INTEGRATION_SHEET_ID;
   if (!/^[a-zA-Z0-9_-]{20,120}$/.test(id||'') || env.VERCEL_ENV!=='production') return async()=>{throw new Error('integration_not_configured');};
   // Use the existing production identity. No provider token or private spreadsheet identifier is exposed to the browser.
-  const client=new IdentityPoolClient({
+  const makeClient=()=>clientFactory({
     type:'external_account', audience:provider, subject_token_type:'urn:ietf:params:oauth:token-type:jwt',
     token_url:'https://sts.googleapis.com/v1/token',
     service_account_impersonation_url:'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/'+serviceAccount+':generateAccessToken',
     scopes:['https://www.googleapis.com/auth/spreadsheets.readonly'],
     subject_token_supplier:{getSubjectToken:()=>getVercelOidcToken({audience:'https:'+provider})},
   });
-  let cache, cacheAt=0, pending;
+  let client, cache, cacheAt=0, pending;
   return async()=>{
     if(cache&&Date.now()-cacheAt<120000)return cache;
     if(pending)return pending;
-    pending=(async()=>{
-      const {token}=await client.getAccessToken();
+    const operationClient=client??=makeClient();
+    const controller=new AbortController();
+    const expiresAt=performance.now()+timeoutMs;
+    let expired=false;
+    const ensureActive=()=>{
+      if(expired||performance.now()>=expiresAt)throw Object.assign(new Error('integration_timeout'),{code:'integration_timeout'});
+    };
+    const operation=(async()=>{
+      const {token}=await operationClient.getAccessToken();
+      // A late auth result must not start a Sheets request after its caller timed out.
+      ensureActive();
       if(!token)throw new Error('integration_auth');
       const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values:batchGet');
       url.searchParams.append('ranges',"'跨平台指標'!A:J");
       url.searchParams.append('ranges',"'來源與驗收'!A:E");
       url.searchParams.set('valueRenderOption','UNFORMATTED_VALUE');
-      const response=await fetcher(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(12000),cache:'no-store'});
+      const response=await fetcher(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]),cache:'no-store'});
+      ensureActive();
       if(!response.ok)throw new Error('integration_http_'+response.status);
       const payload=await response.json();
-      const data=parseIntegrationFeed(payload);
+      ensureActive();
+      return parseIntegrationFeed(payload);
+    })();
+    const current=withDeadline(operation,timeoutMs,'integration_timeout').then(data=>{
+      // Only the operation that completed within its deadline may publish a cache entry.
+      ensureActive();
       cache=data;cacheAt=Date.now();
       return data;
-    })();
-    try{return await pending;}finally{pending=null;}
+    }).catch(error=>{
+      expired=true;
+      if(error?.code==='integration_timeout' || error?.name==='TimeoutError') {
+        // The auth library also deduplicates pending tokens. Replace a timed-out
+        // client so an unresolved token exchange cannot block the next retry.
+        if(client===operationClient)client=undefined;
+      }
+      throw error;
+    }).finally(()=>{
+      expired=true;
+      controller.abort();
+      if(pending===current)pending=null;
+    });
+    pending=current;
+    return current;
   };
 }
+

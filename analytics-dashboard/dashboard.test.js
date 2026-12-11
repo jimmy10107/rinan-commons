@@ -22,7 +22,7 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   process.env.GOOGLE_OAUTH_CLIENT_ID = 'test-client';
   process.env.ANALYTICS_ALLOWED_EMAILS = 'allowed@example.com';
   process.env.ANALYTICS_AUTH_SECRET = 'a'.repeat(32);
-  const { default: app, createWorkbook } = await import('./server.js');
+  const { default: app, createWorkbook, createIntegrationWorkbook } = await import('./server.js');
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -40,6 +40,9 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   assert.equal(dashboard.headers.get('location'), '/login');
   assert.equal(dashboard.headers.get('cache-control'), 'private, no-store');
   assert.equal((await visit('/export.xlsx')).status, 401);
+  assert.equal((await visit('/events')).status, 302);
+  assert.equal((await visit('/integrations/export.xlsx')).status, 401);
+  assert.equal((await visit('/integrations/export.xlsx', { headers: { Cookie: '__Host-rinan_session=fake' } })).status, 401);
   assert.equal((await visit('/export.xlsx', { headers: { Cookie: '__Host-rinan_session=fake' } })).status, 401);
 
   const login = await visit('/login');
@@ -66,6 +69,14 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   assert.equal(success.status, 303);
   assert.equal(success.headers.get('location'), '/');
   assert.match(success.headers.getSetCookie().find(value => value.startsWith('__Host-rinan_session=')), /HttpOnly; Secure; SameSite=Lax/);
+  const sessionCookie = success.headers.getSetCookie().find(value => value.startsWith('__Host-rinan_session=')).split(';')[0];
+  const invalidRange = await visit('/integrations?from=invalid&to=2026-12-10', { headers: { Cookie: sessionCookie } });
+  assert.equal(invalidRange.status, 400);
+  const invalidExport = await visit('/integrations/export.xlsx?from=2026-02-30', { headers: { Cookie: sessionCookie } });
+  assert.equal(invalidExport.status, 400);
+  const unavailable = await visit('/integrations', { headers: { Cookie: sessionCookie } });
+  assert.equal(unavailable.status, 503);
+  assert.match(await unavailable.text(), /整合資料目前無法讀取/);
   user.email = 'outside@example.com';
   assert.equal((await submit()).status, 403);
   user.email = 'allowed@example.com';
@@ -85,6 +96,15 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   }, { from: '2026-12-10', to: '2026-12-10', page: '' }));
   assert.equal(workbook.subarray(0, 4).toString('hex'), '504b0304');
   assert.ok(workbook.includes(Buffer.from('xl/worksheets/sheet4.xml')));
+
+  const integrationWorkbook = Buffer.from(await createIntegrationWorkbook({
+    rows: [
+      ['2026-12-10', '完整日', 'GA4', 'www.rinancommons.com', '頁面瀏覽', 0, '次', '已核實', 'https://example.com', '=UNTRUSTED()'],
+      ['2026-12-10', '完整日', 'Vercel', '官網', 'HTTP 請求量', null, '次', '未取得', 'https://example.com', ''],
+    ], state: [['GA4', '部分已通', '', '', '']],
+  }, { from: '2026-12-10', to: '2026-12-10', source: 'GA4' }));
+  assert.equal(integrationWorkbook.subarray(0, 4).toString('hex'), '504b0304');
+  assert.ok(integrationWorkbook.includes(Buffer.from('xl/worksheets/sheet3.xml')));
 
 });
 
@@ -134,3 +154,4 @@ test('export metadata does not run BigQuery scans and distinguishes errors',asyn
  assert.match(rows[0][2],/9 筆/);
  assert.equal(rows[1][1],'找不到表或資源');
 });
+

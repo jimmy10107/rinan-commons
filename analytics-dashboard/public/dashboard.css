@@ -9,6 +9,12 @@ h1{font-size:clamp(2rem,6vw,3.5rem);line-height:1.1;margin:.3em 0}
 h2{margin:0 0 .8rem}
 section,.filters{background:#fffef9;border:1px solid #d9decd;border-radius:12px;padding:clamp(1rem,3vw,2rem);margin-bottom:1.25rem}
 .login{max-width:460px;margin:12vh auto}
+.login{max-width:560px;padding:clamp(1.5rem,5vw,3rem);border-radius:20px;box-shadow:0 18px 50px #173e350a}
+.brand-logo{width:72px;height:72px;border-radius:50%;overflow:hidden;background:#f7ede2;margin-bottom:1.5rem}
+.brand-logo img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.login h1{font-size:clamp(1.8rem,5vw,2.7rem);line-height:1.25;letter-spacing:-.035em}
+.login .eyebrow{font-size:.8rem;letter-spacing:.07em}.google-signin{margin-top:1.6rem;min-height:44px}.login-note{font-size:.85rem;margin-bottom:0}
+:focus-visible{outline:3px solid #24645f;outline-offset:4px}button,.button{min-height:44px}
 label{display:grid;font-size:.9rem}
 input,button,.button{font:inherit;border-radius:6px;padding:.45rem .75rem;border:1px solid #607357}
 input{max-width:100%;background:white;color:inherit}
@@ -24,3 +30,4 @@ th{position:sticky;top:0;background:#e9eedf}
 
 .nav-actions{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.nav-actions form{margin:0}.nav-actions .button,.nav-actions button{min-height:44px}.funnel>div{min-width:0}.table td{vertical-align:top}.table:focus-visible,.nav-actions a:focus-visible{outline:3px solid #315438;outline-offset:3px}
 @media(max-width:600px){main{padding:1rem}.nav-actions{width:100%}.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+

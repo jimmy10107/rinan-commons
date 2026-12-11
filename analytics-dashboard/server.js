@@ -6,7 +6,9 @@ import { SignJWT, jwtVerify } from 'jose';
 import writeExcelFile from 'write-excel-file/node';
 import { columns, dataSource, exportMetadataSource, filters, rowKeys } from './data.js';
 import { cloudflareSource } from './cloudflare.js';
-import { dailyMatrix, integrationSource, metricColumns, statusColumns } from './integration.js';
+import { integrationSource, metricColumns, statusColumns } from './integration.js';
+import { overviewFilter, renderOverview, selectOverviewRows } from './overview.js';
+import { withDeadline } from './source-timeout.js';
 
 const env = process.env;
 const origin = 'https://analytics.rinancommons.com';
@@ -60,10 +62,11 @@ function escape(value) {
   })[char]);
 }
 
-function layout(title, body) {
+function layout(title, body, overview = false) {
   return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}｜日南稻站</title>
-<link rel="stylesheet" href="/dashboard.css"></head><body><main>${body}</main></body></html>`;
+<meta name="theme-color" content="#173e35"><link rel="icon" href="/rinan-logo.png">
+<link rel="stylesheet" href="/${overview ? 'overview' : 'dashboard'}.css"></head><body class="${overview ? 'overview-body' : 'detail-body'}">${overview ? body : `<main>${body}</main>`}</body></html>`;
 }
 
 function table(headers, rows) {
@@ -92,8 +95,8 @@ app.get('/login', googleSignInPolicy, async (req, res) => {
       <noscript>請啟用 JavaScript 以使用 Google 帳號登入。</noscript>
       <script src="https://accounts.google.com/gsi/client" async></script>`;
   }
-  res.status(authReady ? 200 : 503).send(layout('登入', `<section class="login"><p class="eyebrow">日南稻站</p>
-<h1>網站分析</h1>${signIn}</section>`));
+  res.status(authReady ? 200 : 503).send(layout('登入', `<section class="login"><div class="brand-logo"><img src="/rinan-logo.png" alt="日南稻站 Rinan Commons" width="72" height="72"></div><p class="eyebrow">Rinan Digital Intelligence</p>
+<h1>數位營運儀表板</h1><p>在往返之間，認識日南。</p><p class="muted">登入後查看網站流量、版本更新、營運資料與各平台同步狀態。</p><div class="google-signin">${signIn}</div><p class="muted login-note">限已授權的 Google 帳號。</p></section>`));
 });
 
 app.get('/oauth/start', (req, res) => res.redirect('/login'));
@@ -130,7 +133,7 @@ app.post('/logout', (req, res) => {
 app.use(async (req, res, next) => {
   const user = await verify(req, hostCookie, 'session');
   if (!user || !allowed.has(user.email)) {
-    return req.path === '/export.xlsx' ? res.sendStatus(401) : res.redirect('/login');
+    return ['/export.xlsx', '/integrations/export.xlsx'].includes(req.path) ? res.sendStatus(401) : res.redirect('/login');
   }
   res.locals.user = user;
   next();
@@ -144,10 +147,10 @@ const funnelRows = data => stages.map(([key, label]) => [label, Number(data.funn
 
 async function read(req, res, next) {
   const filter = filters(req.query);
-  if (!filter) return res.status(400).send(layout('篩選條件錯誤', '<p>日期範圍最多 31 天。請回到<a href="/">儀表板</a>重新選擇。</p>'));
+  if (!filter) return res.status(400).send(layout('篩選條件錯誤', '<p>日期範圍最多 31 天。請回到<a href="/events">逐筆事件</a>重新選擇。</p>'));
   try {
     res.locals.filter = filter;
-    res.locals.data = await readData(filter);
+    res.locals.data = await withDeadline(readData(filter), 20000, 'analytics_timeout');
     next();
   } catch (error) {
     console.error('analytics_query_failed', { code: error.code || 'unavailable' });
@@ -155,7 +158,7 @@ async function read(req, res, next) {
   }
 }
 
-app.get('/', read, (req, res) => {
+app.get('/events', read, (req, res) => {
   const { filter, data } = res.locals;
   const query = new URLSearchParams(filter);
   const filtered = filter.page ? '<p class="muted">到訪漏斗需檢視全站。清除頁面篩選即可顯示。</p>' :
@@ -173,29 +176,67 @@ ${data.events.length ? table(columns, eventRows(data)) : '<p>這段期間沒有�
 });
 
 
-// Behind the same verified Google session as the existing event and export routes.
-app.get('/integrations', async (req,res)=>{
-  const filter=filters({from:req.query.from,to:req.query.to});
-  if(!filter)return res.status(400).send(layout('篩選條件錯誤','<p>日期最多31天，<a href="/integrations">重新選擇</a>。</p>'));
-  const heading='<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>數位營運決策中心</h1></div><div class="nav-actions"><a class="button" href="/sources">來源健康檢查</a><a class="button" href="/">GA4 逐筆事件</a><form action="/logout" method="post"><button type="submit">登出</button></form></div></header>';
-  const form='<form class="filters"><label>起日<input type="date" name="from" value="'+escape(filter.from)+'" required></label><label>迄日<input type="date" name="to" value="'+escape(filter.to)+'" required></label><button type="submit">套用</button></form>';
-  try{
-    const feed=await readIntegrations();
-    const daily=dailyMatrix(feed.rows,filter);
-    const last=daily[0];
-    const display=v=>v===null||v===undefined?'—':v;
-    const kpis=last?'<div class="funnel">'+[['頁面瀏覽',last[1]],['工作階段',last[2]],['主線 Commit',last[3]],['官網正式部署',last[4]]].map(([name,val])=>'<div><span>'+escape(name)+'</span><strong>'+escape(display(val))+'</strong></div>').join('')+'</div>':'<p>所選期間尚無對齊的完整日資料。</p>';
-    const snapshot=feed.rows.filter(row=>row[1]==='當下快照'&&row[0]>=filter.from&&row[0]<=filter.to);
-    const scoped=feed.rows.filter(row=>row[0]>=filter.from&&row[0]<=filter.to);
-    res.send(layout('跨平台分析',heading+form+
-      '<section><h2>同日交叉分析</h2><p class="muted">'+(last?'最近有完整日指標：'+escape(last[0])+'。':'')+'空白代表未取得，不是零。不同單位不可相加，部署與流量變化不等於因果。</p>'+kpis+
-      (daily.length?table(['台灣日期','GA4 瀏覽','工作階段','GitHub Commit','官網正式部署','READY 部署'],daily.map(row=>row.map(display))):'')+'</section>'+
-      '<section><h2>資料來源與驗收</h2><p class="muted">來源狀態由每日整合工作更新；未接通的來源不產生假數值。</p>'+table(statusColumns,feed.state)+'</section>'+
-      '<section><h2>資料庫與系統快照</h2><p class="muted">查詢當下的累計狀態，與完整日流量分開。</p>'+(snapshot.length?table(metricColumns,snapshot):'<p>所選期間尚無快照。</p>')+'</section>'+
-      '<section><h2>跨平台指標明細</h2><p class="muted">保留日期、單位、來源和口徑。以下最多顯示1,000筆；原始整合工作簿保留全部紀錄。</p>'+(scoped.length?table(metricColumns,scoped.slice(0,1000)):'<p>所選期間尚無資料。</p>')+'</section>'));
-  }catch(error){
-    console.error('integration_feed_failed',{code:/^integration_(?:not_configured|auth|feed_schema|http_\d+)$/.test(error.message)?error.message:'unavailable'});
-    res.status(503).send(layout('跨平台來源暫不可用',heading+form+'<section><h2>整合資料暫時無法讀取</h2><p>請確認服務帳戶的唯讀授權與 Google Sheets API。此狀態不代表零流量或零成果；既有 GA4 逐筆事件功能不受影響。</p></section>'));
+// Dashboard and downloads share server-side filters and the verified Google session.
+app.get(['/', '/integrations'], async (req, res) => {
+  const filter = overviewFilter(req.query);
+  if (!filter) return res.status(400).send(layout('篩選條件錯誤', '<h1>請重新選擇日期</h1><p>可選擇最多 31 個已結束的臺灣日期。</p><a class="button" href="/integrations">回跨平台總覽</a>'));
+  const [integrations, cloudflare] = await Promise.allSettled([
+    readIntegrations(),
+    withDeadline(readCloudflare(filter.to), 12000, 'cloudflare_timeout'),
+  ]);
+  const feed = integrations.status === 'fulfilled' ? integrations.value : null;
+  if (feed && filter.source && !feed.rows.some(row => row[2] === filter.source)) {
+    return res.status(400).send(layout('資料來源錯誤', '<p>這個來源不在目前整合資料中。</p><a class="button" href="/integrations">回跨平台總覽</a>'));
+  }
+  if (!feed) console.error('integration_feed_failed', { code: safeIntegrationError(integrations.reason) });
+  const cf = cloudflare.status === 'fulfilled' ? cloudflare.value
+    : [{ name: 'Cloudflare', state: '查詢逾時或暫不可用', period: filter.to, values: [] }];
+  res.status(feed ? 200 : 503).send(layout('跨平台總覽', renderOverview({
+    feed, filter, cloudflare: cf,
+    error: feed ? null : '整合資料暫時無法讀取，請稍後重試或開啟來源健康檢查。此狀態不代表零流量。',
+  }), true));
+});
+
+function safeIntegrationError(error) {
+  const code = error?.message || '';
+  return /^integration_(?:not_configured|auth|feed_schema|timeout|http_\d+)$/.test(code) ? code : 'unavailable';
+}
+
+export function createIntegrationWorkbook(feed, filter) {
+  const rows = selectOverviewRows(feed, filter);
+  const makeSheet = (sheet, headers, values) => ({
+    sheet,
+    data: [
+      headers.map(value => ({ value, fontWeight: 'bold' })),
+      ...values.map(row => row.map(value => value == null ? null : {
+        value, type: typeof value === 'number' ? Number : String,
+      })),
+    ],
+  });
+  return writeExcelFile([
+    makeSheet('跨平台指標', metricColumns, rows),
+    makeSheet('最近同步狀態', statusColumns, feed.state.filter(row => !filter.source || row[0] === filter.source)),
+    makeSheet('匯出條件', ['欄位', '值'], [
+      ['起日', filter.from], ['迄日', filter.to], ['時區', 'Asia/Taipei'],
+      ['來源', filter.source || '全部來源'], ['明細筆數', rows.length],
+      ['範圍', '與網頁指標明細使用相同日期及來源篩選；獨立的最新快照及即時 Cloudflare 檢查不另加入。'],
+      ['空值', '未取得，不代表零；數字 0 保留為零。'],
+      ['統計口徑', '完整日、當下快照、版本事件、連線狀態各自保留，不合併加總。'],
+    ]),
+  ]).toBuffer();
+}
+
+app.get('/integrations/export.xlsx', async (req, res) => {
+  const filter = overviewFilter(req.query);
+  if (!filter) return res.status(400).send('日期或來源篩選無效，請返回跨平台總覽重新選擇。');
+  try {
+    const feed = await readIntegrations();
+    if (filter.source && !feed.rows.some(row => row[2] === filter.source)) return res.status(400).send('未知資料來源。');
+    const buffer = await createIntegrationWorkbook(feed, filter);
+    res.attachment('rinan-cross-platform-' + filter.from + '-' + filter.to + '.xlsx').send(Buffer.from(buffer));
+  } catch (error) {
+    console.error('integration_export_failed', { code: safeIntegrationError(error) });
+    res.status(503).send('資料暫時無法匯出，請稍後重試。');
   }
 });
 
@@ -205,7 +246,11 @@ app.get('/sources', async (req,res)=>{
   const date=req.query.date??yesterday;
   const filter=filters({from:date,to:date});
   if(!filter||date>yesterday)return res.status(400).send(layout('日期錯誤','<p>請選擇已結束的一日。<a href="/sources">返回來源檢查</a>。</p>'));
-  const jobs=await Promise.allSettled([readExportMetadata(date),readCloudflare(date),readIntegrations()]);
+  const jobs=await Promise.allSettled([
+    withDeadline(readExportMetadata(date), 15000, 'bigquery_metadata_timeout'),
+    withDeadline(readCloudflare(date), 12000, 'cloudflare_timeout'),
+    readIntegrations(),
+  ]);
   const bq=jobs[0].status==='fulfilled'?jobs[0].value:[['BigQuery','查詢失敗','未核實資料']];
   const cf=jobs[1].status==='fulfilled'?jobs[1].value:[{name:'Cloudflare',state:'查詢失敗',period:date,values:[]}];
   const feed=jobs[2].status==='fulfilled'?jobs[2].value:null;
@@ -243,3 +288,4 @@ app.get('/export.xlsx', read, async (req, res) => {
 
 export default app;
 if (!env.VERCEL) app.listen(Number(env.PORT || 3000));
+
