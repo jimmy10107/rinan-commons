@@ -150,3 +150,18 @@
 @media(prefers-reduced-motion:reduce){
  .plants-page .plant-observatory button,.plants-page .plant-film img,.plants-page .plant-canvas-host,.plants-page .plant-film { transition:none; }
 }
+
+/* Keep the object in sight when desktop visitors expand its settings.
+   Shared site header is sticky (90px desktop); do not alter the shell. */
+@media(min-width:901px){
+ .plants-page .plant-scene-label { display:none; }
+ .plants-page .plant-visual-column { position:sticky; top:104px; align-self:start; }
+ .plants-page .plant-observation-panel { align-self:start; }
+}
+@media(min-width:901px) and (max-height:700px){
+ .plants-page .plant-scene { height:clamp(240px,43vh,330px); }
+ .plants-page .plant-visual-column { top:100px; }
+}
+@media(max-width:900px){
+ .plants-page .plant-stage-caption .plant-current-heading { display:none; }
+}

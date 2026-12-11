@@ -61,6 +61,8 @@ test('plants route automatically plays a single growth animation with accessible
  assert.match(source,/plant-observation-panel/);
  assert.match(source,/plant-view-angles/);
  assert.match(source,/plant-mouse-hint/);
+ assert.match(css,/plant-visual-column \{ position:sticky/);
+ assert.match(css,/@media\(min-width:901px\)/);
  assert.ok(source.indexOf('className="plant-observation-panel"')<source.indexOf('className="plant-extra"'));
  assert.match(css,/min-height: 44px/);
  assert.match(css,/prefers-reduced-motion: reduce/);
