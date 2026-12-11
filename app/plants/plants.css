@@ -6,7 +6,7 @@
  background:var(--plant-bg);
 }
 .plants-page .plant-intro,.plants-page .plant-observatory,.plants-page .plant-reading {
- box-sizing:border-box; width:100%; max-width:1050px; margin-inline:auto; padding-inline:clamp(14px,4vw,40px);
+ box-sizing:border-box; width:100%; max-width:1320px; margin-inline:auto; padding-inline:clamp(14px,4vw,40px);
  color:var(--plant-text);
 }
 .plants-page .plant-intro { padding-block:20px 12px; display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
@@ -37,12 +37,17 @@
 .plants-page .plant-picker img { flex:none; display:block; width:36px; height:36px; object-fit:contain; border-radius:4px; background:var(--plant-stage); }
 .plants-page .plant-picker button > span:not(.plant-selected-mark) { font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
 .plants-page .plant-selected-mark { margin-left:auto; font-size:13px; color:var(--plant-green); min-width:12px; }
-.plants-page .plant-workbench { display:block; }
+.plants-page .plant-workbench { display:grid; grid-template-columns:minmax(0,1fr) minmax(245px,300px); gap:clamp(16px,2vw,28px); align-items:start; }
+.plants-page .plant-observation-panel { min-width:0; padding:4px 0 0; }
+.plants-page .plant-current-heading { font:600 18px/1.4 var(--serif,serif); color:var(--plant-text); }
+.plants-page .plant-mouse-hint { display:inline; }
+.plants-page .plant-touch-hint { display:none; }
+@media(pointer:coarse){.plants-page .plant-mouse-hint{display:none}.plants-page .plant-touch-hint{display:inline}}
 .plants-page .plant-visual-column { min-width:0; }
 .plants-page .plant-identity { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 14px; margin-bottom:8px; }
 .plants-page .plant-identity h2 { font:500 clamp(24px,3vw,32px)/1.25 var(--serif,serif); margin:0; }
 .plants-page .plant-observation-question { font-size:14px; line-height:1.5; color:var(--plant-muted); margin:0; }
-.plants-page .plant-scene { position:relative; background:var(--plant-stage); height:clamp(330px,48vh,490px); overflow:hidden; isolation:isolate; border:1px solid #d4dccf; border-radius:12px; }
+.plants-page .plant-scene { position:relative; background:var(--plant-stage); height:clamp(330px,51vh,540px); overflow:hidden; isolation:isolate; border:1px solid #d4dccf; border-radius:12px; }
 .plants-page .plant-scene[data-dark=true] { background:#17231c; }
 .plants-page .plant-canvas-host,.plants-page .plant-poster { position:absolute; inset:0; width:100%; height:100%; }
 .plants-page .plant-canvas-host { z-index:1; transition:opacity .3s ease; }
@@ -65,14 +70,21 @@
 .plants-page .plant-time-control input[type=range] { display:block; width:100%; min-height:44px; margin:0; cursor:pointer; accent-color:var(--plant-green); touch-action:pan-y; }
 .plants-page .plant-time-labels { display:flex; justify-content:space-between; gap:6px; margin-top:-7px; color:var(--plant-muted); font-size:11px; line-height:1.45; }
 .plants-page .plant-time-count { flex:none; color:var(--plant-muted); font-size:12px; font-variant-numeric:tabular-nums; }
-.plants-page .plant-stage-caption { min-height:3.4em; display:flex; align-items:center; margin:6px 0; }
-.plants-page .plant-stage-caption p { font-size:14px; line-height:1.6; margin:0; }
+.plants-page .plant-stage-caption { min-height:76px; margin:0 0 14px; }
+.plants-page .plant-stage-caption p { font-size:14px; line-height:1.65; margin:0; }
+.plants-page .plant-stage-caption .plant-current-heading { font-size:18px; font-weight:600; line-height:1.4; margin:0 0 7px; }
 .plants-page .plant-primary-actions { display:flex; }
 .plants-page .plant-primary-actions .plant-primary { width:100%; min-height:46px; color:#fff; background:var(--plant-green); border-color:var(--plant-green); font-size:15px; font-weight:600; }
-.plants-page .plant-feedback { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; min-height:28px; margin-top:3px; }
+.plants-page .plant-feedback { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
+.plants-page .plant-feedback:empty { display:none; }
+.plants-page .plant-local-tools { margin-top:16px; padding:12px 0 10px; border-top:1px solid var(--plant-line); }
+.plants-page .plant-tools-heading { display:flex; align-items:center; justify-content:space-between; gap:5px; margin:0 0 8px; min-height:44px; }
+.plants-page .plant-tools-heading h3 { font-size:14px; font-weight:600; margin:0; }
+.plants-page .plant-observatory .plant-rotate-toggle { font-size:12px; padding:5px 8px; }
+.plants-page .plant-advanced-disclosure { border-top:1px solid var(--plant-line); }
 .plants-page .plant-feedback p { font-size:12px; color:var(--plant-muted); line-height:1.5; margin:0; }
 .plants-page .plant-observatory .plant-retry { min-height:44px; font-size:13px; }
-.plants-page .plant-extra { border-top:1px solid var(--plant-line); }
+.plants-page .plant-extra { margin-top:16px; border-top:1px solid var(--plant-line); }
 .plants-page .plant-disclosure { border-bottom:1px solid var(--plant-line); }
 .plants-page .plant-disclosure summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; font-size:14px; font-weight:500; list-style:none; }
 .plants-page .plant-disclosure summary::-webkit-details-marker { display:none; }
@@ -80,10 +92,11 @@
 .plants-page .plant-disclosure[open] summary::after { content:"−"; }
 .plants-page .plant-disclosure p { font-size:13px; color:var(--plant-muted); line-height:1.7; margin:0 0 10px; overflow-wrap:anywhere; }
 .plants-page .plant-tool-panel { padding-bottom:12px; }
-.plants-page .plant-view-controls { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
-.plants-page .plant-view-controls > div { display:flex; flex-wrap:wrap; gap:5px; }
-.plants-page .plant-view-controls button { font-size:14px; }
-.plants-page .plant-advanced-controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+.plants-page .plant-view-controls { display:grid; gap:6px; margin:0; }
+.plants-page .plant-view-controls > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.plants-page .plant-view-controls button { font-size:13px; padding:6px 4px; }
+.plants-page .plant-view-zoom button:first-child,.plants-page .plant-view-zoom button:last-child { font-size:20px; }
+.plants-page .plant-advanced-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:10px; }
 .plants-page .plant-advanced-controls button { font-size:13px; }
 .plants-page .plant-quality { display:block; font-size:13px; color:var(--plant-muted); margin-bottom:10px; }
 .plants-page .plant-quality select { display:block; width:100%; margin-top:5px; font-size:16px; }
@@ -101,6 +114,14 @@
 .plants-page .plant-reference-grid figcaption a { text-decoration:underline; text-underline-offset:3px; }
 .plants-page .plant-reading { padding-bottom:32px; }
 .plants-page .plant-reading a { display:inline-flex; align-items:center; min-height:44px; color:var(--plant-muted); font-size:13px; }
+@media(max-width:900px){
+ .plants-page .plant-workbench { display:block; }
+ .plants-page .plant-observation-panel { padding:6px 0 0; }
+ .plants-page .plant-stage-caption { min-height:0; margin:6px 0 10px; }
+ .plants-page .plant-local-tools { margin-top:12px; }
+ .plants-page .plant-view-controls { grid-template-columns:1fr 1fr; }
+ .plants-page .plant-advanced-controls { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
 @media(max-width:760px){
  .plants-page .plant-intro { display:block; padding-block:14px 10px; }
  .plants-page .plant-intro > p { font-size:13px; margin-top:4px; }
@@ -114,13 +135,14 @@
  .plants-page .plant-scene { height:clamp(255px,39svh,370px); }
  .plants-page .plant-poster { padding:8px; }
  .plants-page .plant-player { gap:7px; }
- .plants-page .plant-stage-caption { min-height:3.2em; }
+ .plants-page .plant-stage-caption { min-height:0; }
  .plants-page .plant-stage-caption p { font-size:13px; }
  .plants-page .plant-advanced-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .plants-page .plant-actions { grid-template-columns:1fr; }
  .plants-page .plant-reference-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:360px){
+ .plants-page .plant-view-controls { grid-template-columns:1fr; }
  .plants-page .plant-picker img { width:23px; height:23px; }
  .plants-page .plant-picker button > span:not(.plant-selected-mark) { font-size:11px; }
  .plants-page .plant-selected-mark { min-width:0; }
