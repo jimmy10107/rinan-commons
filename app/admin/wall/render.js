@@ -2,7 +2,7 @@
 // mountWall(root, payload) 畫出看得到的牆；payload 只含這個帳號有權限的牆（後端已過濾）。
 // 牆面程式沿用原本的寫法（dash.calc／dash.draw），這裡補上一個小型 dash 執行環境與 d3 的四個工具函式。
 
-const MARKUP = "<div class=\"dn\">\n<div class=\"wrap\">\n\n  <header class=\"hero\" id=\"top\">\n    <div class=\"brandbar\"><b>日南稻站</b><span>RINAN COMMONS</span></div>\n    <div class=\"intro\">\n      <div>\n        <p class=\"eyebrow\"><span class=\"badge\">後台・需登入</span>DATA WALL</p>\n        <h1>日南稻站<em>數據牆</em></h1>\n        <p class=\"lead\" id=\"lede\">累積 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"cum\" data-row=\"0\" data-fmt=\"int\">—</b> 人次，距 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"due\" data-row=\"0\" data-fmt=\"date\">—</b> 的 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"target\" data-row=\"0\" data-fmt=\"int\">—</b> 人次目標還差 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"remaining\" data-row=\"0\" data-fmt=\"int\">—</b>；剩約 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"weeks_left\" data-row=\"0\">—</b> 週，每週至少要 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"need_per_week\" data-row=\"0\">—</b> 人次，目前約 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"pace\" data-row=\"0\">—</b>。</p>\n        <p class=\"fine\">手動整理的數字存在後台資料庫，編輯者可以在「編輯資料」修改；有日期的數字標的是該數字的資料日。牆 3 的徽章領取、牆 7 的天氣與大安溪水位、牆 11 的周邊銷售與贊助金額，由 Google 試算表資料接口讀取，頁面開著時每分鐘更新，不帶姓名與聯絡方式。沒有資料的地方留空，不放假數字。</p>\n      </div>\n      <ul class=\"key\" aria-label=\"資料源狀態圖例\">\n        <li><span class=\"chip ok\"><i class=\"ic\">●</i>已有</span><span>對話裡有可用資料</span></li>\n        <li><span class=\"chip part\"><i class=\"ic\">◐</i>部分已有</span><span>只有一部分</span></li>\n        <li><span class=\"chip warn\"><i class=\"ic\">▲</i>待確認</span><span>有數字，口徑未定</span></li>\n        <li><span class=\"chip none\"><i class=\"ic\">○</i>尚未建立</span><span>還沒有資料源</span></li>\n      </ul>\n    </div>\n    <nav class=\"nav\" aria-label=\"分區\">\n      <a href=\"#zone-a\">稻站今天</a>\n      <a href=\"#zone-b\">日南周邊</a>\n      <a href=\"#zone-c\">合作與營運</a>\n    </nav>\n  </header>\n\n  <section class=\"zone\" id=\"zone-a\">\n    <h2 class=\"zh\"><span>稻站今天</span><small>牆 1–4</small></h2>\n    <div class=\"wall\">\n\n      <article class=\"tile w2 h2 dark\" id=\"w-1\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\" title=\"累積人次＝植生牆互動（LINE 互動次數＋現場平板次數，後台即時計算）＋來訪流水帳人數（工作表 W01，排除工作人員與線上）· 對象：內部＋公開彙總\">累積人次</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"1\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"t1\"></div>\n        <p class=\"src\">資料源：植生牆互動（LINE＋平板）＋來訪流水帳　對象：內部＋公開彙總</p>\n        <p class=\"sub live-note\" data-live=\"w01_sheet\" hidden></p>\n      </article>\n\n      <article class=\"tile\" id=\"w-1b\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\">達標進度</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"ring\"></div>\n      </article>\n\n      <article class=\"tile hot\" id=\"w-1c\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\">每週缺口</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"gap\"></div>\n      </article>\n\n      <article class=\"tile w2\" id=\"w-1d\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\">每月預估組成</span><span class=\"cs\">合計 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"mix_total\" data-row=\"0\" data-fmt=\"int\">—</b> 人次</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"mix\"></div>\n      </article>\n\n      <article class=\"tile w2 h3\" id=\"w-2\">\n        <p class=\"tl\"><span class=\"no\">W2</span><span class=\"tt\" title=\"資料源：值勤日誌、活動與報名表 · 對象：公開\">開放與活動日曆</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"2\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"cal\"></div>\n        <p class=\"src\">資料源：值勤日誌、活動與報名表　對象：公開　這週開幾天、報名剩幾位要等值勤日誌與報名表接上</p>\n      </article>\n\n      <article class=\"tile w2\" id=\"w-2b\">\n        <p class=\"tl\"><span class=\"no\">W2</span><span class=\"tt\">固定系列</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"series\"></div>\n      </article>\n\n      <article class=\"tile w2\" id=\"w-2c\">\n        <p class=\"tl\"><span class=\"no\">W2</span><span class=\"tt\">品質指標目標</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"targets\"></div>\n      </article>\n\n      <article class=\"tile\" id=\"w-3\">\n        <p class=\"tl\"><span class=\"no\">W3</span><span class=\"tt\" title=\"資料源：領取登記表（Google 表單回覆），每次打開重讀；只取號碼牌、是否領取與登記時間，不帶姓名與聯絡方式。特別居民＝已登記的人，以登記列數計，號碼牌重複也各算一人。 · 對象：公開\">徽章領取與特別居民</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"3\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"badge\"></div>\n        <p class=\"sub live-note\" data-live=\"badge_live\" hidden></p>\n              </article>\n\n      <article class=\"tile\" id=\"w-4\">\n        <p class=\"tl\"><span class=\"no\">W4</span><span class=\"tt\" title=\"資料源：LIFF 互動紀錄、聲音採集 · 對象：公開彙總\">植生牆與聲音</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"4\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"voice\"></div>\n      </article>\n\n    </div>\n  </section>\n\n  <section class=\"zone\" id=\"zone-b\">\n    <h2 class=\"zh\"><span>日南周邊</span><small>牆 5–8</small></h2>\n    <div class=\"wall\">\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-5\">\n        <p class=\"tl\"><span class=\"no\">W5</span><span class=\"tt\" title=\"資料源：交通部 TDX（台鐵、公車）、停車點清單 · 對象：公開\">日南怎麼來</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"5\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"transit\"></div>\n        <p class=\"src\">資料源：交通部 TDX、停車點清單　對象：公開　下一班幾點要等 TDX 接上才顯示，這裡先列固定資訊</p>\n      </article>\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-6\">\n        <p class=\"tl\"><span class=\"no\">W6</span><span class=\"tt\" title=\"資料源：地點表（含導航連結）· 對象：公開\">日南周邊與九里</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"6\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"places\"></div>\n        <p class=\"src\">資料源：地點表　對象：公開　各地點所屬的里與導航連結還沒帶入本版</p>\n      </article>\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-7\">\n        <p class=\"tl\"><span class=\"no\">W7</span><span class=\"tt\" title=\"資料源：Open-Meteo 天氣（模型估計）、水利署大安溪橋即時水位（原始資料）、綠色環境給付計畫耕作期；經工作表 W07 整理，開著頁面時每分鐘重讀 · 對象：公開\">田與溪</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"7\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"field\"></div>\n        <p class=\"sub live-note\" data-live=\"field_sheet\" hidden></p>\n        <p class=\"sub\" id=\"w7-wait\" hidden>天氣與水位還沒讀進來，請稍後再看，或到工作表「連動_天氣」「連動_水位」分頁看最後更新時間。</p>\n        <p class=\"src\">資料源：Open-Meteo（天氣）、水利署開放資料（大安溪橋水位）、綠色環境給付計畫耕作期　對象：公開　天氣為模型估計，水位未經檢核</p>\n      </article>\n\n      <article class=\"tile w2 h2 tall dark top\" id=\"w-8\">\n        <p class=\"tl\"><span class=\"no\">W8</span><span class=\"tt\" title=\"資料源：大安溪河道年表（含出處與待考）· 對象：公開\">日南的來歷</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"8\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"history\"></div>\n        <p class=\"src\">資料源：大安溪河道年表　對象：公開　年表另有 4 項待考，內容還沒帶入本版</p>\n      </article>\n\n    </div>\n  </section>\n\n  <section class=\"zone\" id=\"zone-c\">\n    <h2 class=\"zh\"><span>合作與營運</span><small>牆 9–12</small></h2>\n    <div class=\"wall\">\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-9\">\n        <p class=\"tl\"><span class=\"no\">W9</span><span class=\"tt\" title=\"資料源：護照集章、節點名冊 · 對象：公開彙總＋內部\">護照與合作節點</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"9\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"passport\"></div>\n        <p class=\"src\">資料源：護照集章、節點名冊　對象：公開彙總＋內部　護照回收數與各層店家數還沒接進來</p>\n      </article>\n\n      <article class=\"tile w2 tall1\" id=\"w-10\">\n        <p class=\"tl\"><span class=\"no\">W10</span><span class=\"tt\" title=\"資料源：小聚簽到、人才資料庫 · 對象：內部（只放人數與場次，不放姓名與聯絡方式）\">青年與人才</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"10\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"youth\"></div>\n      </article>\n\n      <article class=\"tile w2 dark tall1\" id=\"w-11\">\n        <p class=\"tl\"><span class=\"no\">W11</span><span class=\"tt\" title=\"資料源：周邊購買追蹤表（逐筆購買表，只取日期、品項、數量、收入、成本，不帶姓名與編號）、贊助名錄（只取金額，不帶贊助人與流向）、收支帳、企業洽談紀錄。已知收入＝周邊銷售收入＋贊助現金（周邊表與名錄合併計算），實物贊助不計金額；開著頁面時每分鐘重讀 · 對象：內部\">收入與經費</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"11\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"fin\"></div>\n        <p class=\"sub live-note\" data-live=\"sales_live sponsor_live\" hidden></p>\n      </article>\n\n      <article class=\"tile h2\" id=\"w-12\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\" title=\"資料源：牆清單（本版以對話整理的檔案計算；正式版改讀資料源註冊表）· 對象：內部\">資料狀態統計</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"12\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"hcount\"></div>\n      </article>\n\n      <article class=\"tile h2\" id=\"w-12b\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\">12 面牆一覽</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"hgrid\"></div>\n      </article>\n\n      <article class=\"tile w2 h3 tall4 top\" id=\"w-12c\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\">要你決定的</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"decide\"></div>\n      </article>\n\n      <article class=\"tile w2 tall2 top\" id=\"w-12d\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\">我還缺的資料</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"missing\"></div>\n      </article>\n\n    </div>\n  </section>\n\n  <footer class=\"foot\">\n    <p class=\"fine\">2026-12-11 搬到官網後台。手動資料原本由 Claude 依過去對話與 ChatGPT 記憶整理，不是系統匯出；即時資料讀自 Google 試算表，只取數字與狀態。這一頁不給搜尋引擎收錄，也沒有放在官網選單。</p>\n  </footer>\n\n</div>\n</div>\n";
+const MARKUP = "<div class=\"dn\">\n<div class=\"wrap\">\n\n  <header class=\"hero\" id=\"top\">\n    <div class=\"brandbar\"><b>日南稻站</b><span>RINAN COMMONS</span></div>\n    <div class=\"intro\">\n      <div>\n        <p class=\"eyebrow\"><span class=\"badge\">後台・需登入</span>DATA WALL</p>\n        <h1>日南稻站<em>數據牆</em></h1>\n        <p class=\"lead\" id=\"lede\">累積 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"cum\" data-row=\"0\" data-fmt=\"int\">—</b> 人次，距 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"due\" data-row=\"0\" data-fmt=\"date\">—</b> 的 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"target\" data-row=\"0\" data-fmt=\"int\">—</b> 人次目標還差 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"remaining\" data-row=\"0\" data-fmt=\"int\">—</b>；剩約 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"weeks_left\" data-row=\"0\">—</b> 週，每週至少要 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"need_per_week\" data-row=\"0\">—</b> 人次，目前約 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"pace\" data-row=\"0\">—</b>。</p>\n        <p class=\"fine\">手動整理的數字存在後台資料庫，編輯者可以在「編輯資料」修改；有日期的數字標的是該數字的資料日。牆 3 的徽章領取、牆 7 的天氣與大安溪水位、牆 11 的周邊銷售與贊助金額，由 Google 試算表資料接口讀取，頁面開著時每分鐘更新，不帶姓名與聯絡方式。沒有資料的地方留空，不放假數字。</p>\n      </div>\n      <ul class=\"key\" aria-label=\"資料源狀態圖例\">\n        <li><span class=\"chip ok\"><i class=\"ic\">●</i>已有</span><span>對話裡有可用資料</span></li>\n        <li><span class=\"chip part\"><i class=\"ic\">◐</i>部分已有</span><span>只有一部分</span></li>\n        <li><span class=\"chip warn\"><i class=\"ic\">▲</i>待確認</span><span>有數字，口徑未定</span></li>\n        <li><span class=\"chip none\"><i class=\"ic\">○</i>尚未建立</span><span>還沒有資料源</span></li>\n      </ul>\n    </div>\n    <nav class=\"nav\" aria-label=\"分區\">\n      <a href=\"#zone-a\">稻站今天</a>\n      <a href=\"#zone-b\">日南周邊</a>\n      <a href=\"#zone-c\">合作與營運</a>\n    </nav>\n  </header>\n\n  <section class=\"zone\" id=\"zone-a\">\n    <h2 class=\"zh\"><span>稻站今天</span><small>牆 1–4</small></h2>\n    <div class=\"wall\">\n\n      <article class=\"tile w2 h2 dark\" id=\"w-1\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\" title=\"累積人次＝植生牆互動（LINE 互動次數＋現場平板次數，後台即時計算）＋來訪流水帳人數（工作表 W01，排除工作人員與線上）· 對象：內部＋公開彙總\">累積人次</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"1\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"t1\"></div>\n        <p class=\"src\">資料源：植生牆互動（LINE＋平板）＋來訪流水帳　對象：內部＋公開彙總</p>\n        <p class=\"sub live-note\" data-live=\"w01_sheet\" hidden></p>\n      </article>\n\n      <article class=\"tile\" id=\"w-1b\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\">達標進度</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"ring\"></div>\n      </article>\n\n      <article class=\"tile hot\" id=\"w-1c\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\">每週缺口</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"gap\"></div>\n      </article>\n\n      <article class=\"tile w2\" id=\"w-1d\">\n        <p class=\"tl\"><span class=\"no\">W1</span><span class=\"tt\">每月預估組成</span><span class=\"cs\">合計 <b data-draw=\"num\" data-source=\"visit_progress\" data-field=\"mix_total\" data-row=\"0\" data-fmt=\"int\">—</b> 人次</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"mix\"></div>\n      </article>\n\n      <article class=\"tile w2 h3\" id=\"w-2\">\n        <p class=\"tl\"><span class=\"no\">W2</span><span class=\"tt\" title=\"資料源：場地預約系統的公開行事曆（已核准與審核中的借用；活動名稱要借用者同意公開才顯示，不讀姓名與聯絡方式），加上已記錄的活動 · 對象：公開\">開放與活動日曆</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"2\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"cal\"></div>\n        <p class=\"src\">資料源：場地預約系統（與 /booking 同步）＋已記錄的活動　對象：公開　這週開幾天、報名剩幾位要等值勤日誌與報名表接上</p>\n      </article>\n\n      <article class=\"tile w2\" id=\"w-2b\">\n        <p class=\"tl\"><span class=\"no\">W2</span><span class=\"tt\">固定系列</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"series\"></div>\n      </article>\n\n      <article class=\"tile w2\" id=\"w-2c\">\n        <p class=\"tl\"><span class=\"no\">W2</span><span class=\"tt\">品質指標目標</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"targets\"></div>\n      </article>\n\n      <article class=\"tile\" id=\"w-3\">\n        <p class=\"tl\"><span class=\"no\">W3</span><span class=\"tt\" title=\"資料源：領取登記表（Google 表單回覆），每次打開重讀；只取號碼牌、是否領取與登記時間，不帶姓名與聯絡方式。特別居民＝已登記的人，以登記列數計，號碼牌重複也各算一人。 · 對象：公開\">徽章領取與特別居民</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"3\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"badge\"></div>\n        <p class=\"sub live-note\" data-live=\"badge_live\" hidden></p>\n              </article>\n\n      <article class=\"tile\" id=\"w-4\">\n        <p class=\"tl\"><span class=\"no\">W4</span><span class=\"tt\" title=\"資料源：LIFF 互動紀錄、聲音採集 · 對象：公開彙總\">植生牆與聲音</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"4\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"voice\"></div>\n      </article>\n\n    </div>\n  </section>\n\n  <section class=\"zone\" id=\"zone-b\">\n    <h2 class=\"zh\"><span>日南周邊</span><small>牆 5–8</small></h2>\n    <div class=\"wall\">\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-5\">\n        <p class=\"tl\"><span class=\"no\">W5</span><span class=\"tt\" title=\"資料源：交通部 TDX（台鐵、公車）、停車點清單 · 對象：公開\">日南怎麼來</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"5\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"transit\"></div>\n        <p class=\"src\">資料源：交通部 TDX、停車點清單　對象：公開　下一班幾點要等 TDX 接上才顯示，這裡先列固定資訊</p>\n      </article>\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-6\">\n        <p class=\"tl\"><span class=\"no\">W6</span><span class=\"tt\" title=\"資料源：地點表（含導航連結）· 對象：公開\">日南周邊與九里</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"6\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"places\"></div>\n        <p class=\"src\">資料源：地點表　對象：公開　各地點所屬的里與導航連結還沒帶入本版</p>\n      </article>\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-7\">\n        <p class=\"tl\"><span class=\"no\">W7</span><span class=\"tt\" title=\"資料源：Open-Meteo 天氣（模型估計）、水利署大安溪橋即時水位（原始資料）、綠色環境給付計畫耕作期；經工作表 W07 整理，開著頁面時每分鐘重讀 · 對象：公開\">田與溪</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"7\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"field\"></div>\n        <p class=\"sub live-note\" data-live=\"field_sheet\" hidden></p>\n        <p class=\"sub\" id=\"w7-wait\" hidden>天氣與水位還沒讀進來，請稍後再看，或到工作表「連動_天氣」「連動_水位」分頁看最後更新時間。</p>\n        <p class=\"src\">資料源：Open-Meteo（天氣）、水利署開放資料（大安溪橋水位）、綠色環境給付計畫耕作期　對象：公開　天氣為模型估計，水位未經檢核</p>\n      </article>\n\n      <article class=\"tile w2 h2 tall dark top\" id=\"w-8\">\n        <p class=\"tl\"><span class=\"no\">W8</span><span class=\"tt\" title=\"資料源：大安溪河道年表（含出處與待考）· 對象：公開\">日南的來歷</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"8\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"history\"></div>\n        <p class=\"src\">資料源：大安溪河道年表　對象：公開　年表另有 4 項待考，內容還沒帶入本版</p>\n      </article>\n\n    </div>\n  </section>\n\n  <section class=\"zone\" id=\"zone-c\">\n    <h2 class=\"zh\"><span>合作與營運</span><small>牆 9–12</small></h2>\n    <div class=\"wall\">\n\n      <article class=\"tile w2 h2 tall top\" id=\"w-9\">\n        <p class=\"tl\"><span class=\"no\">W9</span><span class=\"tt\" title=\"資料源：護照集章、節點名冊 · 對象：公開彙總＋內部\">護照與合作節點</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"9\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"passport\"></div>\n        <p class=\"src\">資料源：護照集章、節點名冊　對象：公開彙總＋內部　護照回收數與各層店家數還沒接進來</p>\n      </article>\n\n      <article class=\"tile w2 tall1\" id=\"w-10\">\n        <p class=\"tl\"><span class=\"no\">W10</span><span class=\"tt\" title=\"資料源：小聚簽到、人才資料庫 · 對象：內部（只放人數與場次，不放姓名與聯絡方式）\">青年與人才</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"10\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"youth\"></div>\n      </article>\n\n      <article class=\"tile w2 dark tall1\" id=\"w-11\">\n        <p class=\"tl\"><span class=\"no\">W11</span><span class=\"tt\" title=\"資料源：周邊購買追蹤表（逐筆購買表，只取日期、品項、數量、收入、成本，不帶姓名與編號）、贊助名錄（只取金額，不帶贊助人與流向）、收支帳、企業洽談紀錄。已知收入＝周邊銷售收入＋贊助現金（周邊表與名錄合併計算），實物贊助不計金額；開著頁面時每分鐘重讀 · 對象：內部\">收入與經費</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"11\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"fin\"></div>\n        <p class=\"sub live-note\" data-live=\"sales_live sponsor_live\" hidden></p>\n      </article>\n\n      <article class=\"tile h2\" id=\"w-12\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\" title=\"資料源：牆清單（本版以對話整理的檔案計算；正式版改讀資料源註冊表）· 對象：內部\">資料狀態統計</span><span class=\"cs\" data-draw=\"chip\" data-wall=\"12\">—</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"hcount\"></div>\n      </article>\n\n      <article class=\"tile h2\" id=\"w-12b\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\">12 面牆一覽</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"hgrid\"></div>\n      </article>\n\n      <article class=\"tile w2 h3 tall4 top\" id=\"w-12c\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\">要你決定的</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"decide\"></div>\n      </article>\n\n      <article class=\"tile w2 tall2 top\" id=\"w-12d\">\n        <p class=\"tl\"><span class=\"no\">W12</span><span class=\"tt\">我還缺的資料</span></p>\n        <div class=\"bd dash-skeleton\" data-draw=\"missing\"></div>\n      </article>\n\n    </div>\n  </section>\n\n  <footer class=\"foot\">\n    <p class=\"fine\">2026-12-11 搬到官網後台。手動資料原本由 Claude 依過去對話與 ChatGPT 記憶整理，不是系統匯出；即時資料讀自 Google 試算表，只取數字與狀態。這一頁不給搜尋引擎收錄，也沒有放在官網選單。</p>\n  </footer>\n\n</div>\n</div>\n";
 
 const d3 = {
   format: () => (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 }),
@@ -22,7 +22,7 @@ const d3 = {
   },
 };
 
-const LIVE = ['w01_sheet', 'field_sheet', 'badge_live', 'sales_live', 'sponsor_live'];
+const LIVE = ['booking_cal', 'w01_sheet', 'field_sheet', 'badge_live', 'sales_live', 'sponsor_live'];
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 function makeDash() {
@@ -97,7 +97,7 @@ export function mountWall(root, payload) {
   const dash = makeDash();
 
   var fmt = d3.format(','), parseD = d3.utcParse('%Y-%m-%d'), utc = d3.utcFormat('%Y-%m-%d'), md = d3.utcFormat('%-m/%-d');
-  var ST = {'已有': ['ok', '●'], '部分已有': ['part', '◐'], '待確認': ['warn', '▲'], '待考': ['warn', '▲'], '尚未建立': ['none', '○']};
+  var ST = {'已有': ['ok', '●'], '部分已有': ['part', '◐'], '待確認': ['warn', '▲'], '待考': ['warn', '▲'], '尚未建立': ['none', '○'], '已借出': ['ok', '●'], '審核中': ['warn', '▲']};
   var NS = 'http://www.w3.org/2000/svg';
   var RING = 238.76;
   var motion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: no-preference)').matches);
@@ -425,72 +425,112 @@ export function mountWall(root, payload) {
   });
 
   /* ---------- 牆 2：日曆、系列、品質目標 ---------- */
+  /* 日曆＝已記錄的活動＋場地預約系統的公開行事曆（後台函式直接讀 public.booking_calendar） */
   dash.draw('cal', function (el) {
     var d = ready(el, ['events']);
     if (!d) return;
-    var evs = [];
+    var bk = dash.data('booking_cal'), evs = [];
     d[0].forEach(function (r, i) {
       if (r.kind !== 'event' || !r.date) return;
       var dt = parseD(r.date);
-      if (dt) evs.push({r: r, i: i, dt: dt});
+      if (dt) evs.push({dt: dt, title: r.title, sub: [r.time, r.place].filter(Boolean).join(' · '), status: r.status, src: 'events', i: i, tf: 'title', sf: 'place', ff: 'status'});
     });
-    if (!evs.length) { el.replaceChildren(h('p', 'empty', '還沒有記錄日期的活動。')); return; }
-    evs.sort(function (a, b) { return a.dt - b.dt; });
-    var Y = evs[0].dt.getUTCFullYear(), M = evs[0].dt.getUTCMonth();
-    var inMonth = evs.filter(function (e) { return e.dt.getUTCFullYear() === Y && e.dt.getUTCMonth() === M; });
-    var lead = new Date(Date.UTC(Y, M, 1)).getUTCDay(), nd = new Date(Date.UTC(Y, M + 1, 0)).getUTCDate();
-    var by = {};
-    inMonth.forEach(function (e) { var k = e.dt.getUTCDate(); (by[k] = by[k] || []).push(e); });
-    var now = new Date(), today = (now.getFullYear() === Y && now.getMonth() === M) ? now.getDate() : 0;
-
-    var head = h('div', 'cal-h');
-    head.appendChild(h('b', '', Y + ' 年 ' + (M + 1) + ' 月'));
-    head.appendChild(h('span', '', '點選有圓點的日期看活動'));
-    var wk = h('div', 'cal-w');
-    ['日', '一', '二', '三', '四', '五', '六'].forEach(function (w) { wk.appendChild(h('span', '', w)); });
-    var grid = h('div', 'cal-g'), pill = h('div', 'cal-pill'), panel = h('div', 'cal-e'), cells = {};
-    grid.appendChild(pill);
-    for (var k = 0; k < lead; k++) grid.appendChild(h('span', 'd'));
-
-    var select = function (day, play) {
-      var idx = lead + day - 1;
-      pill.style.setProperty('--c', String(idx % 7));
-      pill.style.setProperty('--r', String(Math.floor(idx / 7)));
-      Object.keys(cells).forEach(function (n) { cells[n].classList.toggle('sel', +n === day); });
-      var rows = (by[day] || []).map(function (e) {
-        var row = h('div', 'cal-ev'), ct = h('div', 'ct');
-        row.appendChild(h('i'));
-        ct.appendChild(mk(h('b', '', e.r.title), 'events', 'title', 'row', e.i));
-        var where = [e.r.time, e.r.place].filter(Boolean).join(' · ');
-        if (where) ct.appendChild(mk(h('span', 'sub', where), 'events', 'place', 'row', e.i));
-        row.appendChild(ct); row.appendChild(chip(e.r.status, 'events', e.i, 'status'));
-        return row;
-      });
-      panel.replaceChildren.apply(panel, rows);
-      if (play && motion) rows.forEach(function (n, i) {
-        n.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 600, delay: i * 60, easing: SPRING, fill: 'backwards'});
-      });
-    };
-
-    for (var day = 1; day <= nd; day++) {
-      (function (day) {
-        var has = by[day];
-        var c = h(has ? 'button' : 'span', 'd' + (has ? ' ev' : '') + (day === today ? ' today' : ''), String(day));
-        if (has) {
-          c.type = 'button';
-          c.setAttribute('aria-label', (M + 1) + ' 月 ' + day + ' 日，' + has.length + ' 場活動');
-          c.addEventListener('click', function () { select(day, true); });
+    var nBk = 0;
+    if (bk.status === 'ok') {
+      var grp = {};
+      bk.data.forEach(function (r, i) {
+        var key = [r.date, r.start_time, r.end_time, r.state, r.title].join('|'), g = grp[key];
+        if (!g) {
+          var dt = parseD(r.date);
+          if (!dt) return;
+          g = grp[key] = {dt: dt, sp: [], time: r.start_time + '–' + r.end_time, status: r.state, src: 'booking_cal', i: i, tf: r.title ? 'title' : 'state', sf: 'space', ff: 'state', bk: true,
+            title: r.title || (r.state === '審核中' ? '場地申請審核中' : '場地已借出（未公開名稱）')};
+          evs.push(g); nBk++;
         }
-        cells[day] = c; grid.appendChild(c);
-      })(day);
+        if (g.sp.indexOf(r.space) < 0) g.sp.push(r.space);
+      });
+      evs.forEach(function (e) { if (e.bk) e.sub = e.time + ' · ' + e.sp.join('＋'); });
     }
-    var nodes = [head, wk, grid, panel];
-    if (evs.length > inMonth.length) nodes.push(h('p', 'cal-n', '另有 ' + (evs.length - inMonth.length) + ' 場在其他月份。'));
-    nodes.push(h('p', 'cal-n', '只有已記錄的活動；這週開幾天、報名剩幾位，等值勤日誌與報名表接上才會出現。'));
-    el.replaceChildren.apply(el, nodes);
-    select(inMonth.length ? inMonth[0].dt.getUTCDate() : 1, false);
-    anim(el, pill, [{opacity: 0, transform: 'scale(.4)'}, {opacity: 1, transform: 'none'}], {delay: 200});
-    rise(el, [].slice.call(panel.children), 300);
+    evs.sort(function (a, b) { return a.dt - b.dt || (a.sub < b.sub ? -1 : 1); });
+    var now = new Date();
+    if (!el._ym) el._ym = [now.getFullYear(), now.getMonth()];
+    var first = !el._seen; el._seen = true;
+
+    var paint = function (play) {
+      var Y = el._ym[0], M = el._ym[1];
+      var inMonth = evs.filter(function (e) { return e.dt.getUTCFullYear() === Y && e.dt.getUTCMonth() === M; });
+      var lead = new Date(Date.UTC(Y, M, 1)).getUTCDay(), nd = new Date(Date.UTC(Y, M + 1, 0)).getUTCDate();
+      var by = {};
+      inMonth.forEach(function (e) { var k = e.dt.getUTCDate(); (by[k] = by[k] || []).push(e); });
+      var today = (now.getFullYear() === Y && now.getMonth() === M) ? now.getDate() : 0;
+
+      var head = h('div', 'cal-h'), title = h('b');
+      var btn = function (label, aria, dm) {
+        var b = h('button', 'cal-btn', label);
+        b.type = 'button'; b.setAttribute('aria-label', aria);
+        b.style.cssText = 'font:500 14px/1 system-ui,sans-serif;color:inherit;background:none;border:1px solid currentColor;border-radius:999px;width:26px;height:26px;min-width:26px;min-height:26px;max-height:26px;box-sizing:border-box;cursor:pointer;opacity:.55;padding:0;flex:none';
+        b.addEventListener('click', function () { var m = M + dm; el._ym = [Y + Math.floor(m / 12), ((m % 12) + 12) % 12]; el._pick = 0; paint(true); });
+        return b;
+      };
+      title.style.cssText = 'display:inline-flex;align-items:center;gap:.4em;white-space:nowrap';
+      title.appendChild(btn('‹', '上個月', -1)); title.appendChild(tx(Y + ' 年 ' + (M + 1) + ' 月')); title.appendChild(btn('›', '下個月', 1));
+      head.appendChild(title);
+      head.appendChild(h('span', '', inMonth.length ? '點選有圓點的日期看活動與借用' : '這個月還沒有活動或借用'));
+      var wk = h('div', 'cal-w');
+      ['日', '一', '二', '三', '四', '五', '六'].forEach(function (w) { wk.appendChild(h('span', '', w)); });
+      var grid = h('div', 'cal-g'), pill = h('div', 'cal-pill'), panel = h('div', 'cal-e'), cells = {};
+      grid.appendChild(pill);
+      for (var k = 0; k < lead; k++) grid.appendChild(h('span', 'd'));
+
+      var select = function (day, anim2) {
+        el._pick = day;
+        var idx = lead + day - 1;
+        pill.style.setProperty('--c', String(idx % 7));
+        pill.style.setProperty('--r', String(Math.floor(idx / 7)));
+        Object.keys(cells).forEach(function (n) { cells[n].classList.toggle('sel', +n === day); });
+        var rows = (by[day] || []).map(function (e) {
+          var row = h('div', 'cal-ev'), ct = h('div', 'ct');
+          row.appendChild(h('i'));
+          ct.appendChild(mk(h('b', '', e.title), e.src, e.tf, 'row', e.i));
+          if (e.sub) ct.appendChild(mk(h('span', 'sub', e.bk ? '場地預約 · ' + e.sub : e.sub), e.src, e.sf, 'row', e.i));
+          row.appendChild(ct); row.appendChild(chip(e.status, e.src, e.i, e.ff));
+          return row;
+        });
+        panel.replaceChildren.apply(panel, rows);
+        if (anim2 && motion) rows.forEach(function (n, i) {
+          n.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 600, delay: i * 60, easing: SPRING, fill: 'backwards'});
+        });
+      };
+
+      for (var day = 1; day <= nd; day++) {
+        (function (day) {
+          var has = by[day];
+          var c = h(has ? 'button' : 'span', 'd' + (has ? ' ev' : '') + (day === today ? ' today' : ''), String(day));
+          if (has) {
+            c.type = 'button';
+            c.setAttribute('aria-label', (M + 1) + ' 月 ' + day + ' 日，' + has.length + ' 筆活動或借用');
+            c.addEventListener('click', function () { select(day, true); });
+          }
+          cells[day] = c; grid.appendChild(c);
+        })(day);
+      }
+      var nodes = [head, wk, grid, panel];
+      if (bk.status === 'connect' || bk.status === 'declined') nodes.push(h('p', 'cal-n', '場地預約的借用要先同意連接 Supabase，才會出現在日曆上。'));
+      else if (bk.status === 'error') nodes.push(h('p', 'cal-n', '場地預約這次沒有讀到，稍後會自動再試。'));
+      el.replaceChildren.apply(el, nodes);
+
+      var pick = el._pick && by[el._pick] ? el._pick : 0;
+      if (!pick) {
+        var days = Object.keys(by).map(Number).sort(function (a, b) { return a - b; });
+        pick = days.filter(function (x) { return x >= today; })[0] || days[0] || today || 1;
+      }
+      select(pick, play);
+      if (play || first) {
+        anim(el, pill, [{opacity: 0, transform: 'scale(.4)'}, {opacity: 1, transform: 'none'}], {delay: play ? 0 : 200});
+        if (!play) rise(el, [].slice.call(panel.children), 300);
+      }
+    };
+    paint(false);
   });
 
   dash.draw('series', function (el) {

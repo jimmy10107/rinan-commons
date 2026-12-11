@@ -152,6 +152,24 @@ async function loadData(m: Member) {
     const v = (live as Record<string, unknown>)[id];
     liveOut[id] = Array.isArray(v) ? v : null;
   }
+  // 牆 2：場地預約的公開行事曆（只有日期、時段、空間、狀態，名稱要借用者同意公開；與 /booking 同一個函式）
+  if (canSee(m, 2)) {
+    try {
+      liveOut.booking_cal = await sql`
+        with b as (select (date_trunc('month', now() at time zone 'Asia/Taipei') - interval '2 month')::date as d0),
+        x as (select jsonb_array_elements(public.booking_calendar(b.d0, b.d0 + 100) || public.booking_calendar(b.d0 + 101, b.d0 + 200)) as x from b)
+        select to_char((x->>'starts_at')::timestamptz at time zone 'Asia/Taipei', 'YYYY-MM-DD') as date,
+               to_char((x->>'starts_at')::timestamptz at time zone 'Asia/Taipei', 'HH24:MI') as start_time,
+               to_char((x->>'ends_at')::timestamptz at time zone 'Asia/Taipei', 'HH24:MI') as end_time,
+               coalesce(s.short_name, x->>'space_id') as space,
+               case x->>'state' when 'booked' then '已借出' else '審核中' end as state,
+               coalesce(x->>'title', '') as title
+        from x left join rinan_booking.spaces s on s.id = x->>'space_id' order by 1, 2, 4`;
+    } catch (e) {
+      console.error('booking calendar failed', e);
+      liveOut.booking_cal = null;
+    }
+  }
   // 累積人次＝植生牆互動（資料庫即時值）＋流水帳（試算表 W01）
   if (Array.isArray(liveOut.w01_sheet)) {
     try {
