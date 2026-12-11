@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const stops = [['practice', '建站步驟'], ['history', '稻站案例'], ['tools', '教材下載']] as const;
+const stops = [['practice', '建站步驟'], ['films', '看短片'], ['history', '稻站案例'], ['tools', '教材下載']] as const;
 
 export function CourseNav() {
   const [active, setActive] = useState('');
