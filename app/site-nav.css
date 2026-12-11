@@ -29,7 +29,7 @@ body:has(.site-header .mobile-menu[open]) .entry-media { display:none; }
 .site-header .mobile-menu>summary .menu-toggle-icon{font-size:22px;line-height:1}
 .site-header .mobile-menu[open]>summary .menu-toggle-icon{transform:rotate(45deg)}
 .site-header .mobile-menu nav{padding:8px 20px calc(16px + env(safe-area-inset-bottom));max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
-.site-header .mobile-menu nav>a,
+.site-header .mobile-menu nav>a[href]:not(.mobile-sub),
 .site-header .mobile-menu .mobile-nav-group>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:12px 8px;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font-size:17px;font-weight:500;line-height:1.5;list-style:none;text-decoration:none;cursor:pointer}
 .site-header .mobile-menu .mobile-nav-group>summary::-webkit-details-marker{display:none}
 .site-header .mobile-menu .mobile-nav-group>summary span{font-size:inherit;transform:none}
