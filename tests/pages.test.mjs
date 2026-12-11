@@ -250,10 +250,27 @@ test('passport leads both navigation systems and the annual event lives under th
   const mobile = home.match(/<nav aria-label="手機網站導覽">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(desktop && mobile);
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(links(desktop)[0], '/rinan-commons/passport/');
-  // 租借服務：一個入口，底下是借書（稻站書架）與借場地兩個系統首頁
-  assert.deepEqual(links(desktop).slice(-4), ['/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/']);
-  assert.deepEqual(links(mobile), ['/rinan-commons/passport/', '/rinan-commons/about/', '/rinan-commons/visit/', '/rinan-commons/stories/', '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/', '/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/']);
+  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/visit/'];
+  const expectedLinks = [
+    '/rinan-commons/passport/', ...discoveryRoutes,
+    '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/',
+    '/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/',
+  ];
+  assert.deepEqual(links(desktop), expectedLinks);
+  assert.deepEqual(links(mobile), expectedLinks);
+  const desktopDiscovery = desktop.match(/<div class="nav-group nav-disclosure">([\s\S]*?)<\/div><\/div>/)?.[1];
+  const mobileDiscovery = mobile.match(/<div class="mobile-nav-group" role="group" aria-label="認識日南">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(desktopDiscovery && mobileDiscovery);
+  assert.match(desktopDiscovery, /aria-expanded="false" aria-controls="[^"]+">認識日南/);
+  assert.match(desktopDiscovery, /class="nav-sub" hidden=""/);
+  assert.deepEqual(links(desktopDiscovery), discoveryRoutes);
+  assert.deepEqual(links(mobileDiscovery), discoveryRoutes);
+  for (const route of ['about', 'stories', 'visit']) {
+    const html = readFileSync(path.join(root, route, 'index.html'), 'utf8');
+    assert.match(html, /class="nav-group nav-disclosure"><button[^>]*class="active"/, route);
+    const current = `aria-current="page" href="/rinan-commons/${route}/"`;
+    assert.equal(html.split(current).length - 1, 2, route);
+  }
   assert.match(desktop, /href="\/rinan-commons\/">首頁<\/a>\s*$/);
   assert.match(mobile, /href="\/rinan-commons\/">首頁<span[^>]*>↗<\/span><\/a>\s*$/);
   assert.doesNotMatch(desktop, /href="\/rinan-commons\/motion2026\/"/);

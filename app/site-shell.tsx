@@ -1,32 +1,55 @@
 import { MobileMenu } from './mobile-menu';
+import { DesktopNavDisclosure } from './desktop-nav-disclosure';
 import Link from 'next/link';
 import { sitePath } from './site-path';
 import { site } from './content';
 import './site-nav.css';
 export type SiteSection = 'home' | 'passport' | 'about' | 'stories' | 'walk' | 'market' | 'exhibition' | 'visit' | 'explore' | 'plants' | 'books' | 'booking' | 'rental' | 'copyright';
-const desktopNavigation = [
-  ['passport','走傱護照','/passport/'], ['about','關於稻站','/about/'], ['stories','地方筆記','/stories/'],
-  ['exhibition','往返策展','/exhibition/to-and-from/'], ['explore','九里互動地圖','/explore/'], ['plants','日南植物形態室','/plants/'],
-  ['visit','交通資訊','/visit/'], ['rental','租借服務','/rental/'], ['home','首頁','/'],
+const discoveryLabel = '認識日南';
+const discoveryLinks = [
+  ['about','關於稻站','舊營房的故事與空間','/about/'],
+  ['stories','地方筆記','日南的人物與地方故事','/stories/'],
+  ['visit','交通資訊','到站路線與開放時間','/visit/'],
 ] as const;
-// 租借服務：借書（稻站書架）與借場地（場地預約）兩個系統首頁
-export const rentalServices = [
+const rentalServices = [
   ['books','借書','稻站書架・找書、借書','/books/index.html'],
   ['booking','借場地','室內、戶外場地預約','/booking/'],
 ] as const;
-const rentalSections: readonly SiteSection[] = ['rental','books','booking'];
-const mobileNavigation = [
-  ['passport','走傱護照','/passport/'], ['about','關於稻站','/about/'], ['visit','交通資訊','/visit/'], ['stories','地方筆記','/stories/'],
+const navigation = [
   ['exhibition','往返策展','/exhibition/to-and-from/'], ['explore','九里互動地圖','/explore/'], ['plants','日南植物形態室','/plants/'],
-  ['rental','租借服務','/rental/'], ['books','借書｜稻站書架','/books/index.html','sub'], ['booking','借場地｜場地預約','/booking/','sub'], ['home','首頁','/'],
 ] as const;
+const passportLink = ['passport','走傱護照','/passport/'] as const;
+const rentalLink = ['rental','租借服務','/rental/'] as const;
+const homeLink = ['home','首頁','/'] as const;
+const mobileNavigation = [
+  passportLink,
+  ['discovery',discoveryLabel,null,discoveryLinks.map(([id,label,,path]) => [id,label,path] as const)],
+  ...navigation,
+  rentalLink, ['books','借書｜稻站書架','/books/index.html','sub'], ['booking','借場地｜場地預約','/booking/','sub'],
+  homeLink,
+] as const;
+
 export function SiteHeader({ active }: { active: SiteSection }) {
-  const links = desktopNavigation.map(([id,label,path])=>id==='rental'
-    ? <div key={id} className="nav-group"><Link className={rentalSections.includes(active)?'active':''} href={path} aria-current={active===id?'page':undefined}>{label}<span className="nav-caret" aria-hidden="true">▾</span></Link><div className="nav-sub">{rentalServices.map(([sid,slabel,note,spath])=><Link key={sid} href={spath} aria-current={active===sid?'page':undefined}><strong>{slabel}</strong><small>{note}</small></Link>)}</div></div>
-    : <Link key={id} className={active===id?'active':''} href={path} aria-current={active===id?'page':undefined}>{label}</Link>);
+  const renderLink = ([id,label,path]: readonly [SiteSection,string,string]) =>
+    <Link key={id} className={active===id?'active':''} href={path} aria-current={active===id?'page':undefined}>{label}</Link>;
+  const renderSubLink = ([id,label,note,path]: readonly [SiteSection,string,string,string]) =>
+    <Link key={id} href={path} aria-current={active===id?'page':undefined}><strong>{label}</strong><small>{note}</small></Link>;
   return <><a className="skip-link" href="#content">跳至主要內容</a><header className="site-header">
     <a className="site-brand site-brand-mark" href="https://www.rinancommons.com/" aria-label="返回日南稻站首頁"><span className="site-brand-logo site-brand-logo-primary"><img src={sitePath('/images/rinan-commons-primary-logo.png')} alt="" width="1200" height="1200" /></span></a>
-    <nav className="site-navigation" aria-label="網站主要導覽">{links}</nav>
+    <nav className="site-navigation" aria-label="網站主要導覽">
+      {renderLink(passportLink)}
+      <DesktopNavDisclosure label={discoveryLabel} active={discoveryLinks.some(([id]) => id === active)}>
+        {discoveryLinks.map(renderSubLink)}
+      </DesktopNavDisclosure>
+      {navigation.map(renderLink)}
+      <div className="nav-group">
+        <Link className={active===rentalLink[0] || rentalServices.some(([id]) => id === active) ? 'active' : ''}
+          href={rentalLink[2]} aria-current={active===rentalLink[0]?'page':undefined}
+        >{rentalLink[1]}<span className="nav-caret" aria-hidden="true">▾</span></Link>
+        <div className="nav-sub">{rentalServices.map(renderSubLink)}</div>
+      </div>
+      {renderLink(homeLink)}
+    </nav>
     <MobileMenu items={mobileNavigation} active={active} />
   </header></>;
 }

@@ -1,18 +1,28 @@
-/* 租借服務：桌機選單的下拉（滑過或鍵盤聚焦時展開）與手機選單的子項目 */
+/* 桌機下拉選單與手機選單的子項目 */
 .site-navigation .nav-group { position:relative; display:flex; align-items:center; }
 .site-navigation .nav-caret { margin-left:4px; font-size:10px; line-height:1; }
 .site-header .site-navigation .nav-sub { position:absolute; top:calc(100% - 14px); left:50%; z-index:120; display:none; flex-direction:column; gap:2px; min-width:230px; padding:8px; background:#fffef9; border:1px solid var(--line); border-radius:4px; box-shadow:0 14px 30px #183e3518; transform:translateX(-50%); }
-.site-header .site-navigation .nav-group:hover .nav-sub,
-.site-header .site-navigation .nav-group:focus-within .nav-sub { display:flex; }
+.site-header .site-navigation .nav-group:not(.nav-disclosure):hover .nav-sub,
+.site-header .site-navigation .nav-group:not(.nav-disclosure):focus-within .nav-sub,
+.site-header .site-navigation .nav-disclosure .nav-sub:not([hidden]) { display:flex; }
+.site-navigation .nav-disclosure button { position:relative; display:inline-flex; min-height:44px; align-items:center; padding:30px 0; color:var(--muted); font-size:14px; font-weight:550; white-space:nowrap; cursor:pointer; }
+.site-navigation .nav-disclosure button:hover,
+.site-navigation .nav-disclosure button[aria-expanded="true"],
+.site-navigation .nav-disclosure button.active { color:var(--ink); }
+.site-navigation .nav-disclosure button.active::after { position:absolute; right:0; bottom:20px; left:0; height:2px; background:var(--clay); content:""; }
+.site-navigation .nav-disclosure button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .site-header .site-navigation .nav-sub a { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:10px 12px; border:0; border-radius:3px; color:var(--ink); font-size:15px; white-space:nowrap; }
 .site-header .site-navigation .nav-sub a::after { display:none; }
 .site-header .site-navigation .nav-sub a:hover,
 .site-header .site-navigation .nav-sub a:focus-visible,
 .site-header .site-navigation .nav-sub a[aria-current=page] { background:#f1efe6; color:var(--clay); }
 .site-header .site-navigation .nav-sub small { color:var(--muted); font-size:12px; font-weight:500; }
-.site-header .mobile-menu nav > a.mobile-sub[href] { padding-left:26px; font-size:16px; }
-.site-header .mobile-menu nav > a.mobile-sub[href]::before { content:"└"; margin-right:8px; color:var(--muted); }
-.site-header .mobile-menu nav > a.mobile-sub[href] { justify-content:flex-start; }
-.site-header .mobile-menu nav > a.mobile-sub[href] > span { margin-left:auto; }
+.site-header .mobile-menu .mobile-nav-label { display:flex; min-height:44px; align-items:center; margin:0; padding-inline:8px; border-bottom:1px solid var(--line); color:var(--ink); font-size:17px; font-weight:650; }
+@media (min-width:761px) and (max-width:1120px) {
+  .site-header .mobile-menu .mobile-nav-label { padding-inline:0; }
+}
+.site-header .mobile-menu nav a.mobile-sub[href] { display:flex; min-height:44px; justify-content:flex-start; padding-left:26px; font-size:16px; }
+.site-header .mobile-menu nav a.mobile-sub[href]::before { content:"└" / ""; margin-right:8px; color:var(--muted); }
+.site-header .mobile-menu nav a.mobile-sub[href] > span { margin-left:auto; }
 /* 手機選單打開時，先讓到站互動小卡讓位，選單底部的項目才點得到；選單關上就回來 */
 body:has(.site-header .mobile-menu[open]) .entry-media { display:none; }
