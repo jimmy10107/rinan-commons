@@ -6,6 +6,62 @@ const provider = '//iam.googleapis.com/projects/64508055806/locations/global/wor
 const serviceAccount = 'website-analytics-reader@rinan-commons-web-analytics.iam.gserviceaccount.com';
 export const metricColumns = ['資料日期（台灣）','資料型態','來源','專案／範圍','指標','數值','單位','狀態','原始來源','口徑／備註'];
 export const statusColumns = ['資料來源','狀態','本次完成','下一步／驗收條件','來源'];
+// Only these structured Google reasons may become diagnostic codes. Never retain
+// the API message, metadata, headers, request URL or response body on an Error.
+const googleReasonGroups = [
+  ['service_disabled', new Set(['SERVICE_DISABLED', 'accessNotConfigured'])],
+  ['scope_insufficient', new Set(['ACCESS_TOKEN_SCOPE_INSUFFICIENT'])],
+  ['quota', new Set(['RATE_LIMIT_EXCEEDED', 'QUOTA_EXCEEDED', 'rateLimitExceeded', 'userRateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded'])],
+  ['not_found', new Set(['NOT_FOUND', 'notFound'])],
+  ['permission_denied', new Set(['PERMISSION_DENIED', 'IAM_PERMISSION_DENIED', 'forbidden', 'insufficientPermissions', 'accessDenied'])],
+];
+const failureMessages = {
+  integration_service_disabled: 'Google 回報這項 API 服務尚未啟用或未設定存取；請核對 Google Sheets API 的服務啟用狀態。',
+  integration_scope_insufficient: 'Google 回報存取權杖的授權範圍不足；請核對整合來源所使用的唯讀授權範圍。',
+  integration_permission_denied: 'Google 回報讀取權限不足；請核對服務帳戶的工作簿存取權及相關服務政策。',
+  integration_not_found: 'Google 回報指定的整合資源尚未找到；請核對目標資源與存取設定。',
+  integration_quota: 'Google 回報配額或查詢頻率限制；請稍後重試並核對來源配額。',
+  integration_not_configured: '目前部署尚未設定可用的整合來源；請核對正式環境設定。',
+  integration_auth: '目前尚未取得 Google 存取授權；請核對既有身分連線。',
+  integration_feed_schema: '整合工作簿的欄位與預期格式不一致；請核對欄位設定。',
+  integration_timeout: '整合資料讀取逾時；請稍後重試。',
+};
+
+function integrationHttpError(status, payload) {
+  const httpStatus = Number.isInteger(status) && status >= 400 && status <= 599 ? status : undefined;
+  const apiError = payload?.error;
+  const reasons = new Set();
+  const add = reason => { if (typeof reason === 'string') reasons.add(reason); };
+  add(apiError?.reason);
+  if (Array.isArray(apiError?.errors)) apiError.errors.slice(0, 20).forEach(item => add(item?.reason));
+  if (Array.isArray(apiError?.details)) apiError.details.slice(0, 20).forEach(item => {
+    if (item?.['@type'] === 'type.googleapis.com/google.rpc.ErrorInfo') add(item.reason);
+  });
+  const category = googleReasonGroups.find(([, known]) => [...reasons].some(reason => known.has(reason)))?.[0];
+  const code = category ? 'integration_' + category : httpStatus ? 'integration_http_' + httpStatus : 'unavailable';
+  return Object.assign(new Error(code), { code, ...(httpStatus ? { httpStatus } : {}) });
+}
+
+export function integrationFailureInfo(error) {
+  const candidate = typeof error?.code === 'string' ? error.code : error?.message;
+  const safe = typeof candidate === 'string' && (Object.hasOwn(failureMessages, candidate) || /^integration_http_[45]\d{2}$/.test(candidate));
+  const code = safe ? candidate : error?.name === 'TimeoutError' ? 'integration_timeout' : 'unavailable';
+  const httpMatch = code.match(/^integration_http_([45]\d{2})$/);
+  const httpStatus = Number.isInteger(error?.httpStatus) && error.httpStatus >= 400 && error.httpStatus <= 599
+    ? error.httpStatus : httpMatch ? Number(httpMatch[1]) : undefined;
+  let description = failureMessages[code];
+  if (!description) {
+    description = httpStatus === 403
+      ? 'Google Sheets 拒絕這次讀取（HTTP 403），但尚未取得可分類的原因；目前不能判定是服務啟用、授權範圍或工作簿權限問題。'
+      : httpStatus === 404
+        ? 'Google Sheets 回報指定資源尚未找到（HTTP 404）；請核對目標資源與存取設定。'
+        : httpStatus === 429
+          ? 'Google Sheets 暫時限制這次讀取（HTTP 429）；請稍後重試。'
+          : httpStatus ? 'Google Sheets 讀取失敗（HTTP ' + httpStatus + '）；目前尚未取得可分類的原因。'
+            : '整合資料尚未成功讀取；目前原因尚未分類，請稍後重試或核對來源設定。';
+  }
+  return { code, ...(httpStatus ? { httpStatus } : {}), description };
+}
 const validDate = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) &&
   Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
 const cell = value => typeof value === 'string' ? value.slice(0,1500) : typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -78,7 +134,12 @@ export function integrationSource(env, fetcher=fetch, clientFactory=options=>new
       url.searchParams.set('valueRenderOption','UNFORMATTED_VALUE');
       const response=await fetcher(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]),cache:'no-store'});
       ensureActive();
-      if(!response.ok)throw new Error('integration_http_'+response.status);
+      if(!response.ok){
+        let failure;
+        try{failure=await response.json();}catch{}
+        ensureActive();
+        throw integrationHttpError(response.status,failure);
+      }
       const payload=await response.json();
       ensureActive();
       return parseIntegrationFeed(payload);

@@ -6,7 +6,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import writeExcelFile from 'write-excel-file/node';
 import { columns, dataSource, exportMetadataSource, filters, rowKeys } from './data.js';
 import { cloudflareSource } from './cloudflare.js';
-import { integrationSource, metricColumns, statusColumns } from './integration.js';
+import { integrationFailureInfo, integrationSource, metricColumns, statusColumns } from './integration.js';
 import { overviewFilter, renderOverview, selectOverviewRows } from './overview.js';
 import { withDeadline } from './source-timeout.js';
 
@@ -153,8 +153,18 @@ async function read(req, res, next) {
     res.locals.data = await withDeadline(readData(filter), 20000, 'analytics_timeout');
     next();
   } catch (error) {
-    console.error('analytics_query_failed', { code: error.code || 'unavailable' });
-    res.status(503).send(layout('資料暫不可用', '<h1>逐筆事件暫不可用</h1><p>BigQuery 目前無法讀取；其他來源仍可獨立查看。</p><a class="button" href="/integrations">跨平台總覽</a>'));
+    const status = Number(error?.code);
+    const code = Number.isInteger(status) && status >= 400 && status <= 599 ? status
+      : error?.code === 'analytics_timeout' ? 'analytics_timeout' : 'unavailable';
+    console.error('analytics_query_failed', { code });
+    const missing = code === 404;
+    const title = missing ? '指定匯出資源尚未找到' : '逐筆事件暫不可用';
+    const description = missing
+      ? 'BigQuery 回報 404，這次查詢指定的資源尚未找到。請核對資料集、表名稱、日期與存取設定；此狀態不能判定為零事件，也不能確認匯出尚未完成。'
+      : 'BigQuery 目前未能完成這次讀取；其他來源仍可獨立查看。';
+    const yesterday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', dateStyle: 'short' }).format(new Date(Date.now()-864e5));
+    const checkDate = filter.to > yesterday ? yesterday : filter.to;
+    res.status(503).send(layout(title, '<h1>'+title+'</h1><p>'+description+'</p><div class="nav-actions"><a class="button" href="/sources?date='+escape(checkDate)+'">檢查匯出資源</a><a class="button" href="/integrations">跨平台總覽</a></div>'));
   }
 }
 
@@ -188,7 +198,7 @@ app.get(['/', '/integrations'], async (req, res) => {
   if (feed && filter.source && !feed.rows.some(row => row[2] === filter.source)) {
     return res.status(400).send(layout('資料來源錯誤', '<p>這個來源不在目前整合資料中。</p><a class="button" href="/integrations">回跨平台總覽</a>'));
   }
-  if (!feed) console.error('integration_feed_failed', { code: safeIntegrationError(integrations.reason) });
+  if (!feed) console.error('integration_feed_failed', safeIntegrationLog(integrations.reason));
   const cf = cloudflare.status === 'fulfilled' ? cloudflare.value
     : [{ name: 'Cloudflare', state: '查詢逾時或暫不可用', period: filter.to, values: [] }];
   res.status(feed ? 200 : 503).send(layout('跨平台總覽', renderOverview({
@@ -197,9 +207,9 @@ app.get(['/', '/integrations'], async (req, res) => {
   }), true));
 });
 
-function safeIntegrationError(error) {
-  const code = error?.message || '';
-  return /^integration_(?:not_configured|auth|feed_schema|timeout|http_\d+)$/.test(code) ? code : 'unavailable';
+function safeIntegrationLog(error) {
+  const { code, httpStatus } = integrationFailureInfo(error);
+  return { code, ...(httpStatus ? { httpStatus } : {}) };
 }
 
 export function createIntegrationWorkbook(feed, filter) {
@@ -235,7 +245,7 @@ app.get('/integrations/export.xlsx', async (req, res) => {
     const buffer = await createIntegrationWorkbook(feed, filter);
     res.attachment('rinan-cross-platform-' + filter.from + '-' + filter.to + '.xlsx').send(Buffer.from(buffer));
   } catch (error) {
-    console.error('integration_export_failed', { code: safeIntegrationError(error) });
+    console.error('integration_export_failed', safeIntegrationLog(error));
     res.status(503).send('資料暫時無法匯出，請稍後重試。');
   }
 });
@@ -251,15 +261,18 @@ app.get('/sources', async (req,res)=>{
     withDeadline(readCloudflare(date), 12000, 'cloudflare_timeout'),
     readIntegrations(),
   ]);
-  const bq=jobs[0].status==='fulfilled'?jobs[0].value:[['BigQuery','查詢失敗','未核實資料']];
+  const bq=(jobs[0].status==='fulfilled'?jobs[0].value:[['BigQuery','查詢失敗','未核實資料']])
+    .map(row=>row[1]==='找不到表或資源'?[row[0],'指定匯出資源尚未找到',row[2]]:row);
   const cf=jobs[1].status==='fulfilled'?jobs[1].value:[{name:'Cloudflare',state:'查詢失敗',period:date,values:[]}];
   const feed=jobs[2].status==='fulfilled'?jobs[2].value:null;
+  const sheetFailure=feed?null:integrationFailureInfo(jobs[2].reason);
   const render=(item)=>'<section><h2>'+escape(item.name)+'</h2><p class="muted">'+escape(item.period)+' · '+escape(item.state)+'</p>'+
     (item.values.length?table(['指標','數值','單位'],item.values.map(row=>[row[0],row[1]??'—',row[2]])):'<p>沒有可核實的數值；不是零。</p>')+'</section>';
   res.send(layout('來源健康檢查','<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>來源健康檢查</h1></div><a class="button" href="/integrations">回跨平台總覽</a></header>'+
     '<form class="filters"><label>完整日期<input name="date" type="date" required max="'+escape(yesterday)+'" value="'+escape(date)+'"></label><button type="submit">唯讀檢查</button></form>'+
-    '<section><h2>Google Sheets</h2><p>'+ (feed?'讀取成功：'+feed.rows.length+' 筆整合紀錄。':'尚未成功讀取；請核對 OIDC、API 及授權。')+'</p></section>'+
-    '<section><h2>BigQuery 匯出表</h2><p class="muted">GA4 資源日期；僅讀表 metadata，不掃描資料，也不能證明官網事件已匯出。</p>'+table(['表／來源','狀態','證據'],bq)+'</section>'+
+    '<section><h2>Google Sheets</h2><p>'+ (feed?'讀取成功：'+feed.rows.length+' 筆整合紀錄。':escape(sheetFailure.description))+'</p>'+
+      (sheetFailure?'<p class="muted">安全診斷代碼：<code>'+escape(sheetFailure.code)+'</code>'+(sheetFailure.httpStatus?' · HTTP '+sheetFailure.httpStatus:'')+'</p>':'')+'</section>'+
+    '<section><h2>BigQuery 匯出表</h2><p class="muted">GA4 資源日期；僅讀表 metadata，不掃描資料，也不能證明官網事件已匯出。404 僅表示指定資源尚未找到，不代表整個服務停止，也不能判定事件為零。</p>'+table(['表／來源','狀態','證據'],bq)+'</section>'+
     cf.map(render).join('')+'<p class="muted">Cloudflare 使用限定資源的唯讀聚合。Zone 含設定區域內經 Cloudflare 的請求，可能經取樣；與 GA4 人次不同。D1 以 UTC 日桶呈現；SQL 延遲不含網路與 Worker 前置錯誤。</p>'));
 });
 
