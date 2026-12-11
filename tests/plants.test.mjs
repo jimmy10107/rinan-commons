@@ -23,7 +23,7 @@ test('every state has a small real-model preview for non-WebGL and low-data visi
  }
 });
 test('static page and shared navigation expose a proper standalone plants route',()=>{
- const h=readFileSync('out/plants/index.html','utf8');assert.match(h,/<h1[^>]*>日南植物形態室<\/h1>/);assert.match(h,/植物生長時間軸/);assert.match(h,/type="range"/);assert.match(h,/看葉背與放射葉脈/);assert.match(h,/previews\/taro-1\.webp/);assert.doesNotMatch(h,/<canvas/);assert.doesNotMatch(h,/<div[^>]*class="plant-stages"/);assert.doesNotMatch(h,/<div[^>]*class="plant-film"/);
+ const h=readFileSync('out/plants/index.html','utf8');assert.match(h,/<h1[^>]*>日南植物形態室<\/h1>/);assert.match(h,/植物生長時間軸/);assert.match(h,/type="range"/);assert.match(h,/近看：葉背與放射葉脈/);assert.match(h,/視角與模型工具/);assert.match(h,/植物資料與參考照片/);assert.match(h,/下載素材/);assert.doesNotMatch(h,/<aside[^>]*class="plant-info"/);assert.match(h,/previews\/taro-1\.webp/);assert.doesNotMatch(h,/<canvas/);assert.doesNotMatch(h,/<div[^>]*class="plant-stages"/);assert.doesNotMatch(h,/<div[^>]*class="plant-film"/);
  for(const route of ['','about/','explore/','visit/','exhibition/to-and-from/','walk/2026/']){const html=readFileSync(`out/${route}index.html`,'utf8');assert.match(html,/href="\/rinan-commons\/plants\/"/);}
 });
 
@@ -53,6 +53,10 @@ test('plants route automatically plays a single growth animation with accessible
  assert.match(source,/暫停生長動畫/);
  assert.match(source,/filmPreparing/);
  assert.match(source,/plant_model_ready/);
+ assert.match(source,/plant-extra/);
+ assert.doesNotMatch(source,/className="plant-reference-thumb"/);
+ assert.match(source,/references&&/);
+ assert.match(css,/plant-workbench \{ display:block/);
  assert.match(css,/min-height: 44px/);
  assert.match(css,/prefers-reduced-motion: reduce/);
 });
