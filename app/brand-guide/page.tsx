@@ -6,8 +6,11 @@ import { starter } from './starter';
 import data from './course.json';
 import './guide.css';
 
+const courseTitle = '日南稻站・網站小教室｜做出第一個品牌網站';
 export const metadata: Metadata = {
-  title: '做出第一個品牌網站｜日南稻站建站教室',
+  title: { absolute: courseTitle },
+  openGraph: { title: courseTitle, type: 'website', locale: 'zh_TW' },
+  twitter: { card: 'summary', title: courseTitle },
   description: '從一份可離線打開的首頁開始，跟著三個步驟改文字、發布網址，用手機確認成果。',
   alternates: { canonical: 'https://www.rinancommons.com/brand-guide/' },
 };
@@ -17,10 +20,10 @@ export default function Guide() {
   const photo = (w: number) => sitePath(w === 480 ? '/images/guide-courtyard-480.webp' : '/images/commons-exterior-'+w+'.webp');
   return <div className="fieldguide" id="top">
     <a className="guide-skip" href="#content">跳到主要內容</a>
-    <header className="guide-header"><a href={sitePath('/')} className="guide-brand">日南稻站</a><span aria-hidden="true">／</span><a href="#top">建站教室</a></header>
+    <header className="guide-header"><a href={sitePath('/')} className="guide-brand">日南稻站</a><span aria-hidden="true">／</span><a href="#top">網站小教室</a></header>
     <main id="content">
       <section className="guide-hero">
-        <div><p className="guide-label">日南稻站・建站手冊</p><h1>做出第一個<br/>品牌網站<span>。</span></h1><p className="guide-deck">帶走一份首頁，換上你的文字，再把網址傳給朋友。</p><a className="guide-primary" data-rinan-control="guide_start" href="#practice">從第一步開始</a><p className="guide-note">建議用電腦製作，手機驗收。教材免費，公開發布需 GitHub 帳號。</p></div>
+        <div><p className="guide-label">日南稻站・網站小教室</p><h1>做出第一個<br/>品牌網站<span>。</span></h1><p className="guide-deck">帶走一份首頁，換上你的文字，再把網址傳給朋友。</p><a className="guide-primary" data-rinan-control="guide_start" href="#practice">從第一步開始</a><p className="guide-note">建議用電腦製作，手機驗收。教材免費，公開發布需 GitHub 帳號。</p></div>
         <figure><img src={photo(800)} srcSet={[480,800,1200].map(w=>photo(w)+' '+w+'w').join(', ')} sizes="(max-width: 700px) 92vw, 49vw" width="1200" height="900" fetchPriority="high" alt="舊營房外的木平台、長椅與植栽"/><figcaption>日南車站旁，守橋營房外的木平台</figcaption></figure>
       </section>
       <CourseNav/>
