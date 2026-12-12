@@ -31,3 +31,5 @@ th{position:sticky;top:0;background:#e9eedf}
 .nav-actions{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.nav-actions form{margin:0}.nav-actions .button,.nav-actions button{min-height:44px}.funnel>div{min-width:0}.table td{vertical-align:top}.table:focus-visible,.nav-actions a:focus-visible{outline:3px solid #315438;outline-offset:3px}
 @media(max-width:600px){main{padding:1rem}.nav-actions{width:100%}.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+.rd-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:10px 0;border-bottom:1px solid #dce3d7}.rd-nav a{display:inline-block;text-decoration:none;color:#173e35;background:#f0f4ee;border:1px solid #dce3d7;border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.4;white-space:nowrap}.rd-nav a[aria-current="page"]{background:#173e35;color:#fff}.rd-nav a:focus-visible{outline:2px solid #173e35;outline-offset:2px}@media(max-width:600px){.rd-nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:12px}.rd-nav a{flex-shrink:0}}

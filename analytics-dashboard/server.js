@@ -9,6 +9,7 @@ import { cloudflareSource } from './cloudflare.js';
 import { integrationFailureInfo, integrationSource, metricColumns, statusColumns } from './integration.js';
 import { overviewFilter, renderOverview, selectOverviewRows } from './overview.js';
 import { withDeadline } from './source-timeout.js';
+import { monitorNav, monitorReportSheets } from './monitor.js';
 
 const env = process.env;
 const origin = 'https://analytics.rinancommons.com';
@@ -23,7 +24,7 @@ const authReady = env.GOOGLE_OAUTH_CLIENT_ID
 const oauth = new OAuth2Client(env.GOOGLE_OAUTH_CLIENT_ID);
 const secret = new TextEncoder().encode(env.ANALYTICS_AUTH_SECRET || '');
 const readData = dataSource(env);
-const readIntegrations = integrationSource(env);
+const readIntegrations = integrationSource(env, fetch, undefined, {includeReports:true});
 const readExportMetadata = exportMetadataSource(env);
 const readCloudflare = cloudflareSource(env);
 const app = express();
@@ -133,11 +134,13 @@ app.post('/logout', (req, res) => {
 app.use(async (req, res, next) => {
   const user = await verify(req, hostCookie, 'session');
   if (!user || !allowed.has(user.email)) {
-    return ['/export.xlsx', '/integrations/export.xlsx'].includes(req.path) ? res.sendStatus(401) : res.redirect('/login');
+    return ['/export.xlsx', '/integrations/export.xlsx', '/reports/export.xlsx'].includes(req.path) ? res.sendStatus(401) : res.redirect('/login');
   }
   res.locals.user = user;
   next();
 });
+
+function detailLayout(title,body,active){return layout(title,monitorNav(active)+body);}
 
 const stages = [['home', '瀏覽首頁'], ['visit', '瀏覽到訪頁'], ['directions', '點擊地圖導航']];
 const rankColumns = ['頁面', '元件代碼', '點擊次數'];
@@ -147,7 +150,7 @@ const funnelRows = data => stages.map(([key, label]) => [label, Number(data.funn
 
 async function read(req, res, next) {
   const filter = filters(req.query);
-  if (!filter) return res.status(400).send(layout('篩選條件錯誤', '<p>日期範圍最多 31 天。請回到<a href="/events">逐筆事件</a>重新選擇。</p>'));
+  if (!filter) return res.status(400).send(detailLayout('篩選條件錯誤', '<p>日期範圍最多 31 天。請回到<a href="/events">逐筆事件</a>重新選擇。</p>','events'));
   try {
     res.locals.filter = filter;
     res.locals.data = await withDeadline(readData(filter), 20000, 'analytics_timeout');
@@ -164,7 +167,7 @@ async function read(req, res, next) {
       : 'BigQuery 目前未能完成這次讀取；其他來源仍可獨立查看。';
     const yesterday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', dateStyle: 'short' }).format(new Date(Date.now()-864e5));
     const checkDate = filter.to > yesterday ? yesterday : filter.to;
-    res.status(503).send(layout(title, '<h1>'+title+'</h1><p>'+description+'</p><div class="nav-actions"><a class="button" href="/sources?date='+escape(checkDate)+'">檢查匯出資源</a><a class="button" href="/integrations">跨平台總覽</a></div>'));
+    res.status(503).send(detailLayout(title, '<h1>'+title+'</h1><p>'+description+'</p><div class="nav-actions"><a class="button" href="/sources?date='+escape(checkDate)+'">檢查匯出資源</a><a class="button" href="/#official-traffic">查看已取得官網彙總</a><a class="button" href="/integrations">跨平台總覽</a></div>','events'));
   }
 }
 
@@ -173,7 +176,7 @@ app.get('/events', read, (req, res) => {
   const query = new URLSearchParams(filter);
   const filtered = filter.page ? '<p class="muted">到訪漏斗需檢視全站。清除頁面篩選即可顯示。</p>' :
     `<div class="funnel">${funnelRows(data).map(([name, count]) => `<div><span>${escape(name)}</span><strong>${count.toLocaleString('zh-TW')}</strong></div>`).join('')}</div>`;
-  res.send(layout('網站分析', `<header><div><p class="eyebrow">日南稻站</p><h1>網站分析</h1></div>
+  res.send(detailLayout('逐筆事件', `<header><div><p class="eyebrow">日南稻站</p><h1>網站分析</h1></div>
 <div class="nav-actions"><a class="button" href="/integrations">跨平台總覽</a><form action="/logout" method="post"><button type="submit">登出</button></form></div></header>
 <form class="filters"><label>起日<input type="date" name="from" value="${escape(filter.from)}" required></label>
 <label>迄日<input type="date" name="to" value="${escape(filter.to)}" required></label>
@@ -182,7 +185,7 @@ app.get('/events', read, (req, res) => {
 <section><h2>到訪漏斗</h2>${filtered}</section>
 <section><h2>點擊排行</h2>${data.ranking.length ? table(rankColumns, rankRows(data)) : '<p>這段期間沒有點擊資料。</p>'}</section>
 <section><h2>逐筆操作</h2><p class="muted">臺灣時間，最新事件在前。${data.truncated ? ' 這段期間僅顯示與匯出最新 5,000 筆。' : ''}</p>
-${data.events.length ? table(columns, eventRows(data)) : '<p>這段期間沒有事件。</p>'}</section>`));
+${data.events.length ? table(columns, eventRows(data)) : '<p>這段期間沒有事件。</p>'}</section>`,'events'));
 });
 
 
@@ -250,6 +253,21 @@ app.get('/integrations/export.xlsx', async (req, res) => {
   }
 });
 
+// The fixed-period archive download is separate from date-filtered daily exports.
+app.get('/reports/export.xlsx',async(req,res)=>{
+  try{
+    const feed=await readIntegrations();
+    const sheets=monitorReportSheets(feed,metricColumns).map(({sheet,headers,rows})=>({
+      sheet,data:[headers.map(value=>({value,fontWeight:'bold'})),...rows.map(row=>row.map(value=>value==null?null:{value,type:typeof value==='number'?Number:String}))]
+    }));
+    const buffer=await writeExcelFile(sheets).toBuffer();
+    res.attachment('rinan-source-reports.xlsx').send(Buffer.from(buffer));
+  }catch(error){
+    console.error('monitor_export_failed',safeIntegrationLog(error));
+    res.status(503).send('原始報表暫時無法匯出，請稍後重試。');
+  }
+});
+
 // Only accessible after the same verified Google session. No data, IDs or secrets on public endpoints.
 app.get('/sources', async (req,res)=>{
   const yesterday=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',dateStyle:'short'}).format(new Date(Date.now()-864e5));
@@ -268,12 +286,12 @@ app.get('/sources', async (req,res)=>{
   const sheetFailure=feed?null:integrationFailureInfo(jobs[2].reason);
   const render=(item)=>'<section><h2>'+escape(item.name)+'</h2><p class="muted">'+escape(item.period)+' · '+escape(item.state)+'</p>'+
     (item.values.length?table(['指標','數值','單位'],item.values.map(row=>[row[0],row[1]??'—',row[2]])):'<p>沒有可核實的數值；不是零。</p>')+'</section>';
-  res.send(layout('來源健康檢查','<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>來源健康檢查</h1></div><a class="button" href="/integrations">回跨平台總覽</a></header>'+
+  res.send(detailLayout('來源健康檢查','<header><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>來源健康檢查</h1></div><a class="button" href="/integrations">回跨平台總覽</a></header>'+
     '<form class="filters"><label>完整日期<input name="date" type="date" required max="'+escape(yesterday)+'" value="'+escape(date)+'"></label><button type="submit">唯讀檢查</button></form>'+
     '<section><h2>Google Sheets</h2><p>'+ (feed?'讀取成功：'+feed.rows.length+' 筆整合紀錄。':escape(sheetFailure.description))+'</p>'+
       (sheetFailure?'<p class="muted">安全診斷代碼：<code>'+escape(sheetFailure.code)+'</code>'+(sheetFailure.httpStatus?' · HTTP '+sheetFailure.httpStatus:'')+'</p>':'')+'</section>'+
     '<section><h2>BigQuery 匯出表</h2><p class="muted">GA4 資源日期；僅讀表 metadata，不掃描資料，也不能證明官網事件已匯出。404 僅表示指定資源尚未找到，不代表整個服務停止，也不能判定事件為零。</p>'+table(['表／來源','狀態','證據'],bq)+'</section>'+
-    cf.map(render).join('')+'<p class="muted">Cloudflare 使用限定資源的唯讀聚合。Zone 含設定區域內經 Cloudflare 的請求，可能經取樣；與 GA4 人次不同。D1 以 UTC 日桶呈現；SQL 延遲不含網路與 Worker 前置錯誤。</p>'));
+    cf.map(render).join('')+'<p class="muted">Cloudflare 使用限定資源的唯讀聚合。Zone 含設定區域內經 Cloudflare 的請求，可能經取樣；與 GA4 人次不同。D1 以 UTC 日桶呈現；SQL 延遲不含網路與 Worker 前置錯誤。</p>','sources'));
 });
 
 export function createWorkbook(data, filter) {

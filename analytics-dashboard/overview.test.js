@@ -123,7 +123,7 @@ test('a failed shared feed does not report eight disconnected sources or zero co
     const html = renderOverview({ ...options, feed: null, error,
       cloudflare: [{ name: 'Cloudflare D1', state: '已取得', period: '2026-12-10（UTC）', values: [['讀取', 0, '次']] }] });
     const cards = [...html.matchAll(/<article class="ov-source">[\s\S]*?<\/article>/g)];
-    assert.equal(cards.length, 8);
+    assert.equal(cards.length, 9);
     for (const [card] of cards) {
       assert.match(card, /整合資料讀取失敗/);
       assert.match(card, /目前無法確認來源狀態/);
@@ -131,7 +131,7 @@ test('a failed shared feed does not report eight disconnected sources or zero co
       assert.ok(!card.includes('尚未收到這個來源的整合進度'));
       assert.ok(!card.includes('尚無已核實數值'));
     }
-    assert.ok(!html.includes('0 / 8'));
+    assert.ok(!html.includes('0 / 9'));
     assert.ok(!html.includes('已取得 0/1 日'));
     assert.ok(!html.includes('這段期間尚無部署紀錄'));
     assert.ok(!html.includes('>0 筆<'));
@@ -143,7 +143,7 @@ test('a failed shared feed does not report eight disconnected sources or zero co
 
 test('a successfully read empty feed remains distinct from a read failure', () => {
   const html = renderOverview({ feed: feed([]), filter: { from: '2026-12-10', to: '2026-12-10' }, now: NOW });
-  assert.match(html, /<strong>0 \/ 8<\/strong> 個來源已有數值/);
+  assert.match(html, /<strong>0 \/ 9<\/strong> 個來源已有數值/);
   assert.match(html, /待取得資料/);
   assert.match(html, /尚未收到這個來源的整合進度/);
   assert.ok(!html.includes('整合資料讀取失敗'));
@@ -152,7 +152,7 @@ test('a successfully read empty feed remains distinct from a read failure', () =
 test('a successful feed keeps observed source status and values after failure-state changes', () => {
   const data = { rows: [view('2026-12-10', 7)], state: [['GA4', '已有日報', '完成讀取', '持續同步', 'https://example.com/status']] };
   const html = renderOverview({ feed: data, filter: { from: '2026-12-10', to: '2026-12-10' }, now: NOW });
-  assert.match(html, /<strong>1 \/ 8<\/strong> 個來源已有數值/);
+  assert.match(html, /<strong>1 \/ 9<\/strong> 個來源已有數值/);
   assert.match(html, /ov-kpi-value">7<span>次/);
   assert.match(html, /已有日報/);
   assert.match(html, /完成讀取/);

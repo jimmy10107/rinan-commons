@@ -51,6 +51,7 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   assert.equal(dashboard.headers.get('location'), '/login');
   assert.equal(dashboard.headers.get('cache-control'), 'private, no-store');
   assert.equal((await visit('/export.xlsx')).status, 401);
+  assert.equal((await visit('/reports/export.xlsx')).status, 401);
   assert.equal((await visit('/events')).status, 302);
   assert.equal((await visit('/integrations/export.xlsx')).status, 401);
   assert.equal((await visit('/integrations/export.xlsx', { headers: { Cookie: '__Host-rinan_session=fake' } })).status, 401);

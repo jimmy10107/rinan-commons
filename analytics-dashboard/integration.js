@@ -1,6 +1,7 @@
 import { IdentityPoolClient } from 'google-auth-library';
 import { getVercelOidcToken } from '@vercel/oidc';
 import { withDeadline } from './source-timeout.js';
+import { monitorReportRanges, parseMonitorReports } from './monitor.js';
 
 const provider = '//iam.googleapis.com/projects/64508055806/locations/global/workloadIdentityPools/website-dashboard/providers/vercel-production';
 const serviceAccount = 'website-analytics-reader@rinan-commons-web-analytics.iam.gserviceaccount.com';
@@ -101,7 +102,7 @@ export function dailyMatrix(rows, filter) {
   }
   return [...byDate.entries()].sort(([a],[b])=>b.localeCompare(a)).map(([date,vals])=>[date,...vals]);
 }
-export function integrationSource(env, fetcher=fetch, clientFactory=options=>new IdentityPoolClient(options), {timeoutMs=20000}={}) {
+export function integrationSource(env, fetcher=fetch, clientFactory=options=>new IdentityPoolClient(options), {timeoutMs=20000,includeReports=false}={}) {
   const id=env.INTEGRATION_SHEET_ID;
   if (!/^[a-zA-Z0-9_-]{20,120}$/.test(id||'') || env.VERCEL_ENV!=='production') return async()=>{throw new Error('integration_not_configured');};
   // Use the existing production identity. No provider token or private spreadsheet identifier is exposed to the browser.
@@ -132,6 +133,13 @@ export function integrationSource(env, fetcher=fetch, clientFactory=options=>new
       url.searchParams.append('ranges',"'跨平台指標'!A:J");
       url.searchParams.append('ranges',"'來源與驗收'!A:E");
       url.searchParams.set('valueRenderOption','UNFORMATTED_VALUE');
+      // Optional aggregate report failure does not invalidate the existing feed.
+      const extra=includeReports?withDeadline((async()=>{
+        const reportUrl=new URL(url);reportUrl.searchParams.delete('ranges');
+        for(const range of monitorReportRanges)reportUrl.searchParams.append('ranges',range);
+        const result=await fetcher(reportUrl,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(4500)]),cache:'no-store'});
+        return result.ok?parseMonitorReports(await result.json()):null;
+      })(),5000,'monitor_reports_timeout').catch(()=>null):null;
       const response=await fetcher(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]),cache:'no-store'});
       ensureActive();
       if(!response.ok){
@@ -142,7 +150,9 @@ export function integrationSource(env, fetcher=fetch, clientFactory=options=>new
       }
       const payload=await response.json();
       ensureActive();
-      return parseIntegrationFeed(payload);
+      const feed=parseIntegrationFeed(payload);
+      if(includeReports){feed.reports=await extra;ensureActive();}
+      return feed;
     })();
     const current=withDeadline(operation,timeoutMs,'integration_timeout').then(data=>{
       // Only the operation that completed within its deadline may publish a cache entry.
