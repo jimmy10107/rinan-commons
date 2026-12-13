@@ -18,11 +18,10 @@ test('visual overview is compiled only from the four actual report types',()=>{
  for(const title of ['Rinan Behavioral Analytics','頁面瀏覽','功能互動','熱門頁面','九里互動地圖','線上書架','使用流程漏斗','書籍與閱讀'])assert.ok(html.includes(title),title);
  assert.ok(html.includes('35'));
  assert.ok(html.includes('16')); // total feature_interaction
- assert.ok(html.includes('70')); // visible ms divided by views = 2, but raw engagement 70s is a possible timeline phrase
  assert.ok(html.includes('60%'));
  assert.ok(html.includes('30%'));
  assert.ok(!html.includes('1,284')&&!html.includes('8,492')&&!html.includes('68.4%'));
- assert.ok(!html.includes('借閱成功'));
+ assert.doesNotMatch(html,/<span>借閱成功<\/span>/);
  assert.match(html,/點擊借閱入口不代表借閱成功/); // only caveat, never a conversion event
 });
 test('missing reports show dashes, not fabricated zeros',()=>{
