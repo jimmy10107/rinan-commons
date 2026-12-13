@@ -45,6 +45,22 @@ export async function runLiveCanary({ fetcher = fetch, accountId, apiToken, repo
   const ready = await getJson(fetcher, dashboard + '/health/first-party', 'private_report_bridge');
   requireState(ready?.ok === true && ready.service === 'first-party-analytics', 'report_bridge_unavailable');
 
+  // Node clients bypass browser CORS. Check the actual preflight and response policy.
+  const preflight = await request(fetcher, collector + '/events', {
+    method: 'OPTIONS',
+    headers: {
+      Origin: site, 'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type',
+    },
+  });
+  const methods = preflight.headers.get('Access-Control-Allow-Methods') || '';
+  const allowedHeaders = preflight.headers.get('Access-Control-Allow-Headers') || '';
+  requireState(preflight.status === 204
+    && preflight.headers.get('Access-Control-Allow-Origin') === site
+    && methods.includes('POST')
+    && allowedHeaders.toLowerCase().includes('content-type'),
+    'browser_cors_preflight_failed');
+
   const privateReport = await request(fetcher, collector + '/report?section=quality&from=2026-12-12&to=2026-12-12');
   requireState(privateReport.status === 401, 'collector_report_not_private');
   const privateRefresh = await request(fetcher, dashboard + '/behavior/refresh?section=quality&from=2026-12-12&to=2026-12-12');
@@ -94,6 +110,7 @@ export async function runLiveCanary({ fetcher = fetch, accountId, apiToken, repo
     const first = await post(payload);
     collectorAckMs = Date.now() - t;
     requireState(first.status === 204, 'live_write_not_acknowledged');
+    requireState(first.headers.get('Access-Control-Allow-Origin') === site, 'collector_post_cors_headers_missing');
     const duplicate = await post(payload);
     requireState(duplicate.status === 204, 'duplicate_not_accepted_idempotently');
     const gpc = await post({ ...payload, id: ids[1], event: 'page_view' }, site, { 'Sec-GPC': '1' });
@@ -141,7 +158,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       '- Collector: ' + result.collector_version,
       '- Synthetic D1 rows after cleanup: 0',
       '- Collector response: ' + result.collector_ack_ms + ' ms (single GitHub runner sample; not visitor SLA)',
-      '- Checks: public config, tracker asset, collector health, report bridge, private report protection, D1 write/read, duplicate, privacy, origin and cleanup',
+      '- Checks: public config, tracker asset, collector health, report bridge, browser CORS preflight/response, private reports, D1 write/read, duplicate, privacy, origin and cleanup',
       '',
       'Monitoring verifies infrastructure, not every browser event or real-visitor counts.',
       '',
