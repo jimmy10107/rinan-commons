@@ -27,6 +27,8 @@
     "test:booking": "node --test tests/booking-nl.test.mjs tests/booking-calendar.test.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.0",
+    "@vercel/speed-insights": "^2.0.0",
     "drizzle-orm": "0.45.2",
     "jose": "6.2.12",
     "jsqr": "1.4.0",
