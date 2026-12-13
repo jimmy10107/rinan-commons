@@ -1,0 +1,41 @@
+name: Enable Vercel Web Analytics on the public site
+on:
+  push:
+    branches: [main]
+    paths: ['app/vercel-telemetry.tsx', '.github/workflows/enable-vercel-web-analytics.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enable:
+    if: github.repository == 'jimmy10107/rinan-commons' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Detect whether a scoped Vercel automation token is available
+        id: available
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: bash
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No VERCEL_TOKEN Actions secret: enable Web Analytics for rinan-commons directly in Vercel's Analytics tab." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install reviewed Vercel CLI
+        if: steps.available.outputs.ok == 'true'
+        run: npm install -g vercel@64.2.0 --ignore-scripts --no-audit --no-fund
+      - name: Enable free Web Analytics only for the existing public site project
+        if: steps.available.outputs.ok == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: bash
+        run: |
+          mkdir -p .vercel
+          printf '%s\n' '{"orgId":"team_rHAcUyR5zlmc8LqKQ22d6aNl","projectId":"prj_Qdkyw8TJczMq2WXhXQEJ6S08syuh"}' > .vercel/project.json
+          vercel project web-analytics enable --yes --scope jimmy10107s-projects
+          echo "Web Analytics enable command completed for rinan-commons. Confirm via the official API before calling collection active." >> "$GITHUB_STEP_SUMMARY"
