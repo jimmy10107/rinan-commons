@@ -63,6 +63,14 @@ export function integrationFailureInfo(error) {
   }
   return { code, ...(httpStatus ? { httpStatus } : {}), description };
 }
+// Six-state contract shared by every source. Only unambiguous Google failures
+// claim an authorization problem; unclassified HTTP 403 stays API_ERROR.
+export const DATA_STATUSES = Object.freeze(['LIVE', 'CACHED', 'ZERO_VERIFIED', 'API_ERROR', 'AUTH_EXPIRED', 'NOT_CONFIGURED']);
+const authFailureCodes = new Set(['integration_auth', 'integration_scope_insufficient', 'integration_permission_denied', 'integration_http_401']);
+export function statusForFailure(code) {
+  if (code === 'integration_not_configured') return 'NOT_CONFIGURED';
+  return authFailureCodes.has(code) ? 'AUTH_EXPIRED' : 'API_ERROR';
+}
 const validDate = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) &&
   Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
 const cell = value => typeof value === 'string' ? value.slice(0,1500) : typeof value === 'number' && Number.isFinite(value) ? value : null;

@@ -4,9 +4,9 @@ import helmet from 'helmet';
 import { OAuth2Client } from 'google-auth-library';
 import { SignJWT, jwtVerify } from 'jose';
 import writeExcelFile from 'write-excel-file/node';
-import { columns, dataSource, exportMetadataSource, filters, rowKeys } from './data.js';
+import { columns, dataSource, exportFilename, exportMetadataSource, filters, presentExportRows, rowKeys } from './data.js';
 import { cloudflareSource } from './cloudflare.js';
-import { integrationFailureInfo, integrationSource, metricColumns, statusColumns } from './integration.js';
+import { integrationFailureInfo, integrationSource, metricColumns, statusColumns, statusForFailure } from './integration.js';
 import { overviewFilter, renderOverview, selectOverviewRows } from './overview.js';
 import { withDeadline } from './source-timeout.js';
 import { monitorNav, monitorReportSheets } from './monitor.js';
@@ -212,7 +212,7 @@ app.get(['/', '/integrations'], async (req, res) => {
 
 function safeIntegrationLog(error) {
   const { code, httpStatus } = integrationFailureInfo(error);
-  return { code, ...(httpStatus ? { httpStatus } : {}) };
+  return { code, status: statusForFailure(code), ...(httpStatus ? { httpStatus } : {}) };
 }
 
 export function createIntegrationWorkbook(feed, filter) {
@@ -261,7 +261,7 @@ app.get('/reports/export.xlsx',async(req,res)=>{
       sheet,data:[headers.map(value=>({value,fontWeight:'bold'})),...rows.map(row=>row.map(value=>value==null?null:{value,type:typeof value==='number'?Number:String}))]
     }));
     const buffer=await writeExcelFile(sheets).toBuffer();
-    res.attachment('rinan-source-reports.xlsx').send(Buffer.from(buffer));
+    res.attachment(exportFilename('rinan-source-reports', new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',dateStyle:'short'}).format(new Date()))).send(Buffer.from(buffer));
   }catch(error){
     console.error('monitor_export_failed',safeIntegrationLog(error));
     res.status(503).send('原始報表暫時無法匯出，請稍後重試。');
@@ -279,8 +279,7 @@ app.get('/sources', async (req,res)=>{
     withDeadline(readCloudflare(date), 12000, 'cloudflare_timeout'),
     readIntegrations(),
   ]);
-  const bq=(jobs[0].status==='fulfilled'?jobs[0].value:[['BigQuery','查詢失敗','未核實資料']])
-    .map(row=>row[1]==='找不到表或資源'?[row[0],'指定匯出資源尚未找到',row[2]]:row);
+  const bq=presentExportRows(jobs[0].status==='fulfilled'?jobs[0].value:[['BigQuery','查詢失敗','未核實資料']]);
   const cf=jobs[1].status==='fulfilled'?jobs[1].value:[{name:'Cloudflare',state:'查詢失敗',period:date,values:[]}];
   const feed=jobs[2].status==='fulfilled'?jobs[2].value:null;
   const sheetFailure=feed?null:integrationFailureInfo(jobs[2].reason);
@@ -314,7 +313,7 @@ app.get('/export.xlsx', read, async (req, res) => {
   const { data, filter, user } = res.locals;
   const buffer = await createWorkbook(data, filter);
   console.info('analytics_export', { subject: user.sub, count: data.events.length });
-  res.attachment('rinan-analytics.xlsx').send(Buffer.from(buffer));
+  res.attachment(exportFilename('rinan-analytics', filter.from, filter.to)).send(Buffer.from(buffer));
 });
 
 export default app;
