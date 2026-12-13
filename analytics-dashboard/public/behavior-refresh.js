@@ -77,12 +77,15 @@ export function attachBehaviorRefresh(doc = document, win = window) {
   const login = doc.getElementById('fp-refresh-login'), status = doc.getElementById('fp-refresh-status');
   const readAt = doc.getElementById('fp-read-at'), eventAt = doc.getElementById('fp-event-at');
   const url = new URL(controls.dataset.refreshUrl, win.location.origin);
-  if (url.origin !== win.location.origin || url.pathname !== '/behavior/refresh') return null;
+  if (url.origin !== win.location.origin || !['/behavior/refresh','/behavior/overview/refresh'].includes(url.pathname)) return null;
   const formatTime = value => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value));
   const validTime = value => typeof value === 'string' && value.length < 41 && Number.isFinite(Date.parse(value));
+  const interval = controls.dataset.refreshInterval === '15000' ? 15000 : 5000;
+  const frequencyText = interval === 15000 ? '15秒' : '5秒';
   nowButton.hidden = false;
   const controller = createRefreshController({
     liveEnabled: controls.dataset.liveEnabled === 'true',
+    interval,
     visible: () => !doc.hidden,
     load: async signal => {
       const timeout = AbortSignal.timeout(12000);
@@ -133,8 +136,8 @@ export function attachBehaviorRefresh(doc = document, win = window) {
         error: '更新暫時失敗，目前畫面尚未更新。' + (state.automatic ? Math.ceil(state.retryMs / 1000) + '秒後重試。' : '可按立即更新重試。'),
         hidden: '頁面在背景，已暫停自動更新。',
         paused: '自動更新已暫停，仍可手動查詢。',
-        success: state.paused ? '查詢完成；自動更新維持暫停。' : state.live ? '查詢成功，每5秒重新查詢。' : '查詢完成；歷史日期採手動更新。',
-        ready: state.paused ? '自動更新已暫停。' : state.live ? '每5秒重新查詢已收到的資料。' : '歷史日期採手動更新。',
+        success: state.paused ? '查詢完成；自動更新維持暫停。' : state.live ? '查詢成功，每' + frequencyText + '重新查詢。' : '查詢完成；歷史日期採手動更新。',
+        ready: state.paused ? '自動更新已暫停。' : state.live ? '每' + frequencyText + '重新查詢已收到的資料。' : '歷史日期採手動更新。',
       };
       status.textContent = messages[state.phase] || '可重新查詢資料。';
     },
