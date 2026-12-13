@@ -12,7 +12,7 @@ const sessionKey = 'rinan-first-party-session-v1';
 
 function setup(options = {}) {
   const post = [], ga = [], requests = [], timers = new Map(), intervals = [];
-  const globalListeners = new Map(), documentListeners = new Map();
+  const globalListeners = new Map(), documentListeners = new Map(), listenerOptions = new Map();
   const local = options.local || new Map(), session = options.session || new Map();
   let now = options.now ?? Date.parse('2026-12-13T02:00:00Z'), nextTimer = 0;
   const storage = map => ({ getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) });
@@ -21,6 +21,7 @@ function setup(options = {}) {
     constructor(tag = 'div', attrs = {}, parent = null) {
       this.localName = tag; this.attrs = attrs; this.parentElement = parent;
       this.dataset = {}; this.className = ''; this.children = []; this.style = {};
+      this.type = attrs.type || ''; this.checked = false; this.min = ''; this.max = ''; this.valueAsNumber = NaN;
       for (const [k, value] of Object.entries(attrs)) if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value;
       this.classList = { toggle() {} };
     }
@@ -39,7 +40,7 @@ function setup(options = {}) {
     querySelector() { return null; }
   }
   class HTMLVideoElement extends Element { constructor(parent) { super('video', {}, parent); this.duration = 100; this.currentTime = 0; } }
-  const on = map => (type, fn) => map.set(type, [...(map.get(type) || []), fn]);
+  const on = map => (type, fn, flags) => { map.set(type, [...(map.get(type) || []), fn]); listenerOptions.set(type, [...(listenerOptions.get(type) || []), flags]); };
   const document = {
     currentScript: { src: origin + '/analytics/track.js' }, body: new Element('body'), head: new Element('head'),
     referrer: options.referrer || '', hidden: false, readyState: 'complete', hasFocus: () => true,
@@ -49,9 +50,10 @@ function setup(options = {}) {
   const window = { gtag: (...args) => ga.push(args) }; window.parent = window;
   const fetcher = async (url, init = {}) => {
     requests.push([String(url), init]);
-    if (String(url) === origin + '/analytics/config.json') return {
-      ok: true, json: async () => options.config || { enabled: true, endpoint },
-    };
+    if (String(url) === origin + '/analytics/config.json') {
+      if (options.configWait) await options.configWait;
+      return { ok: true, json: async () => options.config || { enabled: true, endpoint } };
+    }
     if (init.method === 'POST') {
       const payload = JSON.parse(init.body); post.push(payload);
       if (options.onPost) return options.onPost(payload, init, post.length);
@@ -75,8 +77,10 @@ function setup(options = {}) {
     for (const listener of map.get(type) || []) listener({ isTrusted: true, detail: 1, clientX: 150, clientY: 220, ...event });
   };
   return {
-    post, ga, requests, local, session, location, document, Element, HTMLVideoElement, context,
-    track: (action, id) => window.RinanAnalytics.track(action, id),
+    post, ga, requests, local, session, location, document, Element, HTMLVideoElement, context, listenerOptions,
+    track: (action, id, surface) => window.RinanAnalytics.track(action, id, surface),
+    control: (id, surface) => window.RinanAnalytics.recordControl(id, surface),
+    change: (...args) => window.RinanAnalytics.recordControlChange(...args),
     page: () => window.RinanAnalytics.page(),
     doc: (type, event) => emit(documentListeners, type, event),
     win: (type, event) => emit(globalListeners, type, event),
@@ -211,4 +215,99 @@ test('legacy refusal from another tab takes effect before the unload flush', asy
   app.win('storage', { key: 'rinan-analytics-consent-v1' });
   const count = app.post.length; app.win('pagehide'); await app.settle();
   assert.equal(app.post.length, count); assert.equal(app.session.has(sessionKey), false);
+});
+
+
+test('generic click and change listeners run in capture phase', async () => {
+  const app = setup(); await app.settle();
+  assert.ok(app.listenerOptions.get('click').every(option => option === true));
+  assert.ok(app.listenerOptions.get('change').every(option => option === true));
+});
+
+test('open-shadow composed path identifies inner control and respects private/form hosts', async () => {
+  const app = setup(); await app.settle();
+  const host = new app.Element('custom-card', {}, app.document.body);
+  const inner = new app.Element('button', { 'data-rinan-control': 'shadow_button' });
+  inner.getRootNode = () => ({ host });
+  app.doc('click', { target: host, composedPath: () => [inner, host, app.document.body] }); await app.settle();
+  assert.equal(app.post.find(x => x.event === 'button_click').properties.target, 'shadow_button');
+  for (const parent of [new app.Element('div', { 'data-rinan-private': '' }, app.document.body), new app.Element('form', {}, app.document.body)]) {
+    host.parentElement = parent;
+    const count = app.post.length;
+    app.doc('click', { target: host, composedPath: () => [inner, host, parent, app.document.body] }); await app.settle();
+    assert.equal(app.post.length, count);
+  }
+});
+
+test('generic changes store only safe control metadata and exclude forms, text and private inputs', async () => {
+  const app = setup(); await app.settle();
+  const checkbox = new app.Element('input', { type: 'checkbox', 'data-rinan-control': 'map_water' }, app.document.body);
+  checkbox.checked = true; checkbox.value = 'private@example.com';
+  const select = new app.Element('select', { 'data-rinan-control': 'map_layer' }, app.document.body); select.value = 'private-category'; select.selectedIndex = 3;
+  const range = new app.Element('input', { type: 'range', 'data-rinan-control': 'map_zoom' }, app.document.body); range.min = '100'; range.max = '1100'; range.valueAsNumber = 567;
+  for (const target of [checkbox, select, range]) app.doc('change', { target });
+  await app.settle();
+  const changes = app.post.filter(x => x.event === 'control_change');
+  assert.deepEqual(changes.map(x => [x.properties.target, x.properties.control_type, x.properties.checked, x.properties.position]), [
+    ['map_water', 'checkbox', true, undefined], ['map_layer', 'select', undefined, undefined], ['map_zoom', 'range', undefined, 4],
+  ]);
+  assert.doesNotMatch(JSON.stringify(changes), /private@example|private-category|selectedIndex|567|1100/);
+  const count = app.post.length;
+  for (const target of [
+    new app.Element('input', { type: 'password' }, app.document.body), new app.Element('input', { type: 'text' }, app.document.body),
+    new app.Element('select', {}, new app.Element('form', {}, app.document.body)),
+    new app.Element('input', { type: 'checkbox' }, new app.Element('div', { 'data-rinan-private': '' }, app.document.body)),
+  ]) app.doc('change', { target });
+  checkbox.form = new app.Element('form'); app.doc('change', { target: checkbox });
+  await app.settle(); assert.equal(app.post.length, count);
+});
+
+test('shadow input fallback deduplicates its paired change and never captures text input', async () => {
+  const app = setup(); await app.settle();
+  const host = new app.Element('custom-filter', {}, app.document.body);
+  const checkbox = new app.Element('input', { type: 'checkbox' }); checkbox.getRootNode = () => ({ host }); checkbox.checked = true;
+  const event = { target: host, composedPath: () => [checkbox, host, app.document.body] };
+  app.doc('input', event); app.doc('change', event); await app.settle();
+  assert.equal(app.post.filter(x => x.event === 'control_change').length, 1);
+  const text = new app.Element('input', { type: 'text' }); text.getRootNode = () => ({ host }); text.value = 'private';
+  const count = app.post.length; app.doc('input', { target: host, composedPath: () => [text, host, app.document.body] }); await app.settle(); assert.equal(app.post.length, count);
+});
+
+test('navigation destination and embedded surface are safe and keep host page context', async () => {
+  const app = setup(); await app.settle();
+  const anchor = new app.Element('a', { href: '/visit/?email=private@example.com' }, app.document.body); anchor.href = origin + '/visit/?email=private@example.com';
+  app.doc('click', { target: anchor });
+  app.control('map_zoom', '/maps/'); app.change('map_layer', 'select', {}, '/maps/'); app.track('map_view', 'overview', '/maps/'); await app.settle();
+  const navigation = app.post.find(x => x.event === 'navigation_click'); assert.equal(navigation.properties.destination, '/visit/');
+  const embedded = app.post.filter(x => x.properties.surface === '/maps/'); assert.equal(embedded.length, 3); assert.ok(embedded.every(x => x.page === '/'));
+  assert.equal(app.post.filter(x => x.event === 'page_view').length, 1);
+  app.track('map_view', 'overview', '/library/'); await app.settle(); assert.equal(app.post.at(-1).properties.surface, undefined);
+  assert.doesNotMatch(JSON.stringify(app.post), /email|private@example/);
+});
+
+test('allowed early interactions buffer at most 32 sanitized events, then follow page_view in order', async () => {
+  let ready; const configWait = new Promise(resolve => { ready = resolve; });
+  const app = setup({ configWait }); await app.settle();
+  for (let i = 0; i < 40; i++) app.track('map_view', i === 0 ? 'private@example.com' : 'view_' + i);
+  assert.equal(app.post.length, 0); assert.equal(app.session.has(sessionKey), false);
+  ready(); await app.settle(); await app.settle(); await app.settle();
+  const features = app.post.filter(x => x.event === 'feature_interaction'); assert.equal(features.length, 32);
+  assert.equal(app.post[0].event, 'page_view'); assert.equal(features[0].properties.target, undefined);
+  assert.deepEqual(features.slice(1).map(x => x.properties.target), Array.from({ length: 31 }, (_, i) => 'view_' + (i + 1)));
+  assert.ok(features.every(x => x.page === '/')); assert.doesNotMatch(JSON.stringify(app.post), /private@example/);
+  assert.ok(app.post.every((x, index) => x.properties.sequence === index + 1));
+});
+
+test('early buffer is discarded on opt-out, expiry, disabled config and departed private route', async () => {
+  for (const scenario of ['opt-out', 'expiry', 'disabled', 'private-route']) {
+    let ready; const configWait = new Promise(resolve => { ready = resolve; });
+    const app = setup({ configWait, ...(scenario === 'disabled' ? { config: { enabled: false, endpoint } } : {}) });
+    app.track('map_view', 'early');
+    if (scenario === 'opt-out') { app.local.set(consentKey, 'denied'); app.win('storage', { key: consentKey }); }
+    if (scenario === 'expiry') app.advance(31000);
+    if (scenario === 'private-route') { app.location.pathname = '/library/'; app.page(); }
+    ready(); await app.settle();
+    assert.equal(app.post.filter(x => x.event === 'feature_interaction').length, 0, scenario);
+    if (scenario !== 'expiry') assert.equal(app.post.length, 0, scenario);
+  }
 });

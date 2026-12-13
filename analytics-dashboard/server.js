@@ -10,7 +10,7 @@ import { integrationFailureInfo, integrationSource, metricColumns, statusColumns
 import { overviewFilter, renderOverview, selectOverviewRows } from './overview.js';
 import { withDeadline } from './source-timeout.js';
 import { monitorNav, monitorReportSheets } from './monitor.js';
-import { firstPartySource, firstPartyReadiness, behaviorFilter, sectionDefinitions, labels as firstPartyLabels, sourceAvailable, previousRange, shiftDate, taipeiDate } from './first-party.js';
+import { firstPartySource, firstPartyReadiness, firstPartyReportSource, behaviorFilter, sectionDefinitions, labels as firstPartyLabels, sourceAvailable, shiftDate, taipeiDate } from './first-party.js';
 import { renderBehaviorChart, behaviorTableRows, behaviorMetadata, renderCoverage, sectionNotes, comparisonRows, exportCsv } from './behavior-view.js';
 
 const env = process.env;
@@ -135,6 +135,7 @@ app.post('/logout', (req, res) => {
 
 const readFirstParty = firstPartySource(env);
 const checkFirstPartyReadiness = firstPartyReadiness(readFirstParty);
+const readFirstPartyReport = firstPartyReportSource(readFirstParty);
 app.get('/health/first-party', async (req, res) => {
   const status = await checkFirstPartyReadiness();
   res.status(status.ok ? 200 : 503).json(status);
@@ -143,6 +144,7 @@ app.get('/health/first-party', async (req, res) => {
 app.use(async (req, res, next) => {
   const user = await verify(req, hostCookie, 'session');
   if (!user || !allowed.has(user.email)) {
+    if (req.path === '/behavior/refresh') return res.status(401).json({ ok: false, state: '需要重新登入' });
     return ['/export.xlsx', '/integrations/export.xlsx', '/reports/export.xlsx', '/behavior/export.xlsx', '/behavior/export.csv'].includes(req.path) ? res.sendStatus(401) : res.redirect('/login');
   }
   res.locals.user = user;
@@ -169,21 +171,41 @@ export function createBehaviorWorkbook(result, filter, prior = null) {
   return writeExcelFile(sheets).toBuffer();
 }
 
-app.get(['/behavior', '/behavior/export.xlsx', '/behavior/export.csv'], async (req, res) => {
+function renderFirstPartyReport(result, filter, prior, today = taipeiDate()) {
+  const { from, to, section } = filter;
+  const available = sourceAvailable(result), yesterday = shiftDate(today, -1);
+  const query = new URLSearchParams({ from, to, section, compare: filter.compare ? '1' : '0' });
+  const compare = prior ? '<section><h2>前期比較</h2><p class="muted">本期 ' + escape(from) + '–' + escape(to) + '；前期 ' + escape(prior.from) + '–' + escape(prior.to) + ' · ' + escape(prior.result.state) + '</p>'
+    + (comparisonRows(filter, result, prior).length ? table(['指標', '本期已記錄', '前期已記錄', '變動率'], comparisonRows(filter, result, prior)) : '<p>這個項目依各組明細判讀；前期明細可從匯出檔查看。</p>')
+    + '<p class="muted">比較已收到的事件量。含今日、截斷、早於首次收集或前期為零時，不計算變動率；未收到的操作不會補估。歷史比較每分鐘更新。</p></section>' : '';
+  return '<div class="fp-status"><span class="fp-status-mark" aria-hidden="true">' + (available ? '●' : '○') + '</span><strong>' + escape(result.state) + '</strong><span>臺灣日期 · 官網' + (to === today ? ' · 今日尚未結束' : '') + '</span></div>'
+    + '<section><div class="fp-section-heading"><h2>' + sectionDefinitions[section].label + '</h2><div class="nav-actions"><a class="button" href="/behavior/export.xlsx?' + escape(query) + '">Excel</a><a class="button fp-secondary" href="/behavior/export.csv?' + escape(query) + '">CSV</a></div></div>'
+    + '<p class="muted">' + sectionNotes[section] + '</p>'
+    + (available ? renderBehaviorChart(section, result.rows, result.truncated, filter) : '<p>目前無法取得自主分析資料。請到<a href="/sources?date=' + yesterday + '">來源健康檢查</a>查看接線狀態；這不代表零流量。</p>')
+    + (result.rows.length ? '<details class="fp-details" data-refresh-key="statistics"><summary>查看' + result.rows.length + '組統計明細</summary>' + table(fpHeaders(section), behaviorTableRows(section, result)) + '</details>' : available ? '<p>這段期間沒有收到符合條件的事件。首次收集前的歷史操作無法回溯產生。</p>' : '')
+    + (result.truncated ? '<p class="fp-warning">回傳前500組；圖表、合計及匯出均為部分結果。請縮小日期範圍。</p>' : '') + '</section>'
+    + compare + renderCoverage(result);
+}
+
+app.get(['/behavior', '/behavior/refresh', '/behavior/export.xlsx', '/behavior/export.csv'], async (req, res) => {
   const filter = behaviorFilter(req.query);
-  if (!filter) return res.status(400).send(detailLayout('篩選錯誤', '<h1>請重新選擇日期</h1><p>選擇最多31日的有效日期及分析項目。</p><a href="/behavior">返回自主分析</a>', 'behavior'));
+  const refresh = req.path === '/behavior/refresh';
+  if (!filter) return refresh ? res.status(400).json({ ok: false, state: '篩選條件無效' })
+    : res.status(400).send(detailLayout('篩選錯誤', '<h1>請重新選擇日期</h1><p>選擇最多31日的有效日期及分析項目。</p><a href="/behavior">返回自主分析</a>', 'behavior'));
   const { from, to, section } = filter;
   const today = taipeiDate(), yesterday = shiftDate(today, -1);
-  const previous = filter.compare ? previousRange(filter) : null;
-  const [result, priorResult] = await Promise.all([
-    readFirstParty(from, to, section),
-    previous ? readFirstParty(previous.from, previous.to, section) : null,
-  ]);
-  const prior = previous ? { ...previous, result: priorResult } : null;
+  const { result, prior } = await readFirstPartyReport(filter);
   const available = sourceAvailable(result);
+  const fullyAvailable = available && (!prior || sourceAvailable(prior.result));
+  const readAt = fullyAvailable ? new Date().toISOString() : null;
+  const lastEventAt = result.coverage?.last_event_at || null;
   const query = new URLSearchParams({ from, to, section, compare: filter.compare ? '1' : '0' });
+  if (refresh) {
+    if (!fullyAvailable) return res.status(503).json({ ok: false, state: available ? '前期資料暫不可用' : result.state });
+    return res.json({ ok: true, html: renderFirstPartyReport(result, filter, prior, today), read_at: readAt, last_event_at: lastEventAt, live_enabled: to === today });
+  }
   if (req.path !== '/behavior') {
-    if (!available || (prior && !sourceAvailable(prior.result))) return res.status(503).send('自主資料來源尚不可用，無法匯出。請回到自主分析查看來源狀態。');
+    if (!fullyAvailable) return res.status(503).send('自主資料來源尚不可用，無法匯出。請回到自主分析查看來源狀態。');
     if (req.path.endsWith('.csv')) {
       const records = [ ...behaviorMetadata(filter, result, prior), [], ['統計資料'], fpHeaders(section), ...behaviorTableRows(section, result) ];
       if (prior) records.push([], ['前期明細'], fpHeaders(section), ...behaviorTableRows(section, prior.result), [], ['前期比較'], ['指標', '本期已記錄', '前期已記錄', '變動率'], ...comparisonRows(filter, result, prior));
@@ -195,9 +217,7 @@ app.get(['/behavior', '/behavior/export.xlsx', '/behavior/export.csv'], async (r
     } catch { return res.status(503).send('試算表暫時無法產生，請稍後重試。'); }
   }
   const link = overrides => '/behavior?' + new URLSearchParams({ from, to, section, compare: filter.compare ? '1' : '0', ...overrides });
-  const compare = prior ? '<section><h2>前期比較</h2><p class="muted">本期 ' + escape(from) + '–' + escape(to) + '；前期 ' + escape(prior.from) + '–' + escape(prior.to) + ' · ' + escape(prior.result.state) + '</p>'
-    + (comparisonRows(filter, result, prior).length ? table(['指標', '本期已記錄', '前期已記錄', '變動率'], comparisonRows(filter, result, prior)) : '<p>這個項目依各組明細判讀；前期明細可從匯出檔查看。</p>')
-    + '<p class="muted">比較已收到的事件量。含今日、截斷、早於首次收集或前期為零時，不計算變動率；未收到的操作不會補估。</p></section>' : '';
+  const timestamp = value => value ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value)) : '尚未取得';
   res.status(available ? 200 : 503).send(detailLayout('自主行為分析',
     '<header><div><p class="eyebrow">Rinan Digital Intelligence · First-party</p><h1>自主行為分析</h1><p class="muted">從進站、操作到離開，看見官網實際收到的互動。</p></div><a class="button" href="/integrations">跨平台總覽</a></header>'
     + '<div class="fp-shortcuts" aria-label="快速日期"><a href="' + escape(link({ from: today, to: today })) + '">今天</a>'
@@ -205,14 +225,11 @@ app.get(['/behavior', '/behavior/export.xlsx', '/behavior/export.csv'], async (r
     + '<form class="filters fp-filters"><label>起日<input type="date" name="from" required max="' + today + '" value="' + escape(from) + '"></label><label>迄日<input type="date" name="to" required max="' + today + '" value="' + escape(to) + '"></label>'
     + '<label>分析項目<select name="section">' + Object.entries(sectionDefinitions).map(([key, definition]) => '<option value="' + key + '"' + (key === section ? ' selected' : '') + '>' + definition.label + '</option>').join('') + '</select></label>'
     + '<label class="fp-check"><input type="checkbox" name="compare" value="1"' + (filter.compare ? ' checked' : '') + '>比較前一期</label><button type="submit">套用</button></form>'
-    + '<div class="fp-status" role="status"><span class="fp-status-mark" aria-hidden="true">' + (available ? '●' : '○') + '</span><strong>' + escape(result.state) + '</strong><span>臺灣日期 · 官網' + (to === today ? ' · 今日尚未結束' : '') + '</span></div>'
-    + '<section><div class="fp-section-heading"><h2>' + sectionDefinitions[section].label + '</h2><div class="nav-actions"><a class="button" href="/behavior/export.xlsx?' + escape(query) + '">Excel</a><a class="button fp-secondary" href="/behavior/export.csv?' + escape(query) + '">CSV</a></div></div>'
-    + '<p class="muted">' + sectionNotes[section] + '</p>'
-    + (available ? renderBehaviorChart(section, result.rows, result.truncated, filter) : '<p>目前無法取得自主分析資料。請到<a href="/sources?date=' + yesterday + '">來源健康檢查</a>查看接線狀態；這不代表零流量。</p>')
-    + (result.rows.length ? '<details class="fp-details"><summary>查看' + result.rows.length + '組統計明細</summary>' + table(fpHeaders(section), behaviorTableRows(section, result)) + '</details>' : available ? '<p>這段期間沒有收到符合條件的事件。首次收集前的歷史操作無法回溯產生。</p>' : '')
-    + (result.truncated ? '<p class="fp-warning">回傳前500組；圖表、合計及匯出均為部分結果。請縮小日期範圍。</p>' : '') + '</section>'
-    + compare + renderCoverage(result)
-    + '<footer class="fp-footer"><p>自主事件、同日工作階段與GA4使用者採不同計量方式。短期工作階段只在同一分頁、同一網站內串接；未連結個人身分。</p></footer>', 'behavior'));
+    + '<aside id="fp-refresh" class="fp-refresh" data-refresh-url="/behavior/refresh?' + escape(query) + '" data-live-enabled="' + (to === today ? 'true' : 'false') + '"><div class="fp-refresh-actions"><p id="fp-refresh-status" role="status" aria-live="polite">' + (fullyAvailable ? '已顯示最近一次查詢結果。' : '目前資料暫不可用，可重新查詢。') + '</p><div class="nav-actions"><button id="fp-refresh-now" type="button" hidden>立即更新</button><button id="fp-refresh-toggle" class="fp-secondary" type="button" hidden>暫停自動更新</button><a id="fp-refresh-login" class="button" href="/login" hidden>重新登入</a></div></div>'
+    + '<dl class="fp-refresh-times"><div><dt>報表查詢成功時間</dt><dd><time id="fp-read-at" datetime="' + escape(readAt || '') + '">' + escape(timestamp(readAt)) + '</time></dd></div><div><dt>全站最後收到事件</dt><dd><time id="fp-event-at" datetime="' + escape(lastEventAt || '') + '">' + escape(timestamp(lastEventAt)) + '</time></dd></div></dl>'
+    + '<p class="muted">' + (to === today ? '包含今天時，每5秒重新查詢已接收的資料；傳送與處理仍可能有延遲。切到背景會暫停。' : '這是已結束的日期，可按「立即更新」重新查詢。') + '</p><noscript><p>請重新載入頁面以更新資料。</p></noscript></aside>'
+    + '<div id="fp-live-report">' + renderFirstPartyReport(result, filter, prior, today) + '</div>'
+    + '<footer class="fp-footer"><p>自主事件、同日工作階段與GA4使用者採不同計量方式。短期工作階段只在同一分頁、同一網站內串接；未連結個人身分。</p></footer><script type="module" src="/behavior-refresh.js"></script>', 'behavior'));
 });
 
 

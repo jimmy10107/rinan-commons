@@ -1,7 +1,7 @@
 name: First-party analytics validation
 on:
   pull_request:
-    paths: ['analytics-v1/**', 'analytics-dashboard/**', 'public/analytics/**', 'tests/analytics-controls.test.mjs', '.github/workflows/first-party-analytics*.yml']
+    paths: ['analytics-v1/**', 'analytics-dashboard/**', 'public/analytics/**', 'public/books/app.js', 'public/maps/map.js', 'public/rinan-talk/index.html', 'app/plants/plant-explorer.tsx', 'tests/analytics*.test.mjs', '.github/workflows/first-party-analytics*.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node --check public/analytics/track.js && node --check analytics-v1/deploy-ci.mjs
-      - run: node --test analytics-v1/*.test.mjs tests/analytics-controls.test.mjs
+      - run: node --test analytics-v1/*.test.mjs tests/analytics-controls.test.mjs tests/analytics-action-coverage.test.mjs
       - name: Install and test authenticated dashboard
         working-directory: analytics-dashboard
         run: npm ci --ignore-scripts && npm test

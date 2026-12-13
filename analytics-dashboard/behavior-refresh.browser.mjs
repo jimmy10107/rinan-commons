@@ -1,0 +1,86 @@
+// Local fixture-only browser acceptance. Never contacts the production collector.
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { pathToFileURL } from 'node:url';
+import { SignJWT } from 'jose';
+import { taipeiDate, shiftDate } from './first-party.js';
+const modulePath = process.env.PLAYWRIGHT_MODULE;
+if (!modulePath || !process.env.CHROMIUM_PATH) throw Error('Set PLAYWRIGHT_MODULE and CHROMIUM_PATH for local browser acceptance');
+const { chromium } = await import(modulePath.startsWith('/') ? pathToFileURL(modulePath).href : modulePath);
+const secret = 'LOCAL-BROWSER-FIXTURE-ONLY-'.repeat(3);
+const collector = 'https://rinan-first-party-analytics.fixture.workers.dev';
+Object.assign(process.env, { VERCEL: '1', VERCEL_ENV: 'production', FIRST_PARTY_API_URL: collector,
+  GOOGLE_OAUTH_CLIENT_ID: 'fixture', ANALYTICS_ALLOWED_EMAILS: 'fixture@example.com', ANALYTICS_AUTH_SECRET: secret,
+  VERCEL_OIDC_TOKEN: [Buffer.from('{"alg":"RS256"}').toString('base64url'), Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url'), 'fixture'].join('.') });
+const originalFetch = globalThis.fetch;
+let sourceStatus = 200, calls = 0;
+const today = taipeiDate(), yesterday = shiftDate(today, -1), eventAt = today + 'T01:00:00.000Z';
+globalThis.fetch = async (url, options) => {
+  if (!String(url).startsWith(collector)) return originalFetch(url, options);
+  calls++;
+  if (sourceStatus !== 200) return new Response('PRIVATE_SOURCE_FAILURE', { status: sourceStatus });
+  return new Response(JSON.stringify({ state: '已取得', rows: [{ day: today, views: calls, clicks: calls, sessions: 2, visible_ms: 12000 }], coverage: { first_event_at: shiftDate(today, -30) + 'T01:00:00Z', last_event_at: eventAt, retention_days: 90, aggregate_retention_days: 730 } }));
+};
+const { default: app } = await import('./server.js');
+const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
+const base = 'http://127.0.0.1:' + server.address().port;
+const jwt = await new SignJWT({ sub: 'fixture', email: 'fixture@example.com' }).setProtectedHeader({ alg: 'HS256' })
+  .setIssuer('https://analytics.rinancommons.com').setAudience('session').setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(secret));
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true, args: ['--no-sandbox'] });
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { Cookie: '__Host-rinan_session=' + jwt } });
+  await context.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+  const page = await context.newPage(), errors = [], refreshes = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => { if (new URL(request.url()).pathname === '/behavior/refresh') refreshes.push(request.url()); });
+  await page.goto(base + '/behavior?from=' + yesterday + '&to=' + today + '&section=trend&compare=1');
+  await page.locator('#fp-refresh-now').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#fp-refresh-toggle').isVisible(), true);
+  await page.locator('.fp-details summary').click(); await page.locator('.fp-coverage summary').click();
+  await page.locator('input[name="from"]').fill(shiftDate(today, -2));
+  const initialRead = await page.locator('#fp-read-at').getAttribute('datetime');
+  await page.evaluate(() => { document.querySelector('.table').scrollLeft = 100; window.scrollTo(0, 750); });
+  const before = await page.evaluate(() => ({ y: scrollY, table: document.querySelector('.table').scrollLeft }));
+  const auto = await page.waitForResponse(response => new URL(response.url()).pathname === '/behavior/refresh', { timeout: 8000 });
+  assert.equal(auto.status(), 200);
+  await page.waitForFunction(value => document.getElementById('fp-read-at').dateTime !== value, initialRead);
+  assert.equal(await page.locator('input[name="from"]').inputValue(), shiftDate(today, -2));
+  assert.equal(await page.locator('.fp-details').evaluate(node => node.open), true);
+  assert.equal(await page.locator('.fp-coverage').evaluate(node => node.open), true);
+  const after = await page.evaluate(() => ({ y: scrollY, table: document.querySelector('.table').scrollLeft }));
+  assert.ok(Math.abs(before.y - after.y) < 2); assert.equal(after.table, before.table);
+  assert.equal(await page.locator('#fp-event-at').getAttribute('datetime'), eventAt);
+  await page.locator('#fp-refresh-toggle').evaluate(node => node.click());
+  const pausedCount = refreshes.length;
+  await page.waitForTimeout(5200);
+  assert.equal(refreshes.length, pausedCount);
+  assert.match(await page.locator('#fp-refresh-status').textContent(), /暫停/);
+  const oldHtml = await page.locator('#fp-live-report').innerHTML(), oldRead = await page.locator('#fp-read-at').getAttribute('datetime');
+  sourceStatus = 503;
+  await page.locator('#fp-refresh-now').evaluate(node => node.click());
+  await page.waitForFunction(() => document.getElementById('fp-refresh').dataset.state === 'error');
+  assert.equal(await page.locator('#fp-live-report').innerHTML(), oldHtml);
+  assert.equal(await page.locator('#fp-read-at').getAttribute('datetime'), oldRead);
+  assert.match(await page.locator('#fp-refresh-status').textContent(), /尚未更新/);
+  sourceStatus = 200;
+  await page.locator('#fp-refresh-now').evaluate(node => node.click());
+  await page.waitForFunction(() => document.getElementById('fp-refresh').dataset.state === 'success');
+  assert.match(await page.locator('#fp-refresh-status').textContent(), /維持暫停/);
+  await page.route('**/behavior/refresh?**', route => route.fulfill({ status: 401, contentType: 'application/json', body: '{"ok":false,"state":"需要重新登入"}' }));
+  await page.locator('#fp-refresh-now').evaluate(node => node.click());
+  await page.waitForFunction(() => document.getElementById('fp-refresh').dataset.state === 'login');
+  assert.equal(await page.locator('#fp-refresh-login').isVisible(), true);
+  assert.equal(await page.locator('#fp-refresh-now').isDisabled(), true);
+  assert.equal(await page.locator('#fp-refresh-toggle').isVisible(), false);
+  assert.deepEqual(errors, []);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1440);
+  await page.unroute('**/behavior/refresh?**');
+  await page.goto(base + '/behavior?from=' + yesterday + '&to=' + yesterday + '&section=trend');
+  assert.equal(await page.locator('#fp-refresh-toggle').isVisible(), false);
+  assert.equal(await page.locator('#fp-refresh-now').isVisible(), true);
+  assert.match(await page.locator('#fp-refresh-status').textContent(), /歷史日期/);
+  console.log(JSON.stringify({ result: 'PASS', viewport: [390, 1440], checks: ['5-second polling', 'filter/details/scroll preservation', 'pause', 'manual refresh', 'failure preserves report and timestamp', 'login expiry', 'historical manual-only', 'no overflow', 'no page errors'], productionRequests: 0 }));
+  await context.close();
+} finally { await browser.close(); server.close(); globalThis.fetch = originalFetch; }
