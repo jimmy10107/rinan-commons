@@ -18,6 +18,7 @@ const config=join(dir,'wrangler.json');
 writeFileSync(config,JSON.stringify({name,main:resolve('analytics-v1/worker.mjs'),compatibility_date:'2026-12-01',workers_dev:false,preview_urls:false,vars:{ALLOWED_ORIGINS:'https://www.rinancommons.com'},d1_databases:[{binding:'DB',database_name:name,database_id:id}],triggers:{crons:['0 19 * * *']}}));
 const wr=args=>execFileSync('node_modules/.bin/wrangler',args,{stdio:'inherit'});
 wr(['d1','execute',name,'--config',config,'--remote','--file=analytics-v1/schema.sql','--yes']);
+wr(['d1','execute',name,'--config',config,'--remote','--file=analytics-v1/analysis-views.sql','--yes']);
 wr(['deploy','--config',config]);
 const check=await cf('/d1/database/'+id+'/query','POST',{sql:"SELECT name FROM sqlite_master WHERE type='table' AND name='events'"});
 if(!check?.[0]?.results?.some(x=>x.name==='events'))throw Error('D1 schema not verified');
