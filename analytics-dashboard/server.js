@@ -11,6 +11,7 @@ import { overviewFilter, renderOverview, selectOverviewRows } from './overview.j
 import { withDeadline } from './source-timeout.js';
 import { monitorNav, monitorReportSheets } from './monitor.js';
 import { firstPartySource, validRange, sections as firstPartySections } from './first-party.js';
+import { renderBehaviorChart } from './behavior-view.js';
 
 const env = process.env;
 const origin = 'https://analytics.rinancommons.com';
@@ -135,7 +136,7 @@ app.post('/logout', (req, res) => {
 app.use(async (req, res, next) => {
   const user = await verify(req, hostCookie, 'session');
   if (!user || !allowed.has(user.email)) {
-    return ['/export.xlsx', '/integrations/export.xlsx', '/reports/export.xlsx'].includes(req.path) ? res.sendStatus(401) : res.redirect('/login');
+    return ['/export.xlsx', '/integrations/export.xlsx', '/reports/export.xlsx', '/behavior/export.xlsx'].includes(req.path) ? res.sendStatus(401) : res.redirect('/login');
   }
   res.locals.user = user;
   next();
@@ -145,7 +146,7 @@ function detailLayout(title,body,active){return layout(title,monitorNav(active)+
 
 const readFirstParty=firstPartySource(env);
 const fpLabels={pages:'頁面熱度',heat:'點擊熱區',features:'功能互動',performance:'載入速度',viewport:'螢幕尺寸',scroll:'閱讀深度',transitions:'頁面轉移'};
-app.get('/behavior',async(req,res)=>{
+app.get(['/behavior','/behavior/export.xlsx'],async(req,res)=>{
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',dateStyle:'short'}).format(new Date());
  const start=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',dateStyle:'short'}).format(new Date(Date.now()-6*864e5));
  const from=req.query.from??start,to=req.query.to??today,section=req.query.section??'pages';
@@ -153,11 +154,19 @@ app.get('/behavior',async(req,res)=>{
  const result=await withDeadline(readFirstParty(from,to,section),10000,'first_party_timeout').catch(()=>({state:'查詢逾時或失敗',rows:[]}));
  const labels={page:'頁面',views:'瀏覽',clicks:'點擊',visible_ms:'可見停留毫秒',viewport:'尺寸',grid_x:'橫格',grid_y:'縱格',action:'功能',target:'目標',interactions:'互動',load_band:'載入等級',observations:'觀察數',depth:'深度%',previous_page:'前頁',transitions:'轉移數'};
  const keys=Object.keys(result.rows[0]||{});
+ if(req.path==='/behavior/export.xlsx'){
+  if(result.state!=='已取得'&&result.state!=='期間無回傳事件')return res.status(503).send('自主資料來源尚不可用，無法匯出。');
+  const make=(sheet,headers,rows)=>({sheet,data:[headers.map(value=>({value,fontWeight:'bold'})),...rows.map(row=>row.map(value=>value==null?null:{value:typeof value==='number'?value:String(value),type:typeof value==='number'?Number:String}))]});
+  const buffer=await writeExcelFile([make('自主統計',keys.length?keys.map(k=>labels[k]||k):['狀態'],keys.length?result.rows.map(row=>keys.map(k=>row[k])):[[result.state]]),make('匯出條件',['欄位','值'],[['起日',from],['迄日',to],['時區','Asia/Taipei'],['分析項目',fpLabels[section]],['資料狀態',result.state],['截斷',result.truncated?'前500組':'否'],['口徑','自主事件，不等同真人訪客']])]).toBuffer();
+  return res.attachment('rinan-behavior-'+section+'-'+from+'-'+to+'.xlsx').send(Buffer.from(buffer));
+ }
+ const download='/behavior/export.xlsx?'+new URLSearchParams({from,to,section});
+
  const heat=section==='heat'&&result.rows.length?'<p class="muted">視窗10×10網格；不是整頁座標。下列明細可依頁面及尺寸辨識熱區。</p>':'';
  res.status(result.state==='查詢逾時或失敗'||result.state==='查詢失敗'||result.state==='授權失敗'?503:200).send(detailLayout('自主行為分析',
  '<header><div><p class="eyebrow">Rinan Digital Intelligence · First-party</p><h1>自主行為分析</h1></div><a class="button" href="/integrations">跨平台總覽</a></header>'+
- '<form class="filters"><label>起日<input type="date" name="from" required value="'+escape(from)+'"></label><label>迄日<input type="date" name="to" required value="'+escape(to)+'"></label><label>分析項目<select name="section">'+firstPartySections.map(x=>'<option value="'+x+'"'+(x===section?' selected':'')+'>'+fpLabels[x]+'</option>').join('')+'</select></label><button>套用</button></form>'+
- '<section><h2>'+fpLabels[section]+'</h2><p class="muted">臺灣日期 · 官網 · '+escape(result.state)+(to===today?' · 今日尚未結束':'')+'</p>'+heat+
+ '<form class="filters"><label>起日<input type="date" name="from" required value="'+escape(from)+'"></label><label>迄日<input type="date" name="to" required value="'+escape(to)+'"></label><label>分析項目<select name="section">'+firstPartySections.map(x=>'<option value="'+x+'"'+(x===section?' selected':'')+'>'+fpLabels[x]+'</option>').join('')+'</select></label><button>套用</button><a class="button" href="'+escape(download)+'">匯出 Excel</a></form>'+
+ '<section><h2>'+fpLabels[section]+'</h2><p class="muted">臺灣日期 · 官網 · '+escape(result.state)+(to===today?' · 今日尚未結束':'')+'</p>'+heat+renderBehaviorChart(section,result.rows,result.truncated)+
  (result.rows.length?table(keys.map(k=>labels[k]||k),result.rows.map(row=>keys.map(k=>row[k]??'—'))):'<p>目前沒有可展示的資料；未設定或查詢失敗不等同零流量。</p>')+
  (result.truncated?'<p class="muted">僅顯示前500組結果。</p>':'')+'</section><p class="muted">自主事件不等同真人訪客或GA4使用者；跨文件旅程尚未整合。</p>','behavior'));
 });
