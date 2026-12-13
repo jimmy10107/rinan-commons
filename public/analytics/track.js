@@ -158,6 +158,8 @@
   let ownDelivery = null;
   let ownRetry = null;
   let ownGeneration = 0;
+  let ownConfigState = 'idle';
+  let ownEarly = [];
   const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
   function ownPermitted(path = pathFor(location.pathname)) {
@@ -178,6 +180,7 @@
     ownPage = '';
     ownVisit = null;
     ownQueue = [];
+    ownEarly = [];
     ownGeneration++;
     if (ownRetry) clearTimeout(ownRetry);
     ownRetry = null;
@@ -297,12 +300,29 @@
     ownRetry = null;
     for (const entry of pending) requestFor(entry).catch(() => {});
   }
+  function publicSurface(value) {
+    if (typeof value !== 'string' || value.length > 180 || !/^\/[a-z0-9_/-]*$/i.test(value)) return '';
+    const path = pathFor(value);
+    return allowed(path) && path !== '/library/' ? path : '';
+  }
+  function ownObservable() {
+    return ownAllowed() || (ownConfigState === 'loading' && ownPermitted());
+  }
+  function queueOwn(event, properties, surface) {
+    if (!ownAllowed(surface) || !ownAllowed() || visitExpired(ownVisit) || ownQueue.length >= 50) return;
+    if (ownVisit.sequence >= 99999) { ownVisit = null; ownNavigate(surface); return; }
+    properties.sequence = ++ownVisit.sequence;
+    saveVisit();
+    const payload = { id: crypto.randomUUID(), session: ownVisit.id, event, page: surface, properties };
+    ownQueue.push({ body: JSON.stringify(payload), created: Date.now(), attempts: 0 });
+    deliverOwn();
+  }
   function firstPartySend(name, params, surface = pathFor(location.pathname)) {
     try {
-      if (!ownAllowed(surface) || !ownAllowed() || visitExpired(ownVisit)) return;
+      if (!ownPermitted(surface) || !ownPermitted()) return;
       const fixed = {
         page_view: 'page_view', rinan_page_engagement: 'engagement',
-        rinan_control_click: 'button_click', rinan_scroll: 'scroll_depth',
+        rinan_control_click: 'button_click', rinan_control_change: 'control_change', rinan_scroll: 'scroll_depth',
         rinan_video: 'video_progress', rinan_navigation: 'navigation_click',
         rinan_download: 'download_click', rinan_outbound: 'outbound_click',
         rinan_section: 'section_view', rinan_heat: 'click_heat',
@@ -310,7 +330,8 @@
       };
       const action = name.startsWith('rinan_') ? name.slice(6) : '';
       const event = fixed[name] || (actions.has(action) ? 'feature_interaction' : '');
-      if (!event || ownQueue.length >= 50) return;
+      if (!event) return;
+      // Only safe primitive properties enter either the early buffer or the network queue.
       const properties = {};
       if (actions.has(action)) properties.action = action;
       if (typeof params.rinan_item === 'string' && /^[a-z0-9_-]{1,64}$/i.test(params.rinan_item)) properties.target = params.rinan_item;
@@ -320,16 +341,40 @@
       if (['small', 'medium', 'large'].includes(params.viewport)) properties.viewport = params.viewport;
       if (['fast', 'moderate', 'slow'].includes(params.load_band)) properties.load_band = params.load_band;
       if (['direct', 'search', 'social', 'referral', 'internal'].includes(params.source)) properties.source = params.source;
-      if (ownVisit.sequence >= 99999) { ownVisit = null; ownNavigate(surface); return; }
-      properties.sequence = ++ownVisit.sequence;
-      saveVisit();
-      const payload = { id: crypto.randomUUID(), session: ownVisit.id, event, page: surface, properties };
-      ownQueue.push({ body: JSON.stringify(payload), created: Date.now(), attempts: 0 });
-      deliverOwn();
+      const sourceSurface = publicSurface(params.rinan_surface || (event === 'button_click' ? params.rinan_target : ''));
+      if (sourceSurface) properties.surface = sourceSurface;
+      const destination = event === 'navigation_click' ? publicSurface(params.rinan_target) : '';
+      if (destination) properties.destination = destination;
+      if (event === 'control_change') {
+        if (!properties.target || !['select', 'checkbox', 'radio', 'range'].includes(params.control_type)) return;
+        properties.control_type = params.control_type;
+        if (['checkbox', 'radio'].includes(params.control_type) && typeof params.checked === 'boolean') properties.checked = params.checked;
+        if (params.control_type === 'range' && Number.isInteger(params.position) && params.position >= 0 && params.position <= 10) properties.position = params.position;
+      }
+      if (!firstPartyEndpoint) {
+        if (ownConfigState === 'loading' && ownEarly.length < 32 && surface === pathFor(location.pathname)) {
+          ownEarly.push({ event, properties, page: surface, created: Date.now() });
+        }
+        return;
+      }
+      queueOwn(event, properties, surface);
     } catch { /* Analytics must never interrupt the website. */ }
   }
+  function replayEarly() {
+    const pending = ownEarly;
+    ownEarly = [];
+    const current = pathFor(location.pathname);
+    if (!ownAllowed(current)) return;
+    // The current page_view is queued first. Never replay interactions from a private or departed SPA page.
+    for (const entry of pending) {
+      if (entry.page === current && Date.now() >= entry.created && Date.now() - entry.created <= 30000) {
+        queueOwn(entry.event, entry.properties, entry.page);
+      }
+    }
+  }
   async function configureOwn() {
-    if (!ownPermitted()) return;
+    if (!ownPermitted() || ownConfigState === 'loading') return;
+    ownConfigState = 'loading';
     try {
       const configUrl = new URL('config.json', scriptUrl);
       if (configUrl.origin !== location.origin) return;
@@ -339,9 +384,12 @@
       if (config.enabled !== true || typeof config.endpoint !== 'string'
         || !/^https:\/\/rinan-first-party-analytics\.[a-z0-9-]+\.workers\.dev\/events$/.test(config.endpoint)) return;
       firstPartyEndpoint = config.endpoint;
+      ownConfigState = 'ready';
       page();
+      replayEarly();
       if (document.readyState === 'complete') recordLoad();
     } catch { /* A missing config leaves collection off without affecting navigation. */ }
+    finally { if (ownConfigState !== 'ready') { ownConfigState = 'disabled'; ownEarly = []; } }
   }
   function send(name, params = {}) {
     if (name !== 'page_view' && name !== 'rinan_page_engagement') firstPartySend(name, params);
@@ -401,14 +449,15 @@
       metaPage = path;
     }
   }
-  function track(action, id) {
+  function track(action, id, surface) {
     if (!actions.has(action)) return;
     ownActivity();
     // Plant-specific composite IDs come from fixed model/action names, not user input.
     const safeId = typeof id === 'string' && action.startsWith('plant_')
       && /^[a-z0-9_-]+(?::[a-z0-9_-]+){1,2}$/i.test(id) ? id.replaceAll(':', '-') : id;
     const value = typeof safeId === 'string' && /^[a-z0-9_-]{1,64}$/i.test(safeId) ? safeId : undefined;
-    send('rinan_' + action, value ? { rinan_item: value } : {});
+    const sourceSurface = publicSurface(surface);
+    send('rinan_' + action, { ...(value ? { rinan_item: value } : {}), ...(sourceSurface ? { rinan_surface: sourceSurface } : {}) });
   }
 
   const controlSelector = [
@@ -417,16 +466,45 @@
     '[role="menuitem"]', '[data-rinan-action]', '[data-rinan-control]',
   ].join(',');
 
+  const protectedSelector = '.rinan-analytics-notice,.rinan-analytics-preferences,[data-rinan-private],form,[contenteditable],input[type="password"]';
+  const changeSelector = 'select,input[type="checkbox"],input[type="radio"],input[type="range"]';
+  const recentChanges = new WeakMap();
+
+  function elementParent(node) {
+    return node.parentElement || node.getRootNode?.()?.host || null;
+  }
+  function eventElements(event) {
+    let path;
+    try { path = event.composedPath?.(); } catch {}
+    const elements = (Array.isArray(path) && path.length ? path : [event.target]).filter(node => node instanceof Element);
+    // Include host ancestry for fallback events and check every boundary for private/form contexts.
+    const seen = new Set(elements);
+    for (let node = elements[0]; node && seen.size < 100; node = elementParent(node)) {
+      if (!seen.has(node)) { elements.push(node); seen.add(node); }
+    }
+    return elements;
+  }
+  function protectedEvent(elements) {
+    return elements.some(node => node.closest(protectedSelector) || node.form);
+  }
+  function eventControl(elements, selector) {
+    for (const node of elements) {
+      const match = node.closest(selector);
+      if (match) return match;
+    }
+    return null;
+  }
   function controlId(control) {
     const explicit = control.dataset.rinanControl;
     if (/^[a-z0-9_-]{1,64}$/i.test(explicit || '')) return explicit;
     const parts = [];
-    for (let node = control; node && node !== document.body; node = node.parentElement) {
+    for (let node = control; node && node !== document.body; node = elementParent(node)) {
       let index = 1;
       for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
         if (sibling.localName === node.localName) index++;
       }
       parts.unshift(node.localName + ':' + index);
+      if (!node.parentElement && node.getRootNode?.()?.host) parts.unshift('shadow');
     }
     // Use structural identifiers without collecting text, hrefs, form values or DOM IDs.
     let hash = 2166136261;
@@ -435,11 +513,11 @@
   }
 
   function clickedControl(event) {
-    const target = event.target instanceof Element ? event.target : null;
-    const control = target?.closest(controlSelector);
-    if (!control || control.closest('.rinan-analytics-notice,.rinan-analytics-preferences,[data-rinan-private]')) return;
+    const elements = eventElements(event);
+    if (protectedEvent(elements)) return;
+    const control = eventControl(elements, controlSelector);
     const surface = pathFor(location.pathname);
-    if (!allowed(surface)) return;
+    if (!control || !allowed(surface)) return;
     return [controlId(control), surface];
   }
 
@@ -451,6 +529,45 @@
       window.fbq('trackSingleCustom', pixelId, 'RinanControlClick', { control_id: id, surface });
     }
   }
+  function recordControlChange(id, type, details = {}, surface = pathFor(location.pathname)) {
+    const sourceSurface = publicSurface(surface);
+    if (!/^[a-z0-9_-]{1,64}$/i.test(id || '') || !['select', 'checkbox', 'radio', 'range'].includes(type) || !sourceSurface) return;
+    ownActivity();
+    const params = { rinan_item: id, control_type: type, rinan_surface: sourceSurface };
+    if (['checkbox', 'radio'].includes(type) && typeof details.checked === 'boolean') params.checked = details.checked;
+    if (type === 'range' && Number.isInteger(details.position) && details.position >= 0 && details.position <= 10) params.position = details.position;
+    send('rinan_control_change', params);
+  }
+  function changedControl(event, source = 'change') {
+    const elements = eventElements(event);
+    if (protectedEvent(elements)) return;
+    const control = eventControl(elements, changeSelector);
+    const surface = publicSurface(pathFor(location.pathname));
+    if (!control || !surface) return;
+    // Native change may be non-composed inside Shadow DOM. Its composed input is the fallback.
+    if (source === 'input' && !control.getRootNode?.()?.host) return;
+    const type = control.localName === 'select' ? 'select' : control.type;
+    if (!['select', 'checkbox', 'radio', 'range'].includes(type)) return;
+    const details = {};
+    if (['checkbox', 'radio'].includes(type)) details.checked = control.checked === true;
+    if (type === 'range') {
+      const min = control.min === '' ? 0 : Number(control.min);
+      const max = control.max === '' ? 100 : Number(control.max);
+      if (Number.isFinite(min) && Number.isFinite(max) && max > min && Number.isFinite(control.valueAsNumber)) {
+        details.position = Math.min(10, Math.max(0, Math.floor((control.valueAsNumber - min) / (max - min) * 10)));
+      }
+    }
+    const prior = recentChanges.get(control), now = Date.now();
+    const signature = type + ':' + (details.checked ?? details.position ?? '');
+    if (prior && now >= prior.at && now - prior.at < 250
+      && ((source === 'change' && prior.source === 'input') || (source === 'input' && type === 'range' && signature === prior.signature))) return;
+    recentChanges.set(control, { source, at: now, signature });
+    return [controlId(control), type, details, surface];
+  }
+  function listenForChanges(record) {
+    document.addEventListener('change', event => { const change = changedControl(event); if (change) record(...change); }, true);
+    document.addEventListener('input', event => { const change = changedControl(event, 'input'); if (change) record(...change); }, true);
+  }
 
   if (embeddedMap) {
     // The same-origin map reports user actions through its host page's consent.
@@ -458,7 +575,7 @@
       window.RinanAnalytics = Object.freeze({
         track(action, id) {
           if (!action.startsWith('map_')) return;
-          try { if (parent.location.origin === location.origin) parent.RinanAnalytics?.track(action, id); } catch {}
+          try { if (parent.location.origin === location.origin) parent.RinanAnalytics?.track(action, id, '/maps/'); } catch {}
         },
       });
       document.addEventListener('click', event => {
@@ -468,6 +585,9 @@
           if (parent.location.origin === location.origin) parent.RinanAnalytics?.recordControl(...control);
         } catch {}
       }, true);
+      listenForChanges((...change) => {
+        try { if (parent.location.origin === location.origin) parent.RinanAnalytics?.recordControlChange(...change); } catch {}
+      });
     }
     return;
   }
@@ -556,7 +676,8 @@
     return settings;
   }
 
-  window.RinanAnalytics = Object.freeze({ track, page, recordControl });
+  window.RinanAnalytics = Object.freeze({ track, page, recordControl, recordControlChange });
+  listenForChanges(recordControlChange);
   function handleVisibility() { if (document.hidden) flush(); else foreground(); }
   addEventListener('rinan:page', page);
   addEventListener('pagehide', () => { flush(); ownFlush(); flushOwnDelivery(); });
@@ -582,7 +703,7 @@
 
   addEventListener('scroll', event => {
     if (event?.isTrusted) ownActivity();
-    if (scrollQueued || (!choice?.analytics && !ownAllowed()) || document.hidden) return;
+    if (scrollQueued || (!choice?.analytics && !ownObservable()) || document.hidden) return;
     scrollQueued = true;
     requestAnimationFrame(() => {
       scrollQueued = false;
@@ -600,14 +721,14 @@
 
   const videoProgress = new WeakMap();
   document.addEventListener('play', event => {
-    if ((choice?.analytics || ownAllowed()) && event.target instanceof HTMLVideoElement && !event.target.closest('[data-rinan-private]') && !videoProgress.has(event.target)) {
+    if ((choice?.analytics || ownObservable()) && event.target instanceof HTMLVideoElement && !event.target.closest('[data-rinan-private]') && !videoProgress.has(event.target)) {
       videoProgress.set(event.target, new Set());
       send('rinan_video', { rinan_item: 'start' });
     }
   }, true);
   document.addEventListener('timeupdate', event => {
     const video = event.target;
-    if ((!choice?.analytics && !ownAllowed()) || !(video instanceof HTMLVideoElement) || video.closest('[data-rinan-private]') || !Number.isFinite(video.duration) || !video.duration) return;
+    if ((!choice?.analytics && !ownObservable()) || !(video instanceof HTMLVideoElement) || video.closest('[data-rinan-private]') || !Number.isFinite(video.duration) || !video.duration) return;
     const seen = videoProgress.get(video);
     if (!seen) return;
     for (const step of [25, 50, 75]) {
@@ -618,27 +739,28 @@
     }
   }, true);
   document.addEventListener('ended', event => {
-    if ((choice?.analytics || ownAllowed()) && event.target instanceof HTMLVideoElement && !event.target.closest('[data-rinan-private]')) {
+    if ((choice?.analytics || ownObservable()) && event.target instanceof HTMLVideoElement && !event.target.closest('[data-rinan-private]')) {
       send('rinan_video', { rinan_item: 'complete' });
       videoProgress.delete(event.target);
     }
   }, true);
   document.addEventListener('click', event => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('.rinan-analytics-notice,.rinan-analytics-preferences,[data-rinan-private]')) return;
+    const elements = eventElements(event);
+    if (protectedEvent(elements)) return;
     const control = clickedControl(event);
     if (control) recordControl(...control);
-    const mark = target?.closest('[data-rinan-action]');
+    const mark = eventControl(elements, '[data-rinan-action]');
     if (mark) track(mark.dataset.rinanAction, mark.dataset.rinanItem);
-    const anchor = target?.closest('a[href]');
-    if (!anchor || anchor.closest('.rinan-analytics-notice')) return;
+    const anchor = eventControl(elements, 'a[href]');
+    if (!anchor) return;
     let url;
     try { url = new URL(anchor.href); } catch { return; }
     const path = pathFor(url.pathname);
     if (anchor.hasAttribute('download') || /\.(pdf|glb|gltf|zip)$/i.test(url.pathname)) {
       send('rinan_download', { rinan_item: url.pathname.split('.').at(-1)?.toLowerCase().match(/^[a-z0-9]{1,8}$/)?.[0] || 'file' });
     } else if (owner.includes(url.hostname)) {
-      if (allowed(path) && path !== pathFor(location.pathname)) send('rinan_navigation', { rinan_target: path });
+      const destination = publicSurface(path);
+      if (destination && destination !== pathFor(location.pathname)) send('rinan_navigation', { rinan_target: destination });
       else if (path === pathFor(location.pathname) && /^#(?:reward|rules|events|places|top|quiz)$/.test(url.hash)) {
         send('rinan_section', { rinan_item: url.hash.slice(1) });
       }
@@ -657,12 +779,12 @@
         window.fbq('trackSingleCustom', pixelId, marketingEvent);
       }
     }
-  });
+  }, true);
   // Coarse viewport grid, only on existing public controls; never capture text or form inputs.
   document.addEventListener('click', event => {
-    if (!ownAllowed() || !event.isTrusted || event.detail===0 || !clickedControl(event)) return;
-    const target=event.target instanceof Element?event.target:null;
-    if (!target || target.closest('form,input,textarea,select,[contenteditable],[data-rinan-private]')) return;
+    if (!ownObservable() || !event.isTrusted || event.detail===0 || !clickedControl(event)) return;
+    const elements = eventElements(event);
+    if (protectedEvent(elements) || eventControl(elements, 'input,textarea,select')) return;
     if (innerWidth<=0 || innerHeight<=0) return;
     const x=Math.min(9,Math.max(0,Math.floor(event.clientX/innerWidth*10)));
     const y=Math.min(9,Math.max(0,Math.floor(event.clientY/innerHeight*10)));

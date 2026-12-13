@@ -2,7 +2,7 @@
 
 官網使用同一套 `public/analytics/track.js`，自主收集與 GA4／Meta 的選項獨立。訪客首次進入已啟用的公開頁面就開始記錄；既有拒絕、明確停用與 GPC／DNT 仍會停止收集。
 
-完整設計、資料字典及操作方式見 [`docs/analytics/first-party-architecture.md`](../docs/analytics/first-party-architecture.md)。這個目錄名稱沿用最初版本，現行版本為 2.0.0；舊 standalone SDK 已移除，避免同頁重複初始化。
+完整設計、資料字典及操作方式見 [`docs/analytics/first-party-architecture.md`](../docs/analytics/first-party-architecture.md)。這個目錄名稱沿用最初版本，現行版本為 2.0.1；舊 standalone SDK 已移除，避免同頁重複初始化。
 
 ## 元件
 
@@ -32,13 +32,15 @@ Vercel 專案 `rinan-analytics-dashboard` 的 production 設定 `FIRST_PARTY_API
 
 ```sh
 npm ci --ignore-scripts
-node --test analytics-v1/*.test.mjs tests/analytics-controls.test.mjs
+node --test analytics-v1/*.test.mjs tests/analytics-controls.test.mjs tests/analytics-action-coverage.test.mjs
 cd analytics-dashboard
 npm ci --ignore-scripts
 npm test
 ```
 
-`backend.test.mjs` 在真正 SQLite 上執行正式 SQL，包括順序流程、彙總、保留期與交易失敗；不是僅比對 SQL 字串。`tracker.test.mjs` 驗證自動收集、偏好、跨頁、時效與重送。可另以已安裝 Playwright 執行 `tracker-browser.mjs`，該測試只用本機 fixture，不產生正式分析資料。
+`backend.test.mjs` 在真正 SQLite 上執行正式 SQL，包括順序流程、彙總、保留期、控制項變更、交易失敗及寫入完成前不回覆成功。`tracker.test.mjs` 驗證自動收集、偏好、跨頁、時效與重送。可另以已安裝 Playwright 執行 `tracker-browser.mjs` 與 `roundtrip-browser.mjs`。前者檢查原生事件、Shadow DOM 與延遲配置；後者把瀏覽器實際送出的請求交給正式 Worker 程式、SQLite 及報表 SQL，驗證當日立即可查。兩者均攔截所有網路請求，不產生正式分析資料。
+
+2.0.1 補上 capture 點擊、開放 Shadow DOM、公開 select／checkbox／radio／range 變更、書目篩選、地圖完成手勢、植物設定／PNG及簡報步驟。後台包含今天的範圍每次成功查詢後隔5秒更新，失敗顯示舊資料並退避，背景暫停。這些是觀察事件與更新機制，不是每個動作必達或固定延遲的保證；限制見架構文件。
 
 ## 回復
 

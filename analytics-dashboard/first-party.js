@@ -132,3 +132,34 @@ export function firstPartyReadiness(read, clock = () => Date.now()) {
     return pending;
   };
 }
+
+// The current report stays fresh; historical comparison queries share a short server cache.
+export function firstPartyReportSource(read, clock = () => Date.now()) {
+  const cache = new Map(), inflight = new Map();
+  const safeRead = (from, to, section) => Promise.resolve().then(() => read(from, to, section))
+    .catch(() => ({ state: '查詢逾時或失敗', rows: [], coverage: {} }));
+  const priorRead = (from, to, section) => {
+    const key = [from, to, section].join(':');
+    const entry = cache.get(key);
+    if (entry && clock() < entry.expires) return Promise.resolve(entry.result);
+    if (inflight.has(key)) return inflight.get(key);
+    const promise = safeRead(from, to, section).then(result => {
+      if (sourceAvailable(result)) {
+        cache.delete(key);
+        cache.set(key, { result, expires: clock() + 60000 });
+        while (cache.size > 32) cache.delete(cache.keys().next().value);
+      }
+      return result;
+    }).finally(() => inflight.delete(key));
+    inflight.set(key, promise);
+    return promise;
+  };
+  return async filter => {
+    const previous = filter.compare ? previousRange(filter) : null;
+    const [result, priorResult] = await Promise.all([
+      safeRead(filter.from, filter.to, filter.section),
+      previous ? priorRead(previous.from, previous.to, filter.section) : null,
+    ]);
+    return { result, prior: previous ? { ...previous, result: priorResult } : null };
+  };
+}

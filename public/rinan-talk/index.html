@@ -1411,9 +1411,10 @@ function render(){
  (HOOK[id(cur)]||{}).step?.(step);
  try{localStorage.setItem('rinan-deck',JSON.stringify({cur,step}))}catch(e){}
  tick()}
-function go(i,st){i=Math.max(0,Math.min(slides.length-1,i));if(i!==cur){window.RinanAnalytics?.track('talk_navigation','slide-'+(i+1));(HOOK[id(cur)]||{}).leave?.();const o=slides[cur];o.classList.toggle('out',i>cur);o.classList.add('leaving');o.style.removeProperty('--px');o.style.removeProperty('--py');moving=Date.now()+650;setTimeout(()=>o.classList.remove('leaving'),700);cur=i;step=st??0;(HOOK[id(cur)]||{}).enter?.()}else step=st??step;render()}
-function next(){if(cur===0&&t0===null)t0=Date.now();if(step<steps(cur)){step++;render()}else if(cur<slides.length-1)go(cur+1,0)}
-function prev(){if(step>0){step--;render()}else if(cur>0){const i=cur-1;go(i,steps(i))}}
+function setStep(value){const nextStep=Math.max(0,Math.min(steps(cur),value));if(nextStep!==step){step=nextStep;window.RinanAnalytics?.track('talk_navigation','slide-'+(cur+1)+'-step-'+step)}render()}
+function go(i,st){i=Math.max(0,Math.min(slides.length-1,i));if(i!==cur){window.RinanAnalytics?.track('talk_navigation','slide-'+(i+1));(HOOK[id(cur)]||{}).leave?.();const o=slides[cur];o.classList.toggle('out',i>cur);o.classList.add('leaving');o.style.removeProperty('--px');o.style.removeProperty('--py');moving=Date.now()+650;setTimeout(()=>o.classList.remove('leaving'),700);cur=i;step=st??0;(HOOK[id(cur)]||{}).enter?.();render()}else setStep(st??step)}
+function next(){if(cur===0&&t0===null)t0=Date.now();if(step<steps(cur))setStep(step+1);else if(cur<slides.length-1)go(cur+1,0)}
+function prev(){if(step>0)setStep(step-1);else if(cur>0){const i=cur-1;go(i,steps(i))}}
 
 /* ---- clock ---- */
 function tick(){const c=$('#clock');if(t0===null){c.textContent='00:00';c.className='';return}const el=(Date.now()-t0)/1000,tg=+slides[cur].dataset.t*60;c.textContent=`${fmt(el)} ／ 30:00`;c.className=el>tg+90?'late':el<tg-120?'early':'ok';c.title=`這頁建議 ${fmt(tg)} 開始。點一下重新計時`}
@@ -1445,9 +1446,9 @@ const HOOK={
  film:{leave(){const v=$('#film');v.pause()}}
 };
 $$('#s-ab .op').forEach(b=>b.onclick=()=>{$$('#s-ab .op').forEach(x=>x.classList.toggle('sel',x===b))});
-$('#qAcc').onclick=()=>{$('#s-quest').classList.add('acc');if(step<1){step=1;render()}};
+$('#qAcc').onclick=()=>{$('#s-quest').classList.add('acc');if(step<1)setStep(1)};
 $$('#s-choice .ch button').forEach(b=>b.onclick=()=>{$$('#s-choice .ch button').forEach(x=>x.classList.toggle('sel',x===b))});
-$('#bPower').onclick=()=>{$('#s-solder').classList.add('lit');if(step<1){step=1;render()}};
+$('#bPower').onclick=()=>{$('#s-solder').classList.add('lit');if(step<1)setStep(1)};
 $('#bGacha').onclick=()=>{const s=$('#s-gacha');s.classList.remove('spin');void s.offsetWidth;s.classList.add('spin');let k;do{k=Math.floor(Math.random()*INTS.length)}while(k===gi&&INTS.length>1);gi=k;const v=INTS[k];
  const ball=$('#gBall'),sh=$('#gShine');ball.setAttribute('fill',v[3]);ball.setAttribute('r','0');sh.setAttribute('r','0');setTimeout(()=>{ball.setAttribute('r','34');sh.setAttribute('r','34')},350);
  setTimeout(()=>{const r=$('#gRes');r.innerHTML=`<h3 class="hd">轉到了：${v[0]}</h3><p class="q">${v[1]}</p><div class="w"><b>它背後的世界</b>${v[2]}</div>`;r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop')},700)};

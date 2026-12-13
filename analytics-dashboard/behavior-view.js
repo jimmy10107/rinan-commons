@@ -104,7 +104,7 @@ export function behaviorMetadata(filter, result, prior = null) {
   return [
     ['起日', filter.from], ['迄日', filter.to], ['時區', 'Asia/Taipei'], ['分析項目', sectionDefinitions[filter.section].label],
     ['資料來源', '官網自主事件 / Cloudflare D1'], ['資料狀態', result.state], ['截斷', result.truncated ? '前500組' : '否'],
-    ['首次收到事件', coverage.first_event_at ?? '未回傳'], ['最後收到事件', coverage.last_event_at ?? '未回傳'],
+    ['全站首次收到事件', coverage.first_event_at ?? '未回傳'], ['全站最後收到事件', coverage.last_event_at ?? '未回傳'],
     ['最近彙總', coverage.last_rollup_at ?? '未回傳'], ['原始事件保存天數', coverage.retention_days ?? '未回傳'],
     ['每日彙總保存天數', coverage.aggregate_retention_days ?? '未回傳'], ['口徑', sectionNotes[filter.section]],
     ['完整性', '此匯出為已收集事件；不代表所有訪客或操作。尚未設定、退出追蹤、阻擋與傳送失敗不會補零。'],
@@ -113,8 +113,8 @@ export function behaviorMetadata(filter, result, prior = null) {
 }
 export function renderCoverage(result) {
   const coverage = result.coverage || {}, date = value => value ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '尚未回傳';
-  return '<details class="fp-coverage"><summary>收集範圍與保存狀態</summary><dl>' + [
-    ['首次收到', date(coverage.first_event_at)], ['最近收到', date(coverage.last_event_at)], ['最近彙總', date(coverage.last_rollup_at)],
+  return '<details class="fp-coverage" data-refresh-key="coverage"><summary>收集範圍與保存狀態</summary><dl>' + [
+    ['全站首次收到', date(coverage.first_event_at)], ['全站最近收到', date(coverage.last_event_at)], ['最近彙總', date(coverage.last_rollup_at)],
     ['原始事件', coverage.retention_days ? coverage.retention_days + ' 日' : '尚未回傳'], ['每日彙總', coverage.aggregate_retention_days ? coverage.aggregate_retention_days + ' 日' : '尚未回傳'],
   ].map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl><p class="muted">首次與最近收到事件是收集紀錄，不代表期間內持續有人瀏覽，也不證明沒有傳送中斷。</p></details>';
 }

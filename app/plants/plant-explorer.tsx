@@ -23,6 +23,28 @@ const observations:Record<string,{question:string,macro:string,cues:string[],det
 };
 const assetURL=(file:string)=>sitePath('/plants/'+file);
 const mb=(bytes:number)=>(bytes/1048576).toFixed(1)+' MB';
+// One summary for a wheel burst or completed pinch; camera changes alone are not user actions.
+function createZoomGestureTracker(initialRatio:number,report:(kind:'wheel'|'pinch')=>void){
+ let ratio=initialRatio,pending:{kind:'wheel'|'pinch';start:number;changed:boolean}|null=null,timer:ReturnType<typeof setTimeout>|undefined;
+ function finish(){
+  clearTimeout(timer);timer=undefined;
+  const gesture=pending;pending=null;
+  if(gesture?.changed)report(gesture.kind);
+ }
+ return {
+  start(kind:'wheel'|'pinch'){
+   if(pending&&pending.kind!==kind)finish();
+   if(!pending)pending={kind,start:ratio,changed:false};
+   if(kind==='wheel'){clearTimeout(timer);timer=setTimeout(finish,240);}
+  },
+  change(next:number){
+   if(!Number.isFinite(next))return;
+   ratio=next;if(pending&&Math.abs(next-pending.start)>.002)pending.changed=true;
+  },
+  end(kind:'wheel'|'pinch'){if(pending?.kind===kind)finish();},
+  cancel(){clearTimeout(timer);pending=null;},
+ };
+}
 export default function PlantExplorer(){
  const [index,setIndex]=useState(2),[stage,setStage]=useState(featuredStages.taro),[mode,setMode]=useState<'macro'|'whole'>('whole'),[quality,setQuality]=useState<'auto'|'lite'|'balanced'|'detail'>('auto');
  const [active,setActive]=useState(false),[status,setStatus]=useState<State>('loading'),[loadedKey,setLoadedKey]=useState(''),[rotating,setRotating]=useState(false),[backlit,setBacklit]=useState(false),[wire,setWire]=useState(false),[dark,setDark]=useState(false),[references,setReferences]=useState(false),[snapshotting,setSnapshotting]=useState(false),[mounted,setMounted]=useState(0),[zoomed,setZoomed]=useState(false),[generation,setGeneration]=useState(0);
@@ -30,6 +52,7 @@ export default function PlantExplorer(){
  const [offline,setOffline]=useState(false),[reduced,setReduced]=useState(false),[snapshotMessage,setSnapshotMessage]=useState(''),[filmPreparing,setFilmPreparing]=useState(false),[filmMessage,setFilmMessage]=useState(''),[advanced,setAdvanced]=useState(false);
  const filmRequest=useRef(0),filmTime=useRef(0);
  const host=useRef<HTMLDivElement>(null),dragStart=useRef<{x:number,y:number}|null>(null),dragTracked=useRef(''),viewer=useRef<PlantViewer|null>(null),keyRef=useRef(''),selectionRef=useRef({quality});selectionRef.current={quality};
+ const zoomRatio=useRef(1),zoomGesture=useRef<ReturnType<typeof createZoomGestureTracker>|null>(null),touches=useRef(new Set<number>());
  const plant=assets[index],observation=observations[plant.id],base=mode==='macro'?plant.organ:plant.stages[stage];
  const asset=quality==='lite'||quality==='auto'&&!zoomed?base.lite:mode==='macro'&&(quality==='detail'||quality==='auto'&&zoomed)?plant.detail:base;
  const key=plant.id+':'+mode+':'+stage;
@@ -59,7 +82,10 @@ export default function PlantExplorer(){
   if(!active)return;let stopped=false;setStatus('loading');setLoadedKey('');
   import('./renderer').then(({createPlantViewer})=>{
    if(stopped||!host.current)return;
-   const instance=createPlantViewer(host.current,state=>{if(!stopped)setStatus(state);},ratio=>{if(selectionRef.current.quality==='auto'&&ratio>1.45&&allowBackgroundModels())setZoomed(true);});
+   const instance=createPlantViewer(host.current,state=>{if(!stopped)setStatus(state);},ratio=>{
+    zoomRatio.current=ratio;zoomGesture.current?.change(ratio);
+    if(selectionRef.current.quality==='auto'&&ratio>1.45&&allowBackgroundModels())setZoomed(true);
+   });
    viewer.current=instance;keyRef.current='';setMounted(n=>n+1);
   }).catch(()=>{if(!stopped)setStatus('error');});
   return()=>{stopped=true;viewer.current?.destroy();viewer.current=null;};
@@ -91,6 +117,12 @@ export default function PlantExplorer(){
   },keyRef.current?150:0);
   return()=>{cancelled=true;clearTimeout(timer);};
  },[key,quality,zoomed,mounted,active]);
+ useEffect(()=>{
+  if(!ready)return;
+  const gesture=createZoomGestureTracker(zoomRatio.current,kind=>trackInteraction('plant_controls',kind+':'+plant.id));
+  zoomGesture.current=gesture;
+  return()=>{gesture.cancel();zoomGesture.current=null;touches.current.clear();};
+ },[ready,key,plant.id]);
  useEffect(()=>{viewer.current?.rotate(rotating&&!reduced);},[rotating,status,reduced]);
  useEffect(()=>{viewer.current?.backlight(backlit);},[backlit,status]);
  useEffect(()=>{viewer.current?.wireframe(wire);},[wire,status]);
@@ -120,6 +152,10 @@ export default function PlantExplorer(){
   if(m===mode)return;
   trackInteraction('plant_mode',m);resetSelection();setMode(m);saveURL(plant.id,m,stage);
  }
+ function selectQuality(value:string){
+  if(!['auto','lite','balanced','detail'].includes(value)||value===quality||(value==='detail'&&mode!=='macro'))return;
+  setQuality(value as typeof quality);setZoomed(false);trackInteraction('plant_controls','quality-'+value);
+ }
  function start3D(){
   trackInteraction('plant_mode','3d');setLoadedKey('');setStatus('loading');setSnapshotMessage('');setActive(true);setGeneration(n=>n+1);
  }
@@ -148,7 +184,7 @@ export default function PlantExplorer(){
   try{
    const blob=await viewer.current.snapshot();
    if(!blob)throw Error('snapshot unavailable');
-   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=plant.id+'-3D.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);setSnapshotMessage('已建立 PNG 下載。');
+   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=plant.id+'-3D.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);setSnapshotMessage('已建立 PNG 下載。');trackInteraction('plant_download','png:'+plant.id);
   }catch{setSnapshotMessage('無法儲存視角，請稍後重試，或下載 SVG。');}finally{setSnapshotting(false);}
  }
  function trackDrag(){if(dragTracked.current===key)return;dragTracked.current=key;trackInteraction('plant_controls','drag:'+plant.id);}
@@ -159,8 +195,15 @@ export default function PlantExplorer(){
   <div className="plant-workbench">
    <div className="plant-visual-column">
     <div className="plant-scene" data-state={status} data-dark={dark}
+     onWheelCapture={e=>{if(e.isTrusted&&ready&&e.target instanceof HTMLCanvasElement)zoomGesture.current?.start('wheel');}}
+     onPointerDownCapture={e=>{
+      if(!e.isTrusted||!ready||e.pointerType!=='touch'||!(e.target instanceof HTMLCanvasElement))return;
+      touches.current.add(e.pointerId);if(touches.current.size===2){dragStart.current=null;zoomGesture.current?.start('pinch');}
+     }}
+     onPointerUpCapture={e=>{touches.current.delete(e.pointerId);if(touches.current.size<2)zoomGesture.current?.end('pinch');}}
+     onPointerCancelCapture={e=>{touches.current.delete(e.pointerId);if(touches.current.size<2)zoomGesture.current?.end('pinch');}}
      onPointerDown={e=>{if(ready&&e.target instanceof HTMLCanvasElement)dragStart.current={x:e.clientX,y:e.clientY};}}
-     onPointerMove={e=>{const p=dragStart.current;if(ready&&p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>8){trackDrag();dragStart.current=null;}}}
+     onPointerMove={e=>{const p=dragStart.current;if(ready&&touches.current.size<2&&p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>8){trackDrag();dragStart.current=null;}}}
      onPointerUp={()=>{dragStart.current=null;}} onPointerCancel={()=>{dragStart.current=null;}}>
      <div ref={host} className="plant-canvas-host" style={{opacity:ready?1:0,pointerEvents:ready?undefined:'none'}} hidden={!active||status==='error'} aria-hidden={!ready}/>
      {!ready&&<img className="plant-poster" src={poster} srcSet={mode==='macro'?assetURL('previews/'+plant.id+'-480.webp')+' 480w, '+poster+' 960w':undefined} sizes="(max-width:760px) 100vw, 65vw" alt={plant.name+'｜'+(mode==='macro'?observation.macro:plant.stages[onStage].label)+'的模型預覽'} width={720} height={720} fetchPriority="high" decoding="async"/>}
@@ -183,7 +226,7 @@ export default function PlantExplorer(){
      <button className="plant-primary" onClick={()=>selectMode(mode==='macro'?'whole':'macro')}>{mode==='macro'?'← 回到全株':'近看：'+observation.macro.replace(/^看/,'')+' →'}</button>
     </div>
     <div className="plant-local-tools" aria-label="模型操作">
-     <div className="plant-tools-heading"><h3>視角與縮放</h3>{ready&&!reduced&&<button className="plant-rotate-toggle" aria-pressed={rotating} onClick={()=>setRotating(!rotating)}>{rotating?'停止旋轉':'自動旋轉'}</button>}</div>
+     <div className="plant-tools-heading"><h3>視角與縮放</h3>{ready&&!reduced&&<button className="plant-rotate-toggle" aria-pressed={rotating} onClick={()=>{setRotating(!rotating);trackInteraction('plant_controls',rotating?'rotate-off':'rotate-on');}}>{rotating?'停止旋轉':'自動旋轉'}</button>}</div>
      <div className="plant-view-controls" role="group" aria-label="3D 視角與縮放">
       <div className="plant-view-angles"><button disabled={!ready} onClick={()=>{viewer.current?.view('front');trackInteraction('plant_controls','front');}}>正面</button><button disabled={!ready} onClick={()=>{viewer.current?.view('back');trackInteraction('plant_controls','back');}}>背面</button><button disabled={!ready} onClick={()=>{viewer.current?.view('side');trackInteraction('plant_controls','side');}}>側面</button></div>
       <div className="plant-view-zoom"><button disabled={!ready} aria-label="縮小模型" onClick={()=>{viewer.current?.zoom(1.28);trackInteraction('plant_controls','zoom_out');}}>−</button><button disabled={!ready} aria-label="重置視角" onClick={()=>{viewer.current?.view('front');trackInteraction('plant_controls','reset_view');}}>重置</button><button disabled={!ready} aria-label="放大模型" onClick={()=>{viewer.current?.zoom(.78);trackInteraction('plant_controls','zoom_in');}}>＋</button></div>
@@ -196,7 +239,7 @@ export default function PlantExplorer(){
     <details className="plant-disclosure plant-advanced-disclosure" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}>
      <summary>進階顯示設定</summary>
      <div className="plant-tool-panel">
-      {active?<><div className="plant-advanced-controls" role="group" aria-label="進階顯示設定"><button disabled={!ready} aria-pressed={dark} onClick={()=>setDark(!dark)}>深色背景</button><button disabled={!ready} aria-pressed={wire} onClick={()=>setWire(!wire)}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>setBacklit(!backlit)}>逆光</button></div><label className="plant-quality">模型細節<select value={quality} disabled={!ready} onChange={e=>{setQuality(e.target.value as typeof quality);setZoomed(false);}}><option value="auto">自動（放大時補載）</option><option value="lite">輕量（{mb(base.lite.bytes)}）</option><option value="balanced">細緻（{mb(base.bytes)}）</option>{mode==='macro'&&<option value="detail">精細（{mb(plant.detail.bytes)}）</option>}</select></label><button className="plant-static-button" onClick={stop}>只看圖片（省流量）</button></>:<p>開啟 3D 後可調整顯示方式。</p>}
+      {active?<><div className="plant-advanced-controls" role="group" aria-label="進階顯示設定"><button disabled={!ready} aria-pressed={dark} onClick={()=>{setDark(!dark);trackInteraction('plant_controls',dark?'dark-off':'dark-on');}}>深色背景</button><button disabled={!ready} aria-pressed={wire} onClick={()=>{setWire(!wire);trackInteraction('plant_controls',wire?'wire-off':'wire-on');}}>網格</button><button disabled={!ready} aria-pressed={backlit} onClick={()=>{setBacklit(!backlit);trackInteraction('plant_controls',backlit?'backlight-off':'backlight-on');}}>逆光</button></div><label className="plant-quality">模型細節<select value={quality} disabled={!ready} onChange={e=>selectQuality(e.target.value)}><option value="auto">自動（放大時補載）</option><option value="lite">輕量（{mb(base.lite.bytes)}）</option><option value="balanced">細緻（{mb(base.bytes)}）</option>{mode==='macro'&&<option value="detail">精細（{mb(plant.detail.bytes)}）</option>}</select></label><button className="plant-static-button" onClick={stop}>只看圖片（省流量）</button></>:<p>開啟 3D 後可調整顯示方式。</p>}
      </div>
     </details>
     {!reduced&&<div className="plant-optional-film">

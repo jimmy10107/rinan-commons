@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: node --test analytics-v1/*.test.mjs tests/analytics-controls.test.mjs
+      - run: node --test analytics-v1/*.test.mjs tests/analytics-controls.test.mjs tests/analytics-action-coverage.test.mjs
       - run: node analytics-v1/deploy-ci.mjs
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}

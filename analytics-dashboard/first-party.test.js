@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstPartySource, firstPartyReadiness, validRange, behaviorFilter, previousRange } from './first-party.js';
+import { firstPartySource, firstPartyReadiness, firstPartyReportSource, validRange, behaviorFilter, previousRange } from './first-party.js';
 const env = { VERCEL_ENV: 'production', FIRST_PARTY_API_URL: 'https://rinan-first-party-analytics.fixture.workers.dev' };
 const token = async () => 'private-fixture-token';
 const response = body => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
@@ -98,4 +98,20 @@ test('readiness coalesces requests, exposes only a boolean and expires after one
   const empty = check(); assert.equal(calls, 3);
   resolve({ state: '期間無回傳事件', rows: [] });
   assert.deepEqual(await empty, { ok: true, service: 'first-party-analytics' });
+});
+
+test('live report refreshes current data while coalescing and caching historical comparisons', async () => {
+  let time = 0; const calls = [];
+  const read = firstPartyReportSource(async (from, to, section) => {
+    calls.push({ from, to, section });
+    return { state: '已取得', rows: [{ value: calls.length }], coverage: {} };
+  }, () => time);
+  const filter = { from: '2026-12-13', to: '2026-12-13', section: 'pages', compare: true };
+  await Promise.all([read(filter), read(filter)]);
+  assert.equal(calls.filter(call => call.from === '2026-12-12').length, 1);
+  assert.equal(calls.filter(call => call.from === '2026-12-13').length, 2);
+  time = 59999; await read(filter);
+  assert.equal(calls.filter(call => call.from === '2026-12-12').length, 1);
+  time = 60000; await read(filter);
+  assert.equal(calls.filter(call => call.from === '2026-12-12').length, 2);
 });
