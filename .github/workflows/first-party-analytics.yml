@@ -1,7 +1,7 @@
 name: First-party analytics validation
 on:
   pull_request:
-    paths: ['analytics-v1/**', '.github/workflows/first-party-analytics.yml']
+    paths: ['analytics-v1/**', 'analytics-dashboard/**', 'public/analytics/**', '.github/workflows/first-party-analytics.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,3 +17,7 @@ jobs:
           node-version: 22
       - run: node --check analytics-v1/rinan-tracker.js
       - run: node --test analytics-v1/worker.test.mjs
+
+      - run: node --check public/analytics/track.js
+      - run: node --check analytics-dashboard/server.js
+      - run: node --test analytics-dashboard/first-party.test.js analytics-dashboard/behavior-view.test.js
