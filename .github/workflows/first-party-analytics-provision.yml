@@ -2,7 +2,7 @@ name: Deploy isolated first-party analytics
 on:
   push:
     branches: [main]
-    paths: ['analytics-v1/**', '.github/workflows/first-party-analytics-provision.yml']
+    paths: ['analytics-v1/**', '!analytics-v1/live-canary.mjs', '!analytics-v1/live-canary.test.mjs', '.github/workflows/first-party-analytics-provision.yml']
   workflow_dispatch:
 permissions:
   contents: read
