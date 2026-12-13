@@ -316,7 +316,7 @@
       privacyNotice.className = 'rinan-analytics-notice';
       privacyNotice.setAttribute('aria-label', '網站量測與隱私');
       const text = document.createElement('p');
-      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。';
+      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。另可選擇同意稻站自主網站分析，記錄匿名操作事件，原始紀錄保存90天。';
       const link = document.createElement('a');
       link.href = new URL('../copyright/#website-privacy', scriptUrl);
       link.textContent = '隱私設定';
@@ -347,7 +347,22 @@
       form.elements.analytics.checked = choice?.analytics === true;
       form.elements.marketing.checked = choice?.marketing === true;
     }
-    settings.addEventListener('toggle', () => { if (settings.open) sync(); });
+    const ownLabel = document.createElement('label');
+    const ownInput = document.createElement('input');
+    ownInput.type = 'checkbox';
+    ownInput.name = 'firstParty';
+    ownLabel.append(ownInput, document.createTextNode(' 稻站自主網站分析（匿名操作事件，原始紀錄保存90天）'));
+    form.insertBefore(ownLabel, form.querySelector('div'));
+    function syncOwn() {
+      try { ownInput.checked = !privacySignal() && localStorage.getItem(firstPartyConsentKey) === 'granted'; } catch { ownInput.checked = false; }
+    }
+    function saveOwn(value) {
+      try {
+        localStorage.setItem(firstPartyConsentKey, value && !privacySignal() ? 'granted' : 'denied');
+      } catch {}
+      if (!value) firstPartySession = null;
+    }
+    settings.addEventListener('toggle', () => { if (settings.open) { sync(); syncOwn(); } });
     const accept = form.querySelector('[data-action="accept"]');
     const status = form.querySelector('[role="status"]');
     function persist(value) {
@@ -356,16 +371,19 @@
     }
     form.addEventListener('submit', event => {
       event.preventDefault();
+      saveOwn(ownInput.checked && form.elements.analytics.checked);
       persist({ analytics: form.elements.analytics.checked, marketing: form.elements.marketing.checked });
     });
-    form.querySelector('[data-action="reject"]').addEventListener('click', () => persist({ analytics: false, marketing: false }));
-    accept.addEventListener('click', () => persist({ analytics: true, marketing: true }));
+    form.querySelector('[data-action="reject"]').addEventListener('click', () => { saveOwn(false); persist({ analytics: false, marketing: false }); });
+    accept.addEventListener('click', () => { saveOwn(true); persist({ analytics: true, marketing: true }); });
     if (privacySignal()) {
+      ownInput.disabled = true;
       form.elements.analytics.disabled = form.elements.marketing.disabled = true;
       accept.hidden = true;
       status.textContent = '已依瀏覽器的隱私訊號停用網站分析及行銷衡量。';
     }
     sync();
+    syncOwn();
     return settings;
   }
 
