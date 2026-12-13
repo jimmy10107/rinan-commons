@@ -43,12 +43,12 @@ function setup({ analytics, marketing, path = '/', embedded = false }) {
     document: {
       body, head: new Element('head'), referrer: '', hidden: false,
       createElement: tag => new Element(tag), hasFocus: () => true,
-      addEventListener: (type, listener) => listeners.set(type, listener),
+      addEventListener: (type, listener) => listeners.set(type, [...(listeners.get(type) || []), listener]),
     },
   });
   return {
     ga, meta, forwarded, body, Element, track: (action,id)=>window.RinanAnalytics.track(action,id),
-    click: target => listeners.get('click')({ target }),
+    click: target => { for (const listener of listeners.get('click') || []) listener({ target }); },
   };
 }
 

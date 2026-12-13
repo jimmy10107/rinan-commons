@@ -40,6 +40,9 @@ test('dashboard and Excel require a signed session even when OAuth is configured
   const base = 'http://127.0.0.1:' + server.address().port;
   const visit = (path, options) => fetch(base + path, { redirect: 'manual', ...options });
 
+  const readiness=await visit('/health/first-party');
+  assert.equal(readiness.status,503);
+  assert.deepEqual(await readiness.json(),{ok:false,service:'first-party-analytics'});
   const sourcePage=await visit('/sources');
   assert.equal(sourcePage.status,302);
   assert.equal(sourcePage.headers.get('location'),'/login');

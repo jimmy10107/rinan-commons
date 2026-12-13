@@ -56,3 +56,21 @@ Google Sheets token 交換到 JSON 解析有 20 秒整體等待上限、HTTP 有
 - `/brand-guide/lesson/01/`–`24/` 為新公開課堂頁面；前端、Apps Script、私有 BigQuery 報表同步允許，超範圍 lesson ID 排除。未完成實際發布與 GA4 收集驗證。
 - Cloudflare 原始文件：https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/ 、https://developers.cloudflare.com/d1/observability/metrics-analytics/ 。本版測試僅使用 mock response，不宣稱已接通 Cloudflare 帳戶。
 
+
+## 官網自主行為分析
+
+`/behavior` 使用專用 Cloudflare Worker/D1 的第一方事件，不依賴 GA4。進站自動收集的公開頁面及退出機制由官網 SDK 控制；儀表板只能讀固定彙總報表，不接收逐筆身分或任意 SQL。
+
+正式環境設定 `FIRST_PARTY_API_URL` 為已驗證的 `https://rinan-first-party-analytics.<Cloudflare子網域>.workers.dev`（或 `https://collect.rinancommons.com`）。伺服器使用 `@vercel/oidc` 取得目前請求的短效工作負載權杖，收集服務驗證發行者、audience、專案、團隊及 production 身分。瀏覽器不會接觸權杖；不需要把 Cloudflare 帳號 Token 存入此服務。Preview 不會讀正式資料。
+
+分析項目包括每日趨勢、頁面熱度、點擊熱區、功能互動、閱讀深度、頁面轉移、行為流程、載入速度、視窗尺寸、資料狀態。地圖、書籍及植物流程只依同日工作階段中的正確事件順序計數；不推論實際到訪、借閱或交易成功。
+
+日期範圍最多31日，預設含今日的最近7日；另提供今天及近7／14／30個完整日捷徑。今日明列未結束。前期比較採相同日數，只有前期起點晚於首次收集、本期已結束、未截斷且前期大於零時才呈現變動率。這是已收到事件量的比較，不保證涵蓋所有操作或服務完整在線。工作階段跨日相加稱為工作階段日合計，不當成不重複訪客。
+
+`/behavior/export.xlsx` 及 `/behavior/export.csv` 共用畫面日期、項目及比較條件。Excel 包含本期明細、條件／資料來源／保存範圍，勾選比較時另有前期明細及比較。CSV 包含同樣的區段，採 UTF-8 BOM 並跳脫試算表公式字首。結果超過500組時，畫面與檔案均標示部分結果；資料來源未設定、驗證失敗或逾時不會產生看似零流量的檔案。未登入的兩個下載路徑回401，其他頁面導回登入。
+
+`/sources` 同時呈現自主資料來源的即時讀取狀態。首次收到、最後收到與最近彙總分開顯示；原始事件90日、每日彙總730日由收集服務回傳的設定為準。沒有事件的日期不補零，也不從最後事件時間自行判定網站中斷。
+
+驗證：`npm test` 包含 OIDC request 模擬、固定報表篩選、回應欄位白名單、超時、拒絕授權、私有頁面與Excel／CSV存取、圖表缺值、順序流程及前期比較。這些本機測試不代表正式 D1 已有真實訪客資料；部署驗收仍需核對 Worker 與 production dashboard。
+
+`/health/first-party` 為公開的最小服務就緒檢查。它透過正式工作負載身分執行當日固定彙總查詢，只回傳 `{ok, service}`；不回傳事件量、日期、來源 ID、錯誤細節或憑證。成功快取60秒、失敗快取5秒，併發請求共用一次檢查。此就緒檢查可驗證儀表板到收集服務的權限與查詢通道，不能代替真人追蹤端驗收。

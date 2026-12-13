@@ -1,0 +1,35 @@
+name: Deploy isolated first-party analytics
+on:
+  push:
+    branches: [main]
+    paths: ['analytics-v1/**', '.github/workflows/first-party-analytics-provision.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rinan-first-party-analytics
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.repository == 'jimmy10107/rinan-commons' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test analytics-v1/*.test.mjs tests/analytics-controls.test.mjs
+      - run: node analytics-v1/deploy-ci.mjs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-party-analytics-deployment
+          path: analytics-v1/deployment-result.json
+          retention-days: 30
