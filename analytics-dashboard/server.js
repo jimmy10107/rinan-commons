@@ -12,6 +12,7 @@ import { withDeadline } from './source-timeout.js';
 import { monitorNav, monitorReportSheets } from './monitor.js';
 import { firstPartySource, firstPartyReadiness, firstPartyReportSource, behaviorFilter, sectionDefinitions, labels as firstPartyLabels, sourceAvailable, shiftDate, taipeiDate } from './first-party.js';
 import { renderBehaviorChart, behaviorTableRows, behaviorMetadata, renderCoverage, sectionNotes, comparisonRows, exportCsv } from './behavior-view.js';
+import { renderVisualOverview, overviewSections } from './behavior-overview.js';
 
 const env = process.env;
 const origin = 'https://analytics.rinancommons.com';
@@ -144,7 +145,7 @@ app.get('/health/first-party', async (req, res) => {
 app.use(async (req, res, next) => {
   const user = await verify(req, hostCookie, 'session');
   if (!user || !allowed.has(user.email)) {
-    if (req.path === '/behavior/refresh') return res.status(401).json({ ok: false, state: '需要重新登入' });
+    if (['/behavior/refresh','/behavior/overview/refresh'].includes(req.path)) return res.status(401).json({ ok: false, state: '需要重新登入' });
     return ['/export.xlsx', '/integrations/export.xlsx', '/reports/export.xlsx', '/behavior/export.xlsx', '/behavior/export.csv'].includes(req.path) ? res.sendStatus(401) : res.redirect('/login');
   }
   res.locals.user = user;
@@ -186,6 +187,42 @@ function renderFirstPartyReport(result, filter, prior, today = taipeiDate()) {
     + (result.truncated ? '<p class="fp-warning">回傳前500組；圖表、合計及匯出均為部分結果。請縮小日期範圍。</p>' : '') + '</section>'
     + compare + renderCoverage(result);
 }
+
+// The default behavior entry is an integrated visual overview. Detailed sections remain
+// at /behavior?section=trend|pages|features|funnels|... and use the same protected reader.
+app.get(['/behavior','/behavior/overview/refresh'],async(req,res,next)=>{
+  const isRefresh=req.path==='/behavior/overview/refresh';
+  if(!isRefresh&&req.query.section!==undefined)return next();
+  const filter=behaviorFilter({...req.query,section:'trend'});
+  if(!filter)return isRefresh?res.status(400).json({ok:false,state:'篩選條件無效'}):
+    res.status(400).send(detailLayout('篩選錯誤','<p>請選擇31日以內的有效日期。</p><a href="/behavior">回視覺總覽</a>','behavior'));
+  const results=await Promise.all(overviewSections.map(section=>
+    Promise.resolve().then(()=>readFirstParty(filter.from,filter.to,section)).catch(()=>({state:'查詢逾時或失敗',rows:[],coverage:{}}))));
+  const reports=Object.fromEntries(overviewSections.map((section,i)=>[section,results[i]]));
+  const complete=results.every(sourceAvailable),some=results.some(sourceAvailable);
+  const today=taipeiDate();
+  const lastEventAt=reports.trend?.coverage?.last_event_at || results.find(r=>r.coverage?.last_event_at)?.coverage.last_event_at || null;
+  const html=renderVisualOverview(reports,filter);
+  const readAt=complete?new Date().toISOString():null;
+  if(isRefresh){
+    if(!complete)return res.status(503).json({ok:false,state:'總覽部分資料暫不可用'});
+    return res.json({ok:true,html,read_at:readAt,last_event_at:lastEventAt,live_enabled:filter.to===today});
+  }
+  const params=new URLSearchParams({from:filter.from,to:filter.to});
+  const dateTime=value=>value?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'short',timeStyle:'medium'}).format(new Date(value)):'尚未取得';
+  const shortcuts=[['今天',today,today],['近7日',shiftDate(today,-6),today],['近14日',shiftDate(today,-13),today]]
+    .map(([label,from,to])=>'<a href="/behavior?'+new URLSearchParams({from,to})+'">'+label+'</a>').join('');
+  const detailLinks=['trend','pages','heat','features','funnels','scroll','transitions','performance','viewport','quality']
+    .map(section=>'<a href="/behavior?'+new URLSearchParams({...Object.fromEntries(params),section})+'">'+escape(sectionDefinitions[section].label)+'</a>').join('');
+  const body='<header class="fp-v-header"><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>行為視覺化總覽</h1><p class="muted">從頁面進入、功能操作到行為流程，顯示真正已收到的事件。</p></div><a class="button" href="/integrations">跨平台總覽</a></header>'
+    +'<div class="fp-shortcuts">'+shortcuts+'</div>'
+    +'<form class="filters fp-v-filter" action="/behavior" method="get"><label>起日<input type="date" name="from" required max="'+today+'" value="'+escape(filter.from)+'"></label><label>迄日<input type="date" name="to" required max="'+today+'" value="'+escape(filter.to)+'"></label><button type="submit">更新期間</button></form>'
+    +'<nav class="fp-v-subnav" aria-label="各項行為分析">'+detailLinks+'</nav>'
+    +'<aside id="fp-refresh" class="fp-refresh" data-refresh-url="/behavior/overview/refresh?'+escape(params)+'" data-live-enabled="'+(filter.to===today?'true':'false')+'" data-refresh-interval="15000"><div class="fp-refresh-actions"><p id="fp-refresh-status" role="status" aria-live="polite">'+(complete?'顯示最近一次查詢結果':'部分來源暫不可用；請查看下方狀態')+'</p><div class="nav-actions"><button id="fp-refresh-now" type="button" hidden>立即更新</button><button id="fp-refresh-toggle" class="fp-secondary" type="button" hidden>暫停自動更新</button><a id="fp-refresh-login" class="button" href="/login" hidden>重新登入</a></div></div><dl class="fp-refresh-times"><div><dt>完整報表查詢時間</dt><dd><time id="fp-read-at" datetime="'+escape(readAt||'')+'">'+escape(dateTime(readAt))+'</time></dd></div><div><dt>全站最後收到事件</dt><dd><time id="fp-event-at" datetime="'+escape(lastEventAt||'')+'">'+escape(dateTime(lastEventAt))+'</time></dd></div></dl><p class="muted">含今天時每15秒嘗試更新總覽；詳細單一分析為每5秒。網路或事件收集可能延遲。</p></aside>'
+    +'<div id="fp-live-report">'+html+'</div>'
+    +'<footer class="fp-footer"><p>這是自主收集的事件與同日工作階段統計，並非真人訪客數；任何空值都不能填入模擬數據。</p></footer><script type="module" src="/behavior-refresh.js"></script>';
+  res.status(some?200:503).send(detailLayout('行為視覺化總覽',body,'behavior'));
+});
 
 app.get(['/behavior', '/behavior/refresh', '/behavior/export.xlsx', '/behavior/export.csv'], async (req, res) => {
   const filter = behaviorFilter(req.query);
