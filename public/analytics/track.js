@@ -16,7 +16,7 @@
   // An empty website pixel ID keeps Meta disabled for every consent choice.
   const pixelId = '';
   const actions = new Set([
-    'book_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place',
+    'book_open', 'book_borrow_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place',
     'map_route', 'map_filter', 'map_search', 'map_toggle', 'plant_model', 'plant_stage',
     'plant_mode', 'plant_controls', 'plant_model_ready', 'plant_download', 'event_tab', 'quiz_open', 'quiz_answer', 'quiz_complete',
     'quiz_line_open', 'wall_mode', 'game_action', 'talk_navigation',
@@ -143,73 +143,205 @@
     window.fbq('init', pixelId);
     load('https://connect.facebook.net/en_US/fbevents.js');
   }
-  // Independent first-party sink. Empty endpoint keeps collection disabled.
-  const firstPartyEndpoint = '';
+  // First-party collection is configured independently from GA and marketing consent.
+  // Only the public endpoint is delivered here; database and dashboard credentials stay server-side.
+  let firstPartyEndpoint = '';
   const firstPartyConsentKey = 'rinan-first-party-consent-v1';
-  let firstPartySession = null;
+  const firstPartySessionKey = 'rinan-first-party-session-v1';
+  const sessionIdleMs = 30 * 60 * 1000;
+  const sessionMaxMs = 24 * 60 * 60 * 1000;
+  let ownVisit = null;
   let ownPage = '';
-  let ownSince = 0;
-  let ownSequence = 0;
-  let ownLast = 0;
-  function ownAllowed(path = pathFor(location.pathname)) {
+  let ownSince = null;
+  let ownLoadRecorded = false;
+  let ownQueue = [];
+  let ownDelivery = null;
+  let ownRetry = null;
+  let ownGeneration = 0;
+  const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+
+  function ownPermitted(path = pathFor(location.pathname)) {
+    if (privacySignal() || !allowed(path) || path === '/library/') return false;
     try {
-      if (!firstPartyEndpoint || privacySignal() || !allowed(path) || path === '/library/') return false;
       const preference = localStorage.getItem(firstPartyConsentKey);
       if (preference === 'denied') return false;
       if (preference === 'granted') return true;
-      // Preserve any previously explicit analytics refusal; never override it.
+      // Preserve an existing refusal until the visitor explicitly changes that preference.
       return choice?.analytics !== false;
     } catch { return false; }
   }
+  function ownAllowed(path = pathFor(location.pathname)) {
+    return Boolean(firstPartyEndpoint) && ownPermitted(path);
+  }
+  function clearOwn() {
+    ownSince = null;
+    ownPage = '';
+    ownVisit = null;
+    ownQueue = [];
+    ownGeneration++;
+    if (ownRetry) clearTimeout(ownRetry);
+    ownRetry = null;
+    ownDelivery?.abort();
+    ownDelivery = null;
+    try { sessionStorage.removeItem(firstPartySessionKey); } catch {}
+  }
+  function visitExpired(visit, now = Date.now()) {
+    return !visit || now < visit.lastActivity || now - visit.lastActivity >= sessionIdleMs
+      || now - visit.started >= sessionMaxMs;
+  }
+  function readVisit() {
+    try {
+      const visit = JSON.parse(sessionStorage.getItem(firstPartySessionKey));
+      if (visit && uuid.test(visit.id) && Number.isSafeInteger(visit.sequence) && visit.sequence >= 0
+        && visit.sequence < 99999 && Number.isFinite(visit.started) && Number.isFinite(visit.lastActivity)
+        && visit.started <= visit.lastActivity && !visitExpired(visit)) return visit;
+    } catch {}
+    return null;
+  }
+  function saveVisit() {
+    try { sessionStorage.setItem(firstPartySessionKey, JSON.stringify(ownVisit)); } catch {}
+  }
+  function startVisit() {
+    const now = Date.now();
+    ownVisit = readVisit() || { id: crypto.randomUUID(), sequence: 0, started: now, lastActivity: now };
+    ownVisit.lastActivity = now;
+    saveVisit();
+  }
+  function viewport() { return innerWidth < 640 ? 'small' : innerWidth < 1024 ? 'medium' : 'large'; }
+  function sourceCategory() {
+    if (!document.referrer) return 'direct';
+    try {
+      const host = new URL(document.referrer).hostname;
+      if (owner.includes(host)) return 'internal';
+      if (/(^|\.)(google\.[a-z.]+|bing\.com|search\.yahoo\.com|duckduckgo\.com)$/.test(host)) return 'search';
+      if (/(^|\.)(facebook\.com|instagram\.com|threads\.(net|com)|line\.me|t\.co)$/.test(host)) return 'social';
+      return 'referral';
+    } catch { return 'direct'; }
+  }
   function ownFlush() {
-    if (!ownSince) return;
+    if (ownSince === null) return;
     const elapsed = Math.round(performance.now() - ownSince);
-    ownSince = 0;
-    if (elapsed > 0 && ownAllowed(ownPage)) firstPartySend('rinan_page_engagement',{rinan_active_ms:elapsed},ownPage);
+    ownSince = null;
+    // Heartbeats never extend a visit. Stop measuring after 30 minutes without user activity.
+    if (elapsed > 0 && ownAllowed(ownPage) && !visitExpired(ownVisit)) {
+      firstPartySend('rinan_page_engagement', { rinan_active_ms: Math.min(elapsed, 30000) }, ownPage);
+    }
   }
   function ownForeground() {
-    if (!ownSince && ownAllowed() && ownPage && !document.hidden && document.hasFocus()) ownSince = performance.now();
+    if (ownSince === null && ownAllowed() && ownPage && !document.hidden && document.hasFocus()
+      && !visitExpired(ownVisit)) ownSince = performance.now();
   }
   function ownNavigate(path) {
-    if (!ownAllowed(path)) { ownSince=0; ownPage=''; firstPartySession=null; ownSequence=0; ownLast=0; return; }
-    if (ownPage !== path) { ownFlush(); ownPage=path; depths=new Set(); firstPartySend('page_view',{},path); firstPartySend('rinan_device',{viewport:innerWidth<640?'small':innerWidth<1024?'medium':'large'},path); }
+    if (!ownAllowed(path)) {
+      if (!ownPermitted(path)) clearOwn();
+      return;
+    }
+    const expired = visitExpired(ownVisit);
+    if (ownPage !== path || expired) {
+      ownFlush();
+      if (expired) startVisit();
+      ownVisit.lastActivity = Date.now();
+      saveVisit();
+      ownPage = path;
+      depths = new Set();
+      firstPartySend('page_view', { source: ownVisit.sequence ? 'internal' : sourceCategory() }, path);
+      firstPartySend('rinan_device', { viewport: viewport() }, path);
+    }
     ownForeground();
+  }
+  function ownActivity() {
+    if (!ownAllowed()) return;
+    if (visitExpired(ownVisit)) ownNavigate(pathFor(location.pathname));
+    if (ownVisit) { ownVisit.lastActivity = Date.now(); saveVisit(); }
+    ownForeground();
+  }
+  function requestFor(entry, signal) {
+    return fetch(firstPartyEndpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      body: entry.body, ...(signal ? { signal } : {}),
+    });
+  }
+  function deliverOwn() {
+    if (ownDelivery || ownRetry || !ownQueue.length || !ownAllowed()) return;
+    const entry = ownQueue[0];
+    if (Date.now() - entry.created > 90000) { ownQueue.shift(); deliverOwn(); return; }
+    const generation = ownGeneration;
+    const controller = new AbortController();
+    ownDelivery = controller;
+    const deadline = setTimeout(() => controller.abort(), 10000);
+    entry.attempts++;
+    let retry = false;
+    let retryMs = 2000 * entry.attempts;
+    Promise.resolve().then(() => requestFor(entry, controller.signal)).then(response => {
+      retry = response.status === 408 || response.status === 429 || response.status >= 500;
+      if (response.status === 429) retryMs = Math.min(60000, Math.max(2000, Number(response.headers?.get('Retry-After')) * 1000 || 10000));
+    }).catch(() => { retry = true; }).finally(() => {
+      clearTimeout(deadline);
+      if (generation !== ownGeneration) return;
+      ownDelivery = null;
+      if (ownQueue[0] !== entry) return;
+      if (!ownAllowed()) { clearOwn(); return; }
+      if (retry && entry.attempts < 3) {
+        ownRetry = setTimeout(() => { ownRetry = null; deliverOwn(); }, retryMs);
+      } else { ownQueue.shift(); deliverOwn(); }
+    });
+  }
+  function flushOwnDelivery() {
+    if (!ownAllowed()) return;
+    // Each request stays under 4 KiB. Reusing IDs makes an in-flight resend idempotent.
+    const pending = ownQueue.splice(0, 12);
+    ownGeneration++;
+    ownDelivery = null;
+    if (ownRetry) clearTimeout(ownRetry);
+    ownRetry = null;
+    for (const entry of pending) requestFor(entry).catch(() => {});
   }
   function firstPartySend(name, params, surface = pathFor(location.pathname)) {
     try {
-      if (!ownAllowed(surface)) {
-        firstPartySession = null;
-        return;
-      }
-      const endpoint = new URL(firstPartyEndpoint);
-      if (endpoint.protocol !== 'https:' || endpoint.pathname !== '/events') return;
+      if (!ownAllowed(surface) || !ownAllowed() || visitExpired(ownVisit)) return;
       const fixed = {
-        page_view:'page_view', rinan_page_engagement:'engagement',
-        rinan_control_click:'button_click', rinan_scroll:'scroll_depth',
-        rinan_video:'video_progress', rinan_navigation:'navigation_click',
-        rinan_download:'download_click', rinan_outbound:'outbound_click',
-        rinan_section:'section_view', rinan_heat:'click_heat', rinan_performance:'performance', rinan_device:'device_class'
+        page_view: 'page_view', rinan_page_engagement: 'engagement',
+        rinan_control_click: 'button_click', rinan_scroll: 'scroll_depth',
+        rinan_video: 'video_progress', rinan_navigation: 'navigation_click',
+        rinan_download: 'download_click', rinan_outbound: 'outbound_click',
+        rinan_section: 'section_view', rinan_heat: 'click_heat',
+        rinan_performance: 'performance', rinan_device: 'device_class',
       };
       const action = name.startsWith('rinan_') ? name.slice(6) : '';
       const event = fixed[name] || (actions.has(action) ? 'feature_interaction' : '');
-      if (!event) return;
+      if (!event || ownQueue.length >= 50) return;
       const properties = {};
       if (actions.has(action)) properties.action = action;
-      if (typeof params.rinan_item === 'string' && /^[a-z0-9_-]{1,64}$/i.test(params.rinan_item))
-        properties.target = params.rinan_item;
-      if ([25,50,75,90].includes(params.rinan_depth)) properties.depth = params.rinan_depth;
-      if (Number.isInteger(params.rinan_active_ms)) properties.duration_ms = Math.min(86400000, Math.max(0,params.rinan_active_ms));
-      for (const k of ['grid_x','grid_y']) if(Number.isInteger(params[k]) && params[k]>=0 && params[k]<10) properties[k]=params[k];
-      if (['small','medium','large'].includes(params.viewport)) properties.viewport=params.viewport;
-      if (['fast','moderate','slow'].includes(params.load_band)) properties.load_band=params.load_band;
-      const now = Date.now();
-      if (!firstPartySession || now-ownLast>1800000) { firstPartySession=crypto.randomUUID(); ownSequence=0; }
-      ownLast=now;
-      properties.sequence=++ownSequence;
-      fetch(endpoint.href, {method:'POST',headers:{'Content-Type':'application/json'},
-        credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
-        body:JSON.stringify({id:crypto.randomUUID(),session:firstPartySession,event,page:surface,properties})}).catch(()=>{});
-    } catch { /* Fail closed; never interrupt the website or GA. */ }
+      if (typeof params.rinan_item === 'string' && /^[a-z0-9_-]{1,64}$/i.test(params.rinan_item)) properties.target = params.rinan_item;
+      if ([25, 50, 75, 90].includes(params.rinan_depth)) properties.depth = params.rinan_depth;
+      if (Number.isInteger(params.rinan_active_ms)) properties.duration_ms = Math.min(30000, Math.max(0, params.rinan_active_ms));
+      for (const k of ['grid_x', 'grid_y']) if (Number.isInteger(params[k]) && params[k] >= 0 && params[k] < 10) properties[k] = params[k];
+      if (['small', 'medium', 'large'].includes(params.viewport)) properties.viewport = params.viewport;
+      if (['fast', 'moderate', 'slow'].includes(params.load_band)) properties.load_band = params.load_band;
+      if (['direct', 'search', 'social', 'referral', 'internal'].includes(params.source)) properties.source = params.source;
+      if (ownVisit.sequence >= 99999) { ownVisit = null; ownNavigate(surface); return; }
+      properties.sequence = ++ownVisit.sequence;
+      saveVisit();
+      const payload = { id: crypto.randomUUID(), session: ownVisit.id, event, page: surface, properties };
+      ownQueue.push({ body: JSON.stringify(payload), created: Date.now(), attempts: 0 });
+      deliverOwn();
+    } catch { /* Analytics must never interrupt the website. */ }
+  }
+  async function configureOwn() {
+    if (!ownPermitted()) return;
+    try {
+      const configUrl = new URL('config.json', scriptUrl);
+      if (configUrl.origin !== location.origin) return;
+      const response = await fetch(configUrl.href, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' });
+      if (!response.ok) return;
+      const config = await response.json();
+      if (config.enabled !== true || typeof config.endpoint !== 'string'
+        || !/^https:\/\/rinan-first-party-analytics\.[a-z0-9-]+\.workers\.dev\/events$/.test(config.endpoint)) return;
+      firstPartyEndpoint = config.endpoint;
+      page();
+      if (document.readyState === 'complete') recordLoad();
+    } catch { /* A missing config leaves collection off without affecting navigation. */ }
   }
   function send(name, params = {}) {
     if (name !== 'page_view' && name !== 'rinan_page_engagement') firstPartySend(name, params);
@@ -271,6 +403,7 @@
   }
   function track(action, id) {
     if (!actions.has(action)) return;
+    ownActivity();
     // Plant-specific composite IDs come from fixed model/action names, not user input.
     const safeId = typeof id === 'string' && action.startsWith('plant_')
       && /^[a-z0-9_-]+(?::[a-z0-9_-]+){1,2}$/i.test(id) ? id.replaceAll(':', '-') : id;
@@ -312,6 +445,7 @@
 
   function recordControl(id, surface) {
     if (!/^[a-z0-9_-]{1,64}$/i.test(id || '') || !allowed(surface)) return;
+    ownActivity();
     send('rinan_control_click', { rinan_item: id, rinan_target: surface });
     if (metaStarted && metaAllowed(pathFor(location.pathname)) && metaAllowed(surface)) {
       window.fbq('trackSingleCustom', pixelId, 'RinanControlClick', { control_id: id, surface });
@@ -350,7 +484,7 @@
       privacyNotice.className = 'rinan-analytics-notice';
       privacyNotice.setAttribute('aria-label', '網站量測與隱私');
       const text = document.createElement('p');
-      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。稻站自主網站分析於啟用後預設記錄公開頁面操作與短期工作階段，原始紀錄保存90天，可於隱私設定停用；既有拒絕及瀏覽器隱私訊號仍有效。';
+      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。稻站自主網站分析於公開頁面記錄操作、載入速度與短期瀏覽路徑；原始紀錄保存 90 天，可於隱私設定停用。既有拒絕及瀏覽器隱私訊號仍有效。';
       const link = document.createElement('a');
       link.href = new URL('../copyright/#website-privacy', scriptUrl);
       link.textContent = '隱私設定';
@@ -394,7 +528,8 @@
       try {
         localStorage.setItem(firstPartyConsentKey, value && !privacySignal() ? 'granted' : 'denied');
       } catch {}
-      if (!value) { firstPartySession = null; ownSince=0; ownPage=''; ownSequence=0; ownLast=0; }
+      if (!value || privacySignal()) clearOwn();
+      else if (!firstPartyEndpoint) configureOwn();
     }
     settings.addEventListener('toggle', () => { if (settings.open) { sync(); syncOwn(); } });
     const accept = form.querySelector('[data-action="accept"]');
@@ -424,24 +559,29 @@
   window.RinanAnalytics = Object.freeze({ track, page, recordControl });
   function handleVisibility() { if (document.hidden) flush(); else foreground(); }
   addEventListener('rinan:page', page);
-  addEventListener('pagehide', () => { flush(); ownFlush(); });
-  addEventListener('pageshow', event => { if (event.persisted) { choice = readChoice(); page(); foreground(); } });
+  addEventListener('pagehide', () => { flush(); ownFlush(); flushOwnDelivery(); });
+  addEventListener('pageshow', event => { if (event.persisted) { choice = readChoice(); ownPage = ''; page(); foreground(); deliverOwn(); } });
   addEventListener('storage', event => {
-    if (event.key === firstPartyConsentKey) { page(); return; }
+    if (event.key === firstPartyConsentKey || event.key === null) { if (!ownPermitted()) clearOwn(); page(); return; }
     if (event.key !== key) return;
     const next = readChoice();
-    if ((choice?.analytics && !next?.analytics) || (choice?.marketing && !next?.marketing)) {
+    const revoked = (choice?.analytics && !next?.analytics) || (choice?.marketing && !next?.marketing);
+    choice = next;
+    if (!ownPermitted()) clearOwn();
+    if (revoked) {
       if (!next?.analytics) window['ga-disable-' + gaId] = true;
       if (metaStarted && !next?.marketing) window.fbq('consent', 'revoke');
       location.reload();
-    } else { choice = next; page(); }
+    } else { page(); }
   });
-  addEventListener('focus', () => { foreground(); ownForeground(); });
+  addEventListener('focus', () => { foreground(); ownActivity(); ownForeground(); });
   addEventListener('blur', () => { flush(); ownFlush(); });
   document.addEventListener('visibilitychange', () => { handleVisibility(); if(document.hidden) ownFlush(); else ownForeground(); });
   setInterval(() => { flush(); foreground(); ownFlush(); ownForeground(); }, 30000);
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, event => { if (event.isTrusted) ownActivity(); }, { passive: true });
 
-  addEventListener('scroll', () => {
+  addEventListener('scroll', event => {
+    if (event?.isTrusted) ownActivity();
     if (scrollQueued || (!choice?.analytics && !ownAllowed()) || document.hidden) return;
     scrollQueued = true;
     requestAnimationFrame(() => {
@@ -460,14 +600,14 @@
 
   const videoProgress = new WeakMap();
   document.addEventListener('play', event => {
-    if ((choice?.analytics || ownAllowed()) && event.target instanceof HTMLVideoElement && !videoProgress.has(event.target)) {
+    if ((choice?.analytics || ownAllowed()) && event.target instanceof HTMLVideoElement && !event.target.closest('[data-rinan-private]') && !videoProgress.has(event.target)) {
       videoProgress.set(event.target, new Set());
       send('rinan_video', { rinan_item: 'start' });
     }
   }, true);
   document.addEventListener('timeupdate', event => {
     const video = event.target;
-    if ((!choice?.analytics && !ownAllowed()) || !(video instanceof HTMLVideoElement) || !Number.isFinite(video.duration) || !video.duration) return;
+    if ((!choice?.analytics && !ownAllowed()) || !(video instanceof HTMLVideoElement) || video.closest('[data-rinan-private]') || !Number.isFinite(video.duration) || !video.duration) return;
     const seen = videoProgress.get(video);
     if (!seen) return;
     for (const step of [25, 50, 75]) {
@@ -478,15 +618,16 @@
     }
   }, true);
   document.addEventListener('ended', event => {
-    if (choice?.analytics && event.target instanceof HTMLVideoElement) {
+    if ((choice?.analytics || ownAllowed()) && event.target instanceof HTMLVideoElement && !event.target.closest('[data-rinan-private]')) {
       send('rinan_video', { rinan_item: 'complete' });
       videoProgress.delete(event.target);
     }
   }, true);
   document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('.rinan-analytics-notice,.rinan-analytics-preferences,[data-rinan-private]')) return;
     const control = clickedControl(event);
     if (control) recordControl(...control);
-    const target = event.target instanceof Element ? event.target : null;
     const mark = target?.closest('[data-rinan-action]');
     if (mark) track(mark.dataset.rinanAction, mark.dataset.rinanItem);
     const anchor = target?.closest('a[href]');
@@ -528,12 +669,14 @@
     firstPartySend('rinan_heat',{grid_x:x,grid_y:y,viewport:innerWidth<640?'small':innerWidth<1024?'medium':'large'});
   },true);
   function recordLoad() {
-    if (!ownAllowed()) return;
+    if (!ownAllowed() || ownLoadRecorded) return;
     const nav=performance.getEntriesByType('navigation')[0];
     if (!nav || !Number.isFinite(nav.duration) || nav.duration<=0) return;
+    ownLoadRecorded = true;
     firstPartySend('rinan_performance',{load_band:nav.duration<1500?'fast':nav.duration<4000?'moderate':'slow'});
   }
   if(document.readyState==='complete') setTimeout(recordLoad,0);
   else addEventListener('load',()=>setTimeout(recordLoad,0),{once:true});
   page();
+  configureOwn();
 })();

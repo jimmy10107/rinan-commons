@@ -98,7 +98,7 @@ test('copyright notice and working footer links appear on all published pages', 
   const map = readFileSync(path.join(root, 'maps/index.html'), 'utf8');
   assert.match(map, /https:\/\/www\.rinancommons\.com\/copyright\//);
   assert.match(sitemap, /https:\/\/www\.rinancommons\.com\/copyright\//);
-  for (const phrase of ['本網站所刊載之文字、照片、影像、插圖、地圖、版面設計與標誌', '權利歸原權利人所有', '未經書面同意', '新聞報導、教學、評論', '活動資訊以官方公告為準', '最後更新：2026 年 10 月']) assert.ok(notice.includes(phrase), phrase);
+  for (const phrase of ['本網站所刊載之文字、照片、影像、插圖、地圖、版面設計與標誌', '權利歸原權利人所有', '未經書面同意', '新聞報導、教學、評論', '活動資訊以官方公告為準', '最後更新：2026 年 12 月 13 日']) assert.ok(notice.includes(phrase), phrase);
   assert.match(notice, /href="mailto:rinancommons@gmail\.com"/);
 });
 test('internal links and images resolve inside the GitHub Pages base path', () => {
