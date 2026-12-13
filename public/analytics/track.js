@@ -147,10 +147,37 @@
   const firstPartyEndpoint = '';
   const firstPartyConsentKey = 'rinan-first-party-consent-v1';
   let firstPartySession = null;
-  function firstPartySend(name, params) {
+  let ownPage = '';
+  let ownSince = 0;
+  let ownSequence = 0;
+  let ownLast = 0;
+  function ownAllowed(path = pathFor(location.pathname)) {
     try {
-      if (!firstPartyEndpoint || !choice?.analytics || privacySignal() ||
-          localStorage.getItem(firstPartyConsentKey) !== 'granted' || !allowed(gaPage)) {
+      if (!firstPartyEndpoint || privacySignal() || !allowed(path) || path === '/library/') return false;
+      const preference = localStorage.getItem(firstPartyConsentKey);
+      if (preference === 'denied') return false;
+      if (preference === 'granted') return true;
+      // Preserve any previously explicit analytics refusal; never override it.
+      return choice?.analytics !== false;
+    } catch { return false; }
+  }
+  function ownFlush() {
+    if (!ownSince) return;
+    const elapsed = Math.round(performance.now() - ownSince);
+    ownSince = 0;
+    if (elapsed > 0 && ownAllowed(ownPage)) firstPartySend('rinan_page_engagement',{rinan_active_ms:elapsed},ownPage);
+  }
+  function ownForeground() {
+    if (!ownSince && ownAllowed() && ownPage && !document.hidden && document.hasFocus()) ownSince = performance.now();
+  }
+  function ownNavigate(path) {
+    if (!ownAllowed(path)) { ownSince=0; ownPage=''; firstPartySession=null; ownSequence=0; ownLast=0; return; }
+    if (ownPage !== path) { ownFlush(); ownPage=path; depths=new Set(); firstPartySend('page_view',{},path); }
+    ownForeground();
+  }
+  function firstPartySend(name, params, surface = pathFor(location.pathname)) {
+    try {
+      if (!ownAllowed(surface)) {
         firstPartySession = null;
         return;
       }
@@ -172,15 +199,18 @@
         properties.target = params.rinan_item;
       if ([25,50,75,90].includes(params.rinan_depth)) properties.depth = params.rinan_depth;
       if (Number.isInteger(params.rinan_active_ms)) properties.duration_ms = Math.min(86400000, Math.max(0,params.rinan_active_ms));
-      if (!firstPartySession) firstPartySession = crypto.randomUUID();
+      const now = Date.now();
+      if (!firstPartySession || now-ownLast>1800000) { firstPartySession=crypto.randomUUID(); ownSequence=0; }
+      ownLast=now;
+      properties.sequence=++ownSequence;
       fetch(endpoint.href, {method:'POST',headers:{'Content-Type':'application/json'},
         credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
-        body:JSON.stringify({id:crypto.randomUUID(),session:firstPartySession,event,page:gaPage,properties})}).catch(()=>{});
+        body:JSON.stringify({id:crypto.randomUUID(),session:firstPartySession,event,page:surface,properties})}).catch(()=>{});
     } catch { /* Fail closed; never interrupt the website or GA. */ }
   }
   function send(name, params = {}) {
+    if (name !== 'page_view' && name !== 'rinan_page_engagement') firstPartySend(name, params);
     if (!gaStarted || !choice?.analytics || !gaPage || !allowed(pathFor(location.pathname))) return;
-    firstPartySend(name, params);
     const now = Date.now();
     window.gtag('event', name, {
       send_to: gaId, page_location: location.origin + gaPage,
@@ -205,6 +235,7 @@
   }
   function page() {
     const path = pathFor(location.pathname);
+    ownNavigate(path);
     if (!allowed(path)) {
       flush();
       gaPage = metaPage = previousPage = '';
@@ -316,7 +347,7 @@
       privacyNotice.className = 'rinan-analytics-notice';
       privacyNotice.setAttribute('aria-label', '網站量測與隱私');
       const text = document.createElement('p');
-      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。另可選擇同意稻站自主網站分析，記錄匿名操作事件，原始紀錄保存90天。';
+      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。稻站自主網站分析於啟用後預設記錄公開頁面操作與短期工作階段，原始紀錄保存90天，可於隱私設定停用；既有拒絕及瀏覽器隱私訊號仍有效。';
       const link = document.createElement('a');
       link.href = new URL('../copyright/#website-privacy', scriptUrl);
       link.textContent = '隱私設定';
@@ -351,16 +382,16 @@
     const ownInput = document.createElement('input');
     ownInput.type = 'checkbox';
     ownInput.name = 'firstParty';
-    ownLabel.append(ownInput, document.createTextNode(' 稻站自主網站分析（匿名操作事件，原始紀錄保存90天）'));
+    ownLabel.append(ownInput, document.createTextNode(' 稻站自主網站分析（短期工作階段，可停用）'));
     form.insertBefore(ownLabel, form.querySelector('div'));
     function syncOwn() {
-      try { ownInput.checked = !privacySignal() && localStorage.getItem(firstPartyConsentKey) === 'granted'; } catch { ownInput.checked = false; }
+      try { const pref=localStorage.getItem(firstPartyConsentKey); ownInput.checked = !privacySignal() && (pref==='granted' || (pref!=='denied' && choice?.analytics!==false)); } catch { ownInput.checked = false; }
     }
     function saveOwn(value) {
       try {
         localStorage.setItem(firstPartyConsentKey, value && !privacySignal() ? 'granted' : 'denied');
       } catch {}
-      if (!value) firstPartySession = null;
+      if (!value) { firstPartySession = null; ownSince=0; ownPage=''; ownSequence=0; ownLast=0; }
     }
     settings.addEventListener('toggle', () => { if (settings.open) { sync(); syncOwn(); } });
     const accept = form.querySelector('[data-action="accept"]');
@@ -371,7 +402,7 @@
     }
     form.addEventListener('submit', event => {
       event.preventDefault();
-      saveOwn(ownInput.checked && form.elements.analytics.checked);
+      saveOwn(ownInput.checked);
       persist({ analytics: form.elements.analytics.checked, marketing: form.elements.marketing.checked });
     });
     form.querySelector('[data-action="reject"]').addEventListener('click', () => { saveOwn(false); persist({ analytics: false, marketing: false }); });
@@ -390,9 +421,10 @@
   window.RinanAnalytics = Object.freeze({ track, page, recordControl });
   function handleVisibility() { if (document.hidden) flush(); else foreground(); }
   addEventListener('rinan:page', page);
-  addEventListener('pagehide', flush);
+  addEventListener('pagehide', () => { flush(); ownFlush(); });
   addEventListener('pageshow', event => { if (event.persisted) { choice = readChoice(); page(); foreground(); } });
   addEventListener('storage', event => {
+    if (event.key === firstPartyConsentKey) { page(); return; }
     if (event.key !== key) return;
     const next = readChoice();
     if ((choice?.analytics && !next?.analytics) || (choice?.marketing && !next?.marketing)) {
@@ -401,13 +433,13 @@
       location.reload();
     } else { choice = next; page(); }
   });
-  addEventListener('focus', foreground);
-  addEventListener('blur', flush);
-  document.addEventListener('visibilitychange', handleVisibility);
-  setInterval(() => { flush(); foreground(); }, 30000);
+  addEventListener('focus', () => { foreground(); ownForeground(); });
+  addEventListener('blur', () => { flush(); ownFlush(); });
+  document.addEventListener('visibilitychange', () => { handleVisibility(); if(document.hidden) ownFlush(); else ownForeground(); });
+  setInterval(() => { flush(); foreground(); ownFlush(); ownForeground(); }, 30000);
 
   addEventListener('scroll', () => {
-    if (scrollQueued || !choice?.analytics || document.hidden) return;
+    if (scrollQueued || (!choice?.analytics && !ownAllowed()) || document.hidden) return;
     scrollQueued = true;
     requestAnimationFrame(() => {
       scrollQueued = false;
@@ -425,14 +457,14 @@
 
   const videoProgress = new WeakMap();
   document.addEventListener('play', event => {
-    if (choice?.analytics && event.target instanceof HTMLVideoElement && !videoProgress.has(event.target)) {
+    if ((choice?.analytics || ownAllowed()) && event.target instanceof HTMLVideoElement && !videoProgress.has(event.target)) {
       videoProgress.set(event.target, new Set());
       send('rinan_video', { rinan_item: 'start' });
     }
   }, true);
   document.addEventListener('timeupdate', event => {
     const video = event.target;
-    if (!choice?.analytics || !(video instanceof HTMLVideoElement) || !Number.isFinite(video.duration) || !video.duration) return;
+    if ((!choice?.analytics && !ownAllowed()) || !(video instanceof HTMLVideoElement) || !Number.isFinite(video.duration) || !video.duration) return;
     const seen = videoProgress.get(video);
     if (!seen) return;
     for (const step of [25, 50, 75]) {
