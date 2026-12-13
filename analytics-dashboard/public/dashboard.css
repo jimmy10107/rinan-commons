@@ -55,10 +55,10 @@ th{position:sticky;top:0;background:#e9eedf}
 .fp-v-title p{margin:.1rem 0;color:#58685c}
 .fp-v-title .fp-v-eyebrow{color:#648171;font-size:.7rem;font-weight:750;letter-spacing:.13em}
 .fp-v-source{display:inline-flex;align-items:center;white-space:nowrap;background:#e8ede7;padding:.45rem .8rem;border-radius:999px;color:#315438;font-size:.75rem;font-weight:700}
-.fp-v-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:0 0 1.15rem}
+.fp-v-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:0 0 1.15rem}
 .fp-v-kpi{border:1px solid #e7ebe5;border-radius:18px;background:#f0f1ee;padding:clamp(.85rem,2vw,1.25rem);min-width:0;display:flex;flex-direction:column;min-height:143px}
 .fp-v-kpi p{margin:0 0 .5rem;font-size:.82rem;color:#46584b;line-height:1.35}
-.fp-v-kpi strong{font-size:clamp(1.5rem,3.3vw,2.65rem);line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;color:#17281d}
+.fp-v-kpi strong{font-size:clamp(1.8rem,3.7vw,3.1rem);line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;color:#17281d}
 .fp-v-kpi strong span{font-size:.45em;font-weight:550;color:#506453;letter-spacing:0}
 .fp-v-kpi small{font-size:.72rem;color:#69776c;line-height:1.35;margin-top:auto;padding-top:.8rem}
 .fp-v-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
