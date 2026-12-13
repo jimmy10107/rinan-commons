@@ -40,7 +40,7 @@ export function dailySql(section, { excludeRolled = true } = {}) {
   const ordinary = {
     pages: `SELECT day,page,${sums} FROM scoped GROUP BY day,page`,
     heat: `SELECT day,page,${p('viewport')} AS viewport,${p('grid_x')} AS grid_x,${p('grid_y')} AS grid_y,count(*) AS clicks FROM scoped WHERE event='click_heat' GROUP BY day,page,viewport,grid_x,grid_y`,
-    features: `SELECT day,page,${action} AS action,coalesce(${p('target')},'unspecified') AS target,count(*) AS interactions FROM scoped WHERE event='feature_interaction' GROUP BY day,page,action,target`,
+    features: `SELECT day,page,CASE WHEN event='control_change' THEN 'control_change_' || ${p('control_type')} ELSE ${action} END AS action,coalesce(${p('target')},'unspecified') AS target,count(*) AS interactions FROM scoped WHERE event IN ('feature_interaction','control_change') GROUP BY day,page,action,target`,
     performance: `SELECT day,page,${p('load_band')} AS load_band,count(*) AS observations FROM scoped WHERE event='performance' GROUP BY day,page,load_band`,
     viewport: `SELECT day,${p('viewport')} AS viewport,count(*) AS observations FROM scoped WHERE event='device_class' GROUP BY day,viewport`,
     scroll: `SELECT day,page,${p('depth')} AS depth,count(*) AS observations FROM scoped WHERE event='scroll_depth' GROUP BY day,page,depth`,

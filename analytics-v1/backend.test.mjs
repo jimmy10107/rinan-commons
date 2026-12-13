@@ -108,6 +108,76 @@ test('transport guards, privacy headers and rate limits prevent database writes'
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM events').get().n, 0);
 });
 
+test('control changes persist only safe state and are visible before daily rollup', async t => {
+  const { db, sqlite } = database(t), env = environment(db);
+  const worker = createWorker({ now: () => NOW });
+  const session = randomUUID();
+  const observations = [
+    { control_type: 'select', position: 3, value: 'private@example.com', text: 'private option' },
+    { control_type: 'checkbox', checked: true, position: 5, value: 'private choice' },
+    { control_type: 'radio', checked: false, value: 'private choice' },
+    { control_type: 'range', position: 7, value: '73', checked: true },
+  ];
+  for (const [i, details] of observations.entries()) {
+    const event = payload({ session, event: 'control_change', page: '/explore/', properties: {
+      sequence: i + 1, target: 'control_' + i, surface: '/maps', destination: '/admin/', ...details,
+    } });
+    assert.equal((await post(worker, env, event)).status, 204);
+    assert.equal((await post(worker, env, event)).status, 204);
+    const saved = JSON.parse(sqlite.prepare('SELECT properties FROM events WHERE id=?').get(event.id).properties);
+    const expected = { sequence: i + 1, target: 'control_' + i, surface: '/maps/', control_type: details.control_type };
+    if (i === 1 || i === 2) expected.checked = details.checked;
+    if (i === 3) expected.position = 7;
+    assert.deepEqual(saved, expected);
+  }
+  const result = await report(db, '2026-12-13', '2026-12-13', 'features');
+  assert.equal(result.rows.length, 4);
+  assert.equal(result.rows.every(row => row.page === '/explore/' && row.interactions === 1), true);
+  assert.deepEqual(result.rows.map(row => row.action).sort(), ['control_change_checkbox', 'control_change_radio', 'control_change_range', 'control_change_select']);
+  assert.equal(sqlite.prepare('SELECT count(*) AS n FROM rollup_days').get().n, 0);
+  assert.equal(result.coverage.last_event_at, NOW.toISOString());
+  assert.equal(JSON.stringify(result).includes(session), false);
+  await rollupDay(db, '2026-12-13', SITE, NOW);
+  assert.deepEqual((await report(db, '2026-12-13', '2026-12-13', 'features')).rows, result.rows);
+});
+
+test('change contract rejects arbitrary input types and navigation strips private destinations', async t => {
+  const { db, sqlite } = database(t), env = environment(db), worker = createWorker();
+  for (const properties of [
+    { sequence: 1, target: 'name', control_type: 'text' },
+    { sequence: 1, target: 'secret', control_type: 'password' },
+    { sequence: 1, control_type: 'select' },
+    { sequence: 1, target: 'bad target', control_type: 'select' },
+  ]) assert.equal((await post(worker, env, payload({ event: 'control_change', properties }))).status, 400);
+  const event = payload({ event: 'navigation_click', properties: { sequence: 1, target: 'maps_link', destination: '/maps', surface: '/library/' } });
+  assert.equal((await post(worker, env, event)).status, 204);
+  assert.deepEqual(JSON.parse(sqlite.prepare('SELECT properties FROM events WHERE id=?').get(event.id).properties), {
+    sequence: 1, target: 'maps_link', destination: '/maps/',
+  });
+  const privateQuery = payload({ properties: { sequence: 1, destination: '/maps/?email=private@example.com', surface: '/stories/private?token=x' } });
+  assert.equal((await post(worker, env, privateQuery)).status, 204);
+  assert.deepEqual(JSON.parse(sqlite.prepare('SELECT properties FROM events WHERE id=?').get(privateQuery.id).properties), { sequence: 1 });
+});
+
+test('collector acknowledgement waits for completed database write', async t => {
+  const { db, sqlite } = database(t);
+  let release;
+  const pendingWrite = new Promise(resolve => { release = resolve; });
+  const delayed = { prepare(sql) {
+    const statement = db.prepare(sql);
+    return { bind(...args) { return { async run() { await pendingWrite; return statement.bind(...args).run(); } }; } };
+  } };
+  const event = payload(), worker = createWorker();
+  let acknowledged = false;
+  const response = post(worker, environment(delayed), event).then(value => { acknowledged = true; return value; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(acknowledged, false);
+  assert.equal(sqlite.prepare('SELECT count(*) AS n FROM events').get().n, 0);
+  release();
+  assert.equal((await response).status, 204);
+  assert.equal(sqlite.prepare('SELECT count(*) AS n FROM events').get().n, 1);
+});
+
 test('malformed, oversized and private-route payloads fail closed', async t => {
   const { db, sqlite } = database(t), env = environment(db), worker = createWorker();
   for (const page of ['/library/', '/admin/', '/auth/callback/', '/private/person/', '/visit/?email=person@example.com', '/brand-guide/lesson/25/']) {
