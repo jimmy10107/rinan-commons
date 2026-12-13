@@ -125,3 +125,16 @@ flowchart TD
 - [Cloudflare Workers rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 - [Cloudflare D1 Worker API](https://developers.cloudflare.com/d1/worker-api/d1-database/)
 - [Vercel OIDC claims及短效權杖](https://vercel.com/docs/oidc/reference)
+
+
+## 線上鏈路定時驗證（Live Canary）
+
+監控工作流程位於 .github/workflows/analytics-live-canary.yml，由 GitHub Actions 在臺灣時間 02:17、08:17、14:17、20:17 嘗試執行，另可手動執行。GitHub 的排程可能延遲或未執行，不能把排程本身當成不中斷 SLA。
+
+每次核對：正式官網的啟用設定與 JS 檔案、Worker 健康狀態、後台連線狀態、未登入對收集端報表及後台更新端點必須被拒絕。接著送出固定公開測試事件、使用相同 UUID 重送、GPC 退出測試及錯誤來源測試。以 Cloudflare D1 專用資料表實際讀回驗證去重、隱私與欄位白名單，最後僅刪除當次隨機測試 UUID，並再次查詢確認測試事件全部清除。
+
+測試事件的短暫寫入不表示真實訪客；驗證完成前，報表仍可能在極短時間內包含測試事件，因此監控程式必須快速刪除並核對。若任何檢查失敗，GitHub Actions 工作應標記失敗並保留診斷狀態，但**不能推論為零訪客**。Actions 的失敗通知依 GitHub 帳號設定，不等同於已建立獨立警報服務。
+
+該監控核對的是「部署資源可用、測試事件已被 Worker 接收並能從 D1 讀到」，而不是每名訪客都能完整回傳。阻擋追蹤、斷線、意外關頁、非公開頁面、第三方 iframe、未串接特定操作等，依然可能沒有紀錄。GitHub Actions 測得的 HTTP 回覆時間是執行機器到 Worker 的抽樣，不是使用者端到端的即時性保證。分析後台上的「最後接收事件時間」才是資料新鮮度的觀察指標；真實流量偏低時不能用暫時沒有事件判斷故障。
+
+此監控與原本部署流程分離：修改監控檔案不應重新發布 Worker；只有正式後端、資料結構或部署流程變更才需要重新布建。GitHub Actions 的 Cloudflare Token 沿用受限的既有 Secret，不寫入 repository 或前端。
