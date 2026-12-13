@@ -172,7 +172,7 @@
   }
   function ownNavigate(path) {
     if (!ownAllowed(path)) { ownSince=0; ownPage=''; firstPartySession=null; ownSequence=0; ownLast=0; return; }
-    if (ownPage !== path) { ownFlush(); ownPage=path; depths=new Set(); firstPartySend('page_view',{},path); }
+    if (ownPage !== path) { ownFlush(); ownPage=path; depths=new Set(); firstPartySend('page_view',{},path); firstPartySend('rinan_device',{viewport:innerWidth<640?'small':innerWidth<1024?'medium':'large'},path); }
     ownForeground();
   }
   function firstPartySend(name, params, surface = pathFor(location.pathname)) {
@@ -188,7 +188,7 @@
         rinan_control_click:'button_click', rinan_scroll:'scroll_depth',
         rinan_video:'video_progress', rinan_navigation:'navigation_click',
         rinan_download:'download_click', rinan_outbound:'outbound_click',
-        rinan_section:'section_view'
+        rinan_section:'section_view', rinan_heat:'click_heat', rinan_performance:'performance', rinan_device:'device_class'
       };
       const action = name.startsWith('rinan_') ? name.slice(6) : '';
       const event = fixed[name] || (actions.has(action) ? 'feature_interaction' : '');
@@ -199,6 +199,9 @@
         properties.target = params.rinan_item;
       if ([25,50,75,90].includes(params.rinan_depth)) properties.depth = params.rinan_depth;
       if (Number.isInteger(params.rinan_active_ms)) properties.duration_ms = Math.min(86400000, Math.max(0,params.rinan_active_ms));
+      for (const k of ['grid_x','grid_y']) if(Number.isInteger(params[k]) && params[k]>=0 && params[k]<10) properties[k]=params[k];
+      if (['small','medium','large'].includes(params.viewport)) properties.viewport=params.viewport;
+      if (['fast','moderate','slow'].includes(params.load_band)) properties.load_band=params.load_band;
       const now = Date.now();
       if (!firstPartySession || now-ownLast>1800000) { firstPartySession=crypto.randomUUID(); ownSequence=0; }
       ownLast=now;
@@ -514,5 +517,23 @@
       }
     }
   });
+  // Coarse viewport grid, only on existing public controls; never capture text or form inputs.
+  document.addEventListener('click', event => {
+    if (!ownAllowed() || !event.isTrusted || event.detail===0 || !clickedControl(event)) return;
+    const target=event.target instanceof Element?event.target:null;
+    if (!target || target.closest('form,input,textarea,select,[contenteditable],[data-rinan-private]')) return;
+    if (innerWidth<=0 || innerHeight<=0) return;
+    const x=Math.min(9,Math.max(0,Math.floor(event.clientX/innerWidth*10)));
+    const y=Math.min(9,Math.max(0,Math.floor(event.clientY/innerHeight*10)));
+    firstPartySend('rinan_heat',{grid_x:x,grid_y:y,viewport:innerWidth<640?'small':innerWidth<1024?'medium':'large'});
+  },true);
+  function recordLoad() {
+    if (!ownAllowed()) return;
+    const nav=performance.getEntriesByType('navigation')[0];
+    if (!nav || !Number.isFinite(nav.duration) || nav.duration<=0) return;
+    firstPartySend('rinan_performance',{load_band:nav.duration<1500?'fast':nav.duration<4000?'moderate':'slow'});
+  }
+  if(document.readyState==='complete') setTimeout(recordLoad,0);
+  else addEventListener('load',()=>setTimeout(recordLoad,0),{once:true});
   page();
 })();
