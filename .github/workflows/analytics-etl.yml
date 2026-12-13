@@ -1,0 +1,55 @@
+name: Analytics daily ETL (BigQuery → Supabase)
+
+# Off until the repository variable ANALYTICS_ETL_ENABLED is set to "true" after the
+# GCP workload identity and Supabase secrets are in place (see the setup guide).
+on:
+  schedule:
+    - cron: '17 10 * * *'   # 18:17 Asia/Taipei; re-reads the last 3 days so late exports are picked up
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Query BigQuery only, write nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write   # GitHub OIDC token for GCP workload identity federation (no service account key)
+
+concurrency:
+  group: analytics-etl
+  cancel-in-progress: false
+
+jobs:
+  bigquery-daily:
+    if: vars.ANALYTICS_ETL_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: analytics-dashboard/package-lock.json
+      - name: Install dashboard dependencies
+        working-directory: analytics-dashboard
+        run: npm ci --ignore-scripts
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_ETL_SERVICE_ACCOUNT }}
+      - name: Sync GA4 daily event counts
+        working-directory: analytics-dashboard
+        env:
+          BQ_PROJECT: rinan-commons-web-analytics
+          BQ_LOCATION: ${{ vars.BQ_LOCATION }}
+          GA4_PROPERTY_ID: '568592996'
+          BQ_MAX_BYTES: '104857600'
+          LOOKBACK_DAYS: '3'
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node etl/bigquery-daily.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
