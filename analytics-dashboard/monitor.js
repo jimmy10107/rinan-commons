@@ -85,6 +85,6 @@ export function monitorReportSheets(feed,metricColumns){
  return [make('報表口徑',['資料','期間／狀態'],[['GA4 固定報表期間',feed?.reports?.period??'未取得'],['連結後台區間',latestArchive(feed,'連結後台')?.period??'未取得'],['Cloudflare PDF 區間',latestArchive(feed,'Cloudflare')?.period??'未取得'],['說明','原始區間報表獨立於首頁完整日與來源篩選；空白不代表零；平台與維度不可直接加總。']]),...result];
 }
 export function monitorNav(active=''){
- const items=[['overview','/','監控總覽'],['traffic','/#traffic','訪客與導流'],['events','/events','逐筆事件'],['network','/#network-history','網路監控'],['operations','/#operations','系統與資料庫'],['sources','/sources','來源健康'],['metrics','/#metrics','指標與匯出']];
+ const items=[['overview','/','監控總覽'],['traffic','/#traffic','訪客與導流'],['events','/events','逐筆事件'],['behavior','/behavior','自主行為分析'],['network','/#network-history','網路監控'],['operations','/#operations','系統與資料庫'],['sources','/sources','來源健康'],['metrics','/#metrics','指標與匯出']];
  return '<nav class="rd-nav" aria-label="監控中心導覽">'+items.map(([id,href,label])=>'<a href="'+href+'"'+(active===id?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
 }
