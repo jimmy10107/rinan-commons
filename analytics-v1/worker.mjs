@@ -1,11 +1,11 @@
 import { authorizeReport } from './auth.mjs';
 import { report, validRange, sections, rollupAndRetain } from './reports.mjs';
 
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.1';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const code = /^[a-z0-9_-]{1,64}$/i;
 const routes = new Set(['/', '/brand-guide/', '/about/', '/visit/', '/explore/', '/maps/', '/stories/', '/plants/', '/books/', '/passport/', '/copyright/', '/motion2026/', '/motion2026/market/', '/walk/2026/', '/exhibition/to-and-from/', '/rinan-game/', '/rinan-talk/']);
-const events = new Set(['page_view', 'engagement', 'scroll_depth', 'button_click', 'navigation_click', 'layer_toggle', 'village_select', 'map_interaction', 'search_submit', 'book_view', 'borrow_start', 'borrow_success', 'return_success', 'plant_stage', 'plant_success', 'stamp_success', 'registration_start', 'registration_success', 'download_click', 'video_progress', 'form_start', 'form_success', 'ui_error', 'outbound_click', 'section_view', 'feature_interaction', 'click_heat', 'performance', 'device_class']);
+const events = new Set(['page_view', 'engagement', 'scroll_depth', 'button_click', 'control_change', 'navigation_click', 'layer_toggle', 'village_select', 'map_interaction', 'search_submit', 'book_view', 'borrow_start', 'borrow_success', 'return_success', 'plant_stage', 'plant_success', 'stamp_success', 'registration_start', 'registration_success', 'download_click', 'video_progress', 'form_start', 'form_success', 'ui_error', 'outbound_click', 'section_view', 'feature_interaction', 'click_heat', 'performance', 'device_class']);
 const actions = new Set(['book_open', 'book_borrow_open', 'book_filter', 'book_search', 'book_share', 'map_view', 'map_place', 'map_route', 'map_filter', 'map_search', 'map_toggle', 'plant_model', 'plant_stage', 'plant_mode', 'plant_controls', 'plant_model_ready', 'plant_download', 'event_tab', 'quiz_open', 'quiz_answer', 'quiz_complete', 'quiz_line_open', 'wall_mode', 'game_action', 'talk_navigation']);
 const baseHeaders = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...baseHeaders, 'Content-Type': 'application/json; charset=utf-8' } });
@@ -22,6 +22,16 @@ export function sanitizeEvent(x) {
   if (!page || !input || Array.isArray(input) || !Number.isSafeInteger(input.sequence) || input.sequence < 1 || input.sequence > 100000) return null;
   const properties = { sequence: input.sequence };
   for (const k of ['target', 'layer', 'village', 'category', 'stage', 'result']) if (typeof input[k] === 'string' && code.test(input[k])) properties[k] = input[k];
+  for (const k of ['surface', 'destination']) {
+    const route = normalizePage(input[k]);
+    if (route) properties[k] = route;
+  }
+  if (x.event === 'control_change') {
+    if (['select', 'checkbox', 'radio', 'range'].includes(input.control_type)) properties.control_type = input.control_type;
+    if (['checkbox', 'radio'].includes(properties.control_type) && typeof input.checked === 'boolean') properties.checked = input.checked;
+    if (properties.control_type === 'range' && Number.isInteger(input.position) && input.position >= 0 && input.position <= 10) properties.position = input.position;
+    if (!properties.control_type || !properties.target) return null;
+  }
   if (actions.has(input.action)) properties.action = input.action;
   for (const k of ['grid_x', 'grid_y']) if (Number.isInteger(input[k]) && input[k] >= 0 && input[k] < 10) properties[k] = input[k];
   if (['small', 'medium', 'large'].includes(input.viewport)) properties.viewport = input.viewport;
