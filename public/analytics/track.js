@@ -52,11 +52,17 @@
     } catch {}
     return null;
   }
+  function notifyVendorTelemetry() {
+    // Do not break site operation in constrained browsers or test environments.
+    if (typeof Event === 'function' && typeof window.dispatchEvent === 'function')
+      window.dispatchEvent(new Event('rinan:privacy-change'));
+  }
   function saveChoice(value) {
     if (privacySignal()) value = { analytics: false, marketing: false };
     const revoke = (choice?.analytics && !value.analytics) || (choice?.marketing && !value.marketing);
     choice = value;
     try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    notifyVendorTelemetry();
     if (revoke) {
       if (!value.analytics) window['ga-disable-' + gaId] = true;
       if (metaStarted && !value.marketing) window.fbq('consent', 'revoke');
@@ -604,7 +610,7 @@
       privacyNotice.className = 'rinan-analytics-notice';
       privacyNotice.setAttribute('aria-label', '網站量測與隱私');
       const text = document.createElement('p');
-      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。稻站自主網站分析於公開頁面記錄操作、載入速度與短期瀏覽路徑；原始紀錄保存 90 天，可於隱私設定停用。既有拒絕及瀏覽器隱私訊號仍有效。';
+      text.textContent = '網站量測與隱私｜經你同意，稻站可使用 Google Analytics 了解網站使用情況，或使用 Meta Pixel 衡量推廣成效。稻站自主網站分析於公開頁面記錄操作、載入速度與短期瀏覽路徑；原始紀錄保存 90 天，可於隱私設定停用。 除自有事件系統外，在允許量測的公開頁面亦可透過 Vercel Web Analytics（匿名瀏覽）與 Speed Insights（效能指標）分析；不記錄私人表單內容。既有拒絕及瀏覽器隱私訊號仍有效。';
       const link = document.createElement('a');
       link.href = new URL('../copyright/#website-privacy', scriptUrl);
       link.textContent = '隱私設定';
@@ -639,7 +645,7 @@
     const ownInput = document.createElement('input');
     ownInput.type = 'checkbox';
     ownInput.name = 'firstParty';
-    ownLabel.append(ownInput, document.createTextNode(' 稻站自主網站分析（短期工作階段，可停用）'));
+    ownLabel.append(ownInput, document.createTextNode(' 稻站自主與 Vercel 匿名網站分析、效能量測（可停用）'));
     form.insertBefore(ownLabel, form.querySelector('div'));
     function syncOwn() {
       try { const pref=localStorage.getItem(firstPartyConsentKey); ownInput.checked = !privacySignal() && (pref==='granted' || (pref!=='denied' && choice?.analytics!==false)); } catch { ownInput.checked = false; }
@@ -648,6 +654,7 @@
       try {
         localStorage.setItem(firstPartyConsentKey, value && !privacySignal() ? 'granted' : 'denied');
       } catch {}
+      notifyVendorTelemetry();
       if (!value || privacySignal()) clearOwn();
       else if (!firstPartyEndpoint) configureOwn();
     }
