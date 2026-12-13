@@ -251,7 +251,13 @@ test('generic changes store only safe control metadata and exclude forms, text a
   assert.deepEqual(changes.map(x => [x.properties.target, x.properties.control_type, x.properties.checked, x.properties.position]), [
     ['map_water', 'checkbox', true, undefined], ['map_layer', 'select', undefined, undefined], ['map_zoom', 'range', undefined, 4],
   ]);
-  assert.doesNotMatch(JSON.stringify(changes), /private@example|private-category|selectedIndex|567|1100/);
+  // Assert the complete safe property contract. Random UUIDs can legitimately
+  // contain digits from an input, so substring checks over the envelope are flaky.
+  assert.deepEqual(changes.map(({ properties }) => properties), [
+    { target: 'map_water', surface: '/', control_type: 'checkbox', checked: true, sequence: 4 },
+    { target: 'map_layer', surface: '/', control_type: 'select', sequence: 5 },
+    { target: 'map_zoom', surface: '/', control_type: 'range', position: 4, sequence: 6 },
+  ]);
   const count = app.post.length;
   for (const target of [
     new app.Element('input', { type: 'password' }, app.document.body), new app.Element('input', { type: 'text' }, app.document.body),
