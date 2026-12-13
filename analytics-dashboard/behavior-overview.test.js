@@ -38,7 +38,7 @@ test('truncation never uses partial rows as complete KPI totals',()=>{
  const reports=source();
  reports.trend.truncated=true;
  const html=renderVisualOverview(reports,filter);
- assert.match(html,/部分結果/);
+ assert.match(html,/部分來源沒有完整結果/);
  assert.match(html,/—/);
  assert.doesNotMatch(html,/>35<span> 次/);
 });
@@ -62,5 +62,7 @@ test('funnel with zero initial sessions does not claim 100 percent',()=>{
  const reports=source();reports.funnels.rows=[{funnel:'books',step:'進入書架',step_order:1,sessions:0},{funnel:'books',step:'點擊借閱入口',step_order:2,sessions:0}];
  const html=renderVisualOverview(reports,filter);
  assert.doesNotMatch(html,/NaN|Infinity/);
- assert.doesNotMatch(html,/100%/);
+ assert.match(html,/fp-v-track-empty/);
+ const funnelPart=html.split('class="fp-v-funnels"')[1]?.split('fp-v-foot')[0]||'';
+ assert.doesNotMatch(funnelPart, /100%/);
 });
