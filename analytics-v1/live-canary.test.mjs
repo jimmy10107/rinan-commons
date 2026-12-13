@@ -4,7 +4,7 @@ import { runLiveCanary } from './live-canary.mjs';
 
 const ids = new Map();
 const json = value => new Response(JSON.stringify(value), { status: 200, headers: { 'Content-Type': 'application/json' } });
-function harness({ disabled = false, hideWritten = false } = {}) {
+function harness({ disabled = false, hideWritten = false, corsFailure = false } = {}) {
   const posts = [];
   async function http(raw, options = {}) {
     const url = new URL(raw);
@@ -22,6 +22,15 @@ function harness({ disabled = false, hideWritten = false } = {}) {
     if (url.hostname.includes('workers.dev') && path === '/report')
       return new Response('unauthorized', { status: 401 });
     if (url.hostname.includes('workers.dev') && path === '/events') {
+      if (options.method === 'OPTIONS')
+        return new Response(null, {
+          status: 204,
+          headers: corsFailure ? {} : {
+            'Access-Control-Allow-Origin': 'https://www.rinancommons.com',
+            'Access-Control-Allow-Methods': 'POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type',
+          },
+        });
       const payload = JSON.parse(options.body);
       posts.push({ payload, headers: options.headers });
       if (options.headers.Origin !== 'https://www.rinancommons.com')
@@ -39,7 +48,7 @@ function harness({ disabled = false, hideWritten = false } = {}) {
           }),
         });
       }
-      return new Response(null, { status: 204 });
+      return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': 'https://www.rinancommons.com' } });
     }
     if (url.hostname === 'api.cloudflare.com' && path.endsWith('/d1/database')) {
       return json({ success: true, result: [{ name: 'rinan-first-party-analytics', uuid: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }] });
@@ -94,5 +103,11 @@ test('untrusted branch and missing credentials never create an event', async () 
   const h = harness();
   await assert.rejects(runLiveCanary({ ...h.args, ref: 'refs/heads/feature' }), /untrusted_execution_context/);
   await assert.rejects(runLiveCanary({ ...h.args, apiToken: '' }), /missing_cloudflare_access/);
+  assert.equal(h.posts.length, 0);
+});
+
+test('browser preflight must allow the official site and JSON POST before writing', async () => {
+  const h = harness({ corsFailure: true });
+  await assert.rejects(runLiveCanary(h.args), /browser_cors_preflight_failed/);
   assert.equal(h.posts.length, 0);
 });
