@@ -1,0 +1,11 @@
+name = "rinan-first-party-analytics"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+[vars]
+ALLOWED_ORIGINS = "https://www.rinancommons.com,https://rinancommons.com"
+[[d1_databases]]
+binding = "DB"
+database_name = "rinan-first-party-analytics"
+database_id = "REPLACE_WITH_NEW_D1_DATABASE_ID"
+[triggers]
+crons = ["0 19 * * *"]
