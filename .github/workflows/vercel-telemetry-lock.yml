@@ -44,5 +44,7 @@ jobs:
             exit 0
           fi
           git commit -m "Lock Vercel telemetry SDK dependencies"
+          git fetch origin refs/heads/feat/vercel-web-analytics-speed-insights:refs/remotes/origin/feat/vercel-web-analytics-speed-insights
+          git rebase refs/remotes/origin/feat/vercel-web-analytics-speed-insights
           header="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $header" push origin HEAD:refs/heads/feat/vercel-web-analytics-speed-insights
