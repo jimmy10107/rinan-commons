@@ -34,7 +34,7 @@ function describe(report){
 }
 function empty(report,name){
  return '<p class="fp-v-empty" role="status">'+esc(name)+'：'+
-   (sourceAvailable(report)?'目前沒有符合期間的事件。':'資料來源暫不可用（'+describe(report)+'）。')+'</p>';
+   (report?.truncated?'本次結果超過查詢上限，請縮短期間查看完整圖表。':sourceAvailable(report)?'目前沒有符合期間的事件。':'資料來源暫不可用（'+describe(report)+'）。')+'</p>';
 }
 function barItems(items,{unit='次',maxItems=6}={}){
  const list=items.filter(x=>numeric(x.count)!==null).sort((a,b)=>b.count-a.count).slice(0,maxItems);
@@ -51,19 +51,20 @@ function panel(title,description,body,href){
  (href?'<a class="fp-v-details" href="'+esc(href)+'">詳細分析</a>':'')+'</div>'+body+'</section>';
 }
 function timeline(report,filter){
- if(!sourceAvailable(report)||!report.rows.length)return empty(report,'瀏覽趨勢');
+ if(!complete(report)||!report.rows.length)return empty(report,'瀏覽趨勢');
  const values=new Map(report.rows.map(r=>[r.day,numeric(r.views)]));
  const dates=[];
  for(let date=filter.from;date<=filter.to&&dates.length<31;){
   dates.push(date);date=new Date(Date.parse(date)+86400000).toISOString().slice(0,10);
  }
  const max=Math.max(1,...[...values.values()].filter(v=>v!==null));
- const bars=dates.map(day=>{
+ const bars=dates.map((day,index)=>{
   const value=values.get(day);
   const pct=value==null?0:Math.round(value/max*100);
-  return '<div class="fp-v-tick" title="'+esc(day)+'：'+(value===undefined?'未收到資料':fmt(value)+' 次')+'">'+
-   '<div class="fp-v-column"><span class="'+(value===undefined?'fp-v-missing':'')+'" style="height:'+(value===undefined?'4':Math.max(4,pct))+'%"></span></div>'+
-   '<small>'+esc(day.slice(5))+'</small></div>';
+  const tick=dates.length<=10||index===0||index===dates.length-1||index%Math.ceil(dates.length/6)===0?day.slice(5):'';
+  return '<div class="fp-v-tick" title="'+esc(day)+'：'+(value==null?'未收到資料':fmt(value)+' 次')+'">'+
+   '<div class="fp-v-column"><span class="'+(value==null?'fp-v-missing':'')+'" style="height:'+(value==null?'4':Math.max(4,pct))+'%"></span></div>'+
+   '<small>'+esc(tick)+'</small></div>';
  });
  return '<div class="fp-v-timeline" role="img" aria-label="每日頁面瀏覽柱狀趨勢；缺值以淡色表示">'+bars.join('')+'</div>'+
   '<p class="fp-v-foot">依臺灣日期；缺值不是零。完整數值請查看每日趨勢。</p>';
