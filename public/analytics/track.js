@@ -143,8 +143,44 @@
     window.fbq('init', pixelId);
     load('https://connect.facebook.net/en_US/fbevents.js');
   }
+  // Independent first-party sink. Empty endpoint keeps collection disabled.
+  const firstPartyEndpoint = '';
+  const firstPartyConsentKey = 'rinan-first-party-consent-v1';
+  let firstPartySession = null;
+  function firstPartySend(name, params) {
+    try {
+      if (!firstPartyEndpoint || !choice?.analytics || privacySignal() ||
+          localStorage.getItem(firstPartyConsentKey) !== 'granted' || !allowed(gaPage)) {
+        firstPartySession = null;
+        return;
+      }
+      const endpoint = new URL(firstPartyEndpoint);
+      if (endpoint.protocol !== 'https:' || endpoint.pathname !== '/events') return;
+      const fixed = {
+        page_view:'page_view', rinan_page_engagement:'engagement',
+        rinan_control_click:'button_click', rinan_scroll:'scroll_depth',
+        rinan_video:'video_progress', rinan_navigation:'navigation_click',
+        rinan_download:'download_click', rinan_outbound:'outbound_click',
+        rinan_section:'section_view'
+      };
+      const action = name.startsWith('rinan_') ? name.slice(6) : '';
+      const event = fixed[name] || (actions.has(action) ? 'feature_interaction' : '');
+      if (!event) return;
+      const properties = {};
+      if (actions.has(action)) properties.action = action;
+      if (typeof params.rinan_item === 'string' && /^[a-z0-9_-]{1,64}$/i.test(params.rinan_item))
+        properties.target = params.rinan_item;
+      if ([25,50,75,90].includes(params.rinan_depth)) properties.depth = params.rinan_depth;
+      if (Number.isInteger(params.rinan_active_ms)) properties.duration_ms = Math.min(86400000, Math.max(0,params.rinan_active_ms));
+      if (!firstPartySession) firstPartySession = crypto.randomUUID();
+      fetch(endpoint.href, {method:'POST',headers:{'Content-Type':'application/json'},
+        credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
+        body:JSON.stringify({id:crypto.randomUUID(),session:firstPartySession,event,page:gaPage,properties})}).catch(()=>{});
+    } catch { /* Fail closed; never interrupt the website or GA. */ }
+  }
   function send(name, params = {}) {
     if (!gaStarted || !choice?.analytics || !gaPage || !allowed(pathFor(location.pathname))) return;
+    firstPartySend(name, params);
     const now = Date.now();
     window.gtag('event', name, {
       send_to: gaId, page_location: location.origin + gaPage,
