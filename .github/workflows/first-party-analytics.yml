@@ -1,0 +1,19 @@
+name: First-party analytics validation
+on:
+  pull_request:
+    paths: ['analytics-v1/**', '.github/workflows/first-party-analytics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check analytics-v1/rinan-tracker.js
+      - run: node --test analytics-v1/worker.test.mjs
