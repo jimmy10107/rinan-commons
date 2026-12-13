@@ -1,0 +1,47 @@
+name: Generate reviewed Vercel telemetry lockfile
+on:
+  push:
+    branches: ['feat/vercel-web-analytics-speed-insights']
+    paths:
+      - 'package.json'
+      - 'app/vercel-telemetry.tsx'
+      - 'app/vercel-telemetry-policy.js'
+      - 'tests/vercel-telemetry-policy.test.mjs'
+      - '.github/workflows/vercel-telemetry-lock.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  package-lock:
+    if: github.repository == 'jimmy10107/rinan-commons' && github.ref == 'refs/heads/feat/vercel-web-analytics-speed-insights'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Resolve npm dependencies with scripts disabled
+        run: npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+      - name: Verify deterministic installation and policy tests
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test tests/vercel-telemetry-policy.test.mjs
+          npx tsc --noEmit
+      - name: Save only generated lockfile to reviewed branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile already matches package manifest."
+            exit 0
+          fi
+          git commit -m "Lock Vercel telemetry SDK dependencies"
+          header="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $header" push origin HEAD:refs/heads/feat/vercel-web-analytics-speed-insights
