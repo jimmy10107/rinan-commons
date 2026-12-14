@@ -40,7 +40,7 @@ export function dailySql(section, { excludeRolled = true } = {}) {
   const ordinary = {
     pages: `SELECT day,page,${sums} FROM scoped GROUP BY day,page`,
     heat: `SELECT day,page,${p('viewport')} AS viewport,${p('grid_x')} AS grid_x,${p('grid_y')} AS grid_y,count(*) AS clicks FROM scoped WHERE event='click_heat' GROUP BY day,page,viewport,grid_x,grid_y`,
-    features: `SELECT day,page,CASE WHEN event='control_change' THEN 'control_change_' || ${p('control_type')} ELSE ${action} END AS action,coalesce(${p('target')},'unspecified') AS target,count(*) AS interactions FROM scoped WHERE event IN ('feature_interaction','control_change') GROUP BY day,page,action,target`,
+    features: `SELECT day,page,CASE WHEN event='control_change' THEN 'control_change_' || ${p('control_type')} WHEN event='button_click' THEN 'button_click' ELSE ${action} END AS action,coalesce(${p('target')},'unspecified') AS target,count(*) AS interactions FROM scoped WHERE (event IN ('feature_interaction','control_change') OR (event='button_click' AND site IN ('train.rinancommons.com','speaker.rinancommons.com'))) GROUP BY day,page,action,target`,
     performance: `SELECT day,page,${p('load_band')} AS load_band,count(*) AS observations FROM scoped WHERE event='performance' GROUP BY day,page,load_band`,
     viewport: `SELECT day,${p('viewport')} AS viewport,count(*) AS observations FROM scoped WHERE event='device_class' GROUP BY day,viewport`,
     scroll: `SELECT day,page,${p('depth')} AS depth,count(*) AS observations FROM scoped WHERE event='scroll_depth' GROUP BY day,page,depth`,
@@ -88,16 +88,17 @@ function aggregate(section, values) {
   return rows;
 }
 
-export async function report(db, from, to, section) {
+export async function report(db, from, to, section, site = SITE) {
+  if (![SITE, 'train.rinancommons.com', 'speaker.rinancommons.com'].includes(site)) throw Error('invalid_site');
   if (!validRange(from, to) || !sections.includes(section)) throw new Error('invalid_filter');
   const [start, end] = timeBounds(from, to);
   const responses = await db.batch([
-    db.prepare(dailySql(section) + ' LIMIT 15001').bind(SITE, start, end),
-    db.prepare('SELECT data FROM daily_rollups WHERE site=? AND section=? AND day BETWEEN ? AND ? ORDER BY day,dimensions LIMIT 15001').bind(SITE, section, from, to),
+    db.prepare(dailySql(section) + ' LIMIT 15001').bind(site, start, end),
+    db.prepare('SELECT data FROM daily_rollups WHERE site=? AND section=? AND day BETWEEN ? AND ? ORDER BY day,dimensions LIMIT 15001').bind(site, section, from, to),
     db.prepare(`SELECT min(first_at) AS first_event_at,max(last_at) AS last_event_at FROM (
       SELECT min(received_at) AS first_at,max(received_at) AS last_at FROM events WHERE site=?
       UNION ALL SELECT min(first_at),max(last_at) FROM rollup_days WHERE site=?
-    )`).bind(SITE, SITE),
+    )`).bind(site, site),
     db.prepare("SELECT value FROM analytics_state WHERE key='last_rollup_at'"),
   ]);
   if (responses.some(r => r.success === false)) throw new Error('query_failed');
@@ -105,7 +106,7 @@ export async function report(db, from, to, section) {
   const values = [...raw.slice(0, 15000), ...stored.slice(0, 15000).map(r => JSON.parse(r.data))];
   const rows = aggregate(section, values);
   return {
-    state: rows.length ? '已取得' : '期間無回傳事件', rows: rows.slice(0, 500),
+    site, state: rows.length ? '已取得' : '期間無回傳事件', rows: rows.slice(0, 500),
     truncated: rows.length > 500 || raw.length > 15000 || stored.length > 15000,
     coverage: { ...responses[2].results[0], last_rollup_at: responses[3].results[0]?.value || null, retention_days: 90, aggregate_retention_days: 730, source: 'first_party' },
   };

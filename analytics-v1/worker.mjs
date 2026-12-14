@@ -86,7 +86,9 @@ export function createWorker({ authorize = authorizeReport, now = () => new Date
           const from = url.searchParams.get('from'), to = url.searchParams.get('to'), section = url.searchParams.get('section');
           const today = new Date(now().getTime() + 8 * 3600000).toISOString().slice(0, 10);
           if (!validRange(from, to) || to > today || !sections.includes(section)) return json({ error: 'invalid_filter' }, 400);
-          return json(await report(env.DB, from, to, section));
+          const site = url.searchParams.get('site') ?? 'www';
+          if (url.searchParams.getAll('site').length > 1 || !['www','train','speaker'].includes(site)) return json({ error: 'invalid_site' }, 400);
+          return json(await report(env.DB, from, to, section, site + '.rinancommons.com'));
         } catch { return json({ error: 'source_unavailable' }, 503); }
       }
       if (url.pathname !== '/events') return json({ error: 'not_found' }, 404);

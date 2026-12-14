@@ -103,7 +103,7 @@ export function behaviorMetadata(filter, result, prior = null) {
   const coverage = result.coverage || {};
   return [
     ['起日', filter.from], ['迄日', filter.to], ['時區', 'Asia/Taipei'], ['分析項目', sectionDefinitions[filter.section].label],
-    ['資料來源', '官網自主事件 / Cloudflare D1'], ['資料狀態', result.state], ['截斷', result.truncated ? '前500組' : '否'],
+    ['網站', (filter.site || 'www') + '.rinancommons.com'], ['資料來源', '自主事件 / Cloudflare D1'], ['資料狀態', result.state], ['截斷', result.truncated ? '前500組' : '否'],
     ['全站首次收到事件', coverage.first_event_at ?? '未回傳'], ['全站最後收到事件', coverage.last_event_at ?? '未回傳'],
     ['最近彙總', coverage.last_rollup_at ?? '未回傳'], ['原始事件保存天數', coverage.retention_days ?? '未回傳'],
     ['每日彙總保存天數', coverage.aggregate_retention_days ?? '未回傳'], ['口徑', sectionNotes[filter.section]],

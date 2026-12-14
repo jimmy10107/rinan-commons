@@ -115,3 +115,14 @@ test('live report refreshes current data while coalescing and caching historical
   time = 60000; await read(filter);
   assert.equal(calls.filter(call => call.from === '2026-12-12').length, 2);
 });
+
+test('per-site comparisons cannot reuse another site cache', async()=>{
+  assert.equal(behaviorFilter({site:'constructor'}),null);
+  const source=firstPartyReportSource(async(from,to,section,site)=>({state:'已取得',rows:[{site}]}));
+  for(const site of ['train','speaker','train']){
+    const filter=behaviorFilter({site,compare:'1'});
+    const {result,prior}=await source(filter);
+    assert.equal(result.rows[0].site,site);
+    assert.equal(prior.result.rows[0].site,site);
+  }
+});

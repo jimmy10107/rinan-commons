@@ -10,7 +10,7 @@ import { integrationFailureInfo, integrationSource, metricColumns, statusColumns
 import { overviewFilter, renderOverview, selectOverviewRows } from './overview.js';
 import { withDeadline } from './source-timeout.js';
 import { monitorNav, monitorReportSheets } from './monitor.js';
-import { firstPartySource, firstPartyReadiness, firstPartyReportSource, behaviorFilter, sectionDefinitions, labels as firstPartyLabels, sourceAvailable, shiftDate, taipeiDate } from './first-party.js';
+import { siteNames, firstPartySource, firstPartyReadiness, firstPartyReportSource, behaviorFilter, sectionDefinitions, labels as firstPartyLabels, sourceAvailable, shiftDate, taipeiDate } from './first-party.js';
 import { renderBehaviorChart, behaviorTableRows, behaviorMetadata, renderCoverage, sectionNotes, comparisonRows, exportCsv } from './behavior-view.js';
 import { renderVisualOverview, overviewSections } from './behavior-overview.js';
 
@@ -172,14 +172,23 @@ export function createBehaviorWorkbook(result, filter, prior = null) {
   return writeExcelFile(sheets).toBuffer();
 }
 
+const siteQuery = filter => filter.site ? {site:filter.site} : {};
+function siteNav(filter, detail=false) {
+  const active = filter.site || 'www';
+  const links = Object.entries(siteNames).map(([site,label]) => {
+    const query = new URLSearchParams({from:filter.from,to:filter.to,site,...(detail ? {section:filter.section,compare:filter.compare?'1':'0'} : {})});
+    return site === active ? '<strong aria-current="page">'+label+'</strong>' : '<a href="/behavior?'+escape(query)+'">'+label+'</a>';
+  });
+  return '<nav class="fp-shortcuts" aria-label="選擇網站">'+links.join('')+'</nav>';
+}
 function renderFirstPartyReport(result, filter, prior, today = taipeiDate()) {
   const { from, to, section } = filter;
   const available = sourceAvailable(result), yesterday = shiftDate(today, -1);
-  const query = new URLSearchParams({ from, to, section, compare: filter.compare ? '1' : '0' });
+  const query = new URLSearchParams({ ...siteQuery(filter), from, to, section, compare: filter.compare ? '1' : '0' });
   const compare = prior ? '<section><h2>前期比較</h2><p class="muted">本期 ' + escape(from) + '–' + escape(to) + '；前期 ' + escape(prior.from) + '–' + escape(prior.to) + ' · ' + escape(prior.result.state) + '</p>'
     + (comparisonRows(filter, result, prior).length ? table(['指標', '本期已記錄', '前期已記錄', '變動率'], comparisonRows(filter, result, prior)) : '<p>這個項目依各組明細判讀；前期明細可從匯出檔查看。</p>')
     + '<p class="muted">比較已收到的事件量。含今日、截斷、早於首次收集或前期為零時，不計算變動率；未收到的操作不會補估。歷史比較每分鐘更新。</p></section>' : '';
-  return '<div class="fp-status"><span class="fp-status-mark" aria-hidden="true">' + (available ? '●' : '○') + '</span><strong>' + escape(result.state) + '</strong><span>臺灣日期 · 官網' + (to === today ? ' · 今日尚未結束' : '') + '</span></div>'
+  return '<div class="fp-status"><span class="fp-status-mark" aria-hidden="true">' + (available ? '●' : '○') + '</span><strong>' + escape(result.state) + '</strong><span>臺灣日期 · ' + siteNames[filter.site || 'www'] + (to === today ? ' · 今日尚未結束' : '') + '</span></div>'
     + '<section><div class="fp-section-heading"><h2>' + sectionDefinitions[section].label + '</h2><div class="nav-actions"><a class="button" href="/behavior/export.xlsx?' + escape(query) + '">Excel</a><a class="button fp-secondary" href="/behavior/export.csv?' + escape(query) + '">CSV</a></div></div>'
     + '<p class="muted">' + sectionNotes[section] + '</p>'
     + (available ? renderBehaviorChart(section, result.rows, result.truncated, filter) : '<p>目前無法取得自主分析資料。請到<a href="/sources?date=' + yesterday + '">來源健康檢查</a>查看接線狀態；這不代表零流量。</p>')
@@ -197,7 +206,7 @@ app.get(['/behavior','/behavior/overview/refresh'],async(req,res,next)=>{
   if(!filter)return isRefresh?res.status(400).json({ok:false,state:'篩選條件無效'}):
     res.status(400).send(detailLayout('篩選錯誤','<p>請選擇31日以內的有效日期。</p><a href="/behavior">回視覺總覽</a>','behavior'));
   const results=await Promise.all(overviewSections.map(section=>
-    Promise.resolve().then(()=>readFirstParty(filter.from,filter.to,section)).catch(()=>({state:'查詢逾時或失敗',rows:[],coverage:{}}))));
+    Promise.resolve().then(()=>readFirstParty(filter.from,filter.to,section,filter.site)).catch(()=>({state:'查詢逾時或失敗',rows:[],coverage:{}}))));
   const reports=Object.fromEntries(overviewSections.map((section,i)=>[section,results[i]]));
   const complete=results.every(sourceAvailable),some=results.some(sourceAvailable);
   const today=taipeiDate();
@@ -208,15 +217,15 @@ app.get(['/behavior','/behavior/overview/refresh'],async(req,res,next)=>{
     if(!complete)return res.status(503).json({ok:false,state:'總覽部分資料暫不可用'});
     return res.json({ok:true,html,read_at:readAt,last_event_at:lastEventAt,live_enabled:filter.to===today});
   }
-  const params=new URLSearchParams({from:filter.from,to:filter.to});
+  const params=new URLSearchParams({...siteQuery(filter),from:filter.from,to:filter.to});
   const dateTime=value=>value?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'short',timeStyle:'medium'}).format(new Date(value)):'尚未取得';
   const shortcuts=[['今天',today,today],['近7日',shiftDate(today,-6),today],['近14日',shiftDate(today,-13),today]]
-    .map(([label,from,to])=>'<a href="/behavior?'+new URLSearchParams({from,to})+'">'+label+'</a>').join('');
+    .map(([label,from,to])=>'<a href="/behavior?'+new URLSearchParams({...siteQuery(filter),from,to})+'">'+label+'</a>').join('');
   const detailLinks=['trend','pages','heat','features','funnels','scroll','transitions','performance','viewport','quality']
     .map(section=>'<a href="/behavior?'+new URLSearchParams({...Object.fromEntries(params),section})+'">'+escape(sectionDefinitions[section].label)+'</a>').join('');
   const body='<header class="fp-v-header"><div><p class="eyebrow">Rinan Digital Intelligence</p><h1>行為視覺化總覽</h1><p class="muted">從頁面進入、功能操作到行為流程，顯示真正已收到的事件。</p></div><a class="button" href="/integrations">跨平台總覽</a></header>'
-    +'<div class="fp-shortcuts">'+shortcuts+'</div>'
-    +'<form class="filters fp-v-filter" action="/behavior" method="get"><label>起日<input type="date" name="from" required max="'+today+'" value="'+escape(filter.from)+'"></label><label>迄日<input type="date" name="to" required max="'+today+'" value="'+escape(filter.to)+'"></label><button type="submit">更新期間</button></form>'
+    +siteNav(filter)+'<div class="fp-shortcuts">'+shortcuts+'</div>'
+    +'<form class="filters fp-v-filter" action="/behavior" method="get"><input type="hidden" name="site" value="'+(filter.site||'www')+'"><label>起日<input type="date" name="from" required max="'+today+'" value="'+escape(filter.from)+'"></label><label>迄日<input type="date" name="to" required max="'+today+'" value="'+escape(filter.to)+'"></label><button type="submit">更新期間</button></form>'
     +'<nav class="fp-v-subnav" aria-label="各項行為分析">'+detailLinks+'</nav>'
     +'<aside id="fp-refresh" class="fp-refresh" data-refresh-url="/behavior/overview/refresh?'+escape(params)+'" data-live-enabled="'+(filter.to===today?'true':'false')+'" data-refresh-interval="15000"><div class="fp-refresh-actions"><p id="fp-refresh-status" role="status" aria-live="polite">'+(complete?'顯示最近一次查詢結果':'部分來源暫不可用；請查看下方狀態')+'</p><div class="nav-actions"><button id="fp-refresh-now" type="button" hidden>立即更新</button><button id="fp-refresh-toggle" class="fp-secondary" type="button" hidden>暫停自動更新</button><a id="fp-refresh-login" class="button" href="/login" hidden>重新登入</a></div></div><dl class="fp-refresh-times"><div><dt>完整報表查詢時間</dt><dd><time id="fp-read-at" datetime="'+escape(readAt||'')+'">'+escape(dateTime(readAt))+'</time></dd></div><div><dt>全站最後收到事件</dt><dd><time id="fp-event-at" datetime="'+escape(lastEventAt||'')+'">'+escape(dateTime(lastEventAt))+'</time></dd></div></dl><p class="muted">含今天時每15秒嘗試更新總覽；詳細單一分析為每5秒。網路或事件收集可能延遲。</p></aside>'
     +'<div id="fp-live-report">'+html+'</div>'
@@ -236,7 +245,7 @@ app.get(['/behavior', '/behavior/refresh', '/behavior/export.xlsx', '/behavior/e
   const fullyAvailable = available && (!prior || sourceAvailable(prior.result));
   const readAt = fullyAvailable ? new Date().toISOString() : null;
   const lastEventAt = result.coverage?.last_event_at || null;
-  const query = new URLSearchParams({ from, to, section, compare: filter.compare ? '1' : '0' });
+  const query = new URLSearchParams({ ...siteQuery(filter), from, to, section, compare: filter.compare ? '1' : '0' });
   if (refresh) {
     if (!fullyAvailable) return res.status(503).json({ ok: false, state: available ? '前期資料暫不可用' : result.state });
     return res.json({ ok: true, html: renderFirstPartyReport(result, filter, prior, today), read_at: readAt, last_event_at: lastEventAt, live_enabled: to === today });
@@ -246,20 +255,20 @@ app.get(['/behavior', '/behavior/refresh', '/behavior/export.xlsx', '/behavior/e
     if (req.path.endsWith('.csv')) {
       const records = [ ...behaviorMetadata(filter, result, prior), [], ['統計資料'], fpHeaders(section), ...behaviorTableRows(section, result) ];
       if (prior) records.push([], ['前期明細'], fpHeaders(section), ...behaviorTableRows(section, prior.result), [], ['前期比較'], ['指標', '本期已記錄', '前期已記錄', '變動率'], ...comparisonRows(filter, result, prior));
-      return res.type('text/csv; charset=utf-8').attachment('rinan-behavior-' + section + '-' + from + '-' + to + '.csv').send(exportCsv(['欄位', '值'], records));
+      return res.type('text/csv; charset=utf-8').attachment('rinan-behavior-' + (filter.site ? filter.site+'-' : '') + section + '-' + from + '-' + to + '.csv').send(exportCsv(['欄位', '值'], records));
     }
     try {
       const buffer = await createBehaviorWorkbook(result, filter, prior);
-      return res.attachment('rinan-behavior-' + section + '-' + from + '-' + to + '.xlsx').send(Buffer.from(buffer));
+      return res.attachment('rinan-behavior-' + (filter.site ? filter.site+'-' : '') + section + '-' + from + '-' + to + '.xlsx').send(Buffer.from(buffer));
     } catch { return res.status(503).send('試算表暫時無法產生，請稍後重試。'); }
   }
-  const link = overrides => '/behavior?' + new URLSearchParams({ from, to, section, compare: filter.compare ? '1' : '0', ...overrides });
+  const link = overrides => '/behavior?' + new URLSearchParams({ ...siteQuery(filter), from, to, section, compare: filter.compare ? '1' : '0', ...overrides });
   const timestamp = value => value ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value)) : '尚未取得';
   res.status(available ? 200 : 503).send(detailLayout('自主行為分析',
-    '<header><div><p class="eyebrow">Rinan Digital Intelligence · First-party</p><h1>自主行為分析</h1><p class="muted">從進站、操作到離開，看見官網實際收到的互動。</p></div><a class="button" href="/integrations">跨平台總覽</a></header>'
-    + '<div class="fp-shortcuts" aria-label="快速日期"><a href="' + escape(link({ from: today, to: today })) + '">今天</a>'
+    '<header><div><p class="eyebrow">Rinan Digital Intelligence · First-party</p><h1>自主行為分析</h1><p class="muted">從進站、操作到離開，看見所選網站實際收到的互動。</p></div><a class="button" href="/integrations">跨平台總覽</a></header>'
+    + siteNav(filter,true) + '<div class="fp-shortcuts" aria-label="快速日期"><a href="/behavior?' + escape(new URLSearchParams({...siteQuery(filter),from,to})) + '">視覺總覽</a><a href="' + escape(link({ from: today, to: today })) + '">今天</a>'
     + [7, 14, 30].map(days => '<a href="' + escape(link({ from: shiftDate(yesterday, 1 - days), to: yesterday })) + '">近' + days + '個完整日</a>').join('') + '</div>'
-    + '<form class="filters fp-filters"><label>起日<input type="date" name="from" required max="' + today + '" value="' + escape(from) + '"></label><label>迄日<input type="date" name="to" required max="' + today + '" value="' + escape(to) + '"></label>'
+    + '<form class="filters fp-filters"><input type="hidden" name="site" value="'+(filter.site||'www')+'"><label>起日<input type="date" name="from" required max="' + today + '" value="' + escape(from) + '"></label><label>迄日<input type="date" name="to" required max="' + today + '" value="' + escape(to) + '"></label>'
     + '<label>分析項目<select name="section">' + Object.entries(sectionDefinitions).map(([key, definition]) => '<option value="' + key + '"' + (key === section ? ' selected' : '') + '>' + definition.label + '</option>').join('') + '</select></label>'
     + '<label class="fp-check"><input type="checkbox" name="compare" value="1"' + (filter.compare ? ' checked' : '') + '>比較前一期</label><button type="submit">套用</button></form>'
     + '<aside id="fp-refresh" class="fp-refresh" data-refresh-url="/behavior/refresh?' + escape(query) + '" data-live-enabled="' + (to === today ? 'true' : 'false') + '"><div class="fp-refresh-actions"><p id="fp-refresh-status" role="status" aria-live="polite">' + (fullyAvailable ? '已顯示最近一次查詢結果。' : '目前資料暫不可用，可重新查詢。') + '</p><div class="nav-actions"><button id="fp-refresh-now" type="button" hidden>立即更新</button><button id="fp-refresh-toggle" class="fp-secondary" type="button" hidden>暫停自動更新</button><a id="fp-refresh-login" class="button" href="/login" hidden>重新登入</a></div></div>'

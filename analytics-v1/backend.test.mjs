@@ -429,3 +429,27 @@ test('OIDC verifies a real signature and rejects preview, wrong project, audienc
   await assert.rejects(verifyReportToken(tampered, keySet));
   assert.ok(body);
 });
+
+test('separate sites use trusted origins, isolated raw and rolled reports', async t => {
+  const {db} = database(t);
+  const sites = ['www','train','speaker'];
+  const env = environment(db,{ALLOWED_ORIGINS:sites.map(s=>'https://'+s+'.rinancommons.com').join(',')});
+  const worker = createWorker({now:()=>NOW,authorize:async()=>true});
+  for (const [i,site] of sites.entries()) {
+    const headers = {Origin:'https://'+site+'.rinancommons.com'};
+    for(let j=0;j<=i;j++) assert.equal((await post(worker,env,payload({site:'spoof'}),headers)).status,204);
+    await post(worker,env,payload({event:'button_click',properties:{sequence:2,target:site}}),headers);
+  }
+  const read = site => worker.fetch(new Request('https://collector.example/report?from=2026-12-13&to=2026-12-13&section=pages&site='+site),env);
+  assert.equal((await read('random')).status,400);
+  for(const [i,site] of sites.entries()) {
+    const host = site+'.rinancommons.com';
+    const before = await (await read(site)).json();
+    assert.equal(before.site,host);
+    assert.equal(before.rows[0].views,i+1);
+    assert.equal(before.rows[0].clicks,1);
+    await rollupDay(db,'2026-12-13',host);
+    assert.deepEqual((await (await read(site)).json()).rows,before.rows);
+    if(i) assert.equal((await report(db,'2026-12-13','2026-12-13','features',host)).rows[0].target,site);
+  }
+});
