@@ -34,7 +34,7 @@ try {
   writeFileSync(config, JSON.stringify({
     name, main: resolve('analytics-v1/worker.mjs'), compatibility_date: '2026-12-01',
     workers_dev: true, preview_urls: false, observability: { enabled: false },
-    vars: { ALLOWED_ORIGINS: 'https://www.rinancommons.com', RELEASE: env.GITHUB_SHA },
+    vars: { ALLOWED_ORIGINS: 'https://www.rinancommons.com,https://train.rinancommons.com,https://speaker.rinancommons.com', RELEASE: env.GITHUB_SHA },
     d1_databases: [{ binding: 'DB', database_name: name, database_id: id }],
     ratelimits: [
       { name: 'EVENT_LIMITER', namespace_id: '613001', simple: { limit: 120, period: 60 } },

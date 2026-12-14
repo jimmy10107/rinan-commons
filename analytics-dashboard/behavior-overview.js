@@ -92,7 +92,7 @@ function funnels(report){
 export const overviewSections=['trend','pages','features','funnels'];
 export function renderVisualOverview(reports,filter){
  const trend=reports.trend,pages=reports.pages,features=reports.features,funnel=reports.funnels;
- const href=section=>'/behavior?'+new URLSearchParams({from:filter.from,to:filter.to,section,compare:filter.compare?'1':'0'}).toString();
+ const href=section=>'/behavior?'+new URLSearchParams({...(filter.site?{site:filter.site}:{}),from:filter.from,to:filter.to,section,compare:filter.compare?'1':'0'}).toString();
  const incomplete=overviewSections.filter(section=>!complete(reports[section]));
  const views=sum(trend,'views'),clicks=sum(trend,'clicks'),sessions=sum(trend,'sessions');
  const featureInteractions=sum(features,'interactions'),visible=sum(trend,'visible_ms');

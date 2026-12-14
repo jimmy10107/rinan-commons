@@ -31,13 +31,16 @@ export function validRange(from, to) {
 }
 export const shiftDate = (date, days) => new Date(Date.parse(date) + days * 864e5).toISOString().slice(0, 10);
 export const taipeiDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', dateStyle: 'short' }).format(date);
+export const siteNames = Object.freeze({ www: '日南稻站官網', train: '教育訓練', speaker: '大澤講師頁' });
 export function behaviorFilter(query, now = new Date()) {
   const today = taipeiDate(now), yesterday = shiftDate(today, -1);
   const from = query.from ?? shiftDate(today, -6), to = query.to ?? today;
   const section = query.section ?? 'trend';
   if (!validRange(from, to) || to > today || !sections.includes(section)
       || (query.compare !== undefined && !['0', '1'].includes(query.compare))) return null;
-  return { from, to, section, compare: query.compare === '1' };
+  const site = query.site ?? 'www';
+  if (typeof site !== 'string' || !Object.hasOwn(siteNames, site)) return null;
+  return { ...(site === 'www' ? {} : {site}), from, to, section, compare: query.compare === '1' };
 }
 export function previousRange({ from, to }) {
   const days = 1 + Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
@@ -87,7 +90,8 @@ async function productionToken() {
 }
 export function firstPartySource(env, fetcher = fetch, tokenProvider = productionToken, { timeoutMs = 8000 } = {}) {
   const base = apiBase(env.FIRST_PARTY_API_URL);
-  return async (from, to, section) => {
+  return async (from, to, section, site = 'www') => {
+    if (!Object.hasOwn(siteNames,site)) throw Error('invalid_site');
     if (!validRange(from, to) || !Object.hasOwn(sectionDefinitions, section)) throw Error('invalid_filter');
     if (env.VERCEL_ENV !== 'production' || !base) return { state: '未設定唯讀來源', rows: [], coverage: {} };
     const controller = new AbortController();
@@ -96,13 +100,14 @@ export function firstPartySource(env, fetcher = fetch, tokenProvider = productio
       try { token = await tokenProvider(); } catch { return { state: '身分驗證未完成', rows: [], coverage: {} }; }
       if (controller.signal.aborted) throw Error('aborted');
       if (typeof token !== 'string' || !token) return { state: '身分驗證未完成', rows: [], coverage: {} };
-      const url = base + '/report?' + new URLSearchParams({ from, to, section });
+      const url = base + '/report?' + new URLSearchParams({ from, to, section, ...(site === 'www' ? {} : {site}) });
       const response = await fetcher(url, {
         headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
         signal: controller.signal, cache: 'no-store', redirect: 'error',
       });
       if (!response.ok) return { state: response.status === 401 || response.status === 403 ? '授權失敗' : response.status === 429 ? '查詢頻率超過限制' : '查詢失敗', rows: [], coverage: {} };
       const body = await response.json();
+      if ((site !== 'www' || body.site) && body.site !== site + '.rinancommons.com') return {state:'網站來源不符', rows:[], coverage:{}};
       if (!successStates.has(body.state)) return { state: '回傳格式無效', rows: [], coverage: {} };
       try {
         const rows = cleanRows(section, body.rows);
@@ -136,14 +141,14 @@ export function firstPartyReadiness(read, clock = () => Date.now()) {
 // The current report stays fresh; historical comparison queries share a short server cache.
 export function firstPartyReportSource(read, clock = () => Date.now()) {
   const cache = new Map(), inflight = new Map();
-  const safeRead = (from, to, section) => Promise.resolve().then(() => read(from, to, section))
+  const safeRead = (from, to, section, site) => Promise.resolve().then(() => read(from, to, section, site))
     .catch(() => ({ state: '查詢逾時或失敗', rows: [], coverage: {} }));
-  const priorRead = (from, to, section) => {
-    const key = [from, to, section].join(':');
+  const priorRead = (from, to, section, site) => {
+    const key = [from, to, section, site].join(':');
     const entry = cache.get(key);
     if (entry && clock() < entry.expires) return Promise.resolve(entry.result);
     if (inflight.has(key)) return inflight.get(key);
-    const promise = safeRead(from, to, section).then(result => {
+    const promise = safeRead(from, to, section, site).then(result => {
       if (sourceAvailable(result)) {
         cache.delete(key);
         cache.set(key, { result, expires: clock() + 60000 });
@@ -157,8 +162,8 @@ export function firstPartyReportSource(read, clock = () => Date.now()) {
   return async filter => {
     const previous = filter.compare ? previousRange(filter) : null;
     const [result, priorResult] = await Promise.all([
-      safeRead(filter.from, filter.to, filter.section),
-      previous ? priorRead(previous.from, previous.to, filter.section) : null,
+      safeRead(filter.from, filter.to, filter.section, filter.site),
+      previous ? priorRead(previous.from, previous.to, filter.section, filter.site) : null,
     ]);
     return { result, prior: previous ? { ...previous, result: priorResult } : null };
   };
