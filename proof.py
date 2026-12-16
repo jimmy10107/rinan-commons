@@ -1,41 +1,22 @@
-import re, requests, json, io, os, concurrent.futures, base64
-from bs4 import BeautifulSoup
-from PIL import Image, ImageDraw
-from urllib.parse import urljoin
-pages=json.load(open('pages.json'))
-os.makedirs('proof',exist_ok=True)
-def read(url):
- r=requests.get(url,timeout=10)
- r.raise_for_status()
- return r.content
-def get(item):
- k,url=item
- try:
-  raw=read(url)
-  if b'<html' in raw[:5000].lower() or b'<!doctype' in raw[:1000].lower():
-   soup=BeautifulSoup(raw,'html.parser')
-   meta=soup.select_one('meta[property="og:image"],meta[name="og:image"],meta[name="twitter:image"]')
-   if not meta: return k,'no meta'
-   src=urljoin(url,meta['content'])
-   raw=read(src)
-  else: src=url
-  img=Image.open(io.BytesIO(raw)).convert('RGB')
-  if min(img.size)<95: return k,'small'
-  img.thumbnail((400,550))
-  img.save('proof/'+k+'.webp',quality=85)
-  return k,src
- except Exception as e: return k,type(e).__name__
-items=[(n+'-'+str(i),u) for n,v in pages.items() for i,u in enumerate(v)]
-with concurrent.futures.ThreadPoolExecutor(6) as pool:
- found=dict(pool.map(get,items))
-json.dump(found,open('proof/source.json','w'))
-board=Image.new('RGB',(700,170*((len(found)+6)//7)),'white')
-draw=ImageDraw.Draw(board)
-for i,(k,s) in enumerate(found.items()):
- x=i%7*100;y=i//7*170
- draw.text((x,y),k,fill='black')
- if s.startswith('http'):
-  a=Image.open('proof/'+k+'.webp');a.thumbnail((98,150));board.paste(a,(x,y+16))
- else:draw.text((x,y+50),s[:14],fill='black')
-board.save('proof/contact.jpg')
-print('Covers',sum(s.startswith('http') for s in found.values()))
+import hashlib,json,time
+from urllib.request import urlopen
+root='https://www.rinancommons.com/books/'
+expected={"159":["觀","dd3d518210b9d64e0f199e646db76ed92814ea46a16e563b4a329cc99ca8c160"],"160":["天光","99c512680f858d2537150a012578313edc84606580646ceb933e7c6af29e2ec6"],"161":["普立茲新聞攝影獎80週年展","0f46ad74ae58e71264c6762aa528e15d0c9c526c006fb65f3e1389ca1b3c2628"],"162":["凝視・1095","2291dbb533b6eb387976bb8a36733105c44d2b6bc0a109d209d3aaf9314b36bb"]}
+for i in range(25):
+ html=urlopen(root+'index.html',timeout=20).read().decode()
+ c=json.load(urlopen('https://rinan-library.jimmy10107-tw.workers.dev/api/catalog',timeout=15))
+ books={b['id']:b for b in c['books']}
+ if all('book-'+n in books and v[:10] in html for n,(t,v) in expected.items()): break
+ time.sleep(8)
+else: raise RuntimeError('Incomplete release')
+print('Shelf:',c['summary'])
+for n,(t,v) in expected.items():
+ b=books['book-'+n]
+ card=html.split('data-card="book-'+n+'"')[1].split('</article>')[0]
+ assert '12/16・老王種下' in card and t in card
+ assert b['title']==t and b['status']=='限館內閱讀' and b['available']==0 and b['copies']==1
+ u=root+'assets/covers/'+n+'.webp?v='+v[:10]
+ assert hashlib.sha256(urlopen(u).read()).hexdigest()==v
+ print('Checked',n,t,b['status'])
+assert all(books['book-'+str(i)]['status'] in ('可借閱','已出借') for i in range(134,159))
+print('Existing 25 circulating titles preserved')
