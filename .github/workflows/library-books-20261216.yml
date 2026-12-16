@@ -1,0 +1,31 @@
+name: Add and verify 25 library books for 2026-12-16
+on:
+  push:
+    branches: [main]
+    paths:
+      - library/backend/add-20261216.mjs
+      - .github/workflows/library-books-20261216.yml
+permissions:
+  contents: read
+concurrency:
+  group: rinan-library-production
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.repository == 'jimmy10107/rinan-commons' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            library/backend
+            public/books
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node library/backend/add-20261216.mjs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -71,7 +71,7 @@ function circulation(book){
 function filterBooks(books,query,category,status){
   const q=String(query||'').trim().normalize('NFKC').toLocaleLowerCase();
   return books.filter(book=>(!category||book.cat===category)&&
-    (!q||[book.title,book.sub,book.author,book.pub,book.cat,book.isbn,bookId(book)].join(' ').normalize('NFKC').toLocaleLowerCase().includes(q))&&
+    (!q||[book.title,book.sub,book.author,book.pub,book.cat,book.isbn,book.planter,book.planted,bookId(book)].join(' ').normalize('NFKC').toLocaleLowerCase().includes(q))&&
     (shelfState.phase!=='ready'||status==='all'||circulation(book).kind===status));
 }
 function borrowHref(book){return '../library/?book='+encodeURIComponent(bookId(book));}
