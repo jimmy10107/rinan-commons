@@ -10,126 +10,151 @@ Object.assign(COVERS, {
   "134": {
     "page": "https://www.eslite.com/product/1001120822764207",
     "sourceTitle": "雪",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986179560.jpg",
+    "version": "3d0cb71c42"
   },
   "135": {
     "page": "https://tku.ebook.hyread.com.tw/bookDetail.jsp?id=125331",
     "sourceTitle": "你沒有更好的命運",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986635932.jpg",
+    "version": "1bf69a342c"
   },
   "136": {
-    "page": "https://www.eslite.com/product/1001243382390534",
+    "page": "https://indiepublisher.tw/zh-hant/book/443",
     "sourceTitle": "晚安晚安",
-    "illustrated": true
+    "coverSource": "https://indiepublisher.tw/sites/default/files/uploads/book/%E6%99%9A%E5%AE%89%E6%99%9A%E5%AE%89_%E5%B0%81%E9%9D%A2_%E9%BB%91%E5%A4%9C%E7%89%88_%E6%9B%B8%E8%A1%A3_%E5%B0%81%E9%9D%A2.jpg",
+    "version": "78eaa513bf"
   },
   "137": {
     "page": "https://homewardpublish.wordpress.com/2020/10/19/%E5%8F%AA%E5%89%A9%E4%B8%8B%E6%B5%B7%E5%8F%AF%E4%BB%A5%E7%9B%B8%E4%BF%A1/",
     "sourceTitle": "只剩下海可以相信",
-    "illustrated": true
+    "coverSource": "https://i0.wp.com/homewardpublish.wordpress.com/wp-content/uploads/2020/10/e7ab8be9ab94e69bb8e5b081a.jpg?fit=851%2C1200&ssl=1",
+    "version": "1077d1cb2d"
   },
   "138": {
     "page": "https://www.eslite.com/product/1001241172766344",
     "sourceTitle": "一次性人生",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986975682.jpg",
+    "version": "ab327e2ed0"
   },
   "139": {
     "page": "https://www.sanmin.com.tw/product/index/007066095",
     "sourceTitle": "願你明瞭我所有虛張聲勢的謊",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986973080.jpg",
+    "version": "1b74566a15"
   },
   "140": {
-    "page": "https://www.eslite.com/product/1001254072519583",
+    "page": "https://www.commabooks.com.tw/book/54",
     "sourceTitle": "虛構的海",
-    "illustrated": true
+    "coverSource": "https://www.commabooks.com.tw/sites/default/files/node/images/book/%E8%99%9B%E6%A7%8B%E7%9A%84%E6%B5%B7%E7%84%A1%E6%9B%B8%E8%85%B0.png",
+    "version": "c07c581a90"
   },
   "141": {
     "page": "https://indiepublisher.tw/en/node/755",
     "sourceTitle": "淡水月亮",
-    "illustrated": true
+    "coverSource": "https://indiepublisher.tw/sites/default/files/uploads/book/cover3.jpg",
+    "version": "bcb7443f23"
   },
   "142": {
-    "page": "https://www.eslite.com/product/1001297192647004",
+    "page": "https://www.bookrep.com.tw/?at=bookcontent&cl=book&id=12419&md=gwindex",
     "sourceTitle": "我變成了笨蛋",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986958200.jpg",
+    "version": "88193b175e"
   },
   "143": {
     "page": "https://www.eslite.com/product/1001319472682151252002",
     "sourceTitle": "夜的大赦",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/710/710651342.jpg",
+    "version": "6a998a9744"
   },
   "144": {
-    "page": "https://www.eslite.com/product/10072302132683210781006",
+    "page": "https://www.taaze.tw/products/11100850929.html",
     "sourceTitle": "宇宙通信",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/957/957435663.jpg",
+    "version": "0a5179f693"
   },
   "145": {
     "page": "https://www.sanmin.com.tw/product/index/006192740",
     "sourceTitle": "喜歡的話可以試穿",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986933755.jpg",
+    "version": "55922d3ea6"
   },
   "146": {
     "page": "https://www.eslite.com/product/1001116171752565",
     "sourceTitle": "轉山",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/957/957327217.jpg",
+    "version": "28aa4d71e4"
   },
   "147": {
     "page": "https://www.eslite.com/product/1001110932688902",
     "sourceTitle": "走河",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/296/296662253.jpg",
+    "version": "1078dd5df3"
   },
   "148": {
     "page": "https://www.eslite.com/product/1001309482771405",
     "sourceTitle": "我所告訴你關於那座山的一切",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986973597.jpg",
+    "version": "07812b8ef8"
   },
   "149": {
     "page": "https://www.eslite.com/product/1001110932682001307005",
     "sourceTitle": "馴羊記",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/957/957138768.jpg",
+    "version": "4d7ebf47a6"
   },
   "150": {
     "page": "https://www.books.com.tw/products/0010809474",
     "sourceTitle": "苦雨之地",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986968927.jpg",
+    "version": "e2878c6913"
   },
   "151": {
     "page": "https://www.eslite.com/product/1001253972519148",
     "sourceTitle": "複眼人",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986582463.jpg",
+    "version": "fdf21f671c"
   },
   "152": {
     "page": "https://www.books.com.tw/products/0010713445",
     "sourceTitle": "單車失竊記",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986344338.jpg",
+    "version": "94915ac83a"
   },
   "153": {
     "page": "https://www.crown.com.tw/view.aspx?bc=003201",
     "sourceTitle": "撒哈拉歲月",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/957/957333751.jpg",
+    "version": "ae480be85a"
   },
   "154": {
     "page": "https://www.eslite.com/product/1001129722681942044000",
     "sourceTitle": "女子山海",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986554917.jpg",
+    "version": "9a670eb4fa"
   },
   "155": {
-    "page": "https://www.crown.com.tw/view.aspx?bc=044053",
+    "page": "https://www.crown.com.tw/view.aspx?bc=044087",
     "sourceTitle": "生命中不能承受之輕",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/957/957333112.jpg",
+    "version": "ee1bd4cbf2"
   },
   "156": {
     "page": "https://www.eslite.com/product/1001243382682094355006",
     "sourceTitle": "你的4分33秒",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986979518.jpg",
+    "version": "36e4a51e1e"
   },
   "157": {
     "page": "https://www.eslite.com/product/1001305312852268",
     "sourceTitle": "成為自由人",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986897687.jpg",
+    "version": "2e910cd9f7"
   },
   "158": {
-    "page": "https://www.eslite.com/product/1001302372771772",
+    "page": "https://www.mirrorfiction.com/news/227/",
     "sourceTitle": "鏡文學驚悚劇場影像故事集",
-    "illustrated": true
+    "coverSource": "https://cdnec.sanmin.com.tw/product_images/986/986978200.jpg",
+    "version": "bd09648d85"
   }
 });

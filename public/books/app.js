@@ -84,7 +84,9 @@ function safeCover(book){
 let topic='',statusFilter='available',shown=PAGE_SIZE,lastFocus=null,openedBookId=null;
 
 function coverImage(n,book,cls=''){
-  const cover=safeCover(book);
+  const url=safeCover(book);
+  const version=COVERS[n]?.version;
+  const cover=version && url?.startsWith('./assets/covers/')?url+'?v='+encodeURIComponent(version):url;
   return cover?`<img class="book-cover ${cls}" src="${esc(cover)}" alt="《${esc(book.title)}》封面" width="180" height="260" loading="lazy">`:
     `<span class="cover-pending">${esc(book.title)}<small>日南選書</small></span>`;
 }
