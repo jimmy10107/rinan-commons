@@ -5,7 +5,8 @@ import { shelfHarness, catalogFixture, report } from './books-catalog-fixture.mj
 
 test('the D1 snapshot owns titles, counts and circulation; local data only enriches metadata', () => {
   const h = shelfHarness(), payload = catalogFixture();
-  assert.equal(h.metadata.length, 133);
+  assert.equal(h.metadata.length, 158);
+  assert.equal(h.context.filterBooks(h.metadata, "老王", "", "all").length, 25);
   h.load(payload);
   const books = h.context.catalogBooks(), first = books.find(book => book.id === 'book-001');
   assert.equal(first.title, '刻意練習・後端同步');
@@ -116,8 +117,8 @@ test('book source text stays escaped and executable cover URLs are rejected', ()
 
 test('pre-rendered cards never promise static circulation and expose the integrated navigation', () => {
   const html = readFileSync(new URL('../public/books/index.html', import.meta.url), 'utf8');
-  assert.equal((html.match(/class="book" /g) || []).length, 133);
-  assert.equal((html.match(/data-status-kind="unknown"/g) || []).length, 133);
+  assert.equal((html.match(/class="book" /g) || []).length, 158);
+  assert.equal((html.match(/data-status-kind="unknown"/g) || []).length, 158);
   assert.doesNotMatch(html, /data-status-kind="(?:available|room-only)"/);
   assert.match(html, /rinan-commons-circle-logo\.png/);
   assert.match(html, /href="\.\.\/library\/\?view=loans"/);
