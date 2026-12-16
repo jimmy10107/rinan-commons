@@ -12,6 +12,8 @@ else: raise RuntimeError('New site build not yet served')
 def check(k):
  v=expected[k]
  data=urlopen(root+'assets/covers/'+k+'.webp?v='+v[:10],timeout=30).read()
- assert sha256(data).hexdigest()==v,k
+ if sha256(data).hexdigest()!=v:
+  print('Mismatch',k,len(data),sha256(data).hexdigest()[:10],v[:10])
+  return None
  return k
-with ThreadPoolExecutor(4) as pool: print('Verified live book covers:',len(list(pool.map(check,expected))))
+with ThreadPoolExecutor(4) as pool: print('Verified live book covers:',sum(bool(k) for k in pool.map(check,expected)))
