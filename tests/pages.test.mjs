@@ -337,15 +337,15 @@ test('market starts at 16:30 and concert starts at 17:00 across official pages',
   assert.doesNotMatch(visit, /10\/24 晚間|10\.24（六）/);
 });
 
-test('standalone reading room ships all 158 books and appears immediately before home in the main navigation', () => {
+test('standalone reading room ships all 162 books and appears immediately before home in the main navigation', () => {
   const shelf = readFileSync(path.join(root, 'books/index.html'), 'utf8');
-  assert.equal((shelf.match(/class="book"/g) || []).length, 158);
+  assert.equal((shelf.match(/class="book"/g) || []).length, 162);
   assert.equal((shelf.match(/class="pending"/g) || []).length, 0);
   assert.doesNotMatch(shelf, /資料待確認|作者待補|出版社待補|待補作者與簡介/);
   for (const text of ['楊智凱、溫佑君', '胡毓豪', '齊藤勇', '蒼璧出版', '三悅文化', '奇幻深遠']) assert.ok(shelf.includes(text), text);
   assert.match(shelf, /<title>稻站書架｜/);
   assert.match(shelf, /name="robots" content="index, follow"/);
-  assert.equal((shelf.match(/class="book-cover /g) || []).length, 158);
+  assert.equal((shelf.match(/class="book-cover /g) || []).length, 162);
   assert.doesNotMatch(shelf, /第一面|第二面|第三面|第四面|書架面向|全部層位/);
   assert.match(shelf, /11\/10・大澤種下/);
   assert.match(shelf, /11\/12・大澤種下/);
@@ -353,11 +353,11 @@ test('standalone reading room ships all 158 books and appears immediately before
   assert.equal((shelf.match(/11\/19・大澤種下/g) || []).length, 6);
   for (const title of ['受傷的孩子和壞掉的大人', '廢墟少年', '被討厭的勇氣 二部曲完結篇', '判決的艱難', '心的強大，才是真正的強大', '都是溫柔的孩子', '暗夜倖存者', '你不伸手，他會在這裡躺多久？', '遍體鱗傷長大的孩子，會自己恢復正常嗎？']) assert.ok(shelf.includes(title), title);
   for (const title of ['男孩、鼴鼠、狐狸與馬', '大數據預測行銷', '文案是…我不知道．你不知道的東西', '如何在LINE、FB寫出爆款文案', '行銷4.0', '破解行銷原點']) assert.ok(shelf.includes(title), title);
-  assert.equal((shelf.match(/12\/16・老王種下/g) || []).length, 25);
+  assert.equal((shelf.match(/12\/16・老王種下/g) || []).length, 29);
   assert.match(shelf, /11\/30・金子種下/);
   assert.ok(shelf.includes('攀向沒有頂點的山'));
   assert.ok(shelf.includes('12/2・大澤種下</span></div><h3>流浪者之歌</h3>'));
-  for (let n = 1; n <= 158; n++) assert.ok(existsSync(path.join(root, 'books/assets/covers', String(n).padStart(3, '0') + '.webp')));
+  for (let n = 1; n <= 162; n++) assert.ok(existsSync(path.join(root, 'books/assets/covers', String(n).padStart(3, '0') + '.webp')));
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(home, /<div class="nav-group"><a[^>]*href="\/rinan-commons\/rental\/">租借服務[\s\S]*?href="\/rinan-commons\/books\/index\.html"><strong>借書<\/strong><small>稻站書架/);
   assert.match(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /https:\/\/www\.rinancommons\.com\/books\/index\.html/);

@@ -1,4 +1,4 @@
-import { catalogSql, readShelfCatalog } from './sync-books.mjs';
+import { catalogSql, roomPolicySql, readShelfCatalog } from './sync-books.mjs';
 
 const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
 if (!/^[0-9a-f]{32}$/i.test(account ?? '') || !token) throw Error('Cloudflare credentials unavailable');
@@ -47,7 +47,15 @@ catalogSql(shelf, { preserveStock: true });
 const before = await storedBooks();
 const changed = shelf.filter(book => !matches(book, before.get(book.id)));
 for (const book of changed) {
-  await query(catalogSql([book], { preserveStock: true }));
+  // Stage new reference titles inactive until D1's loan guard sees their policy.
+  const policy = roomPolicySql(book);
+  const staged = policy && !before.has(book.id);
+  await query(catalogSql([book], { preserveStock: true, separatePolicy: true, inactive: !!staged }));
+  if (policy) await query(policy);
+  if (staged) {
+    await query(`UPDATE books SET active=1 WHERE id='${book.id}' AND
+      (SELECT room_only FROM library_policy_log WHERE book_id=books.id ORDER BY id DESC LIMIT 1)=1`);
+  }
 }
 const after = await storedBooks();
 for (const book of shelf) {

@@ -158,3 +158,30 @@ Object.assign(COVERS, {
     "version": "bd09648d85"
   }
 });
+
+Object.assign(COVERS, {
+  "159": {
+    "page": "https://webpac.npac-ntch.org/detail/78449/",
+    "sourceTitle": "觀",
+    "coverSource": "館藏照片修整",
+    "version": "dd3d518210"
+  },
+  "160": {
+    "page": "https://www.taaze.tw/products/11100814501.html",
+    "sourceTitle": "天光",
+    "coverSource": "https://media.taaze.tw/showThumbnail.html?sc=11100814501&width=400&height=550",
+    "version": "99c512680f"
+  },
+  "161": {
+    "page": "https://www.opentix.life/event/1518885145935560712",
+    "sourceTitle": "普立茲新聞攝影獎80週年展",
+    "coverSource": "https://down-tw.img.susercontent.com/file/tw-11134207-7rasg-m1d0cjt67o8i1d",
+    "version": "0f46ad74ae"
+  },
+  "162": {
+    "page": "https://twreporter.waca.ec/product/detail/2163513",
+    "sourceTitle": "凝視・1095",
+    "coverSource": "https://img.cloudimg.in/uploads/shops/40323/products/18/18644d5cf3ed1dfbc9cb823bd0aa3fcf.png",
+    "version": "2291dbb533"
+  }
+});

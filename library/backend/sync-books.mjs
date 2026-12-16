@@ -24,7 +24,15 @@ export function readShelfCatalog() {
   `, {}, { timeout: 1000 });
 }
 
-export function catalogSql(catalog, { preserveStock = false } = {}) {
+// Initial policy only. Never override a later decision by staff.
+export function roomPolicySql(book) {
+  if (!['book-159','book-160','book-161','book-162'].includes(book.id)) return '';
+  const id = sqlString(book.id);
+  return `INSERT INTO library_policy_log(book_id,room_only,staff)
+SELECT ${id},1,'catalog-20261216' WHERE NOT EXISTS (SELECT 1 FROM library_policy_log WHERE book_id=${id});`;
+}
+
+export function catalogSql(catalog, { preserveStock = false, separatePolicy = false, inactive = false } = {}) {
   if (!Array.isArray(catalog) || !catalog.length) throw Error('Empty or invalid catalog');
   const seen = new Set();
   const stock = preserveStock ? '' : ', copies = excluded.copies, active = 1';
@@ -37,9 +45,9 @@ export function catalogSql(catalog, { preserveStock = false } = {}) {
     }
     seen.add(book.id);
     const values = [book.id, book.title, book.author, book.isbn, book.cover].map(sqlString);
-    return `INSERT INTO books(id,title,author,isbn,cover,copies,active) VALUES(${values.join(',')},${book.copies},1)
+    return `INSERT INTO books(id,title,author,isbn,cover,copies,active) VALUES(${values.join(',')},${book.copies},${inactive ? 0 : 1})
 ON CONFLICT(id) DO UPDATE SET title = excluded.title, author = excluded.author,
-isbn = COALESCE(NULLIF(excluded.isbn, ''), books.isbn), cover = excluded.cover${stock};`;
+isbn = COALESCE(NULLIF(excluded.isbn, ''), books.isbn), cover = excluded.cover${stock};` + (separatePolicy ? '' : '\n' + roomPolicySql(book));
   }).join('\n');
 }
 
