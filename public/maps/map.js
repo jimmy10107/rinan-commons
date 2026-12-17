@@ -387,9 +387,14 @@
     if (!state.place && !state.route) resetBounds();
     writeURL(true);reportState();
   }
+  function enableDirectoryControls() {
+    document.querySelectorAll('[data-map-pending]').forEach(control=>{control.disabled=false;control.removeAttribute('data-map-pending');});
+    document.querySelector('.directory').setAttribute('aria-busy','false');
+  }
   window.addEventListener('message',event=>{
     if (!embedded || event.origin !== location.origin || event.source !== window.parent || event.data?.type !== 'rinan-map:select') return;
-    if (!ready) pendingSelection = event.data; else applySelection(event.data);
+    if (!ready) pendingSelection = event.data;
+    else {applySelection(event.data);enableDirectoryControls();}
   });
   window.addEventListener('popstate',()=>{
     if(!ready)return;
@@ -538,5 +543,10 @@
   ready=true;readURL();render({focusPlace:Boolean(state.place),popup:Boolean(state.place),focusRoute:!state.place && Boolean(state.route)});
   if(pendingSelection){applySelection(pendingSelection);pendingSelection=null;}
   post({type:'rinan-map:ready'});reportState();reportHeight();
+  // In an iframe the parent replies with its initial selection. Until then,
+  // keep filters disabled so a quick tap cannot be overwritten by initialization.
+  // A fallback also enables a map embedded on its own without the host bridge.
+  if(embedded)setTimeout(enableDirectoryControls,400);else enableDirectoryControls();
 })();
+
 

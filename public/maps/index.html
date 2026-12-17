@@ -22,18 +22,18 @@
       <p>把展覽裡的故事、護照上的店家，接回日南的街道與生活。</p>
     </header>
     <nav class="mode-switch" aria-label="探索日南的方式">
-      <button type="button" data-view="stories" aria-pressed="false"><span aria-hidden="true">01</span> 看故事<small>看看故事發生在哪裡</small></button>
-      <button type="button" data-view="places" aria-pressed="true"><span aria-hidden="true">02</span> 找地點<small>找店家、據點與下一站</small></button>
-      <button type="button" data-view="routes" aria-pressed="false"><span aria-hidden="true">03</span> 選路線<small>沿著一個主題認識地方</small></button>
+      <button type="button" data-view="stories" disabled data-map-pending aria-pressed="false"><span aria-hidden="true">01</span> 看故事<small>看看故事發生在哪裡</small></button>
+      <button type="button" data-view="places" disabled data-map-pending aria-pressed="true"><span aria-hidden="true">02</span> 找地點<small>找店家、據點與下一站</small></button>
+      <button type="button" data-view="routes" disabled data-map-pending aria-pressed="false"><span aria-hidden="true">03</span> 選路線<small>沿著一個主題認識地方</small></button>
     </nav>
     <div class="workspace">
-      <section class="directory" aria-label="故事與地點索引">
+      <section class="directory" aria-label="故事與地點索引" aria-busy="true">
         <div class="directory-head">
           <label class="search-label" for="place-search">想找哪一個地方？</label>
-          <div class="search-box"><input id="place-search" type="search" placeholder="搜尋地點、地址或故事" autocomplete="off"><button id="clear-search" type="button" aria-label="清除搜尋" hidden>清除</button></div>
+          <div class="search-box"><input id="place-search" disabled data-map-pending type="search" placeholder="搜尋地點、地址或故事" autocomplete="off"><button id="clear-search" type="button" aria-label="清除搜尋" hidden>清除</button></div>
           <div class="filters" id="place-filters">
-            <label>類別<select id="category"><option value="all">全部類別</option><option value="place">地方據點</option><option value="food">美食店家</option><option value="select">地方選物</option><option value="story">人物故事</option></select></label>
-            <label>範圍<select id="area"><option value="all">九里與周邊</option><option value="rinan">日南九里</option><option value="nearby">九里周邊</option></select></label>
+            <label>類別<select id="category" disabled data-map-pending><option value="all">全部類別</option><option value="place">地方據點</option><option value="food">美食店家</option><option value="select">地方選物</option><option value="story">人物故事</option></select></label>
+            <label>範圍<select id="area" disabled data-map-pending><option value="all">九里與周邊</option><option value="rinan">日南九里</option><option value="nearby">九里周邊</option></select></label>
           </div>
           <p class="result-summary" id="result-summary" role="status">正在整理地點…</p>
         </div>
@@ -44,7 +44,7 @@
       <div class="map-column">
         <section class="canvas" aria-label="日南地區互動地圖">
           <div id="map" tabindex="0" aria-label="九里與地點互動地圖，可用方向鍵移動、加減鍵縮放"></div>
-          <div class="map-caption"><span class="boundary-line" aria-hidden="true"></span><span id="selection" aria-live="polite">日南九里與周邊</span><button id="reset" type="button">九里全區</button></div>
+          <div class="map-caption"><span class="boundary-line" aria-hidden="true"></span><span id="selection" aria-live="polite">日南九里與周邊</span><button id="reset" disabled data-map-pending type="button">九里全區</button></div>
           <div id="status" role="status">正在載入地圖…</div>
           <div class="map-help">點選地點看內容・拖曳移動・＋／− 縮放</div>
         </section>
@@ -72,3 +72,4 @@
   </script>
 </body>
 </html>
+

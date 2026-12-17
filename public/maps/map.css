@@ -20,3 +20,8 @@
  .wheel{min-height:44px}
  input[type=range]{min-height:44px}
 }
+
+
+/* Loading feedback: preserve layout while filters wait for the initial map state. */
+[data-map-pending]:disabled{opacity:.64;cursor:wait}
+@media(max-width:870px){button.card-title{min-height:44px}}
