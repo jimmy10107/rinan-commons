@@ -20,6 +20,11 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/mobile-audit" --no-package-lock --ignore-scripts playwright@1.57.0
           if ! command -v google-chrome; then "$RUNNER_TEMP/mobile-audit/node_modules/.bin/playwright" install chromium; fi
+      - name: Install Traditional Chinese fallback fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          fc-match :lang=zh-tw
       - name: Read-only mobile tests
         env:
           MOBILE_PLAYWRIGHT_ROOT: ${{ runner.temp }}/mobile-audit

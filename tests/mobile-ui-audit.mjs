@@ -49,21 +49,26 @@ for (const width of [320, 390, 430, 768]) {
       const measure=()=> {
         const doc=document.documentElement,w=doc.clientWidth;
         const rect=e=>e.getBoundingClientRect();
-        const visible=e=>{const r=rect(e),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+        const visible=e=>{const r=rect(e),s=getComputedStyle(e);if(r.width<=0||r.height<=0||s.visibility==='hidden'||s.display==='none')return false;for(let p=e.parentElement;p;p=p.parentElement){if(p.matches('details:not([open])')&&!p.querySelector(':scope>summary')?.contains(e))return false;}return true};
         const name=e=>e.id?'#'+e.id:e.tagName.toLowerCase()+'.'+(typeof e.className==='string'?e.className.trim().split(/\s+/).slice(0,2).join('.'): '');
         const clipped=e=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)if(/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX))return true;return false};
         const els=[...document.querySelectorAll('main *,body > .entry-media *')].filter(visible);
         const over=els.filter(e=>{const r=rect(e);return (r.right>w+2||r.left< -2)&&!clipped(e)&&getComputedStyle(e).position!=='fixed'&&e.tagName!=='SVG'&&!e.closest('svg')}).map(e=>({el:name(e),w:Math.round(rect(e).width),left:Math.round(rect(e).left),right:Math.round(rect(e).right)})).slice(0,12);
-        const buttons=els.filter(e=>e.matches('button:not([disabled]),summary,select,input[type=button],a.btn,a.solid-link,a.rental-primary')&&!e.closest('[aria-hidden=true]')&&(!e.closest('details:not([open])')||e.matches('details>summary')));
+        const buttons=els.filter(e=>e.matches('button:not([disabled]),summary,select,input[type=button],a.btn,a.solid-link,a.rental-primary,.leaflet-control-zoom a')&&!e.closest('[aria-hidden=true]')&&(!e.closest('details:not([open])')||e.matches('details>summary')));
         const small=buttons.filter(e=>{const r=rect(e);return r.width<42||r.height<42}).map(e=>({el:name(e),text:(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,30),w:Math.round(rect(e).width),h:Math.round(rect(e).height)}));
         const imgs=[...document.images].filter(visible);const failed=imgs.filter(i=>i.complete&&!i.naturalWidth).map(i=>i.getAttribute('src')).slice(0,8);
         const section=label=>[...document.querySelectorAll('.home-experience .wrapper')].map(e=>({section:e.className,x:Math.round(rect(e).left),w:Math.round(rect(e).width),h:Math.round(rect(e).height)}));
         const header=document.querySelector('.site-header');
-        return {client:w,scroll:doc.scrollWidth,body:document.body.scrollWidth,overflow:over,small:small.slice(0,16),smallCount:small.length,images:imgs.length,failed,header:header?Math.round(rect(header).height):null,sections:section()};
+        return {client:w,scroll:doc.scrollWidth,body:document.body.scrollWidth,overflow:over,small:small.slice(0,16),smallCount:small.length,images:imgs.length,failed,header:header?Math.round(rect(header).height):null,quiz:(()=>{const q=document.querySelector('.entry-media-launchers');return q&&visible(q)?{w:Math.round(rect(q).width),h:Math.round(rect(q).height)}:null})(),sections:section()};
       };
       output.layout=await page.evaluate(measure);
       if(width===390||label==='home')await page.screenshot({path:path.join(folder,width+'-'+label+'.png'),fullPage:true,timeout:20000}).catch(()=>{});
       if(label==='home'){
+        await page.locator('.hero-actions .text-link').click();
+        await page.waitForTimeout(180);
+        output.anchor=await page.locator('#home-exhibition').evaluate(e=>({top:Math.round(e.getBoundingClientRect().top),header:Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom)}));
+        await page.evaluate(()=>window.scrollTo(0,0));
+        output.homeTargets=await page.locator('#map-reset,.map-filters button').evaluateAll(els=>els.map(e=>({text:e.textContent,w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)})));
         await page.locator('.mobile-menu>summary').click().catch(()=>{});
         output.menu=await page.locator('.mobile-menu').evaluate(e=>({open:e.open,navWidth:e.querySelector('nav')?.getBoundingClientRect().width,navHeight:e.querySelector('nav')?.getBoundingClientRect().height,visibleQuiz:getComputedStyle(document.querySelector('.entry-media')||document.body).display})).catch(()=>null);
         await page.locator('.mobile-menu>summary').click().catch(()=>{});
@@ -75,7 +80,30 @@ for (const width of [320, 390, 430, 768]) {
         await page.locator('.map-filters [data-category="food"]').click().catch(()=>{});
         output.empty=await page.locator('#selected-place').innerText({timeout:3000}).catch(()=>null);
       }
+      if(label==='explore'){
+        const frame=page.frames().find(f=>f.url().includes('/maps/'));
+        if(frame){
+          await frame.locator('#map').waitFor({timeout:10000});
+          output.mapFrame=await frame.evaluate(measure);
+          await frame.locator('#category').selectOption('food').catch(()=>{});
+          output.mapCategory=await frame.locator('#category').inputValue().catch(()=>null);
+          const reset=frame.locator('#reset');output.mapReset=await reset.evaluate(e=>({w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)})).catch(()=>null);
+          await reset.click().catch(()=>{});
+        }else{output.mapFrameMissing=true;}
+      }
+      if(label==='about'&&await page.locator('.entry-quiz-card-main').count()){
+        await page.locator('.entry-quiz-card-main').click();
+        output.quizOpen=await page.locator('.entry-media.is-open').count()===1;
+        await page.locator('.entry-media-close').click();
+        output.quizClosed=await page.locator('.entry-media.is-open').count()===0;
+        await page.locator('.entry-media-dismiss').click();
+        output.quizDismissed=await page.locator('.entry-media').count()===0;
+      }
       if(label==='booking'&&await page.locator('.bk-car-zoom').count()){
+        output.photoTargets=await page.locator('.bk-car-dots button:visible').evaluateAll(els=>els.map(e=>({w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)})));
+        const next=page.locator('.bk-car-nav.next:not([disabled])').first();
+        if(await next.count()){await next.click();await page.waitForTimeout(350);}
+        output.carouselCount=await page.locator('.bk-car-count').first().innerText().catch(()=>null);
         await page.locator('.bk-car-zoom').first().click();
         await page.locator('.bk-photo-dialog[open] img').evaluate(async i=>{try{await i.decode()}catch{}});
         output.zoom=await page.locator('.bk-photo-dialog[open]').evaluate(e=>({visible:e.open,image:e.querySelector('img').naturalWidth,w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)}));
@@ -91,4 +119,17 @@ for (const width of [320, 390, 430, 768]) {
 }
 await browser.close();
 writeFileSync(path.join(folder,'results.json'),JSON.stringify(summary,null,2));
-console.log('MOBILE_TOTAL '+JSON.stringify({checks:summary.length,overflow:summary.filter(x=>x.layout?.scroll>x.layout?.client+2).map(x=>[x.width,x.label,x.layout.scroll]),failures:summary.filter(x=>x.failure||x.http!==200).map(x=>[x.width,x.label,x.failure,x.http])}));
+const issues=summary.flatMap(x=>[
+ ...(x.failure||x.http!==200?[['Navigation',x.width,x.label,x.failure,x.http]]:[]),
+ ...(x.layout?.scroll>x.layout?.client+2?[['Overflow',x.width,x.label,x.layout.scroll]]:[]),
+ ...(x.layout?.failed?.length?[['Broken images',x.width,x.label,x.layout.failed]]:[]),
+ ...(x.homeTargets?.some(t=>t.w<43||t.h<43)?[['Small map target',x.width,x.homeTargets]]:[]),
+ ...(x.photoTargets?.some(t=>t.w<43||t.h<43)?[['Small carousel target',x.width,x.photoTargets]]:[]),
+ ...(x.layout?.quiz?.h>70?[['Oversized quiz',x.width,x.label,x.layout.quiz]]:[]),
+ ...(x.label==='home'&&(!x.menu?.open||x.video?.paused!==false||!x.empty?.includes('探勘中'))?[['Home interaction',x.width,x.menu,x.video,x.empty]]:[]),
+ ...(x.label==='booking'&&(!x.zoom?.visible||!x.bookingStep)?[['Photo interaction',x.width,x.zoom,x.bookingStep]]:[]),
+ ...(x.mapFrame?.scroll>x.mapFrame?.client+2?[['Map iframe overflow',x.width,x.mapFrame.scroll]]:[]),
+ ...(x.label==='about'&&(!x.quizOpen||!x.quizClosed||!x.quizDismissed)?[['Quiz toggle',x.width]]:[]),
+]);
+console.log('MOBILE_TOTAL '+JSON.stringify({checks:summary.length,issues,errors:summary.filter(x=>x.errors?.length).map(x=>[x.width,x.label,x.errors])}));
+if(issues.length)process.exitCode=1;
