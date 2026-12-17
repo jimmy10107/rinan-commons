@@ -432,3 +432,25 @@ test('personal library routes stay private while the bookshelf links into the sh
   }
 });
 
+
+test('homepage exhibit retains one card and unlisted map categories remain open for exploration', () => {
+  const homeCSS = readFileSync(new URL('../app/home-v2.css', import.meta.url), 'utf8');
+  const homeEffects = readFileSync(new URL('../app/home-v2-effects.js', import.meta.url), 'utf8');
+  assert.match(homeCSS, /\.stage-frame::before\{content:none\}/);
+  assert.match(homeCSS, /\.stage-select button:nth-child\(n\+4\)\{grid-column:span 3\}/);
+  assert.match(homeEffects, /探勘中/);
+  assert.doesNotMatch(homeEffects, /尚無對應據點|沒有符合條件的據點/);
+  const fullMap = readFileSync(path.join(root, 'maps', 'map.js'), 'utf8');
+  assert.match(fullMap, /探勘中/);
+});
+
+test('booking carousel offers full-size photo viewing without selecting a venue', () => {
+  const carousel = readFileSync(new URL('../app/booking/carousel.tsx', import.meta.url), 'utf8');
+  assert.match(carousel, /className="bk-car-zoom"[^>]*showPhoto\(k, e.currentTarget\)/);
+  assert.match(carousel, /dialog\.current\.showModal\(\)/);
+  assert.match(carousel, /className="bk-photo-dialog"/);
+  assert.match(carousel, /關閉放大照片/);
+  assert.match(carousel, /放大檢視上一張/);
+  assert.match(carousel, /放大檢視下一張/);
+  assert.match(carousel, /src=\{sitePath\(photos\[largeIndex\]\?\.src/);
+});

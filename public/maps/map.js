@@ -224,10 +224,10 @@
     $('directory-results').replaceChildren();
     const labels = {stories:'個有故事的地點',places:'個地點',routes:'段探索路線'};
     const missing = state.view === 'routes' ? 0 : results.filter(place => !hasPosition(place)).length;
-    $('result-summary').textContent = `${results.length} ${labels[state.view]}${missing ? `・${missing} 個可先查看資訊` : ''}`;
+    $('result-summary').textContent = results.length ? `${results.length} ${labels[state.view]}${missing ? `・${missing} 個可先查看資訊` : ''}` : state.query ? '搜尋結果' : '探勘中';
     if (!results.length) {
       const empty = el('div','empty-message');
-      empty.append(el('p','',state.query || state.category !== 'all' || state.area !== 'all' ? '沒有符合的結果，試試另一個地名或清除篩選。' : (state.view === 'routes' ? '路線正在整理中，你可以先從地點與故事選擇下一站。' : '這一類內容正在整理中，先看看其他地點。')));
+      empty.append(el('p','',state.query ? '試試另一個地名，或清除篩選繼續探索。' : (state.view === 'routes' ? '路線正在整理中，你可以先從地點與故事選擇下一站。' : '探勘中・這一類地方資料仍在整理，歡迎下次再來探索。')));
       empty.append(button('查看全部地點',() => changeView('places'))); $('directory-results').append(empty);
     } else results.slice((state.page - 1) * pageSize,state.page * pageSize).forEach(item => $('directory-results').append(state.view === 'routes' ? routeCard(item) : placeCard(item)));
     $('pagination').hidden = pages < 2;
@@ -539,3 +539,4 @@
   if(pendingSelection){applySelection(pendingSelection);pendingSelection=null;}
   post({type:'rinan-map:ready'});reportState();reportHeight();
 })();
+

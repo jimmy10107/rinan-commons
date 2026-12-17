@@ -47,9 +47,9 @@
 /* Subtle physical stage frame, not a simulated 3D building. */
 .home-v2 .exhibit-inner{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:62px}
 .home-v2 .exhibit-stage{min-width:0}
-.home-v2 .stage-frame{isolation:isolate;position:relative;padding:8px;background:#fffdf8;box-shadow:0 12px 27px -16px #344a34aa;border:1px solid #d0d9c9;border-radius:7px}
-.home-v2 .stage-frame::before{content:"";position:absolute;z-index:-1;inset:8px -7px -7px 12px;border-radius:6px;background:#bfcfbb;transform:rotate(.75deg)}
-.home-v2 .stage-media{display:flex;align-items:center;justify-content:center;gap:8px;aspect-ratio:8/5;overflow:hidden;background:#263c32}
+.home-v2 .stage-frame{position:relative;padding:8px;background:var(--surface);box-shadow:0 9px 0 -3px #bfcfbb,0 14px 22px -15px #344a34a0;border:1px solid #c6cebf;border-radius:8px;overflow:hidden}
+.home-v2 .stage-frame::before{content:none}
+.home-v2 .stage-media{display:flex;align-items:center;justify-content:center;gap:8px;aspect-ratio:8/5;overflow:hidden;border-radius:4px;background:#263c32}
 .home-v2 .stage-media>img{width:100%;height:100%;object-fit:cover;animation:stage-in .18s var(--ease) both}
 .home-v2 .stage-media.is-portrait>img{object-fit:contain}
 .home-v2 .stage-media.is-triptych{padding:8px;background:#dedccf}
@@ -299,4 +299,13 @@ body:has(.home-v2) .entry-media:not(.is-open) .entry-media-dismiss{width:44px;he
 }
 @media(prefers-reduced-motion:reduce){
  .home-v2 .home-journal-card:hover img,.home-v2 .home-experience .passport-cover-button:active .passport-book{transform:none}
+}
+
+/* Mobile exhibit: one coherent card; depth from its outer shadow, not a shifted panel. */
+@media(max-width:620px){
+ .home-v2 .home-experience .stage-frame{padding:5px;border-radius:8px;box-shadow:0 4px 0 #bdcdb8,0 9px 18px -12px #344a3470}
+ .home-v2 .home-experience .stage-caption{padding:12px 10px 10px;background:var(--surface);border-radius:0 0 4px 4px}
+ .home-v2 .home-experience .stage-select{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:16px}
+ .home-v2 .home-experience .stage-select button{grid-column:span 2;min-width:0;padding:6px 3px;white-space:nowrap;font-size:13px}
+ .home-v2 .home-experience .stage-select button:nth-child(n+4){grid-column:span 3}
 }

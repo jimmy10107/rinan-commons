@@ -99,7 +99,7 @@ export function setupHomeExperience(root, sitePath) {
  function selectPlace(id){selectedId=id;renderMap();}
  function renderSelected(place,visible){
    const host=$('selected-place');host.replaceChildren();
-   if(!place){const h=document.createElement('h4');h.textContent=visible.length?'選取一個據點':'尚無對應據點';const p=document.createElement('p');p.textContent=visible.length?'點地圖標記或下方列表，查看地方故事。':'目前首頁地圖未收錄符合條件的據點；可切換里別、類別或前往完整九里地圖。';host.append(h,p);return;}
+   if(!place){const h=document.createElement('h4');h.textContent=visible.length?'選取一個據點':'探勘中';const p=document.createElement('p');p.textContent=visible.length?'點地圖標記或下方列表，查看地方故事。':'這一帶的'+(selectedCategory?categoryNames[selectedCategory]:'地方據點')+'資料仍在整理，歡迎下次再來探索。';host.append(h,p);return;}
    const type=document.createElement('span');type.className='place-type';type.textContent=place.village+'・'+categoryNames[place.category];const h=document.createElement('h4');h.textContent=place.name;const p=document.createElement('p');p.textContent=place.summary||'查看官網的據點資訊。';host.append(type,h,p);
    const link=place.links.find(l=>l.kind==='story')||place.links.find(l=>l.kind==='passport')||place.links.find(l=>l.kind==='visit');
    if(link&&/^https:\/\//.test(link.href)){const a=document.createElement('a');a.href=link.href.startsWith('https://www.rinancommons.com/')?sitePath(link.href.slice('https://www.rinancommons.com'.length)):link.href;a.textContent=link.label;host.append(a);}
@@ -110,7 +110,7 @@ export function setupHomeExperience(root, sitePath) {
    if(!visible.some(p=>p.id===selectedId))selectedId=null;
    villageFilter.value=selectedVillage;
    $('map-selection-title').textContent=selectedVillage||'日南九里';
-   $('map-selection-count').textContent='地圖收錄 '+visible.length+' 處符合條件的據點';
+   $('map-selection-count').textContent=visible.length?'地圖收錄 '+visible.length+' 處符合條件的據點':(selectedCategory?categoryNames[selectedCategory]:'地方據點')+'資料持續更新';
    paths.forEach(path=>{path.classList.toggle('is-active',path.dataset.village===selectedVillage);path.classList.toggle('is-dimmed',!!selectedVillage&&path.dataset.village!==selectedVillage)});
    categoryButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===selectedCategory)));
    markerLayer.replaceChildren();
@@ -128,7 +128,7 @@ export function setupHomeExperience(root, sitePath) {
    }
    let list=$('place-list');const focused=document.activeElement?.dataset.placeId;list.replaceChildren();
    for(const p of visible){const item=document.createElement('li'),button=document.createElement('button');button.type='button';button.dataset.placeId=p.id;button.dataset.rinanAction='map_place';button.dataset.rinanItem=p.id;button.setAttribute('aria-pressed',String(p.id===selectedId));const title=document.createElement('span'),type=document.createElement('small');title.textContent=p.name;type.textContent=selectedVillage?categoryNames[p.category]:p.village;button.append(title,type);on(button,'click',()=>selectPlace(p.id));item.append(button);list.append(item);}
-   if(!visible.length){const empty=document.createElement('li');empty.className='empty-state';empty.textContent='沒有符合條件的據點。';list.append(empty);}
+   // Empty categories are represented by the exploration status above, not an absence claim.
    if(focused){list.querySelector('[data-place-id="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});}
    renderSelected(visible.find(p=>p.id===selectedId),visible);
  }
