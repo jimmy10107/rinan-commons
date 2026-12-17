@@ -59,8 +59,14 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
   <div className="event-official"><span>最新場次與報名請見官方公告</span><a href="https://www.facebook.com/rinan.commons/" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/rinan.commons/" target="_blank" rel="noopener noreferrer">Instagram</a><a href={sitePath("/motion2026/")}>2026 年度活動紀錄</a></div>
  </section>
  <section className="map-section wrapper" id="nine-map" aria-labelledby="map-title">
-  <div className="section-heading"><h2 id="map-title">從九里，看日南</h2><a className="text-link" href={sitePath("/explore/")}>完整九里地圖</a></div>
-  <div className="map-intro"><p>點選地圖上的里別或據點，找到與日南有關的地方故事。</p></div>
+  <div className="section-heading"><h2 id="map-title">從九里，看日南</h2></div>
+  <div className="map-intro">
+   <div className="map-action-panel">
+    <a className="btn primary map-explore-cta" href={sitePath("/explore/")}><span>開啟完整九里地圖</span><span aria-hidden="true" className="map-cta-arrow">→</span></a>
+    <p>找美食、選物與地方據點，查看主題路線和導航方式。</p>
+   </div>
+   <p className="map-preview-hint">也可以先點選下方簡易地圖，認識各里與地方故事。</p>
+  </div>
   <div className="map-workspace" id="map-workspace">
    <div className="map-sheet"><div className="map-toolbar"><label htmlFor="village-filter">選擇里別</label><select id="village-filter"><option value="">全部九里</option></select><button id="map-reset" type="button" className="subtle-button">重設</button></div><div className="map-viewport" id="map-viewport" role="region" aria-label="日南九里邊界與據點互動圖"><p className="map-loading" id="map-status" role="status">載入九里地圖資料…</p></div><div className="map-legend" aria-label="地圖圖例"><span><i className="legend-dot place"></i>據點</span><span><i className="legend-dot food"></i>美食</span><span><i className="legend-dot select"></i>選物</span></div><p className="map-source">官網九里地圖資料・2026/11/20 據點版本。簡化示意，不作導航。</p></div>
    <div className="map-details"><div className="map-details-head"><h3 id="map-selection-title">日南九里</h3><p id="map-selection-count">選擇里別或類別，瀏覽據點。</p></div><div className="map-filters" role="group" aria-label="據點類別"><button type="button" data-category="" aria-pressed="true">全部</button><button type="button" data-category="place" aria-pressed="false">據點</button><button type="button" data-category="food" aria-pressed="false">美食</button><button type="button" data-category="select" aria-pressed="false">選物</button></div><div className="selected-place" id="selected-place" aria-live="polite"></div><ul className="place-list" id="place-list"></ul></div>
@@ -81,4 +87,5 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
  <section className="visit" id="visit" aria-labelledby="visit-title"><div className="wrapper visit-inner"><div><p className="eyebrow">下一站，日南。</p><h2 id="visit-title">來坐一下。</h2><p>日南稻站｜地方文化據點</p></div><div><p><strong>固定開放</strong><br />週一、週三 14:00–22:00<br />其他時段採預約制</p><p><strong>地址</strong><br />437 臺中市大甲區孟春里中山路二段 6 號</p><a className="btn light" href={sitePath("/visit/")} data-rinan-control="home-plan-visit">安排到訪與交通</a><p className="station-note">臺鐵日南車站為相鄰的另一處場所。</p></div></div></section>
 </div>;
 }
+
 

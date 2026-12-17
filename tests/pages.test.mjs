@@ -129,6 +129,7 @@ test('approved homepage and about review stays linked and keeps planned services
   assert.match(home, /車站旁，一個可以停下來休息的地方。/);
   assert.match(home, /href="\/rinan-commons\/about\/#place"/);
   assert.match(home, /href="\/rinan-commons\/explore\/"/);
+  assert.match(home, /class="btn primary map-explore-cta"[^>]*href="\/rinan-commons\/explore\/"[^>]*><span>開啟完整九里地圖<\/span>/);
   // The revised homepage keeps the official recap destination and adds progressive disclosure.
   assert.match(home, /class="redemption-banner"/);
   assert.match(home, /12\/24（四）截止/);
@@ -454,3 +455,4 @@ test('booking carousel offers full-size photo viewing without selecting a venue'
   assert.match(carousel, /放大檢視下一張/);
   assert.match(carousel, /src=\{sitePath\(photos\[largeIndex\]\?\.src/);
 });
+
