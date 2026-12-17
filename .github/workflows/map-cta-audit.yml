@@ -1,0 +1,39 @@
+name: Homepage map CTA audit
+on:
+  push:
+    branches: ['audit/map-cta-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-mobile-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Set up browser test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mobile-audit" --no-package-lock --ignore-scripts playwright@1.57.0
+          if ! command -v google-chrome; then "$RUNNER_TEMP/mobile-audit/node_modules/.bin/playwright" install chromium; fi
+      - name: Install Traditional Chinese fallback fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          fc-match :lang=zh-tw
+      - name: Read-only mobile tests
+        env:
+          MOBILE_PLAYWRIGHT_ROOT: ${{ runner.temp }}/mobile-audit
+          MOBILE_AUDIT_URL: https://www.rinancommons.com
+        run: node tests/map-cta-audit.mjs
+      - name: Save mobile screenshots and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ui-audit
+          path: mobile-audit-output
+          retention-days: 7
