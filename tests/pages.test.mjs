@@ -61,7 +61,8 @@ test('passport preview stays private while the production passport is indexable 
     assert.doesNotMatch(html, /(?:partner-overview|november-events)-updated\.svg/);
   }
   assert.match(styles, /\.overview-frame img \{ aspect-ratio: 4 \/ 5; \}/);
-  assert.doesNotMatch(home, /passport-preview/);
+  // Public image assets may be reused; navigation must never lead into the private preview.
+  assert.doesNotMatch(home, /href="[^"]*passport-preview(?:\/|")/);
   assert.match(home, /href="\/rinan-commons\/passport\/"[^>]*>走傱護照<\/a>/);
   assert.match(sitemap, /https:\/\/www\.rinancommons\.com\/passport\//);
 });
@@ -128,8 +129,13 @@ test('approved homepage and about review stays linked and keeps planned services
   assert.match(home, /車站旁，一個可以停下來休息的地方。/);
   assert.match(home, /href="\/rinan-commons\/about\/#place"/);
   assert.match(home, /href="\/rinan-commons\/explore\/"/);
-  // The approved homepage now consolidates the three events into one recap link.
-  assert.match(home, /class="home-event-recap" href="\/rinan-commons\/passport\/#events"/);
+  // The revised homepage keeps the official recap destination and adds progressive disclosure.
+  assert.match(home, /class="redemption-banner"/);
+  assert.match(home, /12\/24（四）截止/);
+  assert.match(home, /id="map-viewport"/);
+  assert.match(home, /id="passport-open"/);
+  assert.match(home, /不是集章紀錄、電子活動章或兌換資格/);
+  assert.match(home, /class="text-link home-event-recap" href="\/rinan-commons\/passport\/#events"/);
   assert.match(home, /2026\/11\/21–23/);
   assert.match(home, /走傱系到交流/);
   assert.match(home, /查看三場活動回顧/);
@@ -282,7 +288,7 @@ test('passport leads both navigation systems and the annual event lives under th
     assert.doesNotMatch(attributes, /\bopen(?:=|\s|$)/);
   }
   assert.doesNotMatch(desktop, /href="\/rinan-commons\/motion2026\/"/);
-  for (const label of ['查看三場活動回顧', '02 / 活動', 'class="home-event-recap"']) {
+  for (const label of ['查看三場活動回顧', 'class="text-link home-event-recap"']) {
     const start = home.indexOf(label);
     assert.ok(start > -1, label);
     assert.match(home.slice(Math.max(0, start - 240), start + 240), /\/rinan-commons\/passport\/#events/);
@@ -292,7 +298,7 @@ test('passport leads both navigation systems and the annual event lives under th
 test('people stories lead the home journal and the full journal, with covers', () => {
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
   const journal = readFileSync(path.join(root, 'stories/index.html'), 'utf8');
-  const homeStories = home.slice(home.indexOf('class="story-teasers"'), home.indexOf('class="visit-invitation"'));
+  const homeStories = home.slice(home.indexOf('class="story-grid"'), home.indexOf('class="passport-section"'));
   const journalStories = journal.slice(journal.indexOf('class="journal-results"'), journal.indexOf('class="empty-results"'));
   for (const section of [homeStories, journalStories]) {
     assert.ok(section.indexOf('走傱的日南人 1') < section.indexOf('日南稻站：打開車站旁的舊營房'));
