@@ -12,6 +12,7 @@ mkdirSync(folder, { recursive: true });
 let chrome;
 try { chrome = execFileSync('which', ['google-chrome'], { encoding: 'utf8' }).trim(); } catch {}
 const browser = await chromium.launch({ headless: true, ...(chrome && existsSync(chrome) ? { executablePath: chrome } : {}), args:['--no-sandbox'] });
+const focus=(process.env.MOBILE_AUDIT_FOCUS||'').split(',').filter(Boolean);
 const routes = [
   ['home','/'], ['exhibition','/exhibition/to-and-from/'], ['explore','/explore/'],
   ['stories','/stories/'], ['article','/stories/people-chen-long-an/'], ['passport','/passport/'],
@@ -27,7 +28,7 @@ for (const width of [320, 390, 430, 768]) {
   });
   // Only public reads and client-side interactions; do not add analytics noise.
   await ctx.route(/google-analytics\.com|googletagmanager\.com|connect\.facebook\.net|\/_vercel\/(?:insights|speed-insights)/, route=>route.abort());
-  const pages = width === 390 ? routes : routes.filter(([label])=>['home','exhibition','explore','passport','stories','booking','books'].includes(label));
+  const pages = (width === 390 ? routes : routes.filter(([label])=>['home','exhibition','explore','passport','stories','booking','books'].includes(label))).filter(([label])=>!focus.length||focus.includes(label));
   for(const [label,route] of pages){
     const page=await ctx.newPage(); const errors=[];
     page.on('pageerror', e=>errors.push(e.message.slice(0,150)));
@@ -59,7 +60,7 @@ for (const width of [320, 390, 430, 768]) {
         const imgs=[...document.images].filter(visible);const failed=imgs.filter(i=>i.complete&&!i.naturalWidth).map(i=>i.getAttribute('src')).slice(0,8);
         const section=label=>[...document.querySelectorAll('.home-experience .wrapper')].map(e=>({section:e.className,x:Math.round(rect(e).left),w:Math.round(rect(e).width),h:Math.round(rect(e).height)}));
         const header=document.querySelector('.site-header');
-        return {client:w,scroll:doc.scrollWidth,body:document.body.scrollWidth,overflow:over,small:small.slice(0,16),smallCount:small.length,images:imgs.length,failed,header:header?Math.round(rect(header).height):null,quiz:(()=>{const q=document.querySelector('.entry-media-launchers');return q&&visible(q)?{w:Math.round(rect(q).width),h:Math.round(rect(q).height)}:null})(),sections:section()};
+        return {client:w,scroll:doc.scrollWidth,body:document.body.scrollWidth,overflow:over,small:small.slice(0,16),smallCount:small.length,images:imgs.length,failed,header:header?Math.round(rect(header).height):null,quiz:(()=>{const q=document.querySelector('.entry-media:not(.entry-media-inline) .entry-media-launchers');return q&&visible(q)?{w:Math.round(rect(q).width),h:Math.round(rect(q).height)}:null})(),sections:section()};
       };
       output.layout=await page.evaluate(measure);
       if(width===390||label==='home')await page.screenshot({path:path.join(folder,width+'-'+label+'.png'),fullPage:true,timeout:20000}).catch(()=>{});
@@ -81,15 +82,24 @@ for (const width of [320, 390, 430, 768]) {
         output.empty=await page.locator('#selected-place').innerText({timeout:3000}).catch(()=>null);
       }
       if(label==='explore'){
-        const frame=page.frames().find(f=>f.url().includes('/maps/'));
-        if(frame){
+        const frame=page.frameLocator('iframe.rinan-map-frame');
+        if(await page.locator('iframe.rinan-map-frame').count()){
           await frame.locator('#map').waitFor({timeout:10000});
-          output.mapFrame=await frame.evaluate(measure);
+          output.mapFrame=await frame.locator('html').evaluate(measure);
           await frame.locator('#category').selectOption('food').catch(()=>{});
           output.mapCategory=await frame.locator('#category').inputValue().catch(()=>null);
           const reset=frame.locator('#reset');output.mapReset=await reset.evaluate(e=>({w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)})).catch(()=>null);
           await reset.click().catch(()=>{});
         }else{output.mapFrameMissing=true;}
+      }
+      if(label==='copyright'){
+        const pref=page.locator('.rinan-analytics-preferences');
+        await pref.waitFor({timeout:5000}).catch(()=>{});
+        if(await pref.count()){
+          await pref.locator('summary').click().catch(()=>{});
+          output.preferences=await pref.evaluate(e=>({open:e.open,buttons:[...e.querySelectorAll('button')].map(b=>({text:b.textContent,h:Math.round(b.getBoundingClientRect().height)}))}));
+          await pref.locator('summary').click().catch(()=>{});
+        }else output.preferencesMissing=true;
       }
       if(label==='about'&&await page.locator('.entry-quiz-card-main').count()){
         await page.locator('.entry-quiz-card-main').click();
@@ -128,7 +138,9 @@ const issues=summary.flatMap(x=>[
  ...(x.layout?.quiz?.h>70?[['Oversized quiz',x.width,x.label,x.layout.quiz]]:[]),
  ...(x.label==='home'&&(!x.menu?.open||x.video?.paused!==false||!x.empty?.includes('探勘中'))?[['Home interaction',x.width,x.menu,x.video,x.empty]]:[]),
  ...(x.label==='booking'&&(!x.zoom?.visible||!x.bookingStep)?[['Photo interaction',x.width,x.zoom,x.bookingStep]]:[]),
+ ...(x.label==='explore'&&!x.mapFrame?[['Map iframe not verified',x.width]]:[]),
  ...(x.mapFrame?.scroll>x.mapFrame?.client+2?[['Map iframe overflow',x.width,x.mapFrame.scroll]]:[]),
+ ...(x.label==='copyright'&&(!x.preferences?.open||x.errors?.length)?[['Privacy controls',x.width,x.preferences,x.errors]]:[]),
  ...(x.label==='about'&&(!x.quizOpen||!x.quizClosed||!x.quizDismissed)?[['Quiz toggle',x.width]]:[]),
 ]);
 console.log('MOBILE_TOTAL '+JSON.stringify({checks:summary.length,issues,errors:summary.filter(x=>x.errors?.length).map(x=>[x.width,x.label,x.errors])}));
