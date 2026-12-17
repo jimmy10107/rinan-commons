@@ -9,7 +9,7 @@
 
 
 /* Embedded map: comfortable controls without increasing desktop chrome. */
-@media(max-width:680px){
+@media(max-width:870px){
  .map-caption{left:62px;min-height:52px}
  .map-caption button,#status button,.card-actions a,.card-actions button,.route-context button,.base-buttons button,
  .village button,.route-stops button,.leaflet-popup-content button,.shared-location-choices button{min-height:44px;min-width:44px}

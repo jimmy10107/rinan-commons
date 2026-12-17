@@ -324,3 +324,7 @@ body:has(.home-v2) .entry-media:not(.is-open) .entry-media-dismiss{width:44px;he
  .home-v2 .home-experience .home-journal-copy{min-width:0}
  .home-v2 .home-experience :is(#home-exhibition,#events,#nine-map,#stories,#passport,#visit){scroll-margin-top:12px}
 }
+
+@media(min-width:621px) and (max-width:870px){
+ .home-v2 .home-experience :is(#home-exhibition,#events,#nine-map,#stories,#passport,#visit){scroll-margin-top:12px}
+}

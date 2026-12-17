@@ -302,3 +302,10 @@ footer { display:flex; align-items:center; justify-content:space-between; gap:25
 
 /* Mobile market cards: leave a full hit area for each brand story. */
 @media(max-width:760px){.market-vendor-more{min-width:44px;min-height:44px;padding-block:4px}}
+
+/* Keep copyright separators and text inline instead of inheriting the stacked mobile footer. */
+@media(max-width:870px){
+ .copyright-line span{display:inline;font-size:inherit;line-height:inherit}
+ .commons-footer .copyright-line a{display:inline-flex;min-height:44px;white-space:nowrap}
+ .copyright-line span[aria-hidden=true]{white-space:nowrap}
+}

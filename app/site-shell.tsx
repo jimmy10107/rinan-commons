@@ -35,7 +35,7 @@ export function SiteHeader({ active }: { active: SiteSection }) {
   const renderSubLink = ([id,label,note,path]: readonly [SiteSection,string,string,string]) =>
     <Link key={id} href={path} aria-current={active===id?'page':undefined}><strong>{label}</strong><small>{note}</small></Link>;
   return <><a className="skip-link" href="#content">跳至主要內容</a><header className="site-header">
-    <a className="site-brand site-brand-mark" href="https://www.rinancommons.com/" aria-label="返回日南稻站首頁"><span className="site-brand-logo site-brand-logo-primary"><img src={sitePath('/images/rinan-commons-primary-logo.png')} alt="" width="1200" height="1200" /></span>{active === "home" && <span className="site-brand-name">日南稻站 <small>RINAN COMMONS</small></span>}</a>
+    <a className="site-brand site-brand-mark" href="https://www.rinancommons.com/" aria-label="返回日南稻站首頁"><span className="site-brand-logo site-brand-logo-primary"><img src={sitePath('/images/rinan-commons-primary-logo.png')} alt="" width="1200" height="1200" /></span><span className={active === "home" ? "site-brand-name" : "site-brand-name site-brand-name-mobile"}>日南稻站 <small>RINAN COMMONS</small></span></a>
     <nav className="site-navigation" aria-label="網站主要導覽">
       {renderLink(passportLink)}
       <DesktopNavDisclosure label={discoveryLabel} active={discoveryLinks.some(([id]) => id === active)}>
@@ -59,3 +59,4 @@ export function SiteFooter({ note }: { note: string }) {
 export function CopyrightLine() {
   return <small className="copyright-line"><span>© 2026 <Link href="/">日南稻站 Rinan Commons</Link><span aria-hidden="true">｜</span><Link href="/copyright/">版權聲明</Link><span aria-hidden="true">｜</span>保留所有權利</span><br /><span>好土文化製造所有限公司｜統一編號 60520613</span></small>;
 }
+

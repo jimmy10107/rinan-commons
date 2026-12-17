@@ -626,7 +626,9 @@
     if (privacyNotice.parentElement !== container) container.append(privacyNotice);
     privacyNotice.hidden = false;
 
-    const section = path === '/copyright/' ? document.getElementById('website-privacy') : null;
+    // This mount is marked by React's effect after hydration. Inserting the
+    // legacy preferences into the SSR section earlier could cause a mismatch.
+    const section = path === '/copyright/' ? document.querySelector('#website-privacy-controls[data-rinan-hydrated=true]') : null;
     if (!section) return;
     if (!preferences) preferences = createPreferences();
     if (preferences.parentElement !== section) section.append(preferences);
@@ -809,3 +811,4 @@
   page();
   configureOwn();
 })();
+

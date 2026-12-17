@@ -859,7 +859,7 @@ html:has(.bk-photo-dialog[open]) {overflow:hidden;}
 
 
 /* Real touch targets, not overlapping invisible pseudo-element hit areas. */
-@media(max-width:759px){
+@media(max-width:870px){
  .bk-car-dots{height:auto;min-height:44px;gap:0;padding:0 4px}
  .bk-car-dots button,.bk-car-dots button.on{
   flex:0 0 44px;width:44px;height:44px;min-height:44px;background:transparent;transition:none
@@ -874,3 +874,9 @@ html:has(.bk-photo-dialog[open]) {overflow:hidden;}
 /* Small phone: swipe, arrows and the photo count remain available. */
 @media(max-width:365px){.bk-car-dots{display:none}}
 @media(prefers-reduced-motion:reduce){.bk-car-dots button::before{transition:none}}
+
+/* Preserve a conventional seven-column month even on a 320px phone. */
+@media(max-width:380px){
+ .bk-easy-cal{margin-inline:-10px}
+ .bk-easy-cal .bk-cal-grid button .n{max-width:100%;width:min(38px,100%)}
+}

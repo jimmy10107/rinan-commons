@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SiteFooter, SiteHeader } from '../site-shell';
+import { PreferencesMount } from './preferences-mount';
 
 export const metadata: Metadata = {
   title: '版權聲明 Copyright Notice｜日南稻站',
@@ -28,9 +29,11 @@ export default function CopyrightPage() {
         <p>為了解同一次瀏覽的路徑，本站在目前分頁的 sessionStorage 暫存隨機工作階段代碼；連續 30 分鐘沒有操作、滿 24 小時或關閉分頁後結束。這個代碼不代表姓名或真實人數，也不串接 LINE 帳號或其他網站的身分。</p>
         <p>量測事件不會帶入私人表單內容、文字輸入、密碼、書架搜尋字詞、網址查詢參數、LINE 帳號或借閱內容；借閱、登入與管理等私人頁面不納入自主分析。公開顯示設定只記固定功能代碼、開關或數值級距。點擊位置僅以 10 × 10 畫面格子記錄，不錄製畫面。</p>
         <p>自主分析原始事件保存 90 天，之後清除；不含個別工作階段代碼的每日統計保存 730 天。網路服務商處理連線時仍會接收正常的網路請求資訊，自主分析事件資料表不保存 IP 位址。你可以在下方停用自主分析；本站也尊重既有拒絕選擇及瀏覽器的 GPC、DNT 隱私訊號。</p>
+        <PreferencesMount />
       </section>
       <p className="copyright-updated">最後更新：2026 年 12 月 13 日</p>
     </section>
     <SiteFooter note="在往返之間，認識日南。" />
   </main>;
 }
+

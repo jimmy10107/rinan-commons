@@ -113,3 +113,8 @@
  }
  .entry-media.is-open .entry-media-close{width:44px;height:44px;flex-basis:44px}
 }
+
+@media(max-width:870px){
+ .entry-media-inline .entry-media-dismiss{width:44px;height:44px;min-width:44px;min-height:44px}
+ .entry-media-inline .entry-quiz-card-main{padding-right:64px}
+}
