@@ -28,8 +28,8 @@ for(const width of [320,390,768,1440]){
   });
   await page.locator('.map-intro').screenshot({path:path.join(folder,width+'-cta.png')});
   await cta.click();
-  await page.waitForURL('**/explore/**',{timeout:12000});
-  result.linked=page.url().includes('/explore/');
+  await page.waitForURL(url=>/^\/explore\/?$/.test(url.pathname),{waitUntil:'domcontentloaded',timeout:12000});
+  result.linked=/^\/explore\/?$/.test(new URL(page.url()).pathname);
   const frame=page.frameLocator('iframe.rinan-map-frame');
   await frame.locator('.directory[aria-busy=false]').waitFor({timeout:15000});
   const station=frame.locator('#directory-results button.card-title').filter({hasText:'日南稻站 Rinan Commons'}).first();
