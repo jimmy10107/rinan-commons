@@ -6,3 +6,17 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 .marker-dot{position:relative}.marker-count{position:absolute;top:-9px;right:-10px;min-width:16px;height:16px;padding:0 3px;display:flex;align-items:center;justify-content:center;background:#fffef8;border:1px solid var(--ink);border-radius:9px;color:var(--ink);font-size:9px;line-height:1;font-weight:700}.leaflet-popup-content .shared-location-label{font-size:10px;color:var(--muted);margin:0 0 7px}.shared-location-choices{display:grid;gap:6px;margin-bottom:10px}.leaflet-popup-content .shared-location-choices button{font-size:12px;min-height:42px;margin:0;text-align:left;line-height:1.6}.shared-location-choices [aria-pressed=true]{background:var(--ink);color:white}.leaflet-tooltip.place-tooltip{max-width:260px;white-space:normal;line-height:1.6}
+
+
+/* Embedded map: comfortable controls without increasing desktop chrome. */
+@media(max-width:680px){
+ .map-caption{left:62px;min-height:52px}
+ .map-caption button,#status button,.card-actions a,.card-actions button,.route-context button,.base-buttons button,
+ .village button,.route-stops button,.leaflet-popup-content button,.shared-location-choices button{min-height:44px;min-width:44px}
+ .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
+ .leaflet-popup-close-button{width:44px!important;height:44px!important;line-height:44px!important}
+ .leaflet-popup-content{margin-top:32px}
+ .village{min-height:44px}
+ .wheel{min-height:44px}
+ input[type=range]{min-height:44px}
+}

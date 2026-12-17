@@ -298,3 +298,7 @@ footer { display:flex; align-items:center; justify-content:space-between; gap:25
   .motion-actions { display:grid; gap:4px; margin-top:22px; }
   .motion-actions a { width:max-content; }
 }
+
+
+/* Mobile market cards: leave a full hit area for each brand story. */
+@media(max-width:760px){.market-vendor-more{min-width:44px;min-height:44px;padding-block:4px}}

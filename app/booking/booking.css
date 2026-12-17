@@ -856,3 +856,21 @@ html:has(.bk-photo-dialog[open]) {overflow:hidden;}
  .bk-photo-dialog{border-radius:10px;width:calc(100vw - 16px);max-width:calc(100vw - 16px);}
  .bk-photo-panel{padding:8px}
 }
+
+
+/* Real touch targets, not overlapping invisible pseudo-element hit areas. */
+@media(max-width:759px){
+ .bk-car-dots{height:auto;min-height:44px;gap:0;padding:0 4px}
+ .bk-car-dots button,.bk-car-dots button.on{
+  flex:0 0 44px;width:44px;height:44px;min-height:44px;background:transparent;transition:none
+ }
+ .bk-car-dots button::before{
+  inset:auto;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);
+  border-radius:99px;background:var(--bk-soft2);pointer-events:none;transition:width .2s,background .2s
+ }
+ .bk-car-dots button.on::before{width:24px;background:var(--ink)}
+ .bk-round{min-width:44px;min-height:44px}
+}
+/* Small phone: swipe, arrows and the photo count remain available. */
+@media(max-width:365px){.bk-car-dots{display:none}}
+@media(prefers-reduced-motion:reduce){.bk-car-dots button::before{transition:none}}
