@@ -34,8 +34,14 @@ for (const width of [320, 390, 430, 768]) {
     page.on('pageerror', e=>errors.push(e.message.slice(0,150)));
     const output={width,label,route,errors};
     try{
+      if(label==='explore')await page.route('**/maps/places.json',async route=>{await new Promise(r=>setTimeout(r,1200));await route.continue();});
       const resp=await page.goto(new URL(route,root).href,{waitUntil:'domcontentloaded',timeout:30000});
       output.http=resp?.status();
+      if(label==='explore'){
+        const cat=page.frameLocator('iframe.rinan-map-frame').locator('#category');
+        await cat.waitFor({state:'attached',timeout:10000});
+        output.mapLoadingDisabled=await cat.isDisabled();
+      }
       await page.waitForLoadState('load',{timeout:10000}).catch(()=>{});
       if(label==='home')await page.locator('#map-viewport svg').waitFor({timeout:8000}).catch(()=>{});
       if(label==='booking')await page.locator('.bk-car-zoom').first().waitFor({timeout:8000}).catch(()=>{});
@@ -85,9 +91,12 @@ for (const width of [320, 390, 430, 768]) {
         const frame=page.frameLocator('iframe.rinan-map-frame');
         if(await page.locator('iframe.rinan-map-frame').count()){
           await frame.locator('#map').waitFor({timeout:10000});
+          await frame.locator('.directory[aria-busy=false]').waitFor({timeout:15000});
           output.mapFrame=await frame.locator('html').evaluate(measure);
-          await frame.locator('#category').selectOption('food').catch(()=>{});
-          output.mapCategory=await frame.locator('#category').inputValue().catch(()=>null);
+          await frame.locator('#category').selectOption('food',{timeout:15000});
+          await page.waitForTimeout(350);
+          output.mapCategory=await frame.locator('#category').inputValue();
+          output.mapTitleTargets=await frame.locator('button.card-title').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().height)));
           const reset=frame.locator('#reset');output.mapReset=await reset.evaluate(e=>({w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)})).catch(()=>null);
           await reset.click().catch(()=>{});
         }else{output.mapFrameMissing=true;}
@@ -138,7 +147,7 @@ const issues=summary.flatMap(x=>[
  ...(x.layout?.quiz?.h>70?[['Oversized quiz',x.width,x.label,x.layout.quiz]]:[]),
  ...(x.label==='home'&&(!x.menu?.open||x.video?.paused!==false||!x.empty?.includes('探勘中'))?[['Home interaction',x.width,x.menu,x.video,x.empty]]:[]),
  ...(x.label==='booking'&&(!x.zoom?.visible||!x.bookingStep)?[['Photo interaction',x.width,x.zoom,x.bookingStep]]:[]),
- ...(x.label==='explore'&&(!x.mapFrame||x.mapCategory!=='food'||x.mapReset?.h<43||x.mapReset?.w<43)?[['Map interaction not verified',x.width,x.mapCategory,x.mapReset]]:[]),
+ ...(x.label==='explore'&&(!x.mapFrame||x.mapLoadingDisabled!==true||x.mapCategory!=='food'||x.mapReset?.h<43||x.mapReset?.w<43||!x.mapTitleTargets?.every(h=>h>=43))?[['Map interaction not verified',x.width,x.mapCategory,x.mapReset]]:[]),
  ...(x.mapFrame?.scroll>x.mapFrame?.client+2?[['Map iframe overflow',x.width,x.mapFrame.scroll]]:[]),
  ...(x.label==='copyright'&&(!x.preferences?.open||x.errors?.length||!x.preferences?.buttons?.every(b=>b.h>=43))?[['Privacy controls',x.width,x.preferences,x.errors]]:[]),
  ...(x.label==='about'&&(!x.quizOpen||!x.quizClosed||!x.quizDismissed)?[['Quiz toggle',x.width]]:[]),
