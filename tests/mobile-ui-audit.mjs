@@ -138,9 +138,9 @@ const issues=summary.flatMap(x=>[
  ...(x.layout?.quiz?.h>70?[['Oversized quiz',x.width,x.label,x.layout.quiz]]:[]),
  ...(x.label==='home'&&(!x.menu?.open||x.video?.paused!==false||!x.empty?.includes('探勘中'))?[['Home interaction',x.width,x.menu,x.video,x.empty]]:[]),
  ...(x.label==='booking'&&(!x.zoom?.visible||!x.bookingStep)?[['Photo interaction',x.width,x.zoom,x.bookingStep]]:[]),
- ...(x.label==='explore'&&!x.mapFrame?[['Map iframe not verified',x.width]]:[]),
+ ...(x.label==='explore'&&(!x.mapFrame||x.mapCategory!=='food'||x.mapReset?.h<43||x.mapReset?.w<43)?[['Map interaction not verified',x.width,x.mapCategory,x.mapReset]]:[]),
  ...(x.mapFrame?.scroll>x.mapFrame?.client+2?[['Map iframe overflow',x.width,x.mapFrame.scroll]]:[]),
- ...(x.label==='copyright'&&(!x.preferences?.open||x.errors?.length)?[['Privacy controls',x.width,x.preferences,x.errors]]:[]),
+ ...(x.label==='copyright'&&(!x.preferences?.open||x.errors?.length||!x.preferences?.buttons?.every(b=>b.h>=43))?[['Privacy controls',x.width,x.preferences,x.errors]]:[]),
  ...(x.label==='about'&&(!x.quizOpen||!x.quizClosed||!x.quizDismissed)?[['Quiz toggle',x.width]]:[]),
 ]);
 console.log('MOBILE_TOTAL '+JSON.stringify({checks:summary.length,issues,errors:summary.filter(x=>x.errors?.length).map(x=>[x.width,x.label,x.errors])}));
