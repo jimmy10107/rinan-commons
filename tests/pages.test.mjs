@@ -134,7 +134,15 @@ test('approved homepage and about review stays linked and keeps planned services
   assert.match(home, /12\/24（四）截止/);
   assert.match(home, /id="map-viewport"/);
   assert.match(home, /id="passport-open"/);
-  assert.match(home, /不是集章紀錄、電子活動章或兌換資格/);
+  assert.match(home, /id="passport-open" href="\/rinan-commons\/passport\/"/);
+  assert.match(home, /id="passport-cover-button"[^>]*href="\/rinan-commons\/passport\/"/);
+  assert.doesNotMatch(home, /id="(?:passport-interaction|stamp-reset|home-motion-toggle|story-grid)"|試蓋章格/);
+  assert.match(home, /href="\/rinan-commons\/stories\/"[^>]*>前往地方筆記<\/a>/);
+  const homeEffects = readFileSync(new URL('../app/home-v2-effects.js', import.meta.url), 'utf8');
+  assert.match(homeEffects, /video:'underpass-silent\.mp4'/);
+  assert.match(homeEffects, /video\.play\(\)/);
+  assert.match(homeEffects, /prefers-reduced-motion: reduce/);
+  assert.ok(existsSync(path.join(root, 'exhibit/underpass-silent.mp4')));
   assert.match(home, /class="text-link home-event-recap" href="\/rinan-commons\/passport\/#events"/);
   assert.match(home, /2026\/11\/21–23/);
   assert.match(home, /走傱系到交流/);
@@ -298,14 +306,16 @@ test('passport leads both navigation systems and the annual event lives under th
 test('people stories lead the home journal and the full journal, with covers', () => {
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
   const journal = readFileSync(path.join(root, 'stories/index.html'), 'utf8');
-  const homeStories = home.slice(home.indexOf('class="story-grid"'), home.indexOf('class="passport-section"'));
+  const homeStories = home.slice(home.indexOf('class="home-journal-grid"'), home.indexOf('class="passport-section"'));
   const journalStories = journal.slice(journal.indexOf('class="journal-results"'), journal.indexOf('class="empty-results"'));
-  for (const section of [homeStories, journalStories]) {
-    assert.ok(section.indexOf('走傱的日南人 1') < section.indexOf('日南稻站：打開車站旁的舊營房'));
-    assert.ok(section.indexOf('走傱的日南人 2') < section.indexOf('日南稻站：打開車站旁的舊營房'));
-    assert.ok(section.indexOf('走傱的日南人 3') < section.indexOf('日南稻站：打開車站旁的舊營房'));
+  assert.equal((homeStories.match(/class="home-journal-card"/g)||[]).length, 3);
+  for (const title of ['走傱的日南人 1','走傱的日南人 2','走傱的日南人 3']) {
+    assert.ok(homeStories.includes(title));
+    assert.ok(journalStories.indexOf(title) < journalStories.indexOf('日南稻站：打開車站旁的舊營房'));
   }
   assert.ok(homeStories.indexOf('走傱的日南人 1') > homeStories.indexOf('<picture>'));
+  assert.doesNotMatch(homeStories, /class="story-copy"|data-story-category/);
+  assert.equal((homeStories.match(/href="\/rinan-commons\/stories\/[^"]+\/"/g)||[]).length, 3);
   const categoryButtons = [...journal.matchAll(/<button[^>]*aria-pressed[^>]*>(.*?)<\/button>/g)].map(match => match[1].replace(/<[^>]+>/g, ''));
   assert.ok(categoryButtons.findIndex(label => label.startsWith('人物故事')) >= 0);
   assert.ok(categoryButtons.findIndex(label => label.startsWith('人物故事')) < categoryButtons.findIndex(label => label.startsWith('鐵道文史')));
@@ -421,3 +431,4 @@ test('personal library routes stay private while the bookshelf links into the sh
     assert.doesNotMatch(notice, /<form|<input|static\.line-scdn\.net|確認借閱|首次借書・加入會員/);
   }
 });
+

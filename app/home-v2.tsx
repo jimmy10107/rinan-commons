@@ -27,7 +27,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
    <div className="hero-photo"><picture><source media="(max-width:620px)" srcSet={sitePath("/images/commons-exterior-480.webp")} /><img src={sitePath("/images/commons-exterior-1200.webp")} alt="日南稻站外側的舊守橋營房、休息平台與植栽" width={1200} height={900} fetchPriority="high" decoding="async" /></picture></div>
    <div className="ticket" aria-hidden="true"><div><span>海線・日南</span><strong>下一站，日南。</strong><small>從這裡出發，也從這裡回來。</small></div><span className="ticket-edge">RINAN<br />COMMONS</span></div>
    <figcaption>日南稻站外側｜舊守橋營房與休息平台</figcaption>
-  <button id="home-motion-toggle" className="motion-toggle" type="button" aria-pressed="false"><span className="toggle-icon" aria-hidden="true"></span><span id="home-motion-label">減少動態</span></button></figure>
+</figure>
  </section>
  <section className="explore-section wrapper" aria-labelledby="explore-title">
    <div className="section-heading"><h2 id="explore-title">今天，想去哪裡？</h2><p>找到你想認識的日南</p></div>
@@ -68,16 +68,17 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
  </section>
  <section className="about wrapper" aria-labelledby="about-title"><div className="about-text"><p className="eyebrow">一個地方的入口</p><h2 id="about-title">下了火車，<br />還有好多日南。</h2></div><div className="about-copy"><p>木造車站、田野與聚落，海邊的風、工業區裡的日常，還有廟口延續的信仰。每天為生活走傱的人，讓熟悉的日南，也有你還沒遇見的樣子。</p><p>這裡原本是關著的舊軍營，現在，我們把門慢慢打開，讓地方故事、展覽與交流走進來。</p><a href={sitePath("/about/#place")} className="text-link">空間的故事與願景</a></div></section>
  <section id="stories" className="stories wrapper" aria-labelledby="stories-title">
-  <div className="section-heading"><h2 id="stories-title">慢慢讀日南</h2><a className="text-link" href={sitePath("/stories/")}>所有地方筆記</a></div>
-  <div className="story-filter" role="group" aria-label="地方筆記分類"><button type="button" data-story="all" aria-pressed="true">全部</button><button type="button" data-story="person" aria-pressed="false">人物故事</button><button type="button" data-story="local" aria-pressed="false">地方日常</button></div><div className="story-grid" id="story-grid">{stories}</div>
+  <div className="section-heading"><h2 id="stories-title">慢慢讀日南</h2><a className="text-link" href={sitePath("/stories/")}>前往地方筆記</a></div>
+  <div className="home-journal-grid">{stories}</div>
  </section>
  <section className="passport-section" id="passport" aria-labelledby="passport-title">
   <div className="wrapper passport-inner">
-   <div className="passport-copy"><p className="eyebrow">帶著護照，走進日南</p><h2 id="passport-title">走傱護照</h2><p>四類印章，15 格。每一枚章，都是一次與日南相遇的方式。</p><div className="passport-detail"><span>美食 3 格</span><span>選物 3 格</span><span>據點 6 格</span><span>活動 3 格</span></div><div className="passport-actions"><button className="btn primary" id="passport-open" type="button" aria-expanded="false" aria-controls="passport-interaction">翻開護照</button><a className="text-link" href={sitePath("/passport/")}>查找正式集章處</a></div></div>
-   <div className="passport-visual" id="passport-visual"><button id="passport-cover-button" type="button" className="passport-cover-button" aria-expanded="false" aria-controls="passport-interaction" aria-label="翻開走傱護照示意"><span className="passport-book"><img src={sitePath("/passport-preview/assets/passport-cover.webp")} alt="走傱護照原始封面" width={700} height={1000} loading="lazy" /></span><span className="cover-hint">點一下翻開</span></button></div>
-   <div className="passport-interaction" id="passport-interaction" hidden><div className="passport-page-heading"><div><h3>身體的走傱｜試蓋章格</h3><p>點選章格即可試蓋或取消。這是試蓋示意，不是集章紀錄、電子活動章或兌換資格。</p></div><button className="subtle-button" id="passport-close" type="button">合上護照</button></div><div className="passport-pages"><div className="stamp-page"><div id="stamp-count" className="stamp-progress-label" aria-live="polite"><strong>0 / 15</strong><span>試蓋章格</span></div><progress id="stamp-progress" max={15} value={0} aria-label="試蓋章格進度"></progress><div className="stamp-groups" id="stamp-groups"></div><div className="stamp-controls"><button className="subtle-button" id="stamp-reset" type="button">清除試蓋</button><p id="stamp-result" role="status">尚未試蓋章格。</p></div></div><aside className="reward-preview"><img src={sitePath("/passport-preview/assets/resident-badge.webp")} alt="日南特別居民識別徽章官方圖樣" width={900} height={900} loading="lazy" /><strong>日南特別居民識別徽章</strong><p>正式兌換以紙本護照 15 格集滿及現場核對為準；限量 200 枚，送完為止。</p><a className="text-link" href={sitePath("/passport/#reward")}>查看正式兌換規則</a></aside></div></div>
+   <div className="passport-copy"><p className="eyebrow">帶著護照，走進日南</p><h2 id="passport-title">走傱護照</h2><p>四類印章，15 格。每一枚章，都是一次與日南相遇的方式。</p><div className="passport-detail"><span>美食 3 格</span><span>選物 3 格</span><span>據點 6 格</span><span>活動 3 格</span></div><div className="passport-actions"><a className="btn primary" id="passport-open" href={sitePath("/passport/")}>翻開護照</a></div></div>
+   <div className="passport-visual" id="passport-visual"><a id="passport-cover-button" className="passport-cover-button" href={sitePath("/passport/")} aria-label="翻開走傱護照"><span className="passport-book"><img src={sitePath("/passport-preview/assets/passport-cover.webp")} alt="走傱護照原始封面" width={700} height={1000} loading="lazy" /></span><span className="cover-hint">翻開走傱護照</span></a></div>
+
   </div>
  </section>
  <section className="visit" id="visit" aria-labelledby="visit-title"><div className="wrapper visit-inner"><div><p className="eyebrow">下一站，日南。</p><h2 id="visit-title">來坐一下。</h2><p>日南稻站｜地方文化據點</p></div><div><p><strong>固定開放</strong><br />週一、週三 14:00–22:00<br />其他時段採預約制</p><p><strong>地址</strong><br />437 臺中市大甲區孟春里中山路二段 6 號</p><a className="btn light" href={sitePath("/visit/")} data-rinan-control="home-plan-visit">安排到訪與交通</a><p className="station-note">臺鐵日南車站為相鄰的另一處場所。</p></div></div></section>
 </div>;
 }
+

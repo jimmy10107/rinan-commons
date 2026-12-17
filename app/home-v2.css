@@ -214,3 +214,89 @@ body:has(.home-v2) .entry-media:not(.is-open) .entry-media-dismiss{width:44px;he
 @media(max-width:1100px){.home-v2 .site-brand-name{display:none}}
 @media(max-width:850px){.home-v2 .site-brand-name{display:flex}.home-v2 .site-header{min-height:74px}}
 @media(max-width:620px){.home-v2 .site-header{min-height:67px;padding:0 18px}.home-v2 .site-brand.site-brand-mark{gap:8px}.home-v2 .site-brand-logo.site-brand-logo-primary{width:47px;height:47px;flex-basis:47px}.home-v2 .site-brand-name{font-size:17px}.home-v2 .site-brand-name small{font-size:9px}.home-v2 .home-experience [id]{scroll-margin-top:86px}.home-v2 .hero-visual .photo-back{bottom:78px}.home-v2 .hero-visual .ticket{bottom:79px}}
+
+/* Homepage refinement: independent editorial components, consistent desktop rhythm. */
+.home-v2 .home-experience .wrapper,
+.home-v2 .banner-inner{
+ width:min(1240px,calc(100% - 112px));
+ margin-inline:auto;
+}
+.home-v2 .home-experience .hero-visual .photo-back{bottom:32px}
+.home-v2 .home-experience .hero-visual .ticket{bottom:48px}
+.home-v2 .home-experience .stage-media.is-film{
+ background:#263c32; padding:0; aspect-ratio:8/5;
+}
+.home-v2 .home-experience .stage-media.is-film video{
+ display:block; width:100%; height:100%; min-width:0; object-fit:contain;
+}
+.home-v2 .home-experience .section-heading{align-items:center}
+.home-v2 .home-journal-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch;
+}
+.home-v2 .home-journal-card{
+ display:flex;flex-direction:column;min-width:0;overflow:hidden;
+ background:var(--surface);border:1px solid var(--line);border-radius:8px;
+ box-shadow:var(--shadow);transition:box-shadow var(--motion) var(--ease),border-color var(--motion) var(--ease);
+}
+.home-v2 .home-journal-photo{
+ aspect-ratio:3/2;overflow:hidden;background:#e7e8dd;min-width:0;
+}
+.home-v2 .home-journal-photo picture{display:block;width:100%;height:100%}
+.home-v2 .home-journal-photo img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--motion) var(--ease)}
+.home-v2 .home-journal-type-cover{height:100%;display:grid;place-items:center;color:var(--green)}
+.home-v2 .home-journal-copy{
+ display:flex;flex:1;flex-direction:column;gap:9px;
+ min-width:0;margin:0;padding:19px 21px 15px;
+}
+.home-v2 .home-journal-copy p{font:650 13px/1.5 var(--sans);color:var(--clay)}
+.home-v2 .home-journal-copy h3{
+ font:600 clamp(19px,1.7vw,25px)/1.5 var(--serif);color:var(--green);
+ margin:0;word-break:normal;overflow-wrap:anywhere;
+}
+.home-v2 .home-journal-read{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ color:var(--green);font-weight:650;font-size:14px;min-height:44px;margin-top:auto;
+}
+.home-v2 .home-journal-read>span{font-size:20px;font-weight:400}
+@media(hover:hover) and (pointer:fine){
+ .home-v2 .home-journal-card:hover{border-color:#acae96;box-shadow:0 12px 24px -14px #3d332388}
+ .home-v2 .home-journal-card:hover img{transform:scale(1.025)}
+ .home-v2 .home-journal-card:hover .home-journal-read{color:var(--clay)}
+}
+.home-v2 .home-experience .passport-cover-button{cursor:pointer}
+.home-v2 .home-experience .passport-cover-button:active .passport-book{transform:rotate(0) rotateY(-14deg)}
+@media(min-width:871px){
+ .home-v2 .home-experience .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(38px,4.2vw,64px)}
+ .home-v2 .home-experience .hero h1{font-size:clamp(3rem,5vw,4.7rem)}
+ .home-v2 .home-experience .explore-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+ .home-v2 .home-experience .exhibit-inner{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,4.5vw,60px)}
+ .home-v2 .home-experience .ticket-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+ .home-v2 .home-experience .map-workspace{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
+ .home-v2 .home-experience .about{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,4.5vw,60px);align-items:center}
+ .home-v2 .home-experience .about h2{font-size:clamp(2rem,3.2vw,3rem)}
+ .home-v2 .home-experience .passport-inner{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .home-v2 .home-experience .visit-inner{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1150px){
+ .home-v2 .home-experience .wrapper,.home-v2 .banner-inner{width:calc(100% - 72px)}
+}
+@media(max-width:870px){
+ .home-v2 .home-experience .wrapper,.home-v2 .banner-inner{width:calc(100% - 44px)}
+ .home-v2 .home-journal-grid{gap:14px}
+ .home-v2 .home-journal-copy{padding:14px 13px 10px;gap:6px}
+}
+@media(max-width:620px){
+ .home-v2 .home-experience .wrapper,.home-v2 .banner-inner{width:calc(100% - 38px)}
+ .home-v2 .home-experience .hero-visual .photo-back{bottom:34px}
+ .home-v2 .home-experience .hero-visual .ticket{bottom:35px}
+ .home-v2 .home-journal-grid{grid-template-columns:1fr;gap:13px}
+ .home-v2 .home-journal-card{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:stretch}
+ .home-v2 .home-journal-photo{aspect-ratio:auto;min-height:126px}
+ .home-v2 .home-journal-copy{padding:12px 12px 6px}
+ .home-v2 .home-journal-copy p{font-size:11px}
+ .home-v2 .home-journal-copy h3{font-size:18px}
+ .home-v2 .home-journal-read{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ .home-v2 .home-journal-card:hover img,.home-v2 .home-experience .passport-cover-button:active .passport-book{transform:none}
+}
