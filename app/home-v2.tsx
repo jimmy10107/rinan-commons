@@ -24,7 +24,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
   </div>
   <figure className="hero-visual" id="hero-visual">
    <div className="photo-back" aria-hidden="true"></div>
-   <div className="hero-photo"><picture><source media="(max-width:620px)" srcSet={sitePath("/images/commons-exterior-480.webp")} /></picture></div>
+   <div className="hero-photo"><picture><source media="(max-width:620px)" srcSet={sitePath("/images/commons-exterior-480.webp")} /><img src={sitePath("/images/commons-exterior-1200.webp")} alt="日南稻站外側的舊守橋營房、休息平台與植栽" width={1200} height={900} fetchPriority="high" decoding="async" /></picture></div>
    <div className="ticket" aria-hidden="true"><div><span>海線・日南</span><strong>下一站，日南。</strong><small>從這裡出發，也從這裡回來。</small></div><span className="ticket-edge">RINAN<br />COMMONS</span></div>
    <figcaption>日南稻站外側｜舊守橋營房與休息平台</figcaption>
   <button id="home-motion-toggle" className="motion-toggle" type="button" aria-pressed="false"><span className="toggle-icon" aria-hidden="true"></span><span id="home-motion-label">減少動態</span></button></figure>
