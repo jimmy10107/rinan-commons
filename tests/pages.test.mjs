@@ -446,7 +446,7 @@ test('homepage exhibit retains one card and unlisted map categories remain open 
 
 test('booking carousel offers full-size photo viewing without selecting a venue', () => {
   const carousel = readFileSync(new URL('../app/booking/carousel.tsx', import.meta.url), 'utf8');
-  assert.match(carousel, /className="bk-car-zoom"[^>]*showPhoto\(k, e.currentTarget\)/);
+  assert.match(carousel, /className="bk-car-zoom"[^\n]*onClick=\{e => showPhoto\(k, e\.currentTarget\)\}/);
   assert.match(carousel, /dialog\.current\.showModal\(\)/);
   assert.match(carousel, /className="bk-photo-dialog"/);
   assert.match(carousel, /關閉放大照片/);
