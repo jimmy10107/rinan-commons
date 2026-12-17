@@ -35,7 +35,7 @@ export function SiteHeader({ active }: { active: SiteSection }) {
   const renderSubLink = ([id,label,note,path]: readonly [SiteSection,string,string,string]) =>
     <Link key={id} href={path} aria-current={active===id?'page':undefined}><strong>{label}</strong><small>{note}</small></Link>;
   return <><a className="skip-link" href="#content">跳至主要內容</a><header className="site-header">
-    <a className="site-brand site-brand-mark" href="https://www.rinancommons.com/" aria-label="返回日南稻站首頁"><span className="site-brand-logo site-brand-logo-primary"><img src={sitePath('/images/rinan-commons-primary-logo.png')} alt="" width="1200" height="1200" /></span></a>
+    <a className="site-brand site-brand-mark" href="https://www.rinancommons.com/" aria-label="返回日南稻站首頁"><span className="site-brand-logo site-brand-logo-primary"><img src={sitePath('/images/rinan-commons-primary-logo.png')} alt="" width="1200" height="1200" /></span>{active === "home" && <span className="site-brand-name">日南稻站 <small>RINAN COMMONS</small></span>}</a>
     <nav className="site-navigation" aria-label="網站主要導覽">
       {renderLink(passportLink)}
       <DesktopNavDisclosure label={discoveryLabel} active={discoveryLinks.some(([id]) => id === active)}>
