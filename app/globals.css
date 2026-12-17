@@ -309,3 +309,5 @@ footer { display:flex; align-items:center; justify-content:space-between; gap:25
  .commons-footer .copyright-line a{display:inline-flex;min-height:44px;white-space:nowrap}
  .copyright-line span[aria-hidden=true]{white-space:nowrap}
 }
+
+@media(max-width:870px){.copyright-line .copyright-rights{white-space:nowrap}}

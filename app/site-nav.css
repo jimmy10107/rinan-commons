@@ -52,6 +52,6 @@ body:has(.site-header .mobile-menu[open]) .entry-media { display:none; }
 .site-brand .site-brand-name-mobile{display:none}
 @media(max-width:850px){
  .site-header .site-brand.site-brand-mark:has(.site-brand-name-mobile){gap:8px;min-width:0}
- .site-brand .site-brand-name-mobile{display:flex;flex-direction:column;white-space:nowrap;font:700 17px/1.4 var(--serif);color:var(--ink)}
- .site-brand .site-brand-name-mobile small{display:block;font:650 9px/1.4 var(--sans);letter-spacing:.12em;color:var(--ink)}
+ .site-brand .site-brand-name-mobile{display:flex;flex-direction:column;white-space:nowrap;font:700 17px/1.4 "Noto Serif TC","Songti TC",serif;color:var(--ink)}
+ .site-brand .site-brand-name-mobile small{display:block;font:650 9px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.12em;color:var(--ink)}
 }
