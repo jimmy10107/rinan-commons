@@ -69,6 +69,10 @@ for (const width of [320, 390, 430, 768]) {
         return {client:w,scroll:doc.scrollWidth,body:document.body.scrollWidth,overflow:over,small:small.slice(0,16),smallCount:small.length,images:imgs.length,failed,header:header?Math.round(rect(header).height):null,quiz:(()=>{const q=document.querySelector('.entry-media:not(.entry-media-inline) .entry-media-launchers');return q&&visible(q)?{w:Math.round(rect(q).width),h:Math.round(rect(q).height)}:null})(),sections:section()};
       };
       output.layout=await page.evaluate(measure);
+      output.brand=await page.locator('.site-brand-name:visible').first().evaluate(e=>{
+        const r=e.getBoundingClientRect(), menu=document.querySelector('.mobile-menu>summary')?.getBoundingClientRect(), small=e.querySelector('small');
+        return {right:Math.round(r.right),menuLeft:menu?Math.round(menu.left):null,englishSize:small?getComputedStyle(small).fontSize:null};
+      }).catch(()=>null);
       if(width===390||label==='home')await page.screenshot({path:path.join(folder,width+'-'+label+'.png'),fullPage:true,timeout:20000}).catch(()=>{});
       if(label==='home'){
         await page.locator('.hero-actions .text-link').click();
@@ -144,6 +148,7 @@ const issues=summary.flatMap(x=>[
  ...(x.layout?.failed?.length?[['Broken images',x.width,x.label,x.layout.failed]]:[]),
  ...(x.homeTargets?.some(t=>t.w<43||t.h<43)?[['Small map target',x.width,x.homeTargets]]:[]),
  ...(x.photoTargets?.some(t=>t.w<43||t.h<43)?[['Small carousel target',x.width,x.photoTargets]]:[]),
+ ...(x.brand&&x.brand.menuLeft!==null&&(x.brand.right>x.brand.menuLeft+1||parseFloat(x.brand.englishSize)>12)?[['Header overlap or oversized wordmark',x.width,x.label,x.brand]]:[]),
  ...(x.layout?.quiz?.h>70?[['Oversized quiz',x.width,x.label,x.layout.quiz]]:[]),
  ...(x.label==='home'&&(!x.menu?.open||x.video?.paused!==false||!x.empty?.includes('探勘中'))?[['Home interaction',x.width,x.menu,x.video,x.empty]]:[]),
  ...(x.label==='booking'&&(!x.zoom?.visible||!x.bookingStep)?[['Photo interaction',x.width,x.zoom,x.bookingStep]]:[]),

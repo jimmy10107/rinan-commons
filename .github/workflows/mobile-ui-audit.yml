@@ -29,7 +29,7 @@ jobs:
         env:
           MOBILE_PLAYWRIGHT_ROOT: ${{ runner.temp }}/mobile-audit
           MOBILE_AUDIT_URL: https://www.rinancommons.com
-          MOBILE_AUDIT_FOCUS: explore
+          MOBILE_AUDIT_FOCUS: explore,home,about,booking,copyright
         run: node tests/mobile-ui-audit.mjs
       - name: Save mobile screenshots and measurements
         if: always()
