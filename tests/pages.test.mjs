@@ -35,12 +35,12 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.match(html, /name="robots" content="noindex, nofollow"/);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
   assert.equal((html.match(/data-song="[ab]"/g) || []).length, 20);
-  assert.match(html, /id="a" src="theme\.mp3"/);
-  assert.match(html, /id="b" src="rock\.mp3"/);
-  assert.match(html, /xlink:href="artwork\.png"/);
-  assert.match(html, /url\(rinan\.woff\)/);
-  assert.match(html, /href="\.\.\/">走傱日南活動專區<\/a>/);
-  assert.match(html, /href="\.\.\/\.\.\/copyright\/">版權聲明<\/a>/);
+  assert.match(html, /id="a" src="https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/theme\.mp3"/);
+  assert.match(html, /id="b" src="https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/rock\.mp3"/);
+  assert.match(html, /xlink:href="https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/artwork\.png"/);
+  assert.match(html, /url\(https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/rinan\.woff\)/);
+  assert.match(html, /href="https:\/\/www\.rinancommons\.com\/motion2026">走傱日南活動專區<\/a>/);
+  assert.match(html, /href="https:\/\/www\.rinancommons\.com\/copyright\/">版權聲明<\/a>/);
   assert.doesNotMatch(html, /data:audio|libfile_[a-z0-9]+|BEGIN PRIVATE KEY/);
   const expected = {
     'theme.mp3': 'bfcd97ff710ee8f95ad1b75bb53c60cd98a3b1b8cda0b35058ac51a21f2bafb5',
