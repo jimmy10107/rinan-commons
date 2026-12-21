@@ -2,11 +2,12 @@ import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html'));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -26,6 +27,31 @@ test('the Rinan career talk exports as an unlisted standalone page', () => {
   assert.ok(!existsSync(path.join(talk, 'game')));
   assert.ok(existsSync(path.join(talk, 'media', 'collage.mp4')));
 });
+
+test('the theme song production story exports with its authorized artwork, both recordings and page controls', () => {
+  const song = path.join(root, 'motion2026/theme-song');
+  const html = readFileSync(path.join(song, 'index.html'), 'utf8');
+  assert.match(html, /<title>走傱日南｜一首台語歌的製作現場<\/title>/);
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.equal((html.match(/data-song="[ab]"/g) || []).length, 20);
+  assert.match(html, /id="a" src="theme\.mp3"/);
+  assert.match(html, /id="b" src="rock\.mp3"/);
+  assert.match(html, /xlink:href="artwork\.png"/);
+  assert.match(html, /url\(rinan\.woff\)/);
+  assert.match(html, /href="\.\.\/">走傱日南活動專區<\/a>/);
+  assert.match(html, /href="\.\.\/\.\.\/copyright\/">版權聲明<\/a>/);
+  assert.doesNotMatch(html, /data:audio|libfile_[a-z0-9]+|BEGIN PRIVATE KEY/);
+  const expected = {
+    'theme.mp3': 'bfcd97ff710ee8f95ad1b75bb53c60cd98a3b1b8cda0b35058ac51a21f2bafb5',
+    'rock.mp3': '3386bee7dfb3e1f309360556b38c78bbcec99ec3d5df0bed7a66d432dd39be8a',
+    'artwork.png': 'b2f55f0b65c389a3d739d73307dc2519e21f1c7d0cf23ea840603d349111e73f',
+    'rinan.woff': 'dba787440849ac636a4619589ed11e05323cd0ad9b9936e6dd3dd1e008916263',
+  };
+  for (const [name, sha] of Object.entries(expected))
+    assert.equal(createHash('sha256').update(readFileSync(path.join(song, name))).digest('hex'), sha, name);
+});
+
 test('passport preview stays private while the production passport is indexable and verified', () => {
   const preview = readFileSync(path.join(root, 'passport-preview/index.html'), 'utf8');
   const passport = readFileSync(path.join(root, 'passport/index.html'), 'utf8');
