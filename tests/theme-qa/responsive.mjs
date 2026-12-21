@@ -40,14 +40,14 @@ try {
         const r=rect(e);if(r.left<-1||r.right>W+1)report.push((e.id||e.className||e.tagName)+' out of viewport '+Math.round(r.left)+'..'+Math.round(r.right));
       }
       const over=(a,b)=>{const x=rect(a),y=rect(b);return Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2};
-      for(const group of ['.mast','.actions','.rail','.deck','.bookhead','.booktools','.bookbar','.choices']){
+      for(const group of ['.mast','.actions','.rail','.deck','.bookhead','.booktools','.bookbar','.playtools','.utilities','.modes','.choices']){
         const p=document.querySelector(group);if(!p||!visible(p))continue;
         const elements=[...p.children].filter(visible);
         for(let i=0;i<elements.length;i++)for(let j=i+1;j<elements.length;j++)if(over(elements[i],elements[j]))report.push(group+' direct children overlap: '+(elements[i].id||elements[i].className||elements[i].tagName)+' / '+(elements[j].id||elements[j].className||elements[j].tagName));
       }
       for(const e of document.querySelectorAll('.deck button,.bookbar button,.booktools button,.bookhead button,.rail a,.actions button,.tools button')){
         if(!visible(e))continue;const r=rect(e);
-        if(r.width<43||r.height<43)report.push('small target: '+(e.id||e.getAttribute('aria-label')||e.textContent.trim())+' '+Math.round(r.width)+'x'+Math.round(r.height));
+        if(r.width<43.99||r.height<43.99)report.push('small target: '+(e.id||e.getAttribute('aria-label')||e.textContent.trim())+' '+Math.round(r.width)+'x'+Math.round(r.height));
       }
       const dock=rect(document.querySelector('.transport'));
       if(dock.bottom>H+1||dock.top<0)report.push('dock outside viewport');
@@ -75,6 +75,9 @@ try {
   assert.ok(await page.locator('#verses').evaluate(e=>e.classList.contains('blind')));
   await page.locator('#show').click();
   await page.locator('#close').click();
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await page.locator('#hear .copy').first().click();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'主題不是兩分鐘是走傱日南');
   await page.locator('.primary').click();
   await page.waitForFunction(()=>document.querySelector('#a').readyState>=2 && document.querySelector('#a').currentTime>33.65&&!document.querySelector('#a').paused,{},{timeout:12000});
   await page.locator('#slow').click();
