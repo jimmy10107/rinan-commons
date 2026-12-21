@@ -7,7 +7,7 @@ const origin = 'https://www.rinancommons.com';
 const segment = '/motion2026/theme-song';
 const root = resolve('public/motion2026/theme-song');
 const types = {'.html':'text/html; charset=utf-8','.mp3':'audio/mpeg','.png':'image/png','.woff':'font/woff'};
-const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser = await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 const sizes=[[320,568],[375,667],[390,844],[430,932],[768,1024],[844,390],[1024,768],[1440,900]];
 const problems=[];
 try {
