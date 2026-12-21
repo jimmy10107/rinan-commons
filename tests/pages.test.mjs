@@ -7,7 +7,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html'));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html'));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -30,7 +30,12 @@ test('the Rinan career talk exports as an unlisted standalone page', () => {
 
 test('the theme song production story exports with its authorized artwork, both recordings and page controls', () => {
   const song = path.join(root, 'motion2026/theme-song');
-  const html = readFileSync(path.join(song, 'index.html'), 'utf8');
+  const html = readFileSync(path.join(root, 'song/index.html'), 'utf8');
+  const legacy = readFileSync(path.join(song, 'index.html'), 'utf8');
+  assert.ok(legacy.includes('location.replace("https://www.rinancommons.com/song" + location.search + location.hash)'));
+  assert.ok(legacy.includes('href="https://www.rinancommons.com/song"'));
+  assert.ok(html.includes('<link rel="canonical" href="https://www.rinancommons.com/song">'));
+  assert.match(legacy, /name="robots" content="noindex, nofollow"/);
   assert.match(html, /<title>走傱日南｜一首台語歌的製作現場<\/title>/);
   assert.match(html, /name="robots" content="noindex, nofollow"/);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
