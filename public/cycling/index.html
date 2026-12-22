@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>日南單車探索｜日南稻站 Rinan Commons</title>
+<meta name="description" content="從日南出發，探索田園、海岸、山腳、溪流與鐵砧山。十條 GIS 候選路線、3D 地形、動態導覽與友善據點。">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://www.rinancommons.com/cycling/">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<a class="skip" href="#explorer">跳到路線探索</a>
+<header class="top"><a class="brand" href="../"><img src="../images/rinan-commons-circle-logo.png" alt=""><span>日南稻站<small>RINAN COMMONS</small></span></a><a href="../" class="home">返回官網 ↗</a></header>
+<main id="explorer">
+<section class="intro"><div><p class="kicker">RINAN CYCLING · 日南九里與周邊</p><h1>騎進日南。</h1><p>在往返之間，認識日南。</p></div><div class="intro-status"><strong>10 條</strong><span>主題候選路線</span><small>研究試騎版 · 非即時導航</small></div></section>
+<div class="warning" role="note">這是 GIS 路線探索與騎乘預覽，尚未完成實地試騎。通行權、路況、車流與廁所開放時間請以現場為準；候選補給點尚未取得合作承諾。</div>
+<section class="workspace">
+<aside class="route-panel" aria-label="路線選擇"><div class="panel-head"><h2>選擇路線</h2><button id="overview" class="subtle">全區總覽</button></div><div class="filters" id="filters" role="group" aria-label="路線主題"></div><div class="route-list" id="routes"><p>正在載入十條路線…</p></div></aside>
+<section class="map-panel" aria-label="互動地圖">
+<div class="map-toolbar"><div class="map-mode" role="group" aria-label="地圖呈現"><button id="mode2" aria-pressed="true">2D 地圖</button><button id="mode3" aria-pressed="false">3D 地形</button></div><div class="zoom"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomIn" aria-label="放大">＋</button><button id="fit" aria-label="聚焦路線">聚焦</button><button id="north" aria-label="回到北向">北向</button></div></div>
+<div class="map-area"><canvas id="map" tabindex="0" aria-label="互動 GIS 路線地圖；方向鍵可平移，＋與−可縮放"></canvas><svg id="mapFallback" viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg><div class="map-heading"><span id="mapTitle">路線探索</span><small id="mapSub">載入 GIS 資料中</small></div><div id="mapStatus" role="status" class="map-status">載入中…</div><div class="map-guide" id="mapGuide"><span class="dot"></span>所選路線 <span class="line"></span>車道清冊 <span class="point"></span>友善據點</div><div id="mapAttribution" class="attribution">© OSM contributors · Mapzen Terrain · Rinan Geolab</div><div id="mapNotice" class="map-notice" hidden></div></div>
+<div class="map-controls"><details><summary>地圖圖層</summary><div class="layers"><label><input type="checkbox" id="other" checked>其他路線</label><label><input type="checkbox" id="roads" checked>一般道路</label><label><input type="checkbox" id="official" checked>官方車道</label><label><input type="checkbox" id="water" checked>水系</label><label><input type="checkbox" id="shops" checked>商家</label><label><input type="checkbox" id="supply" checked>補給候選</label><label><input type="checkbox" id="toilet" checked>廁所</label><label><input type="checkbox" id="confirmed">僅已確認設施</label></div></details><label class="follow"><input id="follow" type="checkbox" checked>鏡頭跟隨</label></div>
+</section>
+<aside class="ride-panel" aria-label="騎乘導覽"><div class="route-heading"><div class="route-category" id="category">海岸線</div><h2 id="title">載入中</h2><p id="routeDesc"></p><div class="stats"><div><strong id="km">—</strong><small>公里</small></div><div><strong id="gain">—</strong><small>估算爬升 m</small></div><div><strong id="maxElev">—</strong><small>最高高程 m</small></div></div></div>
+<div class="player"><div class="player-top"><h3>動態騎乘預覽</h3><span id="progressLabel">0 / 0 km</span></div><input id="progress" type="range" min="0" max="10000" value="0" aria-label="騎乘路線進度"><div class="player-controls"><button id="prev" aria-label="上一站">〈</button><button id="play" class="primary" aria-pressed="false">▶ 播放路線</button><button id="next" aria-label="下一站">〉</button><select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><button id="replay">重播</button></div><p class="tiny">預覽時間為動畫，不代表行車速度；可暫停、拖曳進度或逐站查看。</p></div>
+<div class="story" id="story" aria-live="polite"><div class="story-index">停靠點 <span id="stopIndex">—</span></div><h3 id="stopName">—</h3><p id="stopText"></p><small id="stopKm"></small></div>
+<div class="profile"><div class="player-top"><h3>沿途高程</h3><span>DEM 估算</span></div><svg id="profile" viewBox="0 0 300 104" role="img" aria-label="路線高程剖面"></svg><p id="elevNote" class="tiny"></p></div>
+<div class="stop-list" id="stops" aria-label="沿途停靠點"></div>
+<div class="actions"><button id="gpx" class="outline">下載 GPX</button><button id="geojson" class="outline">下載 GeoJSON</button></div></aside>
+</section>
+<section class="info-grid"><article class="info"><h2>友善據點與補給</h2><p class="section-note">實心標示為已查到設施存在，空心標示為候選或尚未核實。存在不代表營業、開放或可借用。</p><div id="services"></div><div class="nearby-list" id="facilities"></div></article><article class="info"><h2>行前查驗</h2><p id="audit">—</p><p class="section-note">地形高程為公開 DEM 推估，橋面高度、隧道、道路坡度、即時封閉及通行權不由 DEM 證明。未經實地調查，不將候選路線標為安全路線。</p><details><summary>資料來源與方法</summary><p>Rinan Geolab（2026-12-20 commit 3e4d292b）、OSM 2026-12-01、國土管理署 115年上半年自行車道清冊、2026-12-22 自行車模式路徑試算。</p><p>3D 地形以 Mapzen Terrain Tiles 公開 DEM（Terrarium z13，2026-12-22 取得）精簡成約百公尺網格；路線高程以約40公尺間距取樣並平滑。視覺垂直誇張 2.2 倍。未以 DEM 重新導路。</p><p><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">地形歸屬</a> · <a href="https://www.openstreetmap.org/copyright">OSM / ODbL</a> · <a href="https://data.gov.tw/dataset/90135">官方車道</a></p><p>九里資料範圍外僅顯示候選幾何與地形；背景空白不代表無道路。GPX 為研究候選線形，不是已確認導航。</p></details></article></section>
+<footer><a href="../">日南稻站 Rinan Commons</a> · 在往返之間，認識日南。<br><a href="../copyright/">版權聲明</a> · 原創內容保留所有權利；地圖及 DEM 依各自授權。<br>資料更新：2026-12-22</footer>
+</main><noscript><p>此頁需啟用 JavaScript。可直接下載 <a href="./routes.geojson">十條路線的 GeoJSON</a>。</p></noscript>
+<script src="./app.js" defer></script>
+</body></html>
