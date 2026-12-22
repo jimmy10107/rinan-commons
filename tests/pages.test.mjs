@@ -518,3 +518,18 @@ test('short bike URL renders the same explorer and shares legacy assets', () => 
   assert.match(short, /<base href="\/cycling\/">/);
   assert.match(short, /rel="canonical" href="https:\/\/www\.rinancommons\.com\/bike"/);
 });
+
+test('mobile cycling ride cockpit shares map, narration and controls without duplicate IDs', () => {
+  const dir = path.join(root, 'cycling');
+  const html = readFileSync(path.join(dir,'index.html'),'utf8');
+  for (const id of ['map','ridePlayer','story','mobileRideDock','rideFocus','rideExit','rideTrack'])
+    assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+  assert.match(html, /style\.css\?v=ride2/);
+  assert.match(html, /app\.js\?v=ride2/);
+  const css = readFileSync(path.join(dir,'style.css'),'utf8');
+  const js = readFileSync(path.join(dir,'app.js'),'utf8');
+  assert.match(css, /height:100dvh/);
+  assert.match(css, /safe-area-inset-bottom/);
+  assert.match(js, /dock\.append\(story,player\)/);
+  assert.match(js, /Math\.exp\(-dt\/\.18\)/);
+});
