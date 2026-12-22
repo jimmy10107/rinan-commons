@@ -229,7 +229,7 @@ export function BookingApp() {
       </div>
       <section className="bk-easy-card" aria-labelledby="bk-step-h">
         <h2 id="bk-step-h" ref={headRef} tabIndex={-1}>查詢或取消預約</h2>
-        <p className="bk-easy-lead">有預約號碼，輸入號碼就能查。忘記號碼，用手機和 Email 找。</p>
+        <p className="bk-easy-lead">有預約號碼，填號碼和原本的聯絡方式；忘記號碼，用手機和 Email 找。收取 Email 驗證碼後即可查詢。</p>
         <Lookup prefill={lookupPrefill} onChanged={() => config && loadEvents(config).catch(() => undefined)} />
       </section>
     </div>;
