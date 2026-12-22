@@ -2,3 +2,62 @@
 @media(max-width:1150px){.workspace{grid-template-columns:220px minmax(0,1fr)}.ride-panel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start}.route-heading{grid-row:span 2}.actions{grid-column:3}.map-area{height:60vh;min-height:430px}.info-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:650px){main{padding:0 10px}.top{padding:10px 12px}.intro{padding:15px 2px 12px;align-items:center}.intro h1{letter-spacing:-1.5px;font-size:2.5rem}.intro p{font-size:.85rem}.intro .kicker{font-size:10px;letter-spacing:1px}.intro-status strong{font-size:1.45rem}.intro-status span,.intro-status small{font-size:10px}.warning{font-size:12px;margin-bottom:10px}.workspace{display:flex;flex-direction:column;gap:10px}.route-panel,.map-panel,.ride-panel{width:100%}.route-panel{padding:9px}.route-list{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:1px 0 6px;gap:6px}.route-card{min-width:155px;width:155px;scroll-snap-align:start;grid-template-columns:5px minmax(0,1fr);gap:5px;padding:8px;min-height:65px}.route-card .swatch{grid-row:span 2;height:100%}.route-card strong{grid-column:2;font-size:12px}.route-card b{font-size:12px}.route-card small{font-size:10px}.filters{margin:7px 0}.filters button{min-height:44px;padding:5px 10px}.map-toolbar{padding:6px;gap:4px}.map-toolbar button{min-height:44px;padding:6px 8px;font-size:12px}.map-area{height:415px;min-height:360px;max-height:58vh}.map-heading{top:6px;left:6px;padding:6px 8px;max-width:72%}.map-heading span{font-size:13px}.map-heading small{font-size:10px}.map-status{right:6px;top:6px;font-size:10px;padding:5px}.map-guide{font-size:9px}.map-controls{padding:4px 9px}.ride-panel{display:flex;gap:13px;padding:13px}.route-heading h2{font-size:1.45rem}.player-controls{flex-wrap:nowrap}.player-controls button,.player-controls select{padding:5px 7px}.stop-list{max-height:230px}.info-grid{grid-template-columns:1fr;margin-top:10px}.info{padding:12px}.nearby-list{grid-template-columns:1fr}.profile svg{max-height:140px}.home{font-size:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* Mobile ride cockpit: one live map, one story and one player. */
+.ride-focusbar,.ride-focus-trigger,.mobile-ride-dock{display:none}
+@media(max-width:650px),(max-width:950px) and (max-height:500px){
+  .ride-focus-trigger{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:white;border-color:var(--green);white-space:nowrap}
+  .mobile-ride-dock{display:grid;gap:8px;padding:9px;background:var(--surface);border-top:1px solid var(--line)}
+  .mobile-ride-dock .story{min-height:0;padding:10px 12px;position:relative;background:#eef1e6}
+  .mobile-ride-dock .story-index{font-size:11px;letter-spacing:.04em}
+  .mobile-ride-dock .story h3{font-size:1.12rem;line-height:1.2;margin:3px 0}
+  .mobile-ride-dock .story p{font-size:13px;line-height:1.5}
+  .mobile-ride-dock .story small{margin-top:3px}
+  .mobile-ride-dock .player{border-top:0;padding:0;min-width:0}
+  .mobile-ride-dock .player input[type=range]{margin:0;height:27px}
+  .mobile-ride-dock .player-controls{display:grid;grid-template-columns:44px minmax(88px,1fr) 44px 62px 48px;gap:5px}
+  .mobile-ride-dock .player-controls button,.mobile-ride-dock .player-controls select{padding:4px;min-width:0;min-height:44px}
+  .mobile-ride-dock .player-controls .primary{font-size:13px}
+  html.ride-focused,body.ride-focused{overflow:hidden;overscroll-behavior:none}
+  .ride-focused .map-panel{
+    position:fixed;inset:0;z-index:1000;width:100%;height:100vh;height:100dvh;max-height:100dvh;
+    border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;overflow:hidden;
+    padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);
+    background:var(--surface)
+  }
+  .ride-focused .ride-focusbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 12px;flex:none;background:var(--surface)}
+  .ride-focusbar strong{display:block;font-size:15px;line-height:1.2}
+  .ride-focusbar small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+  .ride-focusbar button{min-height:44px;white-space:nowrap;padding:4px 9px}
+  .ride-focused .ride-focus-trigger{display:none}
+  .ride-focused .map-toolbar{flex:none;padding:4px 9px;justify-content:space-between}
+  .ride-focused .map-area{flex:1 1 auto;min-height:95px;height:auto;max-height:none}
+  .ride-focused .map-heading{display:none}
+  .ride-focused .map-guide{display:none}
+  .ride-focused .map-status{top:8px;right:8px}
+  .ride-focused .mobile-ride-dock{flex:none;gap:6px;padding:8px 10px 7px;min-height:0}
+  .ride-focused .mobile-ride-dock .story{max-height:clamp(94px,22dvh,176px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .ride-focused .mobile-ride-dock .player .tiny{display:none}
+  .ride-focused .map-controls{display:none}
+  .ride-focused .mobile-ride-dock .story small{font-size:10px}
+  .ride-focused .mobile-ride-dock .player-top h3{font-size:12px}
+  .ride-focused .mobile-ride-dock .player-top span{font-size:12px}
+  .ride-focused .mobile-ride-dock .story p{font-size:13px}
+}
+@media(max-width:360px){
+  .map-toolbar .zoom button,.map-toolbar .map-mode button{padding:5px 7px;font-size:11px}
+  .ride-focus-trigger{padding:5px 8px;font-size:11px}
+  .mobile-ride-dock .player-controls{grid-template-columns:40px minmax(75px,1fr) 40px 54px 44px;gap:4px}
+  .ride-focused .mobile-ride-dock .story{padding:8px 9px}
+}
+@media(max-width:950px) and (max-height:500px) and (orientation:landscape){
+  .ride-focused .map-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,34%);grid-template-rows:48px 48px minmax(0,1fr)}
+  .ride-focused .ride-focusbar{grid-column:1/-1;grid-row:1}
+  .ride-focused .map-toolbar{grid-column:1;grid-row:2}
+  .ride-focused .map-area{grid-column:1;grid-row:3;min-height:0}
+  .ride-focused .mobile-ride-dock{grid-column:2;grid-row:2/4;overflow:auto;align-content:start;grid-template-rows:auto auto}
+  .ride-focused .mobile-ride-dock .story{max-height:45vh}
+  .ride-focused .mobile-ride-dock .player-controls{grid-template-columns:38px minmax(70px,1fr) 38px 54px 42px;gap:3px}
+}
+.ride-focus-actions{display:flex;gap:5px;flex:none}.ride-focusbar>div:first-child{min-width:0}.ride-focusbar strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ride-focus-actions button{font-size:12px}.ride-focus-actions #rideTrack[aria-pressed=true]{background:#e6efe1;border-color:#8da88a;color:var(--green)}
