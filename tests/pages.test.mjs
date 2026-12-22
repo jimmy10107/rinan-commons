@@ -7,7 +7,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html'));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root, 'cycling/index.html'));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -487,3 +487,26 @@ test('booking carousel offers full-size photo viewing without selecting a venue'
   assert.match(carousel, /src=\{sitePath\(photos\[largeIndex\]\?\.src/);
 });
 
+
+test('cycling standalone explorer exports ten candidate GIS routes and offline terrain', () => {
+  const dir = path.join(root, 'cycling');
+  const html = readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.match(html, /name="robots" content="noindex, follow"/);
+  assert.match(html, /尚未完成實地試騎/);
+  assert.match(html, /href="\.\.\/copyright\/"[^>]*>版權聲明<\/a>/);
+  for (const f of ['style.css','app.js','data.json','routes.geojson']) assert.ok(existsSync(path.join(dir,f)), f);
+  const data=JSON.parse(readFileSync(path.join(dir,'data.json'),'utf8'));
+  const geo=JSON.parse(readFileSync(path.join(dir,'routes.geojson'),'utf8'));
+  assert.equal(data.routes.length,10);
+  assert.deepEqual(data.routes.map(r=>r.id),Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')));
+  for (const r of data.routes) {
+    assert.ok(r.geometry.length>1, r.id);
+    assert.ok(r.elevation.length>1, r.id);
+    assert.ok(Number.isFinite(r.elevation_gain_m), r.id);
+    assert.ok(r.stops.length>1,r.id);
+  }
+  assert.equal(geo.features.length,10);
+  assert.ok(data.dem);
+  assert.ok(data.facility_points.length>0);
+});
