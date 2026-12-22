@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+const source = readFileSync(new URL('../supabase/functions/rinan-booking/index.ts', import.meta.url), 'utf8');
+const file = process.env.BOOKING_EDGE_TEST_FILE;
+const raw = file ? readFileSync(file, 'utf8') : source;
+const transpiled = stripTypeScriptTypes(raw.replace('import nodemailer from "npm:nodemailer@6.9.16";', 'const nodemailer = { createTransport: () => { throw new Error("No live SMTP in tests") } };'), { mode: 'transform' });
+let handler;
+const oldDeno = globalThis.Deno, oldFetch = globalThis.fetch;
+globalThis.Deno = { env: {get: k => ({ SUPABASE_URL: "https://synthetic.invalid", SUPABASE_SERVICE_ROLE_KEY: "synthetic-test-only", BOOKING_REVIEW_SECRET: "synthetic-test-only" })[k]}, serve: fn => { handler = fn; } };
+const code = transpiled + '\nexport { makeToken, readToken, sign, b64url, safeCalendarTitle, googleCalendarLink };';
+const edge = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const now = Date.now();
+const id = '00000000-0000-4000-8000-000000000001';
+const person = '虛構測試者';
+const phone = '0912345678';
+const email = 'example@example.invalid';
+const slot = {space_id:'indoor',space:'室內',starts_at:'2027-01-22T06:00:00Z',ends_at:'2027-01-22T08:00:00Z',active:true};
+const fixture = {id,code:'9999',title:'讀書會',contact_name:person,phone,email,organization:'虛構單位',attendees:4,category:'讀書會',slots:[slot]};
+const payload = token => JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8'));
+const signToken = async expiry => { const p = Buffer.from(JSON.stringify({r:id,e:expiry})).toString('base64url'); return p+'.'+await edge.sign(p); };
+test('新審核連結 24 小時，已發行 21 天連結仍能讀取，過期／偽造拒絕', async () => {
+ const fresh=await edge.makeToken(id);
+ assert.ok(Math.abs(payload(fresh).e-now-86400000)<5000);
+ assert.equal(await edge.readToken(fresh),id);
+ assert.equal(await edge.readToken(await signToken(now+15*86400000)),id);
+ await assert.rejects(edge.readToken(await signToken(now-1000)), /過期/);
+ await assert.rejects(edge.readToken(fresh+'.x'), /不完整/);
+ await assert.rejects(edge.readToken(fresh.slice(0,-3)+'abc'), /無效/);
+});
+test('Google 日曆連結不含聯絡個資，保留活動、預約編號及時間', () => {
+ const url = new URL(edge.googleCalendarLink(fixture,'日南稻站',true));
+ assert.match(url.searchParams.get('text'),/讀書會/);
+ assert.match(url.searchParams.get('details'),/9999/);
+ assert.ok(url.searchParams.get('dates'));
+ assert.doesNotMatch(decodeURIComponent(url.href), /虛構測試者|0912345678|example@example.invalid|虛構單位/);
+ assert.equal(edge.safeCalendarTitle(person+'的活動',person),'場地預約');
+ assert.equal(edge.safeCalendarTitle('活動 '+email),'場地預約');
+ assert.equal(edge.safeCalendarTitle('活動 '+phone),'場地預約');
+ assert.equal(edge.safeCalendarTitle('讀書會'),'讀書會');
+});
+test('iCal 訂閱保留原 UID、日期、場地、名稱，移除聯絡資料', async () => {
+ globalThis.fetch=async (_url, init) => {assert.equal(JSON.parse(init.body).p_token,'synthetic-feed');return Response.json({location:'日南稻站',events:[{...fixture,...slot,uid:'synthetic-event'}]})};
+ const response=await handler(new Request('https://synthetic.invalid/?feed=synthetic-feed'));
+ assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+ const result=(await response.text()).replace(/\r\n /g,'');
+ assert.match(result,/UID:synthetic-event@rinancommons.com/);assert.match(result,/DTSTART:20270122T060000Z/);
+ assert.match(result,/讀書會/);assert.match(result,/9999/);
+ assert.doesNotMatch(result,/虛構測試者|0912345678|example@example.invalid|虛構單位/);
+});
+test('健康檢查持續回傳 200；不快取審核 JSON',async()=>{
+ let r=await handler(new Request('https://synthetic.invalid/'));
+ assert.equal(r.status,200);assert.equal((await r.json()).ok,true);assert.equal(r.headers.get('cache-control'),'no-store');
+});
+test('預約五步驟及送出 RPC 保留；公開活動名稱為選填，預設關閉',()=>{
+ const ui=readFileSync(new URL('../app/booking/booking-app.tsx',import.meta.url),'utf8');
+ for(const step of ['space','day','time','what','contact','review','done']) assert.match(ui,new RegExp("step === '"+step+"'"));
+ assert.match(ui,/public_title: false/);assert.match(ui,/public_title: form\.public_title/);assert.match(ui,/public_title_consent: form\.public_title/);
+ assert.match(ui,/rpc<Booking>\('booking_submit'/);
+ assert.match(ui,/id="bk-public-title" type="checkbox"/);
+ assert.doesNotMatch(ui,/public_title: true/);
+});
+test.after(()=>{globalThis.Deno=oldDeno;globalThis.fetch=oldFetch;});

@@ -4,6 +4,7 @@ import { ReviewApp } from './review-app';
 import '../booking.css';
 
 export const metadata: Metadata = {
+  referrer: 'no-referrer',
   title: '審核預約',
   description: '從 Gmail 通知信開啟的預約審核頁。',
   robots: { index: false, follow: false },
