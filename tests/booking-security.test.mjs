@@ -5,10 +5,10 @@ import { stripTypeScriptTypes } from 'node:module';
 const source = readFileSync(new URL('../supabase/functions/rinan-booking/index.ts', import.meta.url), 'utf8');
 const file = process.env.BOOKING_EDGE_TEST_FILE;
 const raw = file ? readFileSync(file, 'utf8') : source;
-const transpiled = stripTypeScriptTypes(raw.replace('import nodemailer from "npm:nodemailer@6.9.16";', 'const nodemailer = { createTransport: () => { throw new Error("No live SMTP in tests") } };'), { mode: 'transform' });
+const transpiled = stripTypeScriptTypes(raw.replace('import nodemailer from "npm:nodemailer@6.9.16";', 'const nodemailer = { createTransport: () => ({ sendMail: async mail => { globalThis.__bookingTestMail = mail; } }) };'), { mode: 'transform' });
 let handler;
 const oldDeno = globalThis.Deno, oldFetch = globalThis.fetch;
-globalThis.Deno = { env: {get: k => ({ SUPABASE_URL: "https://synthetic.invalid", SUPABASE_SERVICE_ROLE_KEY: "synthetic-test-only", BOOKING_REVIEW_SECRET: "synthetic-test-only" })[k]}, serve: fn => { handler = fn; } };
+globalThis.Deno = { env: {get: k => ({ SUPABASE_URL: "https://synthetic.invalid", SUPABASE_SERVICE_ROLE_KEY: "synthetic-test-only", BOOKING_REVIEW_SECRET: "synthetic-test-only", GMAIL_APP_PASSWORD: "synthetic-mock-only" })[k]}, serve: fn => { handler = fn; } };
 const code = transpiled + '\nexport { makeToken, readToken, sign, b64url, safeCalendarTitle, googleCalendarLink };';
 const edge = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const now = Date.now();
@@ -60,5 +60,47 @@ test('預約五步驟及送出 RPC 保留；公開活動名稱為選填，預設
  assert.match(ui,/rpc<Booking>\('booking_submit'/);
  assert.match(ui,/id="bk-public-title" type="checkbox"/);
  assert.doesNotMatch(ui,/public_title: true/);
+});
+
+const post=body=>handler(new Request('https://synthetic.invalid/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+test('OTP issue sends only to the server-selected email, never returns email or code',async()=>{
+ let issued;
+ globalThis.fetch=async (_url,init)=>{issued=JSON.parse(init.body);return Response.json({recipient:email});};
+ const r=await post({type:'otp_issue',mode:'code',code:'9999',contact:'synthetic@example.invalid'});
+ const data=await r.json();
+ assert.equal(r.status,200);assert.equal(data.ok,true);assert.equal(data.expires_in,600);
+ assert.match(issued.p_hash,/^[a-f0-9]{64}$/);assert.match(issued.p_identity_key,/^[a-f0-9]{64}$/);
+ assert.equal(globalThis.__bookingTestMail.to,email);
+ assert.match(globalThis.__bookingTestMail.text,/驗證碼：\d{6}/);
+ assert.deepEqual(Object.keys(data).sort(),['challenge_id','expires_in','ok']);
+ globalThis.fetch=async()=>Response.json({recipient:null});
+ const unknown=await(await post({type:'otp_issue',mode:'code',code:'9998',contact:'no@example.invalid'})).json();
+ assert.deepEqual(Object.keys(unknown).sort(),Object.keys(data).sort());
+});
+test('OTP verify creates opaque capability; failed code exposes nothing',async()=>{
+ let hash;
+ globalThis.fetch=async(_url,init)=>{hash=JSON.parse(init.body);return Response.json([{code:'9999',status:'approved'}]);};
+ const r=await post({type:'otp_verify',challenge_id:id,otp:'123456'});const data=await r.json();
+ assert.equal(r.status,200);assert.match(data.capability,/^[A-Za-z0-9_-]{43}$/);assert.equal(data.expires_in,900);
+ assert.match(hash.p_hash,/^[a-f0-9]{64}$/);assert.match(hash.p_capability_hash,/^[a-f0-9]{64}$/);assert.notEqual(hash.p_capability_hash,data.capability);
+ globalThis.fetch=async()=>Response.json(null);
+ assert.equal((await post({type:'otp_verify',challenge_id:id,otp:'123456'})).status,400);
+});
+test('OTP throttling and malformed cancellation fail closed',async()=>{
+ globalThis.fetch=async()=>Response.json({throttled:true});
+ assert.equal((await post({type:'otp_issue',mode:'find',email:'fake@example.invalid',phone:'0000000000'})).status,429);
+ globalThis.fetch=async()=>{throw Error('must not call database');};
+ assert.equal((await post({type:'otp_cancel',code:'9999',capability:'invalid'})).status,400);
+});
+test('signed review token alone is rejected after admin MFA is enrolled',async()=>{
+ globalThis.fetch=async(url)=>{assert.match(url,/booking_srv_mfa_required$/);return Response.json(true);};
+ const token=await edge.makeToken(id);
+ assert.equal((await post({type:'review_get',token})).status,403);
+ assert.equal((await post({type:'review_decide',token,action:'approve'})).status,403);
+});
+test('lookup UI uses OTP endpoints not legacy contact/status RPCs',()=>{
+ const ui=readFileSync(new URL('../app/booking/booking-app.tsx',import.meta.url),'utf8');
+ for(const op of ['otp_issue','otp_verify','otp_cancel']) assert.match(ui,new RegExp(op));
+ assert.doesNotMatch(ui,/rpc[^;]*['"]booking_(status|find|lookup|cancel)['"]/);
 });
 test.after(()=>{globalThis.Deno=oldDeno;globalThis.fetch=oldFetch;});

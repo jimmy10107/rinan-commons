@@ -3,8 +3,8 @@
 // 四個分頁：等你確認、行事曆（含放進 Google 日曆）、排活動、全部紀錄；有通知信沒寄出去時，最上方會提醒並可重寄。
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BookingError, loadSession, refreshSession, rpc, saveSession, signIn, signOut, STATUS_LABEL,
-  type Booking, type BookingConfig, type BookingStatus, type Session,
+  BookingError, loadSession, refreshSession, rpc, saveSession, signIn, signOut, STATUS_LABEL, mfaFactors, mfaEnroll, mfaVerify, mfaAbandon,
+  type Booking, type BookingConfig, type BookingStatus, type Session, type MfaState, type MfaFactor, type MfaEnrollment,
 } from '../lib/api';
 import { addDays, dateLabel, fromMinutes, localOf, parseYmd, sayDate, sayTime, timestampLabel, todayYmd, toMinutes } from '../lib/time';
 import { parseBookingText } from '../lib/nl-parse';
@@ -45,6 +45,7 @@ export function AdminApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [mfa, setMfa] = useState<MfaState | null>(null);
   const [config, setConfig] = useState<BookingConfig | null>(null);
   const [list, setList] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(false);
@@ -83,15 +84,16 @@ export function AdminApp() {
   }, [call, toast]);
 
   useEffect(() => {
-    if (!session) { setIsAdmin(null); return; }
+    if (!session) { setIsAdmin(null); setMfa(null); return; }
     let alive = true;
     (async () => {
       try {
-        const [me, cfg] = await Promise.all([call<{ email: string; is_admin: boolean }>('booking_admin_me'), rpc<BookingConfig>('booking_config')]);
+        const [me, cfg] = await Promise.all([call<MfaState>('booking_admin_mfa_state'), rpc<BookingConfig>('booking_config')]);
         if (!alive) return;
-        setIsAdmin(me.is_admin);
+        setIsAdmin(me.is_admin); setMfa(me);
         setConfig(cfg);
-        if (me.is_admin) reload();
+        if (me.is_admin && (!me.enrolled || me.aal==='aal2')) reload();
+        else setList([]);
       } catch (e) {
         if (alive) toast.push(errText(e, '登入檢查失敗'), 'error');
       }
@@ -131,6 +133,7 @@ export function AdminApp() {
   if (!ready) return <div className="bk-easy bk-adm"><div className="bk-easy-card"><p className="bk-easy-lead">載入中，請稍等…</p></div></div>;
   if (!session) return <div className="bk-easy bk-adm"><Toasts items={toast.items} /><Login onDone={s => { setSession(s); saveSession(s); }} /></div>;
 
+  const mfaBlocked=!!mfa?.enrolled && mfa.aal!=='aal2';
   const shared = config ? { config, today, onDecide: decide, onRetry: retry, onPublic: setPublic } : null;
   const goCreate = (date: string | null) => { setCreateDate(date); setTab('create'); };
 
@@ -139,7 +142,7 @@ export function AdminApp() {
     <div className="bk-adm-top">
       <span className="me"><span aria-hidden="true">👤 </span>{session.email}</span>
       <span className="links">
-        <button type="button" className="bk-easy-link" onClick={reload} disabled={loading || !isAdmin}>{loading ? '更新中…' : '↻ 重新整理'}</button>
+        <button type="button" className="bk-easy-link" onClick={reload} disabled={loading || !isAdmin || mfaBlocked}>{loading ? '更新中…' : '↻ 重新整理'}</button>
         <button type="button" className="bk-easy-link" onClick={logout}>登出</button>
       </span>
     </div>
@@ -150,7 +153,8 @@ export function AdminApp() {
       <p>請改用稻站的管理帳號登入，或請已經是管理者的夥伴把你加進名單（本頁最下方「新增管理者」）。</p>
     </div>}
 
-    {isAdmin && shared && <>
+    {isAdmin && mfa && <MfaPanel key={session.access_token} session={session} state={mfa} onSession={s=>{setList([]);setSession(s);saveSession(s);}}/>}
+    {isAdmin && !mfaBlocked && shared && <>
       {failed.length > 0 && <MailAlert failed={failed} onRetry={retry} />}
       <nav className="bk-adm-tabs" role="tablist" aria-label="管理功能">
         {TABS.map(t => <button key={t.id} type="button" role="tab" id={`adm-tab-${t.id}`} aria-controls="adm-panel" aria-selected={tab === t.id}
@@ -170,6 +174,64 @@ export function AdminApp() {
       </div>
     </>}
   </div>;
+}
+
+function MfaPanel({session,state,onSession}:{session:Session;state:MfaState;onSession:(s:Session)=>void}) {
+  const [factors,setFactors]=useState<MfaFactor[]>([]);
+  const [enrollment,setEnrollment]=useState<MfaEnrollment|null>(null);
+  const [factorId,setFactorId]=useState('');
+  const [code,setCode]=useState('');
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [factorLoadFailed,setFactorLoadFailed]=useState(false);
+  const required=state.enrolled && state.aal!=='aal2';
+  const verified=factors.filter(f=>f.status==='verified'&&f.factor_type==='totp');
+  const load=async()=>{
+    try {const data=await mfaFactors(session);setFactors(data);setFactorId(data.find(f=>f.status==='verified'&&f.factor_type==='totp')?.id??'');setFactorLoadFailed(false);}
+    catch(e){setFactorLoadFailed(true);setError(errText(e,'無法確認驗證器，請重新登入。'));}
+  };
+  useEffect(()=>{load();},[]);
+  const enroll=async()=>{
+    setBusy(true);setError('');
+    try{const f=await mfaEnroll(session);setEnrollment(f);setFactorId(f.id);setCode('');}
+    catch(e){setError(errText(e,'無法開始綁定。'));}
+    finally{setBusy(false);}
+  };
+  const abandon=async()=>{
+    if (!enrollment) return;
+    setBusy(true);setError('');
+    try{await mfaAbandon(session,enrollment.id);setEnrollment(null);setCode('');await load();}
+    catch(e){setError(errText(e,'無法取消未完成的設定。'));}
+    finally{setBusy(false);}
+  };
+  const verify=async()=>{
+    if (!factorId||!/^\d{6}$/.test(code)){setError('請填驗證器的六位數代碼。');return;}
+    setBusy(true);setError('');
+    try{const s=await mfaVerify(session,factorId,code);setEnrollment(null);setCode('');onSession(s);}
+    catch(e){setError(errText(e,'驗證碼不正確，請再試。'));}
+    finally{setBusy(false);}
+  };
+  const qr=enrollment?.totp.qr_code??'';
+  const qrSrc=qr.startsWith('data:image/svg+xml')?qr:qr.startsWith('<svg')?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr):'';
+  return <section className="bk-easy-card" aria-label="管理員雙因素驗證">
+    <h2>管理員雙因素驗證</h2>
+    {required ? <p className="bk-easy-lead">請輸入已綁定的驗證器代碼，完成登入後再管理預約。</p>
+      : <p className="bk-easy-hint">{state.enrolled?'雙因素驗證已啟用。建議使用另一台裝置綁定備援驗證器。':'尚未綁定。成功驗證後，下次登入管理後台會要求六位數驗證碼。設定前不會鎖定帳號。'}</p>}
+    {!enrollment&&!required&&<button type="button" className="bk-easy-btn ghost" onClick={enroll} disabled={busy}>{state.enrolled?'新增備援驗證器':'綁定驗證器'}</button>}
+    {factorLoadFailed&&<button type="button" className="bk-easy-link" onClick={load} disabled={busy}>重新確認驗證器</button>}
+    {enrollment&&<>
+      <p className="bk-easy-hint">使用自己的驗證器 App 掃描 QR Code。請勿分享、截圖或傳送金鑰；同一支手機可手動輸入。</p>
+      {qrSrc&&<img src={qrSrc} alt="驗證器設定 QR Code" width={200} height={200}/>}
+      <details><summary>手動設定金鑰</summary><code style={{overflowWrap:'anywhere',userSelect:'all'}}>{enrollment.totp.secret}</code></details>
+    </>}
+    {required&&!enrollment&&verified.length>1&&<label className="bk-easy-field"><span>選擇驗證器</span><select value={factorId} onChange={e=>setFactorId(e.target.value)}>{verified.map((f,i)=><option key={f.id} value={f.id}>{f.friendly_name||'驗證器 '+(i+1)}</option>)}</select></label>}
+    {(required||enrollment)&&<form onSubmit={e=>{e.preventDefault();verify();}}>
+      <label className="bk-easy-field"><span>驗證器六位數代碼</span><input autoComplete="one-time-code" inputMode="numeric" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} required maxLength={6}/></label>
+      <button className="bk-easy-btn" type="submit" disabled={busy||!factorId}>{busy?'驗證中…':'確認驗證'}</button>
+      {enrollment&&<button type="button" className="bk-easy-btn ghost" onClick={abandon} disabled={busy}>取消這次設定</button>}
+    </form>}
+    {error&&<p role="alert" className="bk-easy-err">{error}</p>}
+  </section>;
 }
 
 function Login({ onDone }: { onDone: (s: Session) => void }) {

@@ -90,10 +90,10 @@ export async function rpc<T>(name: string, args: Record<string, unknown> = {}, t
   return data as T;
 }
 
-export async function callFunction<T>(body: Record<string, unknown>): Promise<T> {
+export async function callFunction<T>(body: Record<string, unknown>, token?: string): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(body) });
+    res = await fetch(FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, ...(token ? {Authorization: `Bearer ${token}`} : {}) }, body: JSON.stringify(body) });
   } catch {
     throw new BookingError(friendly('', 0), 0);
   }
@@ -157,4 +157,26 @@ export function saveSession(s: Session | null) {
   } catch {
     // 無痕模式等情況無法儲存，僅影響重新整理後需再登入
   }
+}
+
+
+// TOTP MFA via the same existing GoTrue REST API; no new dependency or auth account.
+export type MfaFactor = { id: string; factor_type: string; status: string; friendly_name?: string };
+export type MfaEnrollment = { id: string; totp: {qr_code: string; secret: string; uri: string} };
+export type MfaState = {is_admin:boolean; enrolled:boolean; aal:string};
+async function mfaRequest<T>(s:Session,path:string,method='GET',body?:Record<string,string>):Promise<T> {
+  const res=await fetch(`${SUPABASE_URL}/auth/v1/${path}`,{method,headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${s.access_token}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const data=await res.json().catch(()=>({}));
+  if (!res.ok) throw new BookingError(String(data.msg??data.message??'雙因素驗證失敗，請稍後再試。'),res.status);
+  return data as T;
+}
+export const mfaFactors=async(s:Session)=>(await mfaRequest<{factors?:MfaFactor[]}>(s,'user')).factors??[];
+export const mfaEnroll=(s:Session)=>mfaRequest<MfaEnrollment>(s,'factors','POST',{factor_type:'totp',friendly_name:'Rinan booking '+Date.now(),issuer:'日南稻站'});
+export const mfaAbandon=(s:Session,id:string)=>mfaRequest(s,'factors/'+encodeURIComponent(id),'DELETE');
+export async function mfaVerify(s:Session,factorId:string,code:string):Promise<Session> {
+  const path='factors/'+encodeURIComponent(factorId);
+  const challenge=await mfaRequest<{id:string}>(s,path+'/challenge','POST',{});
+  const data=await mfaRequest<{access_token:string;refresh_token:string;expires_in:number;user?:{email:string}}>(s,path+'/verify','POST',{challenge_id:challenge.id,code});
+  if (!data.access_token||!data.refresh_token) throw new BookingError('驗證回應不完整，請重新登入。');
+  return {access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in??3600)*1000,email:data.user?.email??s.email};
 }
