@@ -11,7 +11,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const GMAIL_USER = Deno.env.get("GMAIL_USER") ?? "rinancommons@gmail.com";
 const GMAIL_APP_PASSWORD = (Deno.env.get("GMAIL_APP_PASSWORD") ?? "").replace(/\s+/g, "");
 const REVIEW_SECRET = Deno.env.get("BOOKING_REVIEW_SECRET") ?? SERVICE_KEY;
-const REVIEW_DAYS = 21;
+const REVIEW_DAYS = 1; // Only new links: previously signed expiries remain valid.
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -27,7 +27,7 @@ type Booking = {
 };
 
 function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
+  return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }
 
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
@@ -66,6 +66,15 @@ function slotLines(slots: Slot[]) {
 function stamp(iso: string) {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
+// Calendar output is not the booking record: keep the reservation and staff access unchanged.
+function safeCalendarTitle(title: unknown, contact: unknown = "") {
+  const raw = String(title ?? "").trim();
+  const name = String(contact ?? "").trim();
+  const hasEmail = /[^\s@]+@[^\s@]+\.[^\s@]+/i.test(raw);
+  const hasPhone = /(?:\+?886[-\s]?)?0?9(?:[-\s]?\d){8}(?!\d)|0[2-8](?:[-\s]?\d){7,8}(?!\d)/.test(raw);
+  if (!raw || hasEmail || hasPhone || (name.length >= 2 && name !== "日南稻站" && raw.includes(name))) return "場地預約";
+  return raw;
+}
 function googleCalendarLink(b: Booking, location: string, tentative: boolean) {
   const slots = b.slots.filter(s => s.active || tentative);
   if (!slots.length) return "";
@@ -73,9 +82,9 @@ function googleCalendarLink(b: Booking, location: string, tentative: boolean) {
   const last = slots.reduce((a, s) => (s.ends_at > a.ends_at ? s : a));
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: `${tentative ? "【待審】" : ""}${b.title}｜日南稻站`,
+    text: `${tentative ? "【待審】" : ""}${safeCalendarTitle(b.title, b.contact_name)}｜日南稻站`,
     dates: `${stamp(first.starts_at)}/${stamp(last.ends_at)}`,
-    details: `預約編號 ${b.code}\n${slotLines(slots).join("\n")}\n聯絡人 ${b.contact_name} ${b.phone}`,
+    details: `預約編號 ${b.code}\n${slotLines(slots).join("\n")}`,
     location,
   });
   return `https://calendar.google.com/calendar/render?${params}`;
@@ -99,7 +108,7 @@ async function makeToken(requestId: string) {
   return `${payload}.${await sign(payload)}`;
 }
 async function readToken(token: unknown): Promise<string> {
-  if (typeof token !== "string" || !token.includes(".")) throw new Error("審核連結不完整，請從 Gmail 重新開啟。");
+  if (typeof token !== "string" || token.length > 1024 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) throw new Error("審核連結不完整，請從 Gmail 重新開啟。");
   const [payload, sig] = token.split(".");
   const expected = await sign(payload);
   let diff = expected.length ^ (sig ?? "").length;
@@ -265,13 +274,13 @@ async function feed(token: string) {
   for (const e of data.events) {
     lines.push("BEGIN:VEVENT", `UID:${e.uid}@rinancommons.com`, `DTSTAMP:${now}`,
       `DTSTART:${stamp(String(e.starts_at))}`, `DTEND:${stamp(String(e.ends_at))}`,
-      `SUMMARY:${icsText(`［${e.space}］${e.title}`)}`,
-      `DESCRIPTION:${icsText(`預約編號 ${e.code}\n${e.category}・約 ${e.attendees} 人\n聯絡人 ${e.contact_name}${e.organization ? `（${e.organization}）` : ""} ${e.phone}`)}`,
+      `SUMMARY:${icsText(`［${e.space}］${safeCalendarTitle(e.title, e.contact_name)}`)}`,
+      `DESCRIPTION:${icsText(`預約編號 ${e.code}\n${e.category}・約 ${e.attendees} 人`)}`,
       `LOCATION:${icsText(data.location)}`, "END:VEVENT");
   }
   lines.push("END:VCALENDAR");
   return new Response(lines.map(fold).join("\r\n") + "\r\n", {
-    headers: { ...cors, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { ...cors, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
   });
 }
 

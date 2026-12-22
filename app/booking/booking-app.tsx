@@ -26,8 +26,8 @@ const STEP_TITLE: Record<Step, string> = {
 };
 
 
-type Form = { category: string; attendees: number; title: string; contact_name: string; phone: string; email: string; notes: string; consent: boolean; website: string };
-const EMPTY_FORM: Form = { category: '', attendees: 10, title: '', contact_name: '', phone: '', email: '', notes: '', consent: false, website: '' };
+type Form = { category: string; attendees: number; title: string; contact_name: string; phone: string; email: string; notes: string; consent: boolean; public_title: boolean; website: string };
+const EMPTY_FORM: Form = { category: '', attendees: 10, title: '', contact_name: '', phone: '', email: '', notes: '', consent: false, public_title: false, website: '' };
 
 const hours = (n: number) => (n % 60 === 0 ? `${n / 60} 小時` : `${(n / 60).toFixed(1)} 小時`);
 
@@ -195,7 +195,7 @@ export function BookingApp() {
           title: form.title.trim(),
           category: form.category, attendees: form.attendees,
           contact_name: form.contact_name.trim(), phone: form.phone.trim(), email: form.email.trim(),
-          organization: '', notes: form.notes.trim(), nl_input: '', public_title: true,
+          organization: '', notes: form.notes.trim(), nl_input: '', public_title: form.public_title, public_title_consent: form.public_title,
           consent: form.consent, website: form.website,
           slots: ids.map(id => ({ space_id: id, ...slot })),
         },
@@ -323,7 +323,11 @@ export function BookingApp() {
           <input id="bk-title" value={form.title} maxLength={80} onChange={e => set('title', e.target.value)} placeholder="例如：五年二班讀書會" aria-invalid={!!errors.title} aria-describedby={errors.title ? 'bk-title-err bk-title-public' : 'bk-title-public'} />
         </label>
         {errors.title && <p className="bk-easy-err" id="bk-title-err">{errors.title}</p>}
-        <p className="bk-easy-hint" id="bk-title-public">📅 稻站核准後，活動名稱會出現在<b>場地行事曆</b>上，大家都看得到，所以不要寫名字或電話。不想公開，在第 5 步「還有想說的嗎？」寫一下就好。</p>
+        <p className="bk-easy-hint" id="bk-title-public">📅 場地行事曆預設只顯示已預約，不會公開活動名稱。請不要在活動名稱內填寫姓名、電話或 Email。</p>
+        <label className="bk-easy-consent">
+          <input id="bk-public-title" type="checkbox" checked={form.public_title} onChange={e => set('public_title', e.target.checked)} />
+          <span>我願意在核准後公開活動名稱（選填）</span>
+        </label>
 
         <h3 className="bk-easy-sub">比較像哪一種？</h3>
         <div className="bk-easy-cats" role="radiogroup" aria-label="活動類型" id="bk-category" tabIndex={-1}>
@@ -375,7 +379,7 @@ export function BookingApp() {
           <span>我同意日南稻站用這些資料聯絡我（只用在這次借場地）。</span>
         </label>
         <details className="bk-easy-fine"><summary>看完整說明</summary>
-          <p>日南稻站（好土文化製造所有限公司）只用你的名字、電話和 Email 聯絡與確認這次借場地，不做其他用途、不給別人，也不會出現在場地行事曆上。行事曆只公開時間、地方和活動名稱（核准後）。想查詢、更正或刪除，寫信到 rinancommons@gmail.com。</p>
+          <p>日南稻站（好土文化製造所有限公司）蒐集姓名、電話、Email 及預約內容，用於場地安排、通知與必要的營運紀錄；必要時由受控的資料庫及郵件服務協助處理。公開行事曆不顯示聯絡資料，活動名稱預設不公開。你可以透過 rinancommons@gmail.com 申請查詢、更正、停止利用或刪除；必要資料未提供時，可能無法完成預約。</p>
         </details>
         {errors.consent && <p className="bk-easy-err">{errors.consent}</p>}
         <button type="button" className="bk-easy-btn" onClick={checkContact}>好，看一下確認 →</button>
@@ -390,6 +394,7 @@ export function BookingApp() {
           <Row k="時間" v={slotText} onEdit={() => go('time')} />
           <Row k="做什麼" v={`${look(form.category).icon} ${form.title.trim()}（${look(form.category).label}）`} onEdit={() => go('what')} />
           <Row k="人數" v={`約 ${form.attendees} 人`} onEdit={() => go('what')} />
+          <Row k="公開活動名稱" v={form.public_title ? "同意公開" : "不公開"} onEdit={() => go('what')} />
           <Row k="聯絡人" v={`${form.contact_name.trim()}・${form.phone.trim()}`} onEdit={() => go('contact')} />
           <Row k="Email" v={form.email.trim()} onEdit={() => go('contact')} />
           {form.notes.trim() && <Row k="想說的話" v={form.notes.trim()} onEdit={() => go('contact')} />}

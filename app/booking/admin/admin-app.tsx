@@ -445,7 +445,7 @@ function CreateTab({ config, today, list, call, onCreated, onError, initialDate 
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
-  const [isPublic, setIsPublic] = useState(true);
+  const [isPublic, setIsPublic] = useState(false);
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
   const [filled, setFilled] = useState('');
   const [titleErr, setTitleErr] = useState(false);

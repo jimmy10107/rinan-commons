@@ -5,6 +5,7 @@ import { AdminApp } from './admin-app';
 import '../booking.css';
 
 export const metadata: Metadata = {
+  referrer: 'no-referrer',
   title: '預約管理後台',
   description: '日南稻站場地預約的審核、行事曆與活動建立。',
   robots: { index: false, follow: false },
@@ -25,7 +26,7 @@ export default function BookingAdminPage() {
       <div className="bk-sop-faq">
         <details id="staff-review"><summary>確認一筆申請</summary><ul>
           <li>有新申請時，rinancommons@gmail.com 會收到主旨是【新預約待審核】的信。直接回覆這封信，就會寄給申請人。</li>
-          <li>按信裡的「審核這筆預約」，不用登入就能核准或婉拒（21 天內有效）；也可以在上面「📬 等你確認」一筆一筆處理。</li>
+          <li>按信裡的「審核這筆預約」，新寄出的連結 24 小時內有效；之前已寄出的連結依原期限有效。建議登入管理後台處理，連結請勿轉寄；也可以在上面「📬 等你確認」一筆一筆處理。</li>
           <li>核准前先確認：當天有人值班、設備和動線可以；用室內空間時要有稻站夥伴在場。</li>
           <li>「想跟申請人說的話」會寫在通知信裡：核准時可以提醒提早到、怎麼復原場地、費用；婉拒時寫原因或其他可以的時間。</li>
           <li>建議在 Gmail 設定篩選器：主旨含「新預約待審核」→ 加上標籤並標為重要。</li>
