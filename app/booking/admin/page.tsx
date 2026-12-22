@@ -26,7 +26,7 @@ export default function BookingAdminPage() {
       <div className="bk-sop-faq">
         <details id="staff-review"><summary>確認一筆申請</summary><ul>
           <li>有新申請時，rinancommons@gmail.com 會收到主旨是【新預約待審核】的信。直接回覆這封信，就會寄給申請人。</li>
-          <li>按信裡的「審核這筆預約」，新寄出的連結 24 小時內有效；之前已寄出的連結依原期限有效。建議登入管理後台處理，連結請勿轉寄；也可以在上面「📬 等你確認」一筆一筆處理。</li>
+          <li>按信裡的「審核這筆預約」，新寄出的連結 24 小時內有效；之前已寄出的連結依原期限有效。綁定雙因素驗證後，開啟審核連結須同時登入管理後台並完成驗證，連結請勿轉寄；也可以在上面「📬 等你確認」一筆一筆處理。</li>
           <li>核准前先確認：當天有人值班、設備和動線可以；用室內空間時要有稻站夥伴在場。</li>
           <li>「想跟申請人說的話」會寫在通知信裡：核准時可以提醒提早到、怎麼復原場地、費用；婉拒時寫原因或其他可以的時間。</li>
           <li>建議在 Gmail 設定篩選器：主旨含「新預約待審核」→ 加上標籤並標為重要。</li>
@@ -43,7 +43,7 @@ export default function BookingAdminPage() {
         </ul></details>
         <details id="staff-gcal"><summary>放進 Google 日曆</summary><ul>
           <li>在「📅 行事曆」最下面按「顯示訂閱網址」，複製後貼到 Google 日曆的「其他日曆 → ＋ → 透過網址新增」。</li>
-          <li>核准的活動會自動出現（Google 大約每幾個小時更新）。網址看得到聯絡資料，只給稻站夥伴。</li>
+          <li>核准的活動會自動出現（Google 大約每幾個小時更新）。訂閱網址不包含聯絡人、電話與 Email，但仍屬私人網址，只給稻站夥伴。</li>
         </ul></details>
         <details id="staff-day"><summary>活動前後</summary><ul>
           <li>活動前一天：打電話或回信提醒時間、交通與注意事項。</li>
@@ -57,6 +57,7 @@ export default function BookingAdminPage() {
           <li>回到這裡，把沒寄出去的信按「重寄」。</li>
         </ul></details>
         <details id="staff-admins"><summary>新增管理者、忘記密碼</summary><ul>
+          <li>先以原本的帳號登入，透過上方「管理員雙因素驗證」綁定自己的驗證器；確認能重新登入後再綁定備援裝置。不要傳送 QR Code 或設定金鑰。</li>
           <li>建立登入帳號：Supabase 專案 → Authentication → Users → Add user → Create new user，填 Email 和密碼，勾選 Auto Confirm User。</li>
           <li>加進管理名單：在 Supabase SQL Editor 執行 <code>insert into rinan_booking.admins (email) values (&apos;新夥伴@example.com&apos;);</code></li>
           <li>移除：<code>delete from rinan_booking.admins where email = &apos;…&apos;;</code></li>

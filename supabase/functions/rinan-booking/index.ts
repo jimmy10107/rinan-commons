@@ -162,6 +162,7 @@ type Mail = { to: string; replyTo?: string; subject: string; html: string; text:
 async function compose(kind: string, b: Booking, ctx: { notifyTo: string; siteUrl: string; location: string }): Promise<Mail | null> {
   const site = ctx.siteUrl.replace(/\/$/, "");
   const first = b.slots[0] ? slotLines([b.slots[0]])[0].split("｜")[0] : "";
+  const adminSummary={...b,title:safeCalendarTitle(b.title,b.contact_name)};
   if (kind === "admin_new") {
     const review = `${site}/review/?t=${encodeURIComponent(await makeToken(b.id))}`;
     const admin = `${site}/admin/`;
@@ -169,27 +170,27 @@ async function compose(kind: string, b: Booking, ctx: { notifyTo: string; siteUr
     return {
       to: ctx.notifyTo,
       replyTo: b.email || undefined,
-      subject: `【新預約待審核】${first}｜${b.title}｜${b.code}`,
+      subject: `【新預約待審核】${first}｜${b.code}`,
       html: layout(
         "有一筆新的場地預約等你審核",
-        `${esc(b.contact_name)} 送出了預約申請，時段已先以「審核中」保留在行事曆上。按下方按鈕即可核准或婉拒，系統會自動寄信通知申請人。`,
-        detailTable(b, true) + `<div style="margin-top:16px">${button(review, "審核這筆預約")}${button(admin, "打開管理後台", false)}${gcal ? button(gcal, "先放進 Google 日曆", false) : ""}</div>
+        `有一筆預約申請，時段已先以「審核中」保留。聯絡資料及備註請在管理後台查看；仍可直接回覆這封信。`,
+        detailTable(adminSummary, false) + `<div style="margin-top:16px">${button(review, "審核這筆預約")}${button(admin, "打開管理後台", false)}${gcal ? button(gcal, "先放進 Google 日曆", false) : ""}</div>
 <p style="margin:12px 0 0;color:#57665f;font-size:12px">審核連結 ${REVIEW_DAYS} 天內有效。直接回覆這封信會寄給申請人。</p>`,
       ),
-      text: `新的場地預約待審核\n\n${plain(b)}\n聯絡人：${b.contact_name} ${b.phone} ${b.email}\n${b.notes ? `備註：${b.notes}\n` : ""}\n審核：${review}\n管理後台：${admin}`,
+      text: `新的場地預約待審核\n\n${plain(adminSummary)}\n聯絡資料請登入管理後台查看。\n審核：${review}\n管理後台：${admin}`,
     };
   }
   if (kind === "admin_cancel") {
     return {
       to: ctx.notifyTo,
       replyTo: b.email || undefined,
-      subject: `【預約已取消】${first}｜${b.title}｜${b.code}`,
+      subject: `【預約已取消】${first}｜${b.code}`,
       html: layout(
         "申請人取消了一筆預約",
-        `這些時段已自動釋出，其他人可以重新預約。${b.cancel_reason ? `<br>取消原因：${esc(b.cancel_reason)}` : ""}`,
-        detailTable(b, true) + `<div style="margin-top:16px">${button(`${site}/admin/`, "打開管理後台", false)}</div>`,
+        "這些時段已自動釋出，其他人可以重新預約。取消原因請由管理後台查看。",
+        detailTable(adminSummary, false) + `<div style="margin-top:16px">${button(`${site}/admin/`, "打開管理後台", false)}</div>`,
       ),
-      text: `申請人取消了預約\n\n${plain(b)}\n${b.cancel_reason ? `原因：${b.cancel_reason}` : ""}`,
+      text: `申請人取消了預約\n\n${plain(adminSummary)}\n取消原因請由管理後台查看。`,
     };
   }
   if (kind === "applicant_decision") {
@@ -252,6 +253,75 @@ async function notify(id: unknown) {
   }
 }
 
+
+// Lookup verification: the numeric code is never stored or logged. HMAC uses a separate
+// purpose string; opaque capability is limited to matched bookings and kept in browser memory.
+async function otpDigest(value: string) {
+  if (!REVIEW_SECRET) throw new Error("服務尚未設定");
+  const key = await crypto.subtle.importKey("raw", enc.encode("rinan-booking-otp-v1:" + REVIEW_SECRET), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(value))), v => v.toString(16).padStart(2,"0")).join("");
+}
+function randomOtp() {
+  const n = new Uint32Array(1);
+  do { crypto.getRandomValues(n); } while (n[0] >= 4294000000);
+  return String(n[0] % 1000000).padStart(6,"0");
+}
+const bounded = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0,max) : "";
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function otpIssue(body: Record<string,unknown>) {
+  const mode = body.mode === "code" ? "code" : body.mode === "find" ? "find" : "";
+  const bookingCode = bounded(body.code,80), contact = bounded(body.contact,254);
+  const phone = bounded(body.phone,32), email = bounded(body.email,254).toLowerCase();
+  if (!mode || (mode === "code" && (!bookingCode || !contact)) ||
+      (mode === "find" && (phone.replace(/\D/g,"").length<8 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)))) {
+    return json({ok:false,error:"請填預約時留下的聯絡資料。"},400);
+  }
+  const identity = mode === "code" ? contact.includes("@") ? contact.toLowerCase() : contact.replace(/\D/g,"") : email;
+  if (!identity) return json({ok:false,error:"請填預約時留下的聯絡資料。"},400);
+  const id = crypto.randomUUID(), otp = randomOtp();
+  const result = await rpc<{recipient?:string,throttled?:boolean}|null>("booking_srv_otp_issue",{
+    p_id:id,p_identity_key:await otpDigest("identity:"+identity),p_hash:await otpDigest("code:"+id+":"+otp),
+    p_mode:mode,p_code:bookingCode,p_contact:contact,p_phone:phone,p_email:email
+  });
+  if (result?.throttled) return json({ok:false,error:"驗證碼要求太頻繁，請稍後再試。"},429);
+  if (result?.recipient) {
+    try {
+      await send({to:result.recipient,subject:"【日南稻站】預約查詢驗證碼",
+        html:layout("預約查詢驗證碼","請在日南稻站預約頁輸入這組驗證碼，十分鐘內有效。",
+          '<p style="font:700 32px monospace;letter-spacing:.15em">'+otp+'</p><p>請勿將驗證碼轉傳給任何人。如果不是你要求的，請忽略這封信。</p>'),
+        text:"日南稻站預約查詢驗證碼："+otp+"\n十分鐘內有效，請勿轉傳。如果不是你要求的，請忽略。"});
+    } catch { console.error("booking OTP mail delivery failed"); }
+  }
+  // Same response for unknown identities and valid requests; no email or booking details.
+  return json({ok:true,challenge_id:id,expires_in:600});
+}
+async function otpVerify(body: Record<string,unknown>) {
+  const id=bounded(body.challenge_id,80), code=bounded(body.otp,12);
+  if (!uuidPattern.test(id)||!/^\d{6}$/.test(code)) return json({ok:false,error:"請輸入六位數驗證碼。"},400);
+  const capability=b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const bookings=await rpc<unknown[]|null>("booking_srv_otp_verify",{p_id:id,p_hash:await otpDigest("code:"+id+":"+code),p_capability_hash:await otpDigest("session:"+capability)});
+  if (!bookings) return json({ok:false,error:"驗證碼錯誤、已使用或過期，請再試或重新寄送。"},400);
+  return json({ok:true,bookings,capability,expires_in:900});
+}
+async function otpCancel(body: Record<string,unknown>) {
+  const cap=bounded(body.capability,100),code=bounded(body.code,80);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(cap)||!code) return json({ok:false,error:"請先完成 Email 驗證。"},400);
+  const booking=await rpc<Booking>("booking_srv_otp_cancel",{p_capability_hash:await otpDigest("session:"+cap),p_code:code,p_reason:bounded(body.reason,300)});
+  return json({ok:true,booking});
+}
+// Once a real administrator has enrolled, email review links require an authenticated AAL2
+// session as well as the original signed review token. The token is never sufficient alone.
+async function reviewMfaAllowed(req: Request) {
+  const required=await rpc<boolean>("booking_srv_mfa_required",{});
+  if (!required) return true;
+  const authorization=req.headers.get("authorization")??"";
+  if (!authorization.startsWith("Bearer ")) return false;
+  const res=await fetch(SUPABASE_URL+"/rest/v1/rpc/booking_admin_mfa_state",{method:"POST",headers:{apikey:SERVICE_KEY,Authorization:authorization,"Content-Type":"application/json"},body:"{}"});
+  if (!res.ok) return false;
+  const data=await res.json().catch(()=>null);
+  return data?.is_admin===true && data?.aal==="aal2";
+}
+
 // ── iCal 訂閱 ────────────────────────────────────────────────────────────
 function icsText(s: string) {
   return String(s ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -298,14 +368,19 @@ Deno.serve(async req => {
     switch (body.type) {
       case "notify":
         return await notify(body.notification_id);
+      case "otp_issue": return await otpIssue(body);
+      case "otp_verify": return await otpVerify(body);
+      case "otp_cancel": return await otpCancel(body);
       case "review_get": {
         const id = await readToken(body.token);
+        if (!(await reviewMfaAllowed(req))) return json({ok:false,error:"請先到管理後台登入並完成雙因素驗證，再重新開啟審核連結。"},403);
         const booking = await rpc<Booking | null>("booking_srv_request", { p_id: id });
         if (!booking) return json({ ok: false, error: "找不到這筆預約，可能已被刪除。" }, 404);
         return json({ ok: true, booking });
       }
       case "review_decide": {
         const id = await readToken(body.token);
+        if (!(await reviewMfaAllowed(req))) return json({ok:false,error:"請先到管理後台登入並完成雙因素驗證，再重新開啟審核連結。"},403);
         if (body.action !== "approve" && body.action !== "reject") return json({ ok: false, error: "不支援的操作。" }, 400);
         const note = typeof body.note === "string" ? body.note.slice(0, 1000) : "";
         const booking = await rpc<Booking>("booking_srv_decide", { p_id: id, p_action: body.action, p_note: note });
