@@ -360,5 +360,13 @@
   "books/assets/covers/160.webp": "99c512680f858d2537150a012578313edc84606580646ceb933e7c6af29e2ec6",
   "books/assets/covers/161.webp": "0f46ad74ae58e71264c6762aa528e15d0c9c526c006fb65f3e1389ca1b3c2628",
   "books/assets/covers/162.webp": "2291dbb533b6eb387976bb8a36733105c44d2b6bc0a109d209d3aaf9314b36bb",
-  "motion2026/theme-song/artwork.png": "b2f55f0b65c389a3d739d73307dc2519e21f1c7d0cf23ea840603d349111e73f"
+  "motion2026/theme-song/artwork.png": "b2f55f0b65c389a3d739d73307dc2519e21f1c7d0cf23ea840603d349111e73f",
+  "song/steps/case.jpg": "332d8847220d7dfd2f98f2079b9e397246b525310702d423e2d2fc340409a5b6",
+  "song/steps/export.jpg": "76aadc1bb73d8fafb06bf74e62161a1edde8656ce73fe228bf6d6ae874a3a86b",
+  "song/steps/music.jpg": "9205d78edad89dc07a3d4d0b076dd0fd7d4c9cf3986110c9be7d69e465a02b2f",
+  "song/steps/rock.jpg": "7425a5d4a117daeaefd1afced7a3cd37d6af6cb9bebcff0f4ad409983cdc92e9",
+  "song/steps/send.jpg": "32538cdbb7fbfdd959b767a88bd5a2c2401afff433a910393d37dfbe7495d7ff",
+  "song/steps/story.jpg": "04c884be37855b18ac3b1b65800dc48487faf33c7ac2434c3dde365bf27bef1a",
+  "song/steps/tap.jpg": "869cfaf4e8d8606a83393fcffc02d52e345f0155e354d047d319409b7e9fc29a",
+  "song/steps/verse.jpg": "d55408eaa806334da92570a5e7acf8ebafc73d26b8d14684b9680a87d1529794"
 }
