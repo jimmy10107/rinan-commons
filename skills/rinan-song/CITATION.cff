@@ -1,11 +1,10 @@
 cff-version: 1.2.0
-message: "使用這套方法或程式請引用本目錄與採用的 Git commit。原曲另行署名。"
-title: "走傱日南：臺語歌曲製作與動態歌詞實作"
+message: "引用本工具時請標註邱大澤及版本。"
+title: "一句地方話，做成一段歌"
 authors:
   - family-names: "邱"
     given-names: "大澤"
-  - name: "日南稻站 Rinan Commons"
-version: "1.0.0"
-date-released: 2026-12-23
-url: "https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song"
+    affiliation: "高雜訊工作室"
+version: "2.0.0"
+url: "https://www.rinancommons.com/song/"
 repository-code: "https://github.com/jimmy10107/rinan-commons"

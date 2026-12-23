@@ -4,7 +4,7 @@ import { articles } from './content';
 export const dynamic = 'force-static';
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = 'https://www.rinancommons.com';
-  const paths = ['/', '/brand-guide/', ...films.map(f => `/brand-guide/lesson/${f.id}/`), '/passport/', '/about/', '/stories/', '/visit/', '/explore/', '/plants/', '/books/index.html', '/rental/', '/booking/', '/booking/sop/', '/copyright/', '/motion2026/', '/motion2026/market/', '/walk/2026/', '/exhibition/to-and-from/', ...articles.map(a => `/stories/${a.slug}/`)];
+  const paths = ['/', '/song/', '/brand-guide/', ...films.map(f => `/brand-guide/lesson/${f.id}/`), '/passport/', '/about/', '/stories/', '/visit/', '/explore/', '/plants/', '/books/index.html', '/rental/', '/booking/', '/booking/sop/', '/copyright/', '/motion2026/', '/motion2026/market/', '/walk/2026/', '/exhibition/to-and-from/', ...articles.map(a => `/stories/${a.slug}/`)];
   return paths.map(path => {
     const article = articles.find(a => path === `/stories/${a.slug}/`);
     return { url: `${base}${path}`, ...(article ? { lastModified: article.updatedAt } : {}) };

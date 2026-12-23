@@ -1,0 +1,9 @@
+export-*/
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.mp4
+.env*
+private/
+draft.txt
