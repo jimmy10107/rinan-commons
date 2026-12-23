@@ -34,16 +34,31 @@ test('the theme song production story exports with its authorized artwork, both 
   const legacy = readFileSync(path.join(song, 'index.html'), 'utf8');
   assert.ok(legacy.includes('location.replace("https://www.rinancommons.com/song" + location.search + location.hash)'));
   assert.ok(legacy.includes('href="https://www.rinancommons.com/song"'));
-  assert.ok(html.includes('<link rel="canonical" href="https://www.rinancommons.com/song">'));
+  assert.ok(html.includes('<link rel="canonical" href="https://www.rinancommons.com/song/">'));
   assert.match(legacy, /name="robots" content="noindex, nofollow"/);
-  assert.match(html, /<title>走傱日南｜一首台語歌的製作現場<\/title>/);
-  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.ok(html.includes('<title>一個人，三首台語歌｜邱大澤的 AI 音樂手記與開源教學</title>'));
+  assert.ok(html.includes('name="robots" content="index, follow"'));
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.equal((html.match(/data-song="[ab]"/g) || []).length, 20);
-  assert.match(html, /id="a" src="https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/theme\.mp3"/);
-  assert.match(html, /id="b" src="https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/rock\.mp3"/);
-  assert.match(html, /xlink:href="https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/artwork\.png"/);
-  assert.match(html, /url\(https:\/\/www\.rinancommons\.com\/motion2026\/theme-song\/rinan\.woff\)/);
+  for (const id of ['train','winter','tea','lab','studio','sync','seek','kit'])
+    assert.ok(html.includes('id="' + id + '"'), id);
+  assert.ok(html.includes('https://www.rinancommons.com/motion2026/theme-song/theme.mp3'));
+  assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
+  assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song'));
+  const samples = {
+    't.mp3': '68db1bdc3024c9db121caa8518e567abd98addd134bf72cdd245791ef4aba3ca',
+    'r.mp3': 'e9f44ab7ebfaecd9f87e6f3448364e243e98ab849561e18a1a71d4199d53728d',
+    'a1.mp3': '6f7e91a829a9cc53082337f3aa3e4541157fd6b200a3c999a3a4002464ebc20a',
+    'a2.mp3': '094836108754177a1b951c5e20c766e26fbd61a3327091fe1005a3210866f622',
+    'b1.mp3': 'd1fbb0c527b1c5286597b629e923e386431956300947316f570cfa1b8e55f07e',
+    'b2.mp3': 'e6b0778cbf39837d460298aa7bf37b4eb67097abbd05528325a626c40ff56b55',
+    'tea.mp3': '8f08cf76f465c844bfce07f147436f5415988fa73701dcb35c883bd6e1ca0153',
+    'rinan-song-v2.zip': 'af596ea60b0e3db29b3490a881b0f23af845524804678ec43736cc8271f147b8',
+  };
+  for (const [file, hash] of Object.entries(samples)) {
+    assert.ok(html.includes('https://www.rinancommons.com/song/' + file));
+    if (file.endsWith('.mp3')) assert.ok(html.includes('data-k="' + file.slice(0, -4) + '"'));
+    assert.equal(createHash('sha256').update(readFileSync(path.join(root, 'song', file))).digest('hex'), hash, file);
+  }
   assert.match(html, /href="https:\/\/www\.rinancommons\.com\/motion2026">走傱日南活動專區<\/a>/);
   assert.match(html, /href="https:\/\/www\.rinancommons\.com\/copyright\/">版權聲明<\/a>/);
   assert.doesNotMatch(html, /data:audio|libfile_[a-z0-9]+|BEGIN PRIVATE KEY/);
