@@ -1,0 +1,198 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日南稻站｜臺語動態歌詞工作臺</title>
+<style>
+*{box-sizing:border-box}body{background:#f8f4e8;color:#173e36;margin:5% auto;padding:0 5%;max-width:900px;font:17px/1.65 system-ui}
+h1{font:700 clamp(25px,5vw,40px) serif;margin:.5em 0}audio,textarea{width:100%;margin:12px 0}
+textarea{padding:12px;font:16px/1.8 monospace;border:1px solid #527066;border-radius:8px}
+#cue{background:#133e34;color:#fff9df;text-align:center;border-radius:12px;padding:24px 8px;white-space:pre-line;min-height:132px;font-size:clamp(17px,3vw,24px);overflow-wrap:anywhere}
+input,button,select{font:inherit;max-width:100%;padding:9px;border:1px solid #376354;border-radius:6px;margin:4px 0}
+button{background:#155144;color:white;cursor:pointer}button:disabled{opacity:.45}#status{color:#924111}small{letter-spacing:.1em}
+</style>
+<small>日南稻站　／　RINAN COMMONS</small>
+<h1>聽一句，對一句。</h1>
+<p>這裡已載入〈走傱日南〉48 句教學稿。可直接匯出，也可選自己的音檔，換成自己的詞。檔案留在瀏覽器，關閉前請存稿。</p>
+<button id="guide">下載 24 秒試唱伴奏 WAV</button>　<a href="https://www.rinancommons.com/song">聽日南原作</a><p>練習曲為新寫的器樂導唱。下載後選它作為音檔，請把下方 48 句換成實作課的四行練習稿。</p>
+<label>① 選本機音檔 <input id="file" type="file" accept="audio/*"></label>
+<audio id="audio" controls></audio>
+<div id="cue"></div>
+<button id="jump">跳到首句</button>　<output id="time"></output>
+<p><label for="box">② 暫停看毫秒數，每行填「開始毫秒|結束毫秒|漢字|臺羅」。間奏留空檔，副歌再唱就再填一行。</label></p>
+<textarea spellcheck="false" id="box" rows="7">14441|17793|天猶未光　我提行李欲出門|Thinn iáu-buē kng　guá the̍h hîng-lí beh tshut-mn̂g
+17793|21144|月台的風　吹著我的衫|Gua̍t-tâi ê hong　tshue-tio̍h guá ê sann
+21144|24016|阿母講　有閒就愛轉來|A-bú kóng　ū-îng tiō ài tńg--lâi
+24016|27846|我講好　火車就欲起行|Guá kóng hó　hué-tshia tiō beh khí-kiânn
+27846|30798|細漢彼時　總想欲行較遠|Sè-hàn hit sî　tsóng siūnn beh kiânn khah-uán
+30798|34149|真正出外　才知影路真長|Tsin-tsiànn tshut-guā　tsiah tsai-iánn lōo tsin tn̂g
+34149|37500|火車一站　一站閣一站喔|Hué-tshia tsi̍t tsām　tsi̍t tsām koh tsi̍t tsām ooh
+37500|41330|行甲愈遠　心煞愈想轉來|Kiânn kah lú hn̄g　sim suah lú siūnn tńg--lâi
+41330|44362|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi
+44362|47713|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi
+47713|50984|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing
+50984|54894|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi
+54894|57766|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi
+57766|61117|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi
+61117|64468|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing
+64468|67580|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi
+67580|72580|過幾若年　我閣坐彼幫車|Kuè kuí-nā nî　guá koh tsē hit pang tshia
+74681|77314|落車彼時　風猶原仝款|Lo̍h-tshia hit sî　hong iu-guân kāng-khuán
+77314|81463|田裡有人　透早咧巡田水|Tshân--lí ū lâng　thàu-tsá teh sûn tshân-tsuí
+81463|85532|工場的燈　暗暝猶原光光|Kang-tiûnn ê ting　àm-mê iu-guân kng-kng
+85532|88165|廟堂的香　綴風四界飛|Biō-tn̂g ê hiunn　tuè hong sì-kè pue
+88165|91596|路邊的店　人情味猶原佇遮|Lōo-pinn ê tiàm　jîn-tsîng-bī iu-guân tī tsia
+91596|94947|我一直想　日南敢有變|Guá it-ti̍t siūnn　Ji̍t-lâm kám ū piàn
+94947|99255|轉來才知　原來是我家己變矣|Tńg--lâi tsiah tsai　guân-lâi sī guá ka-kī piàn--ah
+99255|101729|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi
+101729|105479|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi
+105479|108511|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing
+108511|112819|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi
+112819|115532|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi
+115532|118723|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi
+118723|122074|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing
+122074|125426|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi
+125426|127979|若有一工　你毋知欲去佗位|Nā ū tsi̍t kang　lí m̄ tsai beh khì tó-uī
+127979|131330|就來車頭　坐一下才閣起行|Tiō lâi tshia-thâu　tsē--tsi̍t-ē tsiah koh khí-kiânn
+131330|135479|聽火車過　聽田來的風|Thiann hué-tshia kuè　thiann tshân lâi ê hong
+135479|140479|欲留欲行　家己想看欲按怎|Beh lâu beh kiânn　ka-kī siūnn khuànn beh án-tsuánn
+153431|155904|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi
+155904|158059|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi
+158059|161410|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing
+161410|166410|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi
+166995|169468|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi
+169468|172899|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi
+172899|176250|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing
+176250|182250|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi
+182633|188633|一世人咧走傱　路有短有長|Tsi̍t-sì-lâng teh tsáu-tsông　lōo ū té ū tn̂g
+189415|195415|一幫閣一幫　載人來來去去|Tsi̍t pang koh tsi̍t pang　tsài lâng lâi-lâi khì-khì
+196197|202197|咱為生活走傱　嘛為生活轉來|Lán uī sing-ua̍h tsáu-tsông　mā uī sing-ua̍h tńg--lâi
+203218|209218|日南無叫你留　毋過一直佇遮|Ji̍t-lâm bô kiò lí lâu　m̄-koh it-ti̍t tī tsia
+</textarea>
+<div id="status" role="status"></div>
+<button id="backup">存工作稿 TXT</button>
+<p>③ 選擇字幕與格式。雙行在 LRC 會合成一行。</p>
+<select id="lang" aria-label="文字"><option value="both">漢字＋臺羅</option><option value="han">漢字</option><option value="tailo">臺羅</option></select>
+<select id="fmt" aria-label="格式"><option value="srt">SRT</option><option value="vtt">VTT</option><option value="lrc">LRC</option></select>
+<button id="save">下載字幕</button>
+<p>臺羅與句尾時間待聽校。範例歌曲及歌詞另保留權利。</p>
+<script>'use strict';
+// UTF-8. All timing decisions use integer milliseconds.
+function parse(text) {
+  let last = 0;
+  if (!text.trim()) throw Error('請先填入歌詞');
+  return text.trim().split(/\r?\n/).map((line,i)=>{
+    const fields = line.split('|').map(x=>x.trim());
+    const [a,b,h,t] = fields, s=Number(a), e=Number(b);
+    if(fields.length!==4 || !/^\d+$/.test(a) || !/^\d+$/.test(b) ||
+       e>=360000000 || s<last || e<=s || !h || !t ||
+       /[<>\[\]\x00-\x1f]|-->/.test(h+t))
+      throw Error('第 '+(i+1)+' 行請檢查四欄、時間順序、重疊或特殊符號');
+    last=e;
+    return {s,e,h,t};
+  });
+}
+const pad=(v,n=2)=>String(v).padStart(n,'0');
+function clock(ms,fmt){
+  const m=Math.floor(ms/60000), sec=pad(Math.floor(ms/1000)%60);
+  if(fmt==='lrc') return '['+pad(m)+':'+sec+'.'+pad(ms%1000,3)+']';
+  return pad(Math.floor(m/60))+':'+pad(m%60)+':'+sec+
+    (fmt==='srt'?',':'.')+pad(ms%1000,3);
+}
+function render(rows,lang,fmt){
+  let out=fmt==='vtt'?'WEBVTT\n\n':'';
+  const at=x=>clock(x,fmt);
+  rows.forEach(({s,e,h,t},i)=>{
+    const words=lang==='han'?h:lang==='tailo'?t:h+(fmt==='lrc'?' ／ ':'\n')+t;
+    if(fmt==='lrc'){
+      out+=at(s)+words+'\n';
+      if(rows[i+1]?.s!==e) out+=at(e)+'\n';
+    }else{
+      const safe=fmt==='vtt'?words.replaceAll('&','&amp;'):words;
+      out+=(i+1)+'\n'+at(s)+' --> '+at(e)+'\n'+safe+'\n\n';
+    }
+  });
+  return out;
+}
+const langs=['han','tailo','both'], formats=['srt','vtt','lrc'];
+if(typeof document==='undefined'){
+  module.exports={parse,render};
+  if(require.main===module){
+    const fs=require('node:fs'), path=require('node:path');
+    const [src,dir]=process.argv.slice(2);
+    if(!src||!dir) throw Error('node scripts/lyrics.js examples/rinan.txt new-folder');
+    const rows=parse(fs.readFileSync(src,'utf8'));
+    fs.mkdirSync(dir);
+    for(const l of langs) for(const f of formats)
+      fs.writeFileSync(path.join(dir,l+'.'+f),render(rows,l,f));
+    console.log(rows.length+' cues × 9 files');
+  }
+}else{
+  const el=id=>document.getElementById(id);
+  const audio=el('audio'), box=el('box'), status=el('status');
+  let rows=[],url;
+  function check(){
+    try{
+      rows=parse(box.value);
+      status.textContent=rows.length+' 句 · '+(rows.at(-1).e/1000)+' 秒結束';
+      if(audio.duration && rows.at(-1).e>audio.duration*1000)
+        throw Error('字幕超過音檔長度，請檢查末句');
+    }catch(e){rows=[]; status.textContent=e.message}
+    el('save').disabled=!rows.length;
+    show();
+  }
+  function show(){
+    const now=Math.round(audio.currentTime*1000);
+    el('time').textContent=now+' ms';
+    const r=rows.find(x=>x.s<=now&&now<x.e);
+    el('cue').textContent=r?r.h+'\n'+r.t:'♪';
+  }
+  el('file').onchange=e=>{
+    const f=e.target.files[0]; if(!f)return;
+    if(url) URL.revokeObjectURL(url);
+    audio.src=url=URL.createObjectURL(f);
+  };
+  audio.ontimeupdate=show;
+  audio.onloadedmetadata=check;
+  box.oninput=check;
+  el('jump').onclick=()=>{if(rows.length)audio.currentTime=rows[0].s/1000};
+  function save(name,text){
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    link.download=name; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+  el('backup').onclick=()=>save('draft.txt',box.value);
+  el('save').onclick=()=>{
+    check();if(!rows.length)return;
+    const l=el('lang').value,f=el('fmt').value;
+    save(l+'.'+f,render(rows,l,f));
+  };
+  check();
+}
+
+// Eight-bar rehearsal WAV. 80 BPM at 16 kHz, mono, 16-bit PCM.
+function rehearsal(){
+  const rate=16000, beat=12000, n=beat*32;
+  const view=new DataView(new ArrayBuffer(44+n*2));
+  function str(i,s){for(const c of s)view.setUint8(i++,c.charCodeAt(0))}
+  const u16=(i,v)=>view.setUint16(i,v,true), u32=(i,v)=>view.setUint32(i,v,true);
+  str(0,'RIFF');u32(4,n*2+36);str(8,'WAVEfmt ');u32(16,16);
+  u16(20,1);u16(22,1);u32(24,rate);u32(28,rate*2);u16(32,2);u16(34,16);
+  str(36,'data');u32(40,n*2);
+  const lead=[[60,62,64,67],[69,67,64,62],[64,67,69,67],[65,64,62,60]];
+  const chords=[[48,52,55],[45,48,52],[50,53,57],[43,47,50],[48,52,55],[45,48,52],[41,45,48],[48,52,55]];
+  const tone=(note,t)=>Math.sin(2*Math.PI*440*2**((note-69)/12)*t/rate);
+  for(let i=0;i<n;i++){
+    const bar=Math.floor(i/(4*beat)), j=i%(8*beat), k=i%(4*beat);
+    const idx=Math.min(3,Math.floor(j/beat)), pos=j-idx*beat;
+    const env=Math.min(1,pos/200,((idx===3?2:1)*beat-pos)/900);
+    const mel=env>0?0.4*env*tone(lead[Math.floor(bar/2)][idx],pos):0;
+    const backing=chords[bar].reduce((s,x)=>s+tone(x,k),0)*0.09*
+      Math.min(1,k/300,(4*beat-k)/900)*Math.exp(-k/(3*beat));
+    view.setInt16(44+i*2,Math.round(32767*(mel+backing)),true);
+  }
+  return view.buffer;
+}
+document.querySelector('#guide').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rehearsal()],{type:'audio/wav'}));
+  a.download='practice.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+</script></html>
