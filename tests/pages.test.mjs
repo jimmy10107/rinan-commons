@@ -44,6 +44,8 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('https://www.rinancommons.com/motion2026/theme-song/theme.mp3'));
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
   assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song'));
+  assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip'));
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), 'af596ea60b0e3db29b3490a881b0f23af845524804678ec43736cc8271f147b8');
   const samples = {
     't.mp3': '68db1bdc3024c9db121caa8518e567abd98addd134bf72cdd245791ef4aba3ca',
     'r.mp3': 'e9f44ab7ebfaecd9f87e6f3448364e243e98ab849561e18a1a71d4199d53728d',
@@ -52,7 +54,7 @@ test('the theme song production story exports with its authorized artwork, both 
     'b1.mp3': 'd1fbb0c527b1c5286597b629e923e386431956300947316f570cfa1b8e55f07e',
     'b2.mp3': 'e6b0778cbf39837d460298aa7bf37b4eb67097abbd05528325a626c40ff56b55',
     'tea.mp3': '8f08cf76f465c844bfce07f147436f5415988fa73701dcb35c883bd6e1ca0153',
-    'rinan-song-v2.zip': 'af596ea60b0e3db29b3490a881b0f23af845524804678ec43736cc8271f147b8',
+
   };
   for (const [file, hash] of Object.entries(samples)) {
     assert.ok(html.includes('https://www.rinancommons.com/song/' + file));
