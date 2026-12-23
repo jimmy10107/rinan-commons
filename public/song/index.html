@@ -296,14 +296,67 @@ dialog{border-radius:13px 13px 0 0;margin:auto 0 0;width:100%;max-width:100%;max
  DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
  FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
  OTHER DEALINGS IN THE FONT SOFTWARE.</script>
-</head><body id="top"><svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="ic-play" viewBox="0 0 24 24"><path d="M6 4.6c0-1.1 1-1.7 2-1.1l12 7.4a1.3 1.3 0 010 2.2L8 20.5c-1 .6-2 0-2-1.1Z" fill="currentColor" stroke="none"/></symbol><symbol id="ic-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol><symbol id="ic-restart" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/></symbol><symbol id="ic-lyric" viewBox="0 0 24 24"><path d="M3 5h12M3 10h8M3 15h6M18 17V8l4-1"/><ellipse cx="15.5" cy="17.8" rx="2.7" ry="2.2"/></symbol><symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4q0-1-1-1H4Q3 3 3 4v11q0 1 1 1h1"/></symbol><symbol id="ic-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol><symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol><symbol id="ic-up" viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M12 5v16"/></symbol><symbol id="ic-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="12" r="2"/><path d="M5.8 12A6.2 6.2 0 0 1 12 5.8M18.2 12a6.2 6.2 0 0 1-6.2 6.2"/></symbol><symbol id="ic-close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol><symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ic-hidden" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0ZM3 3l18 18"/></symbol><symbol id="ic-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol><symbol id="ic-list" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="ic-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="ic-cue" viewBox="0 0 24 24"><path d="M4 9v6m4-10v14m4-16v18m4-14v10m4-8v6"/></symbol><symbol id="ic-skip" viewBox="0 0 24 24"><path d="M18 19V5L6 12zM5 5v14"/></symbol></svg><a class="skip" href="#notes">跳到製作筆記</a><header class="mast wrap"><a href="https://www.rinancommons.com/" class="brand" aria-label="返回日南稻站首頁"><span class="mark"><b></b></span>日南稻站<span>RINAN COMMONS</span></a>
+<style>.rail{grid-template-columns:repeat(5,1fr)}
+.rail #navlearn[aria-current]{color:var(--r)}
+.startlab{display:inline-flex;align-items:center;gap:12px;color:var(--r);font-weight:700;min-height:44px;margin-top:12px;border-bottom:1px solid}
+#learn{max-width:1160px;grid-template-columns:minmax(0, .77fr) minmax(0,1.4fr);gap:7%}
+#learn[hidden],#learn [hidden],body.inlab .transport{display:none!important}
+.inlab{--dock:62px}
+.labbar{position:sticky;top:calc(var(--rail) + 32px)}
+.labbar h2{font:700 clamp(30px,3.1vw,48px)/1.4 var(--s);margin:0;text-wrap:balance}
+.labbar p,.labmain p{margin:14px 0 18px}
+.lablinks,.btnsLab,.nextLab,.steps,.switchLab,.monitorLab>div:last-child{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#learn .lablinks a,#learn .btnsLab a,.labmain button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:8px;border:1px solid #aca997;font-size:15px;font-weight:650;text-decoration:none}
+.labmain{min-width:0}
+.labmain h3{font:700 clamp(24px,2vw,33px)/1.45 var(--s);margin:15px 0}
+.labmain h4{margin:26px 0 0}
+.labmain a,.lablinks a,.over,#errLab{color:var(--r);text-underline-offset:4px;text-decoration:underline}
+.over{font-size:14px;font-weight:bold;letter-spacing:.08em;text-decoration:none}
+.labmain label{display:block;margin:14px 0 6px;font-size:15px;font-weight:650}
+.labmain :is(textarea,input,select){display:block;box-sizing:border-box;margin-top:6px;min-width:0;width:100%;max-width:100%;padding:12px;background:var(--sheet);font:400 16px/1.65 var(--sans);color:var(--ink);border:1px solid #a7a699;border-radius:7px;resize:vertical}
+.labmain textarea{scroll-margin-bottom:90px}
+.labmain .fine,#statusLab{font-size:14px;color:var(--dim);line-height:1.7}
+.labmain .hot,.labmain button[aria-pressed=true]{background:var(--r);color:white;border-color:var(--r)}
+#learn :is(button,a):hover{box-shadow:inset 0 0 0 2px var(--peach)}
+.steps,.switchLab{margin:16px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.switchLab{grid-template-columns:repeat(3,1fr)}
+.steps button,.switchLab button{padding:6px 1px;font-size:14px}
+.nextLab{justify-content:space-between;margin-top:24px;border-top:1px solid var(--rule);padding-top:16px}
+#countLab{font:15px var(--mono)}
+.part{border-top:1px solid #938e7d;margin-top:48px;padding-top:38px}
+.labmain .note,.diagram{background:#eee9d9;border-radius:14px;padding:20px}
+.diagram{text-align:center;display:flex;align-items:center;flex-direction:column}
+.diagram>div,.pairLab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+.diagram button,.diagram a{display:flex;flex-direction:column;gap:2px;background:var(--sheet);width:100%;text-decoration:none;font-weight:bold;border-radius:8px;padding:10px}
+.diagram a{background:var(--deck);color:white}
+.diagram b{line-height:1.45;color:var(--r)}
+.diagram .loop{background:transparent;border:none;color:var(--r);font-size:14px}
+#learn small{display:block;font:400 14px/1.65 var(--sans)}
+.labmain .storyLab{width:100%;align-items:start;text-align:left;flex-direction:column;margin:6px 0;padding:18px;font-size:18px;background:var(--sheet)}
+#scoreLab button{width:100%;justify-content:space-between;border:none;border-bottom:1px solid var(--rule);border-radius:0;font-size:19px}
+#scoreLab .singing{background:#f5dbb9;color:#7f260f}
+.labmain audio{display:block;width:100%;margin:16px 0}
+.monitorLab{background:var(--deck);padding:18px;border-radius:12px;color:#fffaf0;text-align:center}
+.monitorLab>div:last-child{justify-content:space-between}
+#cueLab{font-size:clamp(17px,2vw,23px);white-space:pre-line;min-height:4em;line-height:1.55;display:grid;align-items:center}
+#msLab{font:14px var(--mono);color:var(--peach)}
+.labfoot{position:fixed;bottom:0;left:0;right:0;z-index:9;display:flex;justify-content:center;padding-bottom:var(--safe);background:var(--deck);color:white}
+.labfoot a{display:grid;place-items:center;height:60px;flex:1;max-width:150px;font-weight:650;font-size:15px}
+.labfoot a[aria-current]{color:var(--peach);box-shadow:inset 0 3px var(--peach)}
+@media(max-width:900px){#learn{display:block;max-width:660px}.labbar{position:static;margin-bottom:28px}.labbar .index{display:none}.labbar h2{font-size:28px}.startlab{margin-top:5px;font-size:15px}.rail a{gap:3px}.rail{grid-template-columns:1fr 1fr 1.18fr 1fr 1fr}.labmain .monitorLab button{padding:6px;font-size:14px}.monitorLab{padding:13px}.diagram{padding:14px}.labmain .steps button{font-size:13px;letter-spacing:0}}
+@media(max-width:380px){.rail a,.labfoot a{font-size:12px}.labmain .steps button{font-size:12px}.steps{gap:2px}.labmain .monitorLab button{font-size:12px}.labmain .switchLab button{font-size:13px}}
+@media(min-width:821px) and (max-height:580px){.labbar{position:static}}
+body:not(.inlab) .labfoot{display:none}
+#learn :is(input,button,select,summary){scroll-margin-block:calc(var(--rail) + 10px) 80px}
+#learn .step:focus-visible{outline:none}
+</style></head><body id="top"><svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="ic-play" viewBox="0 0 24 24"><path d="M6 4.6c0-1.1 1-1.7 2-1.1l12 7.4a1.3 1.3 0 010 2.2L8 20.5c-1 .6-2 0-2-1.1Z" fill="currentColor" stroke="none"/></symbol><symbol id="ic-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol><symbol id="ic-restart" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/></symbol><symbol id="ic-lyric" viewBox="0 0 24 24"><path d="M3 5h12M3 10h8M3 15h6M18 17V8l4-1"/><ellipse cx="15.5" cy="17.8" rx="2.7" ry="2.2"/></symbol><symbol id="ic-book" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14"/></symbol><symbol id="ic-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4q0-1-1-1H4Q3 3 3 4v11q0 1 1 1h1"/></symbol><symbol id="ic-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol><symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol><symbol id="ic-up" viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M12 5v16"/></symbol><symbol id="ic-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="12" r="2"/><path d="M5.8 12A6.2 6.2 0 0 1 12 5.8M18.2 12a6.2 6.2 0 0 1-6.2 6.2"/></symbol><symbol id="ic-close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol><symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ic-hidden" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0ZM3 3l18 18"/></symbol><symbol id="ic-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol><symbol id="ic-list" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="ic-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="ic-cue" viewBox="0 0 24 24"><path d="M4 9v6m4-10v14m4-16v18m4-14v10m4-8v6"/></symbol><symbol id="ic-skip" viewBox="0 0 24 24"><path d="M18 19V5L6 12zM5 5v14"/></symbol></svg><a class="skip" href="#notes">跳到製作筆記</a><header class="mast wrap"><a href="https://www.rinancommons.com/" class="brand" aria-label="返回日南稻站首頁"><span class="mark"><b></b></span>日南稻站<span>RINAN COMMONS</span></a>
 <div class="tools"><a href="#originals"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-copy"/></svg>提示詞原稿</a><button class="openbook" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-book"/></svg>歌詞本</button></div></header>
 <main><div class="hero wrap">
 <div class="intro"><div class="eyebrow"><span>2026 主題曲</span><i></i>一首台語歌的製作現場</div>
 <h1>走傱日南</h1><div class="roman" lang="nan-Latn">Tsáu-tsông Ji̍t-lâm</div>
 <p>為生活出外，也為生活轉來。<br>從日南車站出發，聽這首歌怎麼寫成。</p>
 <div class="actions"><button class="cue primary" type="button" data-song="a" data-from="33.6" data-end="54.59" data-title="從一站到走傱"><i><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-play"/></svg></i><span>先聽 21 秒</span></button>
-<button id="all"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-disc"/></svg>聽整首 <time>03:43</time></button></div></div>
+<button id="all"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-disc"/></svg>聽整首 <time>03:43</time></button></div><a class="startlab" href="#learn">從零開始做一首歌　→</a></div>
 <figure class="vinyl"><svg class="lp" width="584" height="406" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 584 406" role="img" aria-label="走傱日南手寫封套，橘色火車與腳踏車，右側露出黑膠唱片">
 <defs>
 <image id="keyart" width="1920" height="1080" xlink:href="https://www.rinancommons.com/motion2026/theme-song/artwork.png"/>
@@ -329,7 +382,7 @@ dialog{border-radius:13px 13px 0 0;margin:auto 0 0;width:100%;max-width:100%;max
 <g transform="translate(32 375)rotate(-90)"><text x="0" y="0" fill="#fff6de" font-family="Arial, sans-serif" font-size="10" font-weight="bold" letter-spacing="1.8" text-anchor="start">RINAN  COMMONS     •     2026</text></g>
 <circle cx="28" cy="34" r="6.7" stroke="#fff6de" stroke-width="1.4" fill="none"/><circle cx="28" cy="34" r="2" fill="#fff6de"/>
 <text x="62" y="43" fill="#302f28" font-family="Arial, sans-serif" font-size="12" font-weight="bold" letter-spacing="1.7" text-anchor="start">RINAN IN MOTION</text><text x="373" y="43" fill="#302f28" font-family="Arial, sans-serif" font-size="12" font-weight="bold" letter-spacing="1" text-anchor="end">2026</text><text x="62" y="375" fill="#34312a" font-family="Arial, sans-serif" font-size="10" font-weight="bold" letter-spacing="1.65" text-anchor="start">ORIGINAL THEME SONG</text><text x="373" y="375" fill="#34312a" font-family="Arial, sans-serif" font-size="10" font-weight="bold" letter-spacing="1.4" text-anchor="end">A   /   03:43</text></g></svg></figure></div>
-<noscript>請用支援 JavaScript 的瀏覽器開啟這個檔案，才能播放片段與切換章節。</noscript><div id="notes"><nav aria-label="製作筆記章節"><div class="wrap rail"><a href="#hear" id="navhear" aria-controls="hear" aria-current="location"><span>01</span>寫副歌</a><a href="#words" id="navwords" aria-controls="words"><span>02</span>大甲腔</a><a href="#prompt" id="navprompt" aria-controls="prompt"><span>03</span>兩版試聽</a><a href="#log" id="navlog" aria-controls="log"><span>04</span>聽校與原稿</a></div></nav><section id="hear" aria-labelledby="title-hear"><aside class="chapter"><div class="index"><b>01</b> <span>SONGWRITING</span></div><h2 tabindex="-1" id="title-hear">火車愈行愈遠，心怎麼反而想轉來？</h2>
+<noscript>請用支援 JavaScript 的瀏覽器開啟這個檔案，才能播放片段與切換章節。</noscript><div id="notes"><nav aria-label="製作筆記章節"><div class="wrap rail"><a href="#hear" id="navhear" aria-controls="hear" aria-current="location"><span>01</span>寫副歌</a><a href="#words" id="navwords" aria-controls="words"><span>02</span>大甲腔</a><a href="#prompt" id="navprompt" aria-controls="prompt"><span>03</span>兩版試聽</a><a href="#log" id="navlog" aria-controls="log"><span>04</span>聽校</a><a id="navlearn" href="#learn" aria-controls="learn"><span>05</span>實作室</a></div></nav><section id="hear" aria-labelledby="title-hear"><aside class="chapter"><div class="index"><b>01</b> <span>SONGWRITING</span></div><h2 tabindex="-1" id="title-hear">火車愈行愈遠，心怎麼反而想轉來？</h2>
 <p>火車一站、一站往前開，唱到「心煞愈想轉來」，人還在車上，心已經往回走。接下來的四句，有三句都停在同一個字。</p><div class="jumps"><a href="#hear-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-down"/></svg><span>從〈兩分鐘〉改到〈走傱日南〉</span></a><a href="#hear-2"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-down"/></svg><span>在歌詞欄安排重複段落</span></a></div><svg viewBox="1114 95 563 324" class="scrap railcar" aria-hidden="true"><use href="#keyart"/></svg></aside><div class="prose"><blockquote class="chorus"><div class="refrain"><span>副歌</span><span>音節</span></div><div><span>走傱日南　咱一路行<em>來</em></span><sup>9</sup></div><div><span>為著顧三頓　一路拍拚過<em>來</em></span><sup>11</sup></div><div><span>火車佇日南　停短短<em>兩分鐘</em></span><sup>11</sup></div><div><span>有人欲出外　嘛有人轉<em>來</em></span><sup>10</sup></div><div class="cap">第一輪約 13.5 秒</div><button class="repeat" data-copycue="0"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-play"/></svg>再聽 21 秒</button></blockquote><p>第一句唱「行來」，第二句唱「過來」。聽到第三句，耳朵可能已經在等下一個 <b>lâi</b> 了。偏偏這時候火車停了，唱的是「兩分鐘」。到第四句，有人「轉來」，那個韻才回來。</p><h3 id="hear-1">一首車站的歌，要唱給誰聽？</h3><p>最早這首歌叫〈兩分鐘〉。站在月台上，兩分鐘的確很好想像，可是歌裡還有沒上車的人。透早咧巡田水的人，暗暝還在工場做事的人，也攏咧走傱。</p><div class="promptline said"><small>我在創作對話裡寫</small><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><div>主題不是兩分鐘是走傱日南</div></div><p>「走傱」讀作 <b>tsáu-tsông</b>，為了生活四處奔波。原本「咱攏咧走傱　一路行來」有九個音節，改成「走傱日南　咱一路行來」一樣九個。前四個音就能唱完歌名，後面還留得住那個「咱」。</p><div class="revision"><small>初稿　／　13 個音節</small><p>為著三頓　為著心內的人咧忍耐</p><small>主檔　／　11 個音節</small><p>為著<em>顧</em>三頓　一路<em>拍拚過來</em></p></div><p>我想寫一個人為家裡打拚的樣子。「顧三頓」裡面那個「顧」，已經把照顧一家人的意思放進去了。後半句從「忍耐」換成「拍拚過來」，唱的人終於走到今天，也接回上一句的「一路行來」。</p><div class="ab"><button type="button" class="listen cue" data-song="a" data-from="40.91" data-end="67.85" data-title="聽兩輪副歌，第二輪跟著唱"><i><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-play"></use></svg></i><span>聽兩輪副歌，第二輪跟著唱</span><time>27 秒</time></button></div><h3 id="hear-2">要唱兩遍，就把四句寫兩遍</h3><p>給 Suno 的歌詞分成兩種。漢字行要唱，方括號裡的臺羅只提示發音。我把每行限制為唱一次，再把想重複的四句實際寫兩遍。全曲三段副歌，各兩輪，共六輪。</p><div class="promptline"><small>主檔 Styles　／　演唱規則</small><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><div>Sing each Hanji line once; bracketed Tai-lo is silent diction guidance.</div></div><div class="promptline"><small>主檔 Lyrics　／　歌名四個音節</small><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><div>[MANDATORY DICTION - SILENT, DO NOT SING: 走傱日南=tsáu-tsông Ji̍t-lâm]</div></div><details><summary>看第一段副歌怎麼排進 Lyrics</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">[Chorus | roots rock + indie folk pop | full band | wide but restrained]
 [MANDATORY DICTION - SILENT, DO NOT SING: 走傱日南=tsáu-tsông Ji̍t-lâm]
 [SUPPORT DICTION - SILENT: 為著=uī-tio̍h; 顧三頓=kòo-sann-tǹg; 拍拚=phah-piànn; 轉來=tńg–lâi]
@@ -455,7 +508,85 @@ Keep all choruses in the same key, melody and vocal range. Final chorus grows on
 
 Target length: about 4.5 minutes.
 
-The song must begin with a clean studio-quality instrumental intro only, with absolutely no ambient noise or sound effects.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">background noise, ambience, railway sound, train sound, wind noise, field recording, vinyl noise, static, hiss, room tone, sound effects  female lead, duet, second singer, voice identity change, Mandarin pronunciation, Cantonese pronunciation, key change, octave-up final chorus, shouting, theatrical belting, excessive vibrato, English ad-libs, rap, EDM drop, trap, glossy K-pop, choir lead, campaign anthem, tourism jingle, heroic homecoming, triumphant ending</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>07:35　<a href="https://suno.com/song/ef703cdd-9aec-4ff5-bcc5-10ca4351cb88" target="_blank" rel="noopener">04:39 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b></b></div><div class="row"><span>07:35　<a href="https://suno.com/song/a2ba35b7-3dab-484f-be78-ffe1506c9f58" target="_blank" rel="noopener">04:58 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b></b></div><div class="row"><span>07:38　<a href="https://suno.com/song/bd7b3426-72f0-416b-987c-012869a587b4" target="_blank" rel="noopener">04:28 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b>曾下載</b></div><div class="row"><span>07:38　<a href="https://suno.com/song/f955cde1-c084-48e3-a11f-fab334c6c100" target="_blank" rel="noopener">03:37 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b></b></div></details></div><div class="group"><small>03　／　11:22　／　2 個版本</small><h3>四種曲風與指定讀音</h3><p>速度目標改成 82 BPM，加入 city pop 與 West Coast hip-hop。先寫「就」「著」「長」「轉」「頓」怎麼唱，連長的鼻音要延續都指定了。</p><details><summary>Styles 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">Taiwanese Hokkien fusion, 82 BPM, 4/4, warm and cinematic. Indie folk pop + roots rock core: acoustic guitar, organic bass, live drums, clean electric guitar. City pop: Rhodes, chorus guitar, soft pads, maj7/9 chords. Laid-back West Coast hip-hop: round bass, dry kick/snare, subtle swing, behind-the-beat groove; melodic phrasing, no rap section. Quiet instrumental intro; intimate verses; rising pre-choruses; wide restrained choruses. Bridge nearly drumless. Final chorus keeps same singer, key and octave; only arrangement grows. Quiet low outro, clean fade. One warm mid-low native male voice throughout, contemporary Rinan/Dajia accent, mildly Zhangzhou-leaning; natural tone sandhi, nasal vowels, checked endings. Sing each line once; repeat only printed choruses. Locks: 就 tiō(tio7), no h; 著 tio̍h(tioh8), checked h; 長 tn̂g(tng5), one syllable, sustain ng; 轉 tńg(tng2); 頓 tǹg(tng3); 日南 Ji̍t-lâm, not Li̍t-lâm; 走傱 tsáu-tsông; 家己 ka-kī; 才 tsiah; 佗位 tó-uī.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">female lead, duet, backing vocals, voice change, Mandarin, Cantonese, duplicated lyrics, added repetition, aggressive rap, trap, EDM, key change, octave-up chorus, shouting, English ad-libs, tourism jingle, campaign anthem, train ambience, wind, static, hiss, background noise</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>11:22　<a href="https://suno.com/song/6a16a51a-ffea-408d-8e01-9c6f554d59d3" target="_blank" rel="noopener">04:03 ↗</a></span><span>男聲 ｜ 93% ｜ 33%</span><b></b></div><div class="row"><span>11:22　<a href="https://suno.com/song/ae66ec35-0996-4ecd-9dcd-6b0bd8580662" target="_blank" rel="noopener">04:19 ↗</a></span><span>男聲 ｜ 93% ｜ 33%</span><b></b></div></details></div><div class="group"><small>04　／　11:28　／　2 個版本</small><h3>指定只唱漢字</h3><p>保留 82 BPM。明寫漢字是演唱內容，臺羅只供校音。上一輪與這輪的風格影響度相同，Weirdness 從 33% 降到 25%。</p><details><summary>Styles 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">Taiwanese Hokkien fusion, 82 BPM, 4/4. Indie folk pop + roots rock core: acoustic guitar, bass, live drums, clean electric guitar. City pop: Rhodes, chorus guitar, soft pads, maj7/9 chords. West Coast hip-hop: round bass, dry kick/snare, subtle swing, behind-the-beat groove; melodic singing, no rap section. Instrumental intro; intimate verses; rising pre-choruses; wide restrained choruses. Bridge nearly drumless. Final chorus keeps same singer, key and octave; arrangement grows only. Quiet low outro, clean fade. One warm mid-low native male voice throughout, contemporary Rinan/Dajia accent, mildly Zhangzhou-leaning; natural sandhi, nasal vowels, checked endings. Lyrics use Hanji. Sing each line once in Taiwanese Hokkien, never Mandarin. Tai-lo below is silent guidance only; never sing it. Locks: 就 tiō(tio7), no h; 著 tio̍h(tioh8), checked h; 長 tn̂g(tng5), one syllable, hold ng; 轉 tńg(tng2); 頓 tǹg(tng3); 日南 Ji̍t-lâm; 走傱 tsáu-tsông; 家己 ka-kī; 才 tsiah; 佗位 tó-uī.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">female lead, duet, backing vocals, voice change, Mandarin, Cantonese, duplicated lyrics, added repetition, aggressive rap, trap, EDM, key change, octave-up chorus, shouting, English ad-libs, tourism jingle, campaign anthem, train ambience, wind, static, hiss, background noise</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>11:28　<a href="https://suno.com/song/494e6792-3e32-4503-aadf-302a70a08e5b" target="_blank" rel="noopener">04:36 ↗</a></span><span>男聲 ｜ 93% ｜ 25%</span><b></b></div><div class="row"><span>11:28　<a href="https://suno.com/song/31d6ed7b-0caf-425a-a30b-edf6a4b8dbaa" target="_blank" rel="noopener">04:43 ↗</a></span><span>男聲 ｜ 93% ｜ 25%</span><b></b></div></details></div><div class="group"><small>05　／　11:46　／　6 個版本</small><h3>限縮電子聲響，留下樂團的呼吸</h3><p>速度目標回到 78 BPM，節奏交給鼓和貝斯。收掉明亮合成器、舞曲四拍和群眾合唱。這一組有 6 個版本，3:43 主檔和 5:05 搖滾候選共用同一段 Styles 與 Exclude，歌詞輸入與滑桿不同。</p><details><summary>Styles 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">Taiwanese Hokkien indie folk pop + roots rock, with understated city-pop harmony and a relaxed West Coast hip-hop pocket. 78 BPM, 4/4. Loose, warm, intimate, earthy and wistful: quiet departure, labor, homesickness and return. Organic live band first: fingerpicked acoustic guitar, muted clean electric, deep round bass, dry live drums with light swing, sparse low Rhodes. City pop appears only in gentle maj7/9 chords and clean guitar; West Coast hip-hop only in the low-slung behind-the-beat drums and bass. Verses close and conversational; pre-choruses open slowly; choruses fuller but restrained, never triumphant. Bridge nearly drumless. Final chorus keeps same male singer, key and octave, growing through live instruments only. Quiet low outro, natural fade. Warm mid-low native male vocal, contemporary Rinan/Dajia accent, gentle grain, controlled emotion. Preserve breath breaks. Sing each Hanji line once; bracketed Tai-lo is silent diction guidance.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">bright synths, synth leads, synth arpeggios, bright electronic pads, glossy 1980s city pop, neon retro pop, upbeat happy pop, cheerful electronic music, dance-pop, EDM, disco, funk party groove, slap bass, G-funk whistle, talkbox, trap, trap hi-hats, four-on-the-floor kick, hand claps, finger snaps, sparkling bells, vocal chops, pumping sidechain, festival build, big drop, stadium anthem, tourism jingle, campaign song, country twang, ukulele, tropical pop, playful bounce, excessive reverb, glossy digital production, aggressive compression, shouting, theatrical vibrato, octave-up final chorus, choir, female lead, duet, second singer, English ad-libs, train ambience, wind ambience, static, hiss, background noise</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>11:46　<a href="https://suno.com/song/fc1510cd-4fcc-4ce9-a00a-22bf6699f980" target="_blank" rel="noopener">04:34 ↗</a></span><span>男聲 ｜ 85% ｜ 25%</span><b></b></div><div class="row"><span>11:46　<a href="https://suno.com/song/2244957d-0243-4d99-9ab5-e4bb8d5d62b0" target="_blank" rel="noopener">03:43 ↗</a></span><span>男聲 ｜ 85% ｜ 25%</span><b>指定主檔</b></div><div class="row"><span>11:53　<a href="https://suno.com/song/4b31564d-30bc-46ab-834a-d0e12ef8324f" target="_blank" rel="noopener">03:57 ↗</a></span><span>女聲 ｜ 92% ｜ 31%</span><b></b></div><div class="row"><span>11:53　<a href="https://suno.com/song/3561ce44-ce37-4735-bc44-0e4eb4f6266d" target="_blank" rel="noopener">04:47 ↗</a></span><span>女聲 ｜ 92% ｜ 31%</span><b></b></div><div class="row"><span>11:58　<a href="https://suno.com/song/710b3ab6-2bce-46cc-8104-9be17e2041ff" target="_blank" rel="noopener">05:29 ↗</a></span><span>男聲 ｜ 95% ｜ 26%</span><b></b></div><div class="row"><span>11:58　<a href="https://suno.com/song/0012e1f4-7da9-4d4a-93b8-a1df2466b3e5" target="_blank" rel="noopener">05:05 ↗</a></span><span>男聲 ｜ 95% ｜ 26%</span><b>搖滾候選</b></div></details></div></details><details><summary>整理依據與台語查核</summary><p>依 2026 年 9 月 7 日創作對話、《兩分鐘_v2.1_音節_MIDI對位.xlsx》、《走傱日南_v1.2_Suno曲風融合與大甲腔正音稿.md》、Suno 曲目紀錄、MP3 內嵌歌詞與後續聽校整理。本文採大澤第一人稱重述，標為對話或指令的文字保留原文。</p><p><a href="https://sutian.moe.edu.tw/zh-hant/su/3477/" target="_blank" rel="noopener">走傱 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/su/20716/" target="_blank" rel="noopener">日南 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/piantsip/tailo-phiautsu-suatbing/" target="_blank" rel="noopener">臺羅與變調 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/su/10856/" target="_blank" rel="noopener">遠・白讀 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/su/10857/" target="_blank" rel="noopener">遠・文讀 ↗</a>　<a href="https://kemdict.com/word/%E5%BB%9F%E5%A0%82" target="_blank" rel="noopener">廟堂 ↗</a></p><p>方言研究、讀音資料、完整音節表可在「大甲腔」章節展開。</p></details></div><a class="next" href="#hear"><small>回到開頭</small><b>01　寫副歌</b><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-up"/></svg></a></div></section></div></main><footer class="wrap"><div><b>走傱日南</b><span>2026 主題曲</span></div><p>詞曲、AI 編曲設計　高雜訊工作室・邱大澤<br>原作視覺設計　王皓正<br><a href="https://www.rinancommons.com/motion2026">走傱日南活動專區</a> · <a href="https://www.rinancommons.com/copyright/">版權聲明</a>　保留所有權利</p><a href="#top">回頁首 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-up"/></svg></a></footer><audio preload="none" id="a" src="https://www.rinancommons.com/motion2026/theme-song/theme.mp3"></audio><audio preload="none" id="b" src="https://www.rinancommons.com/motion2026/theme-song/rock.mp3"></audio><div class="transport" role="region" aria-label="音樂播放器"><div class="deck wrap">
+The song must begin with a clean studio-quality instrumental intro only, with absolutely no ambient noise or sound effects.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">background noise, ambience, railway sound, train sound, wind noise, field recording, vinyl noise, static, hiss, room tone, sound effects  female lead, duet, second singer, voice identity change, Mandarin pronunciation, Cantonese pronunciation, key change, octave-up final chorus, shouting, theatrical belting, excessive vibrato, English ad-libs, rap, EDM drop, trap, glossy K-pop, choir lead, campaign anthem, tourism jingle, heroic homecoming, triumphant ending</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>07:35　<a href="https://suno.com/song/ef703cdd-9aec-4ff5-bcc5-10ca4351cb88" target="_blank" rel="noopener">04:39 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b></b></div><div class="row"><span>07:35　<a href="https://suno.com/song/a2ba35b7-3dab-484f-be78-ffe1506c9f58" target="_blank" rel="noopener">04:58 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b></b></div><div class="row"><span>07:38　<a href="https://suno.com/song/bd7b3426-72f0-416b-987c-012869a587b4" target="_blank" rel="noopener">04:28 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b>曾下載</b></div><div class="row"><span>07:38　<a href="https://suno.com/song/f955cde1-c084-48e3-a11f-fab334c6c100" target="_blank" rel="noopener">03:37 ↗</a></span><span>男聲 ｜ 93% ｜ 41%</span><b></b></div></details></div><div class="group"><small>03　／　11:22　／　2 個版本</small><h3>四種曲風與指定讀音</h3><p>速度目標改成 82 BPM，加入 city pop 與 West Coast hip-hop。先寫「就」「著」「長」「轉」「頓」怎麼唱，連長的鼻音要延續都指定了。</p><details><summary>Styles 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">Taiwanese Hokkien fusion, 82 BPM, 4/4, warm and cinematic. Indie folk pop + roots rock core: acoustic guitar, organic bass, live drums, clean electric guitar. City pop: Rhodes, chorus guitar, soft pads, maj7/9 chords. Laid-back West Coast hip-hop: round bass, dry kick/snare, subtle swing, behind-the-beat groove; melodic phrasing, no rap section. Quiet instrumental intro; intimate verses; rising pre-choruses; wide restrained choruses. Bridge nearly drumless. Final chorus keeps same singer, key and octave; only arrangement grows. Quiet low outro, clean fade. One warm mid-low native male voice throughout, contemporary Rinan/Dajia accent, mildly Zhangzhou-leaning; natural tone sandhi, nasal vowels, checked endings. Sing each line once; repeat only printed choruses. Locks: 就 tiō(tio7), no h; 著 tio̍h(tioh8), checked h; 長 tn̂g(tng5), one syllable, sustain ng; 轉 tńg(tng2); 頓 tǹg(tng3); 日南 Ji̍t-lâm, not Li̍t-lâm; 走傱 tsáu-tsông; 家己 ka-kī; 才 tsiah; 佗位 tó-uī.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">female lead, duet, backing vocals, voice change, Mandarin, Cantonese, duplicated lyrics, added repetition, aggressive rap, trap, EDM, key change, octave-up chorus, shouting, English ad-libs, tourism jingle, campaign anthem, train ambience, wind, static, hiss, background noise</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>11:22　<a href="https://suno.com/song/6a16a51a-ffea-408d-8e01-9c6f554d59d3" target="_blank" rel="noopener">04:03 ↗</a></span><span>男聲 ｜ 93% ｜ 33%</span><b></b></div><div class="row"><span>11:22　<a href="https://suno.com/song/ae66ec35-0996-4ecd-9dcd-6b0bd8580662" target="_blank" rel="noopener">04:19 ↗</a></span><span>男聲 ｜ 93% ｜ 33%</span><b></b></div></details></div><div class="group"><small>04　／　11:28　／　2 個版本</small><h3>指定只唱漢字</h3><p>保留 82 BPM。明寫漢字是演唱內容，臺羅只供校音。上一輪與這輪的風格影響度相同，Weirdness 從 33% 降到 25%。</p><details><summary>Styles 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">Taiwanese Hokkien fusion, 82 BPM, 4/4. Indie folk pop + roots rock core: acoustic guitar, bass, live drums, clean electric guitar. City pop: Rhodes, chorus guitar, soft pads, maj7/9 chords. West Coast hip-hop: round bass, dry kick/snare, subtle swing, behind-the-beat groove; melodic singing, no rap section. Instrumental intro; intimate verses; rising pre-choruses; wide restrained choruses. Bridge nearly drumless. Final chorus keeps same singer, key and octave; arrangement grows only. Quiet low outro, clean fade. One warm mid-low native male voice throughout, contemporary Rinan/Dajia accent, mildly Zhangzhou-leaning; natural sandhi, nasal vowels, checked endings. Lyrics use Hanji. Sing each line once in Taiwanese Hokkien, never Mandarin. Tai-lo below is silent guidance only; never sing it. Locks: 就 tiō(tio7), no h; 著 tio̍h(tioh8), checked h; 長 tn̂g(tng5), one syllable, hold ng; 轉 tńg(tng2); 頓 tǹg(tng3); 日南 Ji̍t-lâm; 走傱 tsáu-tsông; 家己 ka-kī; 才 tsiah; 佗位 tó-uī.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">female lead, duet, backing vocals, voice change, Mandarin, Cantonese, duplicated lyrics, added repetition, aggressive rap, trap, EDM, key change, octave-up chorus, shouting, English ad-libs, tourism jingle, campaign anthem, train ambience, wind, static, hiss, background noise</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>11:28　<a href="https://suno.com/song/494e6792-3e32-4503-aadf-302a70a08e5b" target="_blank" rel="noopener">04:36 ↗</a></span><span>男聲 ｜ 93% ｜ 25%</span><b></b></div><div class="row"><span>11:28　<a href="https://suno.com/song/31d6ed7b-0caf-425a-a30b-edf6a4b8dbaa" target="_blank" rel="noopener">04:43 ↗</a></span><span>男聲 ｜ 93% ｜ 25%</span><b></b></div></details></div><div class="group"><small>05　／　11:46　／　6 個版本</small><h3>限縮電子聲響，留下樂團的呼吸</h3><p>速度目標回到 78 BPM，節奏交給鼓和貝斯。收掉明亮合成器、舞曲四拍和群眾合唱。這一組有 6 個版本，3:43 主檔和 5:05 搖滾候選共用同一段 Styles 與 Exclude，歌詞輸入與滑桿不同。</p><details><summary>Styles 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">Taiwanese Hokkien indie folk pop + roots rock, with understated city-pop harmony and a relaxed West Coast hip-hop pocket. 78 BPM, 4/4. Loose, warm, intimate, earthy and wistful: quiet departure, labor, homesickness and return. Organic live band first: fingerpicked acoustic guitar, muted clean electric, deep round bass, dry live drums with light swing, sparse low Rhodes. City pop appears only in gentle maj7/9 chords and clean guitar; West Coast hip-hop only in the low-slung behind-the-beat drums and bass. Verses close and conversational; pre-choruses open slowly; choruses fuller but restrained, never triumphant. Bridge nearly drumless. Final chorus keeps same male singer, key and octave, growing through live instruments only. Quiet low outro, natural fade. Warm mid-low native male vocal, contemporary Rinan/Dajia accent, gentle grain, controlled emotion. Preserve breath breaks. Sing each Hanji line once; bracketed Tai-lo is silent diction guidance.</pre></div></details><details><summary>Exclude 原文</summary><div class="copybox"><button class="copy" type="button" aria-label="複製這段提示詞"><svg class="icon" aria-hidden="true" viewbox="0 0 24 24"><use href="#ic-copy"></use></svg><span>複製</span></button><pre tabindex="0">bright synths, synth leads, synth arpeggios, bright electronic pads, glossy 1980s city pop, neon retro pop, upbeat happy pop, cheerful electronic music, dance-pop, EDM, disco, funk party groove, slap bass, G-funk whistle, talkbox, trap, trap hi-hats, four-on-the-floor kick, hand claps, finger snaps, sparkling bells, vocal chops, pumping sidechain, festival build, big drop, stadium anthem, tourism jingle, campaign song, country twang, ukulele, tropical pop, playful bounce, excessive reverb, glossy digital production, aggressive compression, shouting, theatrical vibrato, octave-up final chorus, choir, female lead, duet, second singer, English ad-libs, train ambience, wind ambience, static, hiss, background noise</pre></div></details><details><summary>該組歌曲與設定</summary><p class="note">下列百分比依序是 Style Influence 與 Weirdness。連結會開啟原本的 Suno 曲目，可能需要登入。</p><div class="row"><span>11:46　<a href="https://suno.com/song/fc1510cd-4fcc-4ce9-a00a-22bf6699f980" target="_blank" rel="noopener">04:34 ↗</a></span><span>男聲 ｜ 85% ｜ 25%</span><b></b></div><div class="row"><span>11:46　<a href="https://suno.com/song/2244957d-0243-4d99-9ab5-e4bb8d5d62b0" target="_blank" rel="noopener">03:43 ↗</a></span><span>男聲 ｜ 85% ｜ 25%</span><b>指定主檔</b></div><div class="row"><span>11:53　<a href="https://suno.com/song/4b31564d-30bc-46ab-834a-d0e12ef8324f" target="_blank" rel="noopener">03:57 ↗</a></span><span>女聲 ｜ 92% ｜ 31%</span><b></b></div><div class="row"><span>11:53　<a href="https://suno.com/song/3561ce44-ce37-4735-bc44-0e4eb4f6266d" target="_blank" rel="noopener">04:47 ↗</a></span><span>女聲 ｜ 92% ｜ 31%</span><b></b></div><div class="row"><span>11:58　<a href="https://suno.com/song/710b3ab6-2bce-46cc-8104-9be17e2041ff" target="_blank" rel="noopener">05:29 ↗</a></span><span>男聲 ｜ 95% ｜ 26%</span><b></b></div><div class="row"><span>11:58　<a href="https://suno.com/song/0012e1f4-7da9-4d4a-93b8-a1df2466b3e5" target="_blank" rel="noopener">05:05 ↗</a></span><span>男聲 ｜ 95% ｜ 26%</span><b>搖滾候選</b></div></details></div></details><details><summary>整理依據與台語查核</summary><p>依 2026 年 9 月 7 日創作對話、《兩分鐘_v2.1_音節_MIDI對位.xlsx》、《走傱日南_v1.2_Suno曲風融合與大甲腔正音稿.md》、Suno 曲目紀錄、MP3 內嵌歌詞與後續聽校整理。本文採大澤第一人稱重述，標為對話或指令的文字保留原文。</p><p><a href="https://sutian.moe.edu.tw/zh-hant/su/3477/" target="_blank" rel="noopener">走傱 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/su/20716/" target="_blank" rel="noopener">日南 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/piantsip/tailo-phiautsu-suatbing/" target="_blank" rel="noopener">臺羅與變調 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/su/10856/" target="_blank" rel="noopener">遠・白讀 ↗</a>　<a href="https://sutian.moe.edu.tw/zh-hant/su/10857/" target="_blank" rel="noopener">遠・文讀 ↗</a>　<a href="https://kemdict.com/word/%E5%BB%9F%E5%A0%82" target="_blank" rel="noopener">廟堂 ↗</a></p><p>方言研究、讀音資料、完整音節表可在「大甲腔」章節展開。</p></details></div><a class="next" href="#hear"><small>回到開頭</small><b>01　寫副歌</b><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-up"/></svg></a></div></section><section id="learn" class="wrap" aria-labelledby="title-learn" hidden>
+<div class="labbar"><div class="index"><b>05</b> SONG LAB　／　日南稻站</div><h2 id="title-learn" tabindex="-1">換你寫一首家鄉的歌</h2>
+<p>先挑一句常聽到的話。跟著 24 秒伴奏唱一次，再替自己的聲音加上字幕。不用註冊，也能完成第一輪。</p>
+<div class="lablinks"><a href="#studio">直接做字幕 ↗</a><a href="#github">取得開源 Skill ↗</a></div></div>
+<div class="labmain">
+<div id="lesson"><div class="over">第一堂課　／　從一句話到一首歌</div>
+<div class="steps" aria-label="教學步驟"><button>選故事</button><button>寫歌詞</button><button>試唱</button><button>AI 編曲</button><button>聽校</button></div>
+<div class="step">
+<h3>你想把誰的聲音留下來？</h3>
+<p>例如，有人走過家門，阿母把椅子拉出來，招呼一句「入來坐喔」。這個動作就能寫成一首歌。</p>
+<label>故事發生在哪裡？<input id="placeLab" maxlength="48" placeholder="日南，傍晚的家門口"></label>
+<label>誰做了什麼？<input id="sceneLab" maxlength="90" placeholder="阿母拉出一張椅子，等我回家"></label>
+<label>你最想留下的那句話<input id="wordLab" maxlength="45" placeholder="入來坐喔"></label>
+<p class="fine">留白可沿用示範。這些欄位只留在本頁，請用暱稱，避免填入地址或未經同意的訪談。</p>
+</div>
+<div class="step" hidden><h3>把一句招呼變成四句副歌</h3>
+<p>AI 可以陪你改詞。下方這段文字叫「提示詞」，也就是你準備交給 AI 的工作說明。複製後，開啟 <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>，貼進對話框再送出。沒有帳號就用四句示範繼續。</p>
+<textarea id="askLab" readonly rows="6" aria-label="寫歌提示詞"></textarea><button data-clip="askLab">複製寫歌指令</button>
+<label>練唱用的四句副歌<textarea id="verseLab" rows="4">風來矣喔
+門開矣喔
+入來坐喔
+做伙唱歌</textarea></label>
+<p class="fine">可以貼上自己的版本。每行四個音節最容易配下面的旋律。多唸一次，把不會在家裡說的字換掉。</p></div>
+<div class="step" hidden><h3>先哼旋律，再把詞放進去</h3>
+<p>按播放。每六秒換一句，跟著亮起的歌詞唱。數「一、二、三、四」，最後一個音多留一拍，再換氣。</p>
+<div id="scoreLab"></div><audio id="demoLab" controls preload="none" aria-label="練唱伴奏"></audio>
+<button id="wavLab">下載 24 秒伴奏</button>
+<p>用手機錄下自己跟唱的聲音，存成 A 版。這段練習是 C 大調、每分鐘 80 拍。高音示範旋律，低音彈和弦，接著可讓吉他彈第一拍、鼓輕點二四拍。</p>
+<details><summary>怎麼唱出地方的語氣？</summary><p>把一句話分成「講、慢唱、跟拍唱」三遍。以 Ji̍t-lâm 為例，「日」的 -t 短收，把長音留給「南」。再比較「長」tn̂g、「轉」tńg、「頓」tǹg，確認沒有多唱一個母音。</p><p>臺羅調號記本調。說話有連讀變調，唱歌還有旋律。把出處、口語和實唱分開記，請熟悉當地說法的人一起聽。<a href="#words">回聽日南的例子</a> · <a href="https://sutian.moe.edu.tw/zh-hant/" target="_blank" rel="noopener">查教育部辭典</a></p></details></div>
+<div class="step" hidden><h3>讓 AI 試唱你的版本</h3>
+<p>這一步可跳過。開啟 <a href="https://suno.com/create" target="_blank" rel="noopener">Suno</a>，登入後選 Custom，把下面的內容分別貼進同名欄位。可先編輯主歌，讓故事與副歌一致。</p>
+<label>Styles　想聽見的聲音<textarea rows="4" id="styleLab">Taiwanese Hokkien acoustic folk, 80 BPM, 4/4. One warm conversational voice. Fingerpicked guitar, round bass, soft drums on 2 and 4. Space between lines. Quiet bridge, fuller final chorus in the same register. Sing only the printed Taiwanese lyrics.</textarea></label><button data-clip="styleLab">複製曲風</button>
+<label>Exclude　想避開的聲音，沒有此欄可跳過<input id="noLab" value="Mandarin vocals, crowd noise, key change, shouted finale"></label><button data-clip="noLab">複製排除項目</button>
+<label>Lyrics　要唱的詞<textarea id="lyricsLab" rows="7"></textarea></label><button data-clip="lyricsLab">複製歌詞</button>
+<p>填入歌名，確認帳號額度與授權後，再按 Create。試聽並保存音檔或連結。文字提示無法保證旋律和練習曲相同。本站不會代你送出資料或扣點。</p></div>
+<div class="step" hidden><h3>閉上眼睛，聽得出那句話嗎？</h3><p>把 A、B 兩版音量調到相近，選同一段副歌。先不要看字，請朋友寫下他聽到的詞。每一輪只改一件事。</p>
+<label>哪裡想改？<select id="troubleLab"><option>地名聽不清楚</option><option>副歌接不上</option><option>臺羅也被唱出來</option><option>只想修一個字</option></select></label>
+<p id="fixLab" class="note"></p>
+<label>留下這次的決定<textarea id="reviewLab" rows="3" placeholder="00:41，A 版的日有短收，第二輪也跟得上，保留 A。"></textarea></label><button id="recordLab">存下創作筆記 TXT</button>
+<p>鎖定要用的音檔，下一步替它標時間。沒有錄音也能用 24 秒示範練習。</p></div>
+<div class="nextLab"><button id="prevLab">上一步</button><span id="countLab" role="status"></span><button id="nextLab" class="hot">下一步</button></div></div>
+<div id="flow" class="part"><div class="over">製作架構　／　點選節點回到實作</div><h3>一首歌怎麼做出來？</h3>
+<div class="diagram"><div><button data-step="0">地方故事<small>場景與授權</small></button><button data-step="2">口語詞卡<small>臺羅與實聽</small></button></div>
+<b>↓</b><button data-step="1">創作者 × AI 助理<small>寫詞・分句・旋律</small></button><b>↓</b>
+<div><button data-step="2">跟唱錄音</button><button data-step="3">AI 編曲試唱</button></div>
+<b>↓</b><button data-step="4">在地聽校・比較 A／B</button>
+<button class="loop" data-step="2">↶ 聽不清楚？回去調整一句</button><b>↓</b>
+<a href="#studio">定稿與對時<small>漢字、臺羅、雙行字幕</small></a><b>↓</b><a href="#github">分享詞卡與方法</a></div></div>
+<div id="studio" class="part"><div class="over">動態歌詞工作臺　／　本機處理</div><h3>聽一句，對一句</h3>
+<p>選一首歌就能試。播放時會顯示當句，換成自己的音檔也能用。每首歌的修改會暫留在這一頁，離開前請存稿。</p>
+<div class="switchLab"><button data-track="0">走傱日南</button><button data-track="1">練習曲</button><button data-track="2">我的音檔</button></div>
+<div id="localLab" hidden><label>選擇自己的錄音<input id="fileLab" type="file" accept="audio/*"></label><button id="fillLab">帶入第 2 步的四句歌詞</button><p class="fine">只帶入漢字。臺羅和起訖時間請另行校對。</p></div>
+<div class="monitorLab"><div id="cueLab">♪</div><audio controls id="audioLab" preload="none" aria-label="工作臺播放器"></audio><div><button id="jumpLab">跳到首句</button><output id="msLab">0 ms</output><button id="slowLab">原速 1×</button></div></div>
+<p class="fine" id="hintLab"></p>
+<label>工作稿　每行一個唱句<textarea id="boxLab" rows="5" spellcheck="false" wrap="soft"></textarea></label>
+<div class="fine">開始毫秒 | 結束毫秒 | 漢字 | 臺羅</div>
+<p id="statusLab" role="status"></p>
+<details><summary>不會寫時間碼？逐句記下來</summary>
+<p>先按播放。聽到人聲按「記開始」，唱完按「記結束」。填入漢字和臺羅後新增。上一句結束前不能開始下一句。</p>
+<div class="pairLab"><button id="inLab">記開始</button><button id="outLab">記結束</button><input aria-label="開始毫秒" id="sLab" inputmode="numeric" placeholder="開始毫秒"><input aria-label="結束毫秒" id="eLab" inputmode="numeric" placeholder="結束毫秒"><input id="hLab" aria-label="漢字" placeholder="入來坐喔"><input id="tLab" aria-label="臺羅" placeholder="Ji̍p lâi tsē ooh"></div>
+<button id="addLab">新增到稿末</button><span id="errLab" role="status"></span></details>
+<div class="btnsLab"><button id="draftLab">存稿 TXT</button><button id="importLab">讀取 TXT</button><input hidden type="file" accept=".txt" id="readLab"><button id="resetLab">還原範例</button></div>
+<h4>匯出你的字幕</h4><div class="pairLab"><label>文字<select id="langLab"><option value="both">漢字＋臺羅</option><option value="han">漢字</option><option value="tailo">臺羅</option></select></label><label>用途<select id="fmtLab"><option value="srt">剪輯 SRT</option><option value="vtt">網頁 VTT</option><option value="lrc">播放器 LRC</option></select></label></div>
+<p class="fine">SRT、VTT 支援上下雙行。LRC 把兩種文字併成一行。這是逐句同步，請先用定稿音檔回聽。</p><button id="saveLab" class="hot">下載字幕</button></div>
+<div id="extend" class="part"><div class="over">延伸創作　／　換一個生活場景</div><h3>下一首，想唱什麼？</h3><p>挑一個題材，把它帶回第一步。這會替換故事欄位，保留你已寫的歌詞。</p>
+<button class="storyLab" data-story="0">冬節的廚房　〈光會轉來〉<small>聽「挲圓仔」so-înn-á 的鼻化，試著把節奏放進手的動作。</small></button>
+<button class="storyLab" data-story="1">一杯茶的時間　〈有閒來坐〉<small>保留招呼的旋律，比較「搬椅仔」puann í-á 和「恬恬坐」tiām-tiām tsē 的語氣。</small></button>
+<p class="fine">以上是延伸練習題。換一個庄頭，先請當地人講一句，記錄地區、語境、讀法、聽校結果和分享範圍。公開文字和公開聲音要分開確認。</p></div>
+<div class="part" id="github"><div class="over">開源引用　／　rinan-song v1.0.0</div><h3>帶回你的 AI 助理</h3>
+<p>Skill 是一份讓 AI 照著做的操作手冊。先開啟 <a href="https://github.com/jimmy10107/rinan-commons/blob/5098f304814c3b5badac8911b85075248fdaee6e/skills/rinan-song/SKILL.md" target="_blank" rel="noopener">SKILL.md</a>，將原文貼進新對話，或附上下載的檔案。再送出這段話。</p>
+<textarea id="agentLab" readonly rows="5">請依 rinan-song 帶我完成第一首地方歌。每次只帶我做一個動作，先問我一句家鄉常聽到的話。給兩版副歌、正音稿和編曲提示。取得定稿音檔及時間表後，協助製作三種文字與三種格式的字幕。不要自動扣點或上傳錄音。</textarea><button data-clip="agentLab">複製 Agent 指令</button>
+<p>有執行工具的 Agent 需要整個資料夾。只有文字對話時，回到本站工作臺匯出即可。</p>
+<div class="btnsLab"><a href="https://github.com/jimmy10107/rinan-commons/tree/5098f304814c3b5badac8911b85075248fdaee6e/skills/rinan-song" target="_blank" rel="noopener">GitHub 原始碼 ↗</a><a href="https://github.com/jimmy10107/rinan-commons/blob/5098f304814c3b5badac8911b85075248fdaee6e/skills/rinan-song/references/reuse.md" target="_blank" rel="noopener">安裝與批次處理 ↗</a><a href="https://github.com/jimmy10107/rinan-commons/blob/5098f304814c3b5badac8911b85075248fdaee6e/skills/rinan-song/examples/lexicon.csv" target="_blank" rel="noopener">語音詞卡 ↗</a></div>
+<label>文章與教材引用<textarea rows="4" readonly id="citeLab">邱大澤（日南稻站），《走傱日南：臺語歌曲製作與動態歌詞實作》，2026，v1.0.0。https://github.com/jimmy10107/rinan-commons/tree/5098f304814c3b5badac8911b85075248fdaee6e/skills/rinan-song</textarea></label><button data-clip="citeLab">複製引用文字</button>
+<p class="fine">程式、操作手冊與新撰教學採 MIT 授權，請保留聲明。原作歌詞、錄音、品牌與範例素材另保留權利。<a href="https://github.com/jimmy10107/rinan-commons/blob/5098f304814c3b5badac8911b85075248fdaee6e/skills/rinan-song/LICENSE.md" target="_blank" rel="noopener">授權範圍</a></p></div>
+</div>
+<div class="labfoot"><a href="#lesson">教學</a><a href="#flow">流程圖</a><a href="#studio">做字幕</a><a href="#extend">延伸</a><a href="#github">引用</a></div>
+</section>
+</div></main><footer class="wrap"><div><b>走傱日南</b><span>2026 主題曲</span></div><p>詞曲、AI 編曲設計　高雜訊工作室・邱大澤<br>原作視覺設計　王皓正<br><a href="https://www.rinancommons.com/motion2026">走傱日南活動專區</a> · <a href="https://www.rinancommons.com/copyright/">版權聲明</a>　保留所有權利</p><a href="#top">回頁首 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-up"/></svg></a></footer><audio preload="none" id="a" src="https://www.rinancommons.com/motion2026/theme-song/theme.mp3"></audio><audio preload="none" id="b" src="https://www.rinancommons.com/motion2026/theme-song/rock.mp3"></audio><div class="transport" role="region" aria-label="音樂播放器"><div class="deck wrap">
 <div class="track"><span class="disc" aria-hidden="true"><b></b></span><div><div class="trackname" id="current">走傱日南　·　主題曲</div><div id="line">咱為生活走傱　嘛為生活轉來</div></div></div>
 <div class="playtools"><button id="restart" title="回到本段開頭" aria-label="重播本段"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-restart"/></svg></button><button id="toggle" aria-label="播放整首"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-play"/></svg></button></div>
 <div class="timeline"><span id="now">00:00</span><div class="wave"><svg viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="progress"><rect id="played" x="0" width="0" height="60"/></clipPath></defs>
@@ -699,4 +830,196 @@ for(const b of $$('.copy')){
 setFollow(true);drawWave();draw();showState();
 if(location.hash)requestAnimationFrame(()=>route(true));
 })();
-</script></body></html>
+</script><script>(()=>{
+'use strict';
+// UTF-8. All timing decisions use integer milliseconds.
+function parse(text) {
+  let last = 0;
+  if (!text.trim()) throw Error('請先填入歌詞');
+  return text.trim().split(/\r?\n/).map((line,i)=>{
+    const fields = line.split('|').map(x=>x.trim());
+    const [a,b,h,t] = fields, s=Number(a), e=Number(b);
+    if(fields.length!==4 || !/^\d+$/.test(a) || !/^\d+$/.test(b) ||
+       e>=360000000 || s<last || e<=s || !h || !t ||
+       /[<>\[\]\x00-\x1f]|-->/.test(h+t))
+      throw Error('第 '+(i+1)+' 行請檢查四欄、時間順序、重疊或特殊符號');
+    last=e;
+    return {s,e,h,t};
+  });
+}
+const pad=(v,n=2)=>String(v).padStart(n,'0');
+function clock(ms,fmt){
+  const m=Math.floor(ms/60000), sec=pad(Math.floor(ms/1000)%60);
+  if(fmt==='lrc') return '['+pad(m)+':'+sec+'.'+pad(ms%1000,3)+']';
+  return pad(Math.floor(m/60))+':'+pad(m%60)+':'+sec+
+    (fmt==='srt'?',':'.')+pad(ms%1000,3);
+}
+function render(rows,lang,fmt){
+  let out=fmt==='vtt'?'WEBVTT\n\n':'';
+  const at=x=>clock(x,fmt);
+  rows.forEach(({s,e,h,t},i)=>{
+    const words=lang==='han'?h:lang==='tailo'?t:h+(fmt==='lrc'?' ／ ':'\n')+t;
+    if(fmt==='lrc'){
+      out+=at(s)+words+'\n';
+      if(rows[i+1]?.s!==e) out+=at(e)+'\n';
+    }else{
+      const safe=fmt==='vtt'?words.replaceAll('&','&amp;'):words;
+      out+=(i+1)+'\n'+at(s)+' --> '+at(e)+'\n'+safe+'\n\n';
+    }
+  });
+  return out;
+}
+const langs=['han','tailo','both'], formats=['srt','vtt','lrc'];
+// Eight-bar rehearsal WAV. 80 BPM at 16 kHz, mono, 16-bit PCM.
+function rehearsal(){
+  const rate=16000, beat=12000, n=beat*32;
+  const view=new DataView(new ArrayBuffer(44+n*2));
+  function str(i,s){for(const c of s)view.setUint8(i++,c.charCodeAt(0))}
+  const u16=(i,v)=>view.setUint16(i,v,true), u32=(i,v)=>view.setUint32(i,v,true);
+  str(0,'RIFF');u32(4,n*2+36);str(8,'WAVEfmt ');u32(16,16);
+  u16(20,1);u16(22,1);u32(24,rate);u32(28,rate*2);u16(32,2);u16(34,16);
+  str(36,'data');u32(40,n*2);
+  const lead=[[60,62,64,67],[69,67,64,62],[64,67,69,67],[65,64,62,60]];
+  const chords=[[48,52,55],[45,48,52],[50,53,57],[43,47,50],[48,52,55],[45,48,52],[41,45,48],[48,52,55]];
+  const tone=(note,t)=>Math.sin(2*Math.PI*440*2**((note-69)/12)*t/rate);
+  for(let i=0;i<n;i++){
+    const bar=Math.floor(i/(4*beat)), j=i%(8*beat), k=i%(4*beat);
+    const idx=Math.min(3,Math.floor(j/beat)), pos=j-idx*beat;
+    const env=Math.min(1,pos/200,((idx===3?2:1)*beat-pos)/900);
+    const mel=env>0?0.4*env*tone(lead[Math.floor(bar/2)][idx],pos):0;
+    const backing=chords[bar].reduce((s,x)=>s+tone(x,k),0)*0.09*
+      Math.min(1,k/300,(4*beat-k)/900)*Math.exp(-k/(3*beat));
+    view.setInt16(44+i*2,Math.round(32767*(mel+backing)),true);
+  }
+  return view.buffer;
+}
+const samples=["14441|17793|天猶未光　我提行李欲出門|Thinn iáu-buē kng　guá the̍h hîng-lí beh tshut-mn̂g\n17793|21144|月台的風　吹著我的衫|Gua̍t-tâi ê hong　tshue-tio̍h guá ê sann\n21144|24016|阿母講　有閒就愛轉來|A-bú kóng　ū-îng tiō ài tńg--lâi\n24016|27846|我講好　火車就欲起行|Guá kóng hó　hué-tshia tiō beh khí-kiânn\n27846|30798|細漢彼時　總想欲行較遠|Sè-hàn hit sî　tsóng siūnn beh kiânn khah-uán\n30798|34149|真正出外　才知影路真長|Tsin-tsiànn tshut-guā　tsiah tsai-iánn lōo tsin tn̂g\n34149|37500|火車一站　一站閣一站喔|Hué-tshia tsi̍t tsām　tsi̍t tsām koh tsi̍t tsām ooh\n37500|41330|行甲愈遠　心煞愈想轉來|Kiânn kah lú hn̄g　sim suah lú siūnn tńg--lâi\n41330|44362|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi\n44362|47713|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi\n47713|50984|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing\n50984|54894|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi\n54894|57766|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi\n57766|61117|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi\n61117|64468|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing\n64468|67580|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi\n67580|72580|過幾若年　我閣坐彼幫車|Kuè kuí-nā nî　guá koh tsē hit pang tshia\n74681|77314|落車彼時　風猶原仝款|Lo̍h-tshia hit sî　hong iu-guân kāng-khuán\n77314|81463|田裡有人　透早咧巡田水|Tshân--lí ū lâng　thàu-tsá teh sûn tshân-tsuí\n81463|85532|工場的燈　暗暝猶原光光|Kang-tiûnn ê ting　àm-mê iu-guân kng-kng\n85532|88165|廟堂的香　綴風四界飛|Biō-tn̂g ê hiunn　tuè hong sì-kè pue\n88165|91596|路邊的店　人情味猶原佇遮|Lōo-pinn ê tiàm　jîn-tsîng-bī iu-guân tī tsia\n91596|94947|我一直想　日南敢有變|Guá it-ti̍t siūnn　Ji̍t-lâm kám ū piàn\n94947|99255|轉來才知　原來是我家己變矣|Tńg--lâi tsiah tsai　guân-lâi sī guá ka-kī piàn--ah\n99255|101729|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi\n101729|105479|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi\n105479|108511|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing\n108511|112819|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi\n112819|115532|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi\n115532|118723|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi\n118723|122074|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing\n122074|125426|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi\n125426|127979|若有一工　你毋知欲去佗位|Nā ū tsi̍t kang　lí m̄ tsai beh khì tó-uī\n127979|131330|就來車頭　坐一下才閣起行|Tiō lâi tshia-thâu　tsē--tsi̍t-ē tsiah koh khí-kiânn\n131330|135479|聽火車過　聽田來的風|Thiann hué-tshia kuè　thiann tshân lâi ê hong\n135479|140479|欲留欲行　家己想看欲按怎|Beh lâu beh kiânn　ka-kī siūnn khuànn beh án-tsuánn\n153431|155904|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi\n155904|158059|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi\n158059|161410|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing\n161410|166410|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi\n166995|169468|走傱日南　咱一路行來|Tsáu-tsông Ji̍t-lâm　lán tsi̍t lōo kiânn lâi\n169468|172899|為著顧三頓　一路拍拚過來|Uī-tio̍h kòo sann tǹg　tsi̍t lōo phah-piànn kuè lâi\n172899|176250|火車佇日南　停短短兩分鐘|Hué-tshia tī Ji̍t-lâm　thîng té-té nn̄g hun-tsing\n176250|182250|有人欲出外　嘛有人轉來|Ū lâng beh tshut-guā　mā ū lâng tńg--lâi\n182633|188633|一世人咧走傱　路有短有長|Tsi̍t-sì-lâng teh tsáu-tsông　lōo ū té ū tn̂g\n189415|195415|一幫閣一幫　載人來來去去|Tsi̍t pang koh tsi̍t pang　tsài lâng lâi-lâi khì-khì\n196197|202197|咱為生活走傱　嘛為生活轉來|Lán uī sing-ua̍h tsáu-tsông　mā uī sing-ua̍h tńg--lâi\n203218|209218|日南無叫你留　毋過一直佇遮|Ji̍t-lâm bô kiò lí lâu　m̄-koh it-ti̍t tī tsia\n", "0|3750|風來矣喔|Hong lâi--ah ooh\n6000|9750|門開矣喔|Mn̂g khui--ah ooh\n12000|15750|入來坐喔|Ji̍p lâi tsē ooh\n18000|21750|做伙唱歌|Tsò-hué tshiùnn kua\n", ""];
+const $=id=>document.getElementById(id+'Lab'), list=q=>Array.from(document.querySelectorAll('#learn '+q));
+const audio=$('audio'),demo=$('demo'),box=$('box'),steps=list('.step');
+const val=id=>$(id).value.trim()||$(id).placeholder;
+const on=(b,yes)=>b.setAttribute('aria-pressed',String(yes));
+let wav;
+function guide(){return wav ||= URL.createObjectURL(new Blob([rehearsal()],{type:'audio/wav'}))}
+function download(name,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function copy(b){
+ const field=$(b.dataset.clip),label=b.textContent;
+ field.focus({preventScroll:true});field.select();
+ const done=ok=>{b.textContent=ok?'已複製 ✓':'請長按選取文字複製';setTimeout(()=>b.textContent=label,2200)};
+ if(navigator.clipboard)navigator.clipboard.writeText(field.value).then(()=>done(true),()=>done(false));else done(document.execCommand('copy'));
+}
+list('[data-clip]').forEach(b=>b.onclick=()=>copy(b));
+let cur=0,prior='';
+function update(){
+ $('ask').value='我想寫一首臺語歌。場景是'+val('place')+'，動作是'+val('scene')+'。保留「'+val('word')+'」。寫兩版副歌，每版四句，每句四音節，附漢字、臺羅、換氣點和意思。把不確定的讀音標出來，別杜撰地方故事。';
+ const v=$('verse').value.trim();
+ if(v!==prior){
+  const full=$('lyrics');
+  if(!full.value||!prior)full.value='[Verse]\n下晡的風　吹入來\n我共椅仔　徙倚來\n你佇門口　笑咍咍\n我招你入來\n\n[Chorus]\n'+v+'\n\n[Bridge]\n茶猶燒燒\n咱慢慢仔講\n\n[Chorus]\n'+v;
+  else full.value=full.value.replaceAll(prior,()=>v);
+  prior=v;
+ }
+}
+function score(){
+ if(!demo.src)demo.src=guide();
+ const lyrics=$('verse').value.trim().split('\n');$('score').replaceChildren();
+ ['1 2 3 5','6 5 3 2','3 5 6 5','4 3 2 1'].forEach((notes,i)=>{
+ const b=document.createElement('button');b.textContent=lyrics[i]||'♪';const sm=document.createElement('small');sm.textContent=notes;b.append(sm);b.onclick=()=>{demo.currentTime=i*6;demo.play().catch(()=>{} )};$('score').append(b);
+ });
+}
+demo.ontimeupdate=()=>list('#scoreLab button').forEach((b,i)=>b.classList.toggle('singing',Math.floor(demo.currentTime/6)===i));
+$('wav').onclick=()=>download('practice.wav',new Blob([rehearsal()],{type:'audio/wav'}));
+function step(i,scroll=true){
+ cur=i;steps.forEach((x,j)=>x.hidden=i!==j);list('.steps button').forEach((b,j)=>on(b,i===j));
+ $('count').textContent=(i+1)+' / 5';$('prev').disabled=!i;$('next').textContent=['下一步・寫歌詞','下一步・試唱','下一步・編曲','下一步・聽校','開始做字幕'][i];
+ update();if(i===2)score();else demo.pause();
+ if(scroll){steps[i].tabIndex=-1;steps[i].focus({preventScroll:true});document.getElementById("lesson").scrollIntoView({block:"start"})}
+}
+list('.steps button').forEach((b,i)=>b.onclick=()=>step(i));
+list('[data-step]').forEach(b=>b.onclick=()=>step(+b.dataset.step));
+list('[data-story]').forEach((b,i)=>b.onclick=()=>{
+ const a=i?['日南的客廳','我搬椅仔，等朋友坐落來','有閒來坐']:['冬節的廚房','一家人坐佇桌邊挲圓仔','光會轉來'];
+ ['place','scene','word'].forEach((x,k)=>$(x).value=a[k]);step(0)
+});
+$('prev').onclick=()=>step(cur-1);
+$('next').onclick=()=>{if(cur<4){step(cur+1);return}if(!localURL)track(1);else track(2);if(location.hash==='#studio')document.getElementById('studio').scrollIntoView();else location.hash='studio'};
+$('trouble').onchange=()=>$('fix').textContent=['拆成四音節 tsáu / tsông / Ji̍t / lâm。把第三音收短，再請人盲聽。','句尾多留一拍，讓另一個人接第二輪。','從歌詞欄移除羅馬字，另外保留正音稿。','留著原檔。只補唱那一句，回聽前後兩秒，確認音色與音量接得起來。'][$('trouble').selectedIndex];
+$('trouble').onchange();step(0,false);
+$('record').onclick=()=>{update();download('song-notes.txt',['ask','verse','style','no','lyrics','trouble','fix','review'].map(k=>$(k).value??$(k).textContent).join('\n\n'))};
+let index=-1,rows=[],localURL='',drafts=[...samples];
+const now=()=>Math.round(audio.currentTime*1000);
+function drawCue(){
+ const t=now(),r=rows.find(x=>x.s<=t&&x.e>t);
+ $('ms').textContent=t+' ms';$('cue').textContent=r?r.h+'\n'+r.t:'♪';
+}
+function validate(){
+ try{
+ rows=parse(box.value);
+ if(Number.isFinite(audio.duration)&&rows.at(-1).e>audio.duration*1000+1)throw Error('末句超出音檔長度，請核對時間。');
+ $('status').textContent=rows.length+' 句 · '+rows[0].s+' ms 起唱 · '+rows.at(-1).e+' ms 結束';
+ }catch(err){rows=[];$('status').textContent=err.message}
+ $('save').disabled=!rows.length;$('jump').disabled=!rows.length||!audio.hasAttribute('src');drawCue();
+}
+function track(i){
+ if(index===i)return;
+ if(index>=0)drafts[index]=box.value;
+ index=i;audio.pause();audio.removeAttribute('src');audio.load();
+ box.value=drafts[i];$('local').hidden=i!==2;
+ const url=i===0?document.getElementById('a').src:i===1?guide():localURL;
+ if(url)audio.src=url;
+ $('hint').textContent=['原作教學稿共 48 句。起點沿用原頁，句尾為推估，臺羅待真人聽校。','這是四句器樂練唱稿，與原作分開對時。','音檔留在瀏覽器。請先載入錄音，再手動對時或讀取 TXT。'][i];
+ $('slow').textContent='原速 1×';audio.playbackRate=1;
+ $('reset').textContent=i===2?'清空工作稿':'還原範例';
+ list('[data-track]').forEach((b,j)=>on(b,i===j));
+ for(const key of ['s','e','h','t'])$(key).value='';
+ $('err').textContent='';validate()
+}
+list('[data-track]').forEach((b,i)=>b.onclick=()=>track(i));
+audio.ontimeupdate=drawCue;audio.onloadedmetadata=validate;box.oninput=validate;
+audio.onerror=()=>{if(audio.hasAttribute('src'))$('status').textContent='無法播放，請確認網路或改用 MP3、WAV。'};
+$('slow').onclick=()=>{audio.playbackRate=audio.playbackRate===1?.75:1;$('slow').textContent=audio.playbackRate===1?'原速 1×':'慢速 0.75×'};
+$('jump').onclick=()=>{audio.currentTime=rows[0].s/1000;audio.play().catch(()=>{$('status').textContent='請按播放器的播放鍵'})};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(localURL)URL.revokeObjectURL(localURL);localURL=URL.createObjectURL(f);audio.src=localURL;validate()};
+function replaceDraft(t){if(box.value.trim()&&!confirm('要取代目前工作稿嗎？未存的修改將會消失。'))return;box.value=t;validate()}
+$('reset').onclick=()=>replaceDraft(samples[index]);
+$('fill').onclick=()=>replaceDraft($('verse').value.trim().split('\n').map(h=>'||'+h+'|').join('\n'));
+$('read').onchange=async e=>{const f=e.target.files[0],which=index;if(!f)return;e.target.value='';if(f.size>500000){$('status').textContent='請選小於 500 KB 的工作稿';return}const t=await f.text();if(index===which)replaceDraft(t)};
+$('import').onclick=()=>$('read').click();
+$('draft').onclick=()=>download('draft.txt',box.value);
+$('save').onclick=()=>{validate();if(rows.length)download($('lang').value+'.'+$('fmt').value,render(rows,$('lang').value,$('fmt').value))};
+$('in').onclick=()=>$('s').value=now();$('out').onclick=()=>$('e').value=now();
+$('add').onclick=()=>{try{
+ const t=(box.value.trim()+'\n'+['s','e','h','t'].map(k=>$(k).value.trim()).join('|')).trim();
+ const a=parse(t);if(a.at(-1).e>audio.duration*1000+1)throw Error('超過音檔長度');
+ box.value=t;validate();box.scrollTop=box.scrollHeight;
+ for(const k of ['s','e','h','t'])$(k).value='';$('err').textContent='已加入第 '+a.length+' 句';
+ }catch(e){$('err').textContent=e.message}};
+track(0);
+const orig=['a','b'].map(id=>document.getElementById(id));
+for(const x of [demo,audio,...orig])x.addEventListener('play',()=>{
+ for(const y of [demo,audio,...orig])if(y!==x&&!y.paused)y.pause();
+ if(orig.includes(x)&&document.body.classList.contains('inlab'))document.body.classList.remove('inlab');
+ else if(!orig.includes(x))document.body.classList.add('inlab');
+});
+function sync(){
+ const active=!document.getElementById('learn').hidden;
+ document.body.classList.toggle('inlab',active);
+ if(active)orig.forEach(a=>a.pause());else{audio.pause();demo.pause()}
+ highlight();
+}
+const links=list('.labfoot a');
+function highlight(){
+ let current=links[0];
+ for(const l of links)if(document.getElementById(l.hash.slice(1)).getBoundingClientRect().top<innerHeight*.38)current=l;
+ for(const l of links)if(l===current)l.setAttribute('aria-current','location');else l.removeAttribute('aria-current')
+}
+window.addEventListener('hashchange',sync);window.addEventListener('scroll',()=>{if(document.body.classList.contains('inlab'))highlight()},{passive:true});
+requestAnimationFrame(sync);
+document.querySelectorAll('.actions button').forEach(b=>b.addEventListener('click',()=>{
+ if(document.body.classList.contains('inlab')){
+  history.replaceState(null,'',location.pathname+location.search);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+ }
+},true));
+})();</script></body></html>
