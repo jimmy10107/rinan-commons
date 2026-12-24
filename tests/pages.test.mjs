@@ -48,6 +48,21 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip'));
   assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), 'd065b547abe565a9f1b37875d7fe14c5e175102df60b0b2b47fd620af245fefe');
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
+  const audioFile = path.join(root, 'song/tea-full.mp3');
+  assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');
+  assert.ok(html.includes('https://www.rinancommons.com/song/tea-full.mp3'));
+  const books = JSON.parse(html.match(/const books=(.+);/)[1]);
+  for (const [id, count, duration] of [['train',48,223008],['sit',22,171192]]) {
+    assert.ok(html.includes('data-full="' + id + '"'));
+    assert.equal(books[id].length,count);
+    let last=0;
+    for(const [start,end,han,lo] of books[id]){
+      assert.ok(start>=last && end>start && end<=duration && han.trim() && lo.trim());
+      last=end;
+    }
+  }
+  assert.ok(books.sit[12][2].startsWith('這杯茶'));
+  assert.equal(books.sit.filter(r=>r[2].includes('咱慢慢坐')).length,2);
   const samples = {
     't.mp3': '68db1bdc3024c9db121caa8518e567abd98addd134bf72cdd245791ef4aba3ca',
     'r.mp3': 'e9f44ab7ebfaecd9f87e6f3448364e243e98ab849561e18a1a71d4199d53728d',
