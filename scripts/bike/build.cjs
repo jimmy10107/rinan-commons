@@ -31,6 +31,7 @@ for(const q of routes){
  const slug=slugs[i]||'tc-'+id
  const safe=q.slice(0,7)
  safe[1]=name.replace(/.*地區自行車道\((.+)\)/,'$1').replace(/自行車道建置工程|人行道暨自行車道新建工程/g,'自行車道').replace(/地區自行車道\((.+)\)/,'$1')
+ safe[1]=safe[1].replace(/建置工程$/,'').replace('環河-新增中','環河路線（尚在整理）')
  safe[7]=(stops||[]).filter(s=>s.name&&!/伯公|接洽|待核|候選/.test(s.name)).map(({name,coordinate,at_m})=>({name:name.replace(/節點|參考點/g,''),coordinate,at_m}))
  const pts=lines.flat(),xy=k=>pts.map(p=>p[k]),minX=Math.min(...xy(0)),maxX=Math.max(...xy(0)),minY=Math.min(...xy(1)),maxY=Math.max(...xy(1))
  const alerts=accidents.filter(([x,y])=>x>=minX-.0005&&x<=maxX+.0005&&y>=minY-.0005&&y<=maxY+.0005&&lines.some(line=>line.some(([a,b],j)=>{

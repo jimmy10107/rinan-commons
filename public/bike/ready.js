@@ -191,7 +191,7 @@
      if(!meet)$('err').textContent='請先填集合地點。'
      for(const k of ['copy','cal','book'])$(k).disabled=!ok
      if(!ok){$('msg').textContent='請確認集合時間與地點。';return false}
-     mins=Math.ceil(q[5]*.06/speed)+10
+     save('bikeSpeed',speed);mins=Math.ceil(q[5]*.06/speed)+10
      const d=new Date(parse(date.value)+28800000)
      const h=d.getUTCHours(),minute=d.getUTCMinutes()
      const slot=h<5?'凌晨':h<12?'早上':h===12?'中午':h<18?'下午':'晚上'

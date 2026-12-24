@@ -29,6 +29,7 @@ function showCompare(){
  if(compare.size&&!d.open)d.showModal()
  if(!compare.size)d.close()
 }
+window.addEventListener('pageshow',e=>{if(e.persisted&&(!key||key==='mine'||step==='ready'))location.reload()})
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return
  const d=b.dataset
@@ -92,7 +93,7 @@ function done(r){
  reports.unshift({slug:r.slug,blocked:$('#closed').checked,note,date:new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'})})
  if(!save('bikeNotes',reports))return
  $('form button').disabled=true;$('#result').innerHTML='<p>已存到這台裝置，稻站尚未收到。請複製後私訊稻站。</p><button type="button" id="copy">複製回報</button>　<a target="_blank" rel="noopener" href="https://www.instagram.com/rinan.commons/">開啟稻站 Instagram</a>'
- $('#copy').onclick=()=>navigator.clipboard.writeText(r.name+' '+reports[0].date+($('#closed').checked?' 封路 ':' ')+note).then(()=>toast('已複製')).catch(()=>$('#note').select())}
+ $('#copy').onclick=async()=>{if(!navigator.clipboard){$('#note').select();return toast('請手動複製')}await navigator.clipboard.writeText(r.name+' '+reports[0].date+($('#closed').checked?' 封路 ':' ')+note).then(()=>toast('已複製')).catch(()=>$('#note').select())}}
 }
 function mine(){
  main.innerHTML='<h1>我的騎乘</h1><p>收藏、足跡和回報只存在這台裝置。</p><h2>收藏的路線</h2><div class="grid">'+(catalog.filter(r=>fav.has(r.id)).map(card).join('')||'還沒收藏路線。')+'</div><h2>騎過的路</h2>'+reports.map(x=>'<p>'+esc(x.date)+'　'+esc(route(x.slug)?.name)+'　'+esc(x.note)+'</p>').join('')+'<div id="tracks"></div>'

@@ -76,6 +76,11 @@ body.pov footer{background:#0d2828da;backdrop-filter:blur(9px)}
 <button id="go5" class="lime">回西麓慢騎</button>
 <details><summary>圖資、精度與使用限制</summary><small id="source">日南九里範圍約 37.87 km²。Rinan GeoLab 整理內政部村里界、國土測繪中心鐵路、水利署河道與<a href="https://data.gov.tw/dataset/177459" target="_blank">臺中市道路中心線</a>，政府資料開放授權條款第 1 版。路寬採來源值，橋梁高度與標線為示意。高程採 Mapzen Terrain，地形取樣約 32 m。© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium，重取樣，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>。離線建物僅收錄有輪廓的區塊，未測量外牆、樓層或樹高。© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>，來源 <a href="https://huggingface.co/datasets/zhu-xlab/GBA.ODbLPolygon" target="_blank">GlobalBuildingAtlas ODbLPolygon</a>，<a href="buildings.json" download>裁切與座標轉換資料 ODbL 1.0</a>。不含私人門牌。圖資年代不同，導覽不代表道路可通行。</small></details></dialog>
 <script>
+if(location.search.includes('nine'))document.body.classList.add('tour9')
+const originPhotoBox=document.getElementById('originPhoto'),storyBox=document.getElementById('story')
+function alignPhoto(){originPhotoBox.style.top=storyBox.getBoundingClientRect().bottom+8+'px'}
+new ResizeObserver(alignPhoto).observe(storyBox)
+alignPhoto()
 for(let id of ['exit','map'])document.getElementById(id).onclick=()=>parent===window?backToRide(id):parent.postMessage({ride:id,m:window.meters||0},location.origin)
 document.getElementById('nine').onclick=()=>location.replace('/bike/r05/?nine=1')
 function backToRide(id){
