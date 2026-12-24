@@ -44,9 +44,10 @@ test('the theme song production story exports with its authorized artwork, both 
     assert.ok(html.includes('id="' + id + '"'), id);
   assert.ok(html.includes('https://www.rinancommons.com/motion2026/theme-song/theme.mp3'));
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
-  assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song'));
-  assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip'));
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), '3775954388a135b2da3d892fcd55cc7b08f7982497fc12466b4a297a782b60ec');
+  assert.ok(html.includes('RinanCommons song'));
+  assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song'));
+  assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v2.zip'));
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinancommons-song-v2.zip', import.meta.url))).digest('hex'), '9a171fa9f37266bc45fec24d76331df0bba3ef2d724ec6996963cfee9390afeb');
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
   const audioFile = path.join(root, 'song/tea-full.mp3');
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');
@@ -73,7 +74,7 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.doesNotMatch(html,/data-take=|suno[.]com\/embed\//);
   assert.ok(html.includes('id="takes"') && html.includes('台語歌詞與字幕工作臺'));
   const studio = Buffer.from(html.match(/atob\('([^']+)'\)/)[1], 'base64');
-  assert.deepEqual(studio, readFileSync(new URL('../skills/rinan-song/studio.html', import.meta.url)));
+  assert.deepEqual(studio, readFileSync(new URL('../skills/rinancommons-song/studio.html', import.meta.url)));
   const notes = html.split('<div id="takes">')[1].split('</div>')[0];
   assert.doesNotMatch(notes, /<audio|<iframe|<button|href=|suno[.]com/i);
   assert.ok(html.includes('日南稻站的共同發起人'));

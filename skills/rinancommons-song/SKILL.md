@@ -1,9 +1,9 @@
 ---
-name: rinan-song
+name: rinancommons-song
 description: 試寫台語副歌、比較兩版錄音，或把已標好時間的漢字與臺羅轉成字幕。
 ---
 
-# 台語歌詞與字幕工作臺
+# RinanCommons song｜台語歌詞與字幕工作臺
 
 依使用者手上的資料開始。已有錄音就直接對時，已有時間稿就檢查欄位。不要代為上傳私人錄音、發布作品或使用付費點數。
 

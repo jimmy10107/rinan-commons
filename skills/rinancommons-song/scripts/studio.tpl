@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>台語歌詞與字幕工作臺｜高雜訊工作室</title>
+<title>RinanCommons song｜台語歌詞與字幕工作臺｜高雜訊工作室</title>
 <style>
 *{box-sizing:border-box}body{background:#f7f4eb;color:#242219;margin:25px auto;padding:0 5% 60px;max-width:860px;font:17px/1.8 system-ui,sans-serif}h1{font:700 clamp(23px,6.6vw,38px)/1.4 'Songti TC','Noto Serif CJK TC',serif;margin:.35em 0}h2{font-size:20px;margin:30px 0 8px;border-top:1px solid #bcb5a5;padding-top:18px}p{margin:7px 0 14px}audio,textarea{width:100%;margin:10px 0}
 textarea{padding:12px;font:16px/1.9 monospace;border:1px solid #756f60;border-radius:6px}
@@ -7,7 +7,7 @@ textarea{padding:12px;font:16px/1.9 monospace;border:1px solid #756f60;border-ra
 input,button,select,.local{font:inherit;font-size:16px;max-width:100%;min-height:46px;padding:8px 13px;border:1px solid #756f60;border-radius:6px;margin:4px 0;cursor:pointer}
 button{background:#a63318;color:white;border-color:#a63318}button:disabled{opacity:.45}#status,small{color:#923416}small{letter-spacing:.04em}#lines{display:flex;flex-wrap:wrap;gap:5px}#lines button,#guide,#backup,#jump{background:transparent;color:#363326;border-color:#a49a87}#lines .current{background:#302d27;color:white}#lines button{overflow-wrap:anywhere}#file{position:absolute;width:1px;opacity:0;min-height:0;padding:0}.local{display:inline-block}.local:focus-within,:focus-visible{outline:3px solid #256881}#time{font:15px monospace}#source{overflow-wrap:anywhere;display:block}#status{font-weight:bold}
 </style>
-<small>高雜訊工作室　／　rinan-song</small>
+<small>高雜訊工作室　／　RinanCommons song</small>
 <h1>台語歌詞與字幕工作臺</h1>
 <p>按「播放練習伴奏」試用下方的四句歌詞。要對自己的錄音，按「選本機音檔」。音檔只在這台裝置播放。</p>
 <button id="practice">播放練習伴奏</button> <label class="local">選本機音檔<input id="file" type="file" accept="audio/*"></label>

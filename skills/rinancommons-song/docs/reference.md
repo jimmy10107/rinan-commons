@@ -27,7 +27,7 @@
 
 ## 在電腦上轉檔
 
-使用 Node.js 24。先在解壓後的 `rinan-song` 資料夾開啟終端機。這一層要看得到 `scripts` 和 `examples` 兩個資料夾。
+使用 Node.js 24。先在解壓後的 `rinancommons-song` 資料夾開啟終端機。這一層要看得到 `scripts` 和 `examples` 兩個資料夾。
 
 執行測試：
 
