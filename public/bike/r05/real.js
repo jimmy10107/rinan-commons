@@ -34,7 +34,7 @@ function gallery(){
  <nav><button id="back">← 地圖</button><aside><button id="square">站前廣場</button><button id="near">屋簷下</button></aside></nav>
  <footer><p>臺中・大甲　 /　2016.10.30 實拍</p><h1>日南車站</h1>
  <article><button id="short">500 m 騎乘模擬 →</button><button id="long">全程 9.98 km 模擬</button><a class="pano" target="_blank" rel="noopener">站前 Google 街景 ↗</a></article>
- <small>模擬會向國土測繪中心讀取建物圖幅，立面為示意。<br><a id="author" target="_blank" rel="noopener">Bevis Chen</a>　/　<a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC BY-SA 2.0</a>　縮圖轉檔・街景位置依 Google 覆蓋範圍而定</small></footer></section></dialog>`
+ <small>模擬會向國土測繪中心讀取建物圖幅，立面為示意。<br><a id="author" target="_blank" rel="noopener">Bevis Chen</a>　/　<a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC BY-SA 2.0</a>　縮圖轉檔，廣場照車牌模糊處理・街景位置依 Google 覆蓋範圍而定</small></footer></section></dialog>`
  const q=s=>root.querySelector(s),modal=q('dialog')
  function photo(i){
   q('img').src='/bike/r05/station-'+i+'.webp'

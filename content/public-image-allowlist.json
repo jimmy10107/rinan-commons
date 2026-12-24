@@ -368,5 +368,7 @@
   "song/steps/send.jpg": "f73e5983d364cf71c1e1e3bfae220ffb08faa13f17ce36d52e2bfcbd554e4056",
   "song/steps/story.jpg": "44927901810bdc5e8b97e34a809d14df5379117f7cde1a3eba662885ff0e9ad0",
   "song/steps/tap.jpg": "6c9d5fc00281e26a8a0ca5ce04e79e27a019d2b3814a3b80d2b60bcf1d7447dc",
-  "song/steps/verse.jpg": "485bfff733c5aa6c55f6d6ab118aba811a3129aacc165413f9be28b91044a0c1"
+  "song/steps/verse.jpg": "485bfff733c5aa6c55f6d6ab118aba811a3129aacc165413f9be28b91044a0c1",
+  "bike/r05/station-0.webp": "3a49705c8b05d94f3ef0714dfcd771d99caf8b26e0fc2d71adba08a8869971fe",
+  "bike/r05/station-1.webp": "f2d01468a92e9e9c09b51cba082511560e1c462b152a09d9916f899b899bae04"
 }
