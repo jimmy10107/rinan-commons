@@ -37,7 +37,7 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(legacy.includes('href="https://www.rinancommons.com/song"'));
   assert.ok(html.includes('<link rel="canonical" href="https://www.rinancommons.com/song/">'));
   assert.match(legacy, /name="robots" content="noindex, nofollow"/);
-  assert.ok(html.includes('<title>一個人，兩首台語歌｜邱大澤的 AI 音樂手記與開源教學</title>'));
+  assert.ok(html.includes('<title>〈走傱日南〉與〈有閒來坐〉｜邱大澤的台語歌詞與字幕工作臺</title>'));
   assert.ok(html.includes('name="robots" content="index, follow"'));
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
   for (const id of ['train','tea','lab','studio','seek','kit'])
@@ -46,7 +46,7 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
   assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song'));
   assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip'));
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), '5012503e8ebec54f57f4cc81388bb1f1004a1b829f5fe59819ca5a8a56a3b84b');
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), 'aa378290bb41e8cd31b72793ea519909ce65ec37353bb0f9f33a5150b52f272f');
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
   const audioFile = path.join(root, 'song/tea-full.mp3');
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');
@@ -70,7 +70,10 @@ test('the theme song production story exports with its authorized artwork, both 
   }
   assert.ok(books.sit[12][2].startsWith('這杯茶'));
   assert.equal(books.sit.filter(r=>r[2].includes('咱慢慢坐')).length,2);
-  assert.equal((html.match(/data-take="/g)||[]).length,4);
+  assert.doesNotMatch(html,/data-take=|suno[.]com\/embed\//);
+  assert.ok(html.includes('id="takes"') && html.includes('台語歌詞與字幕工作臺'));
+  const studio = Buffer.from(html.match(/atob\('([^']+)'\)/)[1], 'base64');
+  assert.deepEqual(studio, readFileSync(new URL('../skills/rinan-song/studio.html', import.meta.url)));
   assert.ok(html.includes('日南稻站的共同發起人'));
   assert.ok(html.includes('id="github"') && html.includes('id="quickStudio"'));
   const samples = {

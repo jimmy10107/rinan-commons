@@ -1,14 +1,26 @@
-[首頁](README.md) ／ 參與改進
+[回工作臺說明](README.md)
 
-# 回報操作問題或台語讀音
+# 回報問題
 
-遇到看不懂的說明，請貼出原句。操作遇到問題，請寫下停在哪一步、預期和實際看到的結果。請標記版本、裝置與瀏覽器。發音建議請附使用地區與可公開查閱的來源，保留不同腔口的差異。
+登入 GitHub，在 [Issues](https://github.com/jimmy10107/rinan-commons/issues) 按「New issue」。標題請加上 `[rinan-song]`，例如「[rinan-song] 手機下載字幕後找不到檔案」。
 
-## 修改程式
+- 操作問題請附版本、裝置、瀏覽器、操作步驟、預期結果和實際畫面。請用練習稿重現問題。
+- 讀音建議請寫出歌名、秒數、原詞和當地的念法。若有公開資料，也請附上來源。
+- 說明文件有看不懂的地方，直接貼出原句和檔名就好。
 
-1. 在自己的 GitHub 專案開新分支，將解壓目錄放到 skills/rinan-song。先檢查授權，保留 LICENSE.md。要公開自己的版本，請替換 examples/demo.txt 及文件內的示例文字，一併更新測試預期與 examples/both.srt。
-2. 改頁面請編輯 scripts/studio.tpl，轉檔邏輯在 scripts/lyrics.js，合成伴奏在 scripts/guide.js。
-3. 在該目錄執行下列指令，將輸出的 both.srt 更新到 examples。用瀏覽器重開 studio.html，測試播放、改字、錯誤提示與下載。
+公開發文前，請移除聯絡資訊、帳號、私人提示、生成連結和錄音。
+
+## 修改工作臺
+
+在自己的專案開新分支，把解壓後的資料夾放到 `skills/rinan-song`。保留 [LICENSE.md](LICENSE.md)。要公開自己的版本，請換掉文件裡的範例和 `examples/demo.txt`，並更新 `scripts/test.js` 裡的測試條件。
+
+| 要改的地方 | 檔案 |
+| --- | --- |
+| 工作臺的文字和排版 | `scripts/studio.tpl` |
+| 歌詞解析、時間檢查和字幕輸出 | `scripts/lyrics.js` |
+| 練習伴奏 | `scripts/guide.js` |
+
+在 `skills/rinan-song` 資料夾內依序執行以下指令。第一行會重新產生 `studio.html`，直接改這份 HTML 的內容會被覆蓋。
 
 ```sh
 node scripts/build.js
@@ -16,8 +28,6 @@ node scripts/test.js
 node scripts/lyrics.js examples/demo.txt export-check
 ```
 
-4. 提交前用 git diff --cached 檢查內容。Pull Request 請列出問題、修改、驗證裝置和未驗證部分。請使用[專案議題區](https://github.com/jimmy10107/rinan-commons/issues)，標題加上 [rinan-song]。
+把 `export-check/both.srt` 複製到 `examples/both.srt`。用瀏覽器開啟 `studio.html`，測試播放、改字、時間重疊提示和字幕下載。
 
-## 分享前
-
-只使用虛構例句重現問題。請移除真實錄音、聯絡資訊、帳號、生成連結、私人提示及素材。忽略清單只能降低誤加機率，仍須檢查實際提交的檔案。
+提交前用 `git diff --cached` 檢查檔案。Pull Request 請說明改了什麼、用哪些裝置測過，還有哪些地方沒測。
