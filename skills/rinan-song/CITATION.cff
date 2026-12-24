@@ -5,6 +5,6 @@ authors:
   - family-names: "邱"
     given-names: "大澤"
     affiliation: "高雜訊工作室"
-version: "2.0.3"
+version: "2.0.4"
 url: "https://www.rinancommons.com/song/"
 repository-code: "https://github.com/jimmy10107/rinan-commons"

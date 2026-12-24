@@ -39,9 +39,6 @@ body:has(#room[open]) #dock{visibility:hidden}
 }
 @media(forced-colors:active){#verses .singing{text-decoration:underline}}
 
-#takes ol{padding-left:1.5em;line-height:1.8}
-#takes li{margin:.65em 0;overflow-wrap:anywhere}
-#takes a{text-underline-offset:4px}
 .gitTop,.getKit,.chooseDevice{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .gitTop{font-size:15px;margin:18px 0}
 .gitTop a:last-child{font-weight:650;text-underline-offset:5px;padding:10px 0}
@@ -68,7 +65,7 @@ body:has(#room[open]) #dock{visibility:hidden}
 .hero .intro p{max-width:100%}.intro p{ text-wrap:pretty }#lab h2{font-size:clamp(30px,3.5vw,43px)}
 </style>
 <a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="navset"><a href="#tracks">兩首歌</a><a href="#tea">有閒來坐</a><a href="#lab">GitHub 教學</a><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
-<main id="top"><div class="hero"><div class="intro"><div class="mono">邱大澤　／　台語歌創作紀錄　　2026</div><h1>走傱日南<br><em>有閒來坐</em></h1><p>我是邱大澤，高雜訊工作室的創辦人。<br>也是日南稻站的共同發起人。</p><p>我用 AI 做這兩首歌時，有些字怎麼改都唱不清楚。寫〈有閒來坐〉時，我還試過把「沓沓」打成「到到」。</p><small class="hint">完整播放　／　漢字・臺羅逐字亮起</small><div class="row duo"><button class="full" data-full="train">走傱日南</button><button class="full" data-full="sit">有閒來坐</button></div><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#github">GitHub 下載步驟</a></div></div>
+<main id="top"><div class="hero"><div class="intro"><div class="mono">邱大澤　／　台語歌創作紀錄　　2026</div><h1>走傱日南<br><em>有閒來坐</em></h1><p>我是邱大澤，高雜訊工作室的創辦人。<br>也是日南稻站的共同發起人。</p><p>我用 AI 做這兩首歌時，有些字怎麼改都唱不清楚。〈有閒來坐〉裡，光是「坐」前面那兩個字，我就改了好幾遍。</p><small class="hint">完整播放　／　漢字・臺羅逐字亮起</small><div class="row duo"><button class="full" data-full="train">走傱日南</button><button class="full" data-full="sit">有閒來坐</button></div><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#github">GitHub 下載步驟</a></div></div>
 <div class="art" aria-hidden="true"><div class="record"></div><div class="cover"><small>RINAN IN MOTION　／　01</small><img src="https://www.rinancommons.com/motion2026/theme-song/artwork.png" alt=""><b>日南稻站　　2026　　SIDE A　 03:43</b></div></div></div>
 <div class="tracks" id="tracks"><a href="#train"><b class="num">01</b><div><strong>走傱日南</strong><span>副歌裡的「日南」</span></div>↘</a><a href="#tea"><b class="num">02</b><div><strong>有閒來坐</strong><span>「沓沓」怎麼唱</span></div>↘</a></div>
 <section id="train"><div class="side"><div class="mono">01　／　日南稻站主題曲</div><h2>走傱日南</h2><p>「火車佇日南，停短短兩分鐘。」</p><button class="full" data-full="train">聽整首 · 03:43</button></div><div>
@@ -78,22 +75,21 @@ body:has(#room[open]) #dock{visibility:hidden}
 <aside><small>〈走傱日南〉兩版試聽</small><div class="row"><button data-k="t">A　正式版</button><button data-k="r">B　搖滾版</button></div><p>正式版的副歌從第 41 秒開始。前兩句收在「行來」、「過來」，第三句唱「兩分鐘」，第四句才又唱回「轉來」。</p><button class="full" data-full="train">聽完整主題曲與歌詞</button></aside>
 <details><summary>正式版的吉他、鼓和貝斯</summary>我想用清音吉他彈和弦，鼓和貝斯帶節奏。最後一遍副歌，我想多加幾層樂器，主唱照原來的音域唱。</details></div></section>
 
-<section id="tea"><div class="side"><div class="mono">02　／　自然聲線 B　 02:51</div><h2>有閒來坐</h2><p>「無話欲講，咱慢慢坐。」</p><button class="full" data-full="sit">聽整首 · 02:51</button></div><div><h3>從「寬寬坐」改到「慢慢坐」</h3>
-<p>「有閒來坐，啉一喙茶。」下一句我想講的是，兩個人坐咧，無話欲講嘛無要緊。</p>
-
-<div id="takes"><p>我先寫「咱寬寬坐」，後來改成「咱沓沓坐」。兩個「沓」一直唱不清楚，我連「到到」都打進去試過。</p>
-<details open><summary>12 月 23 日的試唱紀錄</summary>
-<ol><li>中午 12:24，我用「咱寬寬坐」試唱。七分鐘後換成「咱沓沓坐」。</li>
-<li>12:38，我把「沓沓」打成「到到」，想試試看能不能唱出我要的音。12:40 又重錄了一版。</li>
-<li>12:49，我把後半句都換成臺羅，寫成「lán ta̍uh-ta̍uh tsē」。</li></ol>
-<p>改了幾輪，有些地方聽起來像兩個人在唱，連旋律都變了。我就回去找人聲還清楚的那版，改成「咱慢慢坐」。</p></details></div>
-<aside class="listen"><small>正式版　／　兩次副歌</small>
+<section id="tea"><div class="side"><div class="mono">02　／　自然聲線 B　 02:51</div><h2>有閒來坐</h2><p>「無話欲講，咱慢慢坐。」</p><button class="full" data-full="sit">聽整首 · 02:51</button></div><div><div id="takes"><h3>「沓沓」聽起來像「到到」</h3>
+<p>「有閒來坐，啉一喙茶。」接下來我想講的是，兩個人坐咧，無話欲講嘛無要緊。</p>
+<p>我先寫「咱寬寬坐」。第一遍副歌，人聲聽起來很近，唱到第二遍，底下好像又多了一個聲音，跟著把那句唱完。</p>
+<p>後來換成「咱沓沓坐」。我明明知道自己寫了哪兩個字，聽起來卻比較像「到到」。結果下一版，我還真的把「到到」打進去，想說這樣會不會反而唱得比較像。</p>
+<p>這一版倒是唱得滿順的。兩個音連在一起，一路拖到「坐」，但要我光聽歌聲認出「沓沓」，我還是聽不太出來。</p>
+<p>我又把後半句整個換成臺羅，寫成<span lang="nan-Latn" style="display:inline-block">「lán ta̍uh-ta̍uh tsē」</span>。第一遍的人聲比較單薄，第二遍又隱約聽到一個比較高的聲音疊在上面。改到後來，連原來的旋律都跟著變了。</p>
+<p>最後我回去找人聲還清楚的那一版，改唱「咱慢慢坐」。前面才唱完「啉一喙茶」，接著唱「無話欲講，咱慢慢坐」。這樣唱，我聽起來就自在多了。</p>
+</div>
+<aside class="listen" id="tea-final"><small>正式版　／　兩次副歌</small>
 <p>「無話欲講，咱慢慢坐。」下面兩段都剪自正式版。</p>
 <div class="row"><button data-k="tea1">第一次 · 0:51</button><button data-k="tea2">第二次 · 2:06</button></div>
 <button data-k="tea" class="main">聽整段副歌 · 17 秒</button></aside>
 <details><summary>試剪版的前奏差了 7.6 秒</summary><p>早期的「提椅仔」長 184.5 秒。我想剪到三分鐘以內，副歌整段留著，只剪前奏和間奏。當時試剪了兩版，A 版長 169.3 秒，B 版約 170 秒。</p><blockquote>第一句進來的時間<br>原版 16.7 秒 → A 9.1 秒 ／ B 16.7 秒</blockquote><p>這是 v0.5 的兩份試剪。後來選定的「自然聲線 B」長 171.16 秒，我又重新對了一次字幕。</p></details>
 <details><summary>1 分 44 秒的「這杯茶」</summary>這裡唱的是「一杯茶」。我後來把字幕改成「這杯茶」，歌聲留原來那一軌。</details></div></section>
-<section id="lab"><div class="side"><div class="mono">03　／　GITHUB · RINAN-SONG</div><h2>台語歌詞與字幕工作臺</h2><p>選一段錄音，填入每句的時間、漢字和臺羅，就能下載字幕。沒有錄音也可以用內附的四句歌詞和伴奏練習。</p><div class="getKit"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a class="btn" id="kit" download="rinan-song-v2.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip">只下載歌曲教學包 ↓</a></div><p class="note">2.0.3 · 可離線使用</p><div id="guideNav"><a href="#write">01　試寫副歌</a><a href="#compare">02　比較錄音</a><a href="#work">03　對字幕</a><a href="#code">04　改程式與引用</a></div></div>
+<section id="lab"><div class="side"><div class="mono">03　／　GITHUB · RINAN-SONG</div><h2>台語歌詞與字幕工作臺</h2><p>選一段錄音，填入每句的時間、漢字和臺羅，就能下載字幕。沒有錄音也可以用內附的四句歌詞和伴奏練習。</p><div class="getKit"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a class="btn" id="kit" download="rinan-song-v2.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip">只下載歌曲教學包 ↓</a></div><p class="note">2.0.4 · 可離線使用</p><div id="guideNav"><a href="#write">01　試寫副歌</a><a href="#compare">02　比較錄音</a><a href="#work">03　對字幕</a><a href="#code">04　改程式與引用</a></div></div>
 <div><div id="github">
 <small>GITHUB　／　第一次使用</small>
 <h3>先找 README.md</h3>
@@ -123,7 +119,7 @@ body:has(#room[open]) #dock{visibility:hidden}
 <p><a target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song">GitHub 教學文件 ↗</a>　<a target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/blob/main/skills/rinan-song/scripts/lyrics.js">字幕程式 ↗</a></p>
 <p>使用 Node.js 24。在解壓後的 rinan-song 資料夾開啟終端機，先測試程式。</p>
 <pre>node scripts/test.js</pre><p>看到 OK · 4 cues · 9 formats 後，再執行轉檔。</p><pre>node scripts/lyrics.js examples/demo.txt export-01</pre>
-<p>看到 4 cues × 9 files 後，打開 export-01。漢字、臺羅與雙行各有 SRT、VTT、LRC。再跑一次請換新目錄。要放到自己的 GitHub，開新分支，依 CONTRIBUTING.md 換掉示例並重建，保留 LICENSE.md，別把自己的錄音一起提交。</p></details><details><summary>引用格式</summary><p>邱大澤（高雜訊工作室），《台語歌詞與字幕工作臺》，rinan-song 2.0.3，2026。</p></details>
+<p>看到 4 cues × 9 files 後，打開 export-01。漢字、臺羅與雙行各有 SRT、VTT、LRC。再跑一次請換新目錄。要放到自己的 GitHub，開新分支，依 CONTRIBUTING.md 換掉示例並重建，保留 LICENSE.md，別把自己的錄音一起提交。</p></details><details><summary>引用格式</summary><p>邱大澤（高雜訊工作室），《台語歌詞與字幕工作臺》，rinan-song 2.0.4，2026。</p></details>
 <details><summary>程式授權與歌曲版權</summary>程式、教學指引和表格結構依 <a href="https://github.com/jimmy10107/rinan-commons/blob/main/skills/rinan-song/LICENSE.md" target="_blank" rel="noopener">MIT 授權聲明</a>使用，請保留聲明。歌曲、錄音、歌詞、範例內容與品牌另保留權利。這頁的試聽片段僅供聆聽，未納入開源授權。我的口音錄音、完整製作設定和私人創作紀錄都沒有放進教學包。</details><details><summary>教學設計參考</summary><p><a href="https://g0v.tw/intl/zh-TW/" target="_blank" rel="noopener">臺灣 g0v</a>　專案與新手指南</p><p><a href="https://tonejs.github.io/" target="_blank" rel="noopener">Tone.js</a>　可試聽的音訊範例</p><p><a href="https://diataxis.fr/" target="_blank" rel="noopener">Diátaxis</a>　教學、操作、解說與規格的分工</p></details></div></section></main>
 <footer><b>高雜訊工作室　／　邱大澤獨立開發<br>音樂與錄音保留所有權利</b><span><a href="https://www.rinancommons.com/">日南稻站</a>　<a href="https://www.rinancommons.com/motion2026">走傱日南活動專區</a>　<a href="https://www.rinancommons.com/copyright/">版權聲明</a>　·　2026　　<a href="#top">回頁首 ↑</a></span></footer>
 <div id="dock" hidden><button id="expand" hidden>歌詞 ↑</button><button id="toggle" aria-label="播放或暫停">Ⅱ</button><strong id="now" aria-live="polite"></strong><div id="wave"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放進度"></div><small id="clock"></small><button id="close" aria-label="關閉播放器">✕</button></div>

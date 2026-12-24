@@ -46,7 +46,7 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
   assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song'));
   assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip'));
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), 'aa378290bb41e8cd31b72793ea519909ce65ec37353bb0f9f33a5150b52f272f');
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), '9ecf48c0b2d6646d9fa548057e53fdc3a709ec03cac89599f3ad07d674ce750c');
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
   const audioFile = path.join(root, 'song/tea-full.mp3');
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');
@@ -74,6 +74,8 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('id="takes"') && html.includes('台語歌詞與字幕工作臺'));
   const studio = Buffer.from(html.match(/atob\('([^']+)'\)/)[1], 'base64');
   assert.deepEqual(studio, readFileSync(new URL('../skills/rinan-song/studio.html', import.meta.url)));
+  const notes = html.split('<div id="takes">')[1].split('</div>')[0];
+  assert.doesNotMatch(notes, /<audio|<iframe|<button|href=|suno[.]com/i);
   assert.ok(html.includes('日南稻站的共同發起人'));
   assert.ok(html.includes('id="github"') && html.includes('id="quickStudio"'));
   const samples = {
