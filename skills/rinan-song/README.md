@@ -5,7 +5,7 @@
 
 把一個生活場景寫成四句台語歌，聽兩版的差異，再把自己標好的時間轉成字幕。這套工具可離線校時與匯出。寫詞、錄音或生成音樂由你選用的工具完成。
 
-[三首歌的創作手記](https://www.rinancommons.com/song/) · [線上工作臺](https://www.rinancommons.com/song/#work) · [下載教學 ZIP](https://www.rinancommons.com/song/#lab) · [回報問題](https://github.com/jimmy10107/rinan-commons/issues)
+[兩首歌的創作手記](https://www.rinancommons.com/song/) · [線上工作臺](https://www.rinancommons.com/song/#work) · [下載教學 ZIP](https://www.rinancommons.com/song/#lab) · [回報問題](https://github.com/jimmy10107/rinan-commons/issues)
 
 ## 從你手上有的東西開始
 
