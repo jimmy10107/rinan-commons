@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root, 'cycling/index.html') && f !== path.join(root, 'bike/index.html'));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root, 'cycling/index.html') && !['index.html','legacy.html','classic.html','r05/index.html'].some(name=>f===path.join(root,'bike',name)));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -528,12 +529,38 @@ test('cycling standalone explorer exports ten candidate GIS routes and offline t
   assert.ok(data.facility_points.length>0);
 });
 
-test('short bike URL renders the same explorer and shares legacy assets', () => {
-  const short = readFileSync(path.join(root, 'bike/index.html'), 'utf8');
-  const legacy = readFileSync(path.join(root, 'cycling/index.html'), 'utf8');
-  assert.equal(short, legacy);
-  assert.match(short, /<base href="\/cycling\/">/);
-  assert.match(short, /rel="canonical" href="https:\/\/www\.rinancommons\.com\/bike"/);
+test('bike keeps classic and the ten-route legacy explorer reachable', () => {
+  const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
+  const legacy = read('legacy.html');
+  assert.equal(legacy, readFileSync(path.join(root, 'cycling/index.html'), 'utf8'));
+  assert.ok(legacy.includes('<base href="/cycling/">'));
+  assert.ok(legacy.includes('rel="canonical" href="https://www.rinancommons.com/bike"'));
+  assert.ok(read('classic.html').includes('/bike/legacy.html'));
+  assert.ok(read('index.html').includes('/bike/classic.html'));
+  for (const name of ['classic.html','index.html']){
+    const page=read(name);
+    for(const tag of ['<title>','<main','<footer','/bike/map.js','/bike/map.css']) assert.ok(page.includes(tag),name+' '+tag);
+    for(const [,file] of page.matchAll(/(?:href|src)="(\/bike\/[^"?]+)"/g)) assert.ok(existsSync(path.join(root,file)),file);
+  }
+});
+test('R05 exports the GPU scene, route corridor and self-hosted map assets', () => {
+  const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
+  assert.ok(read('index.html').includes('/bike/r05/'));
+  const ride=read('r05/index.html');
+  for(const tag of ['<base href="/bike/r05/">','src="ride.js"','id="map"','id="exit"','id="passport"','非導航']) assert.ok(ride.includes(tag),tag);
+  for(const asset of ['r05/three.webgpu.min.js','r05/three.core.min.js','r05/team.js','r05/LICENSE.txt','map.js','map.css','v41/core-00.bin','v41/core-01.bin']) assert.ok(statSync(path.join(root,'bike',asset)).size>0,asset);
+  assert.match(read('r05/ride.js'), /WebGPURenderer/);
+  const {points,names,stops}=JSON.parse(read('r05/route.json'));
+  assert.equal(points.length,names.length);
+  assert.equal(stops[0][0],'日南車站');
+  assert.equal(stops.at(-1)[0],'火炎山遊樂區入口');
+  let total=0;
+  points.forEach(([x,y,h],i)=>{
+    assert.ok([x,y,h].every(Number.isFinite));
+    if(i)total+=Math.hypot((x-points[i-1][0])*101500,(y-points[i-1][1])*111200);
+  });
+  assert.ok(total>9900 && total<10100 && Math.abs(stops.at(-1)[1]-total)<1);
+  assert.equal(gunzipSync(readFileSync(path.join(root,'bike/r05/field.bin'))).length,401*401*3);
 });
 
 test('mobile cycling ride cockpit shares map, narration and controls without duplicate IDs', () => {
