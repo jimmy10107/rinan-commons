@@ -8,7 +8,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root, 'cycling/index.html') && !['legacy.html','classic.html','r05/index.html','tools/index.html','field/index.html'].some(name=>f===path.join(root,'bike',name)));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root,'song/sing/index.html') && f !== path.join(root, 'cycling/index.html') && !['legacy.html','classic.html','r05/index.html','tools/index.html','field/index.html'].some(name=>f===path.join(root,'bike',name)));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -29,6 +29,16 @@ test('the Rinan career talk exports as an unlisted standalone page', () => {
   assert.ok(existsSync(path.join(talk, 'media', 'collage.mp4')));
 });
 
+test('3.0 ships the same offline singing studio and reading dictionary as the teaching project', () => {
+  const read = file=>readFileSync(new URL('../skills/rinancommons-song/'+file,import.meta.url));
+  const html = readFileSync(path.join(root,'song/sing/index.html'),'utf8');
+  assert.equal(html,read('sing.html').toString());
+  assert.ok(html.includes(read('scripts/dict.gz').toString('base64')));
+  for (const file of ['song.js','provider.js','ui.js']) assert.ok(html.includes(read('scripts/'+file).toString()));
+  for (const tag of ['RinanCommons song','KTV · ASS','臺羅','CC BY-SA 4.0','id="player"','id="file"']) assert.ok(html.includes(tag));
+  assert.ok(readFileSync(path.join(root,'song/index.html'),'utf8').includes('/song/sing/index.html'));
+});
+
 test('the theme song production story exports with its authorized artwork, both recordings and page controls', () => {
   const song = path.join(root, 'motion2026/theme-song');
   const html = readFileSync(path.join(root, 'song/index.html'), 'utf8');
@@ -46,8 +56,8 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
   assert.ok(html.includes('RinanCommons song'));
   assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song'));
-  assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v2.zip'));
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinancommons-song-v2.zip', import.meta.url))).digest('hex'), '9a171fa9f37266bc45fec24d76331df0bba3ef2d724ec6996963cfee9390afeb');
+  assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v3.zip'));
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinancommons-song-v3.zip', import.meta.url))).digest('hex'), '6d13949b3eec833859dc9e326335d72e4dfc632f9abc4f7827cd467e4489cc33');
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
   const audioFile = path.join(root, 'song/tea-full.mp3');
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');

@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "引用本工具時請標註邱大澤及版本。"
-title: "RinanCommons song｜台語歌詞與字幕工作臺"
+title: "RinanCommons song｜台語試唱與逐字字幕"
 authors:
   - family-names: "邱"
     given-names: "大澤"
     affiliation: "高雜訊工作室"
-version: "2.0.5"
+version: "3.0.0"
 url: "https://www.rinancommons.com/song/"
 repository-code: "https://github.com/jimmy10107/rinan-commons"

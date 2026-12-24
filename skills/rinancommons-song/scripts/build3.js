@@ -1,0 +1,5 @@
+const fs=require('node:fs')
+const read=f=>fs.readFileSync('scripts/'+f,'utf8')
+const engine=["const LEX='"+fs.readFileSync('scripts/dict.gz').toString('base64')+"';",read('lyrics.js').split('const langs=')[0],read('song.js'),read('provider.js'),read('ui.js')].join('\n;\n')
+const html=read('sing.tpl').replace('/*ENGINE*/',()=>engine)
+fs.writeFileSync('sing.html',html)

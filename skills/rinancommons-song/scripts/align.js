@@ -1,0 +1,8 @@
+const fs=require('node:fs'),path=require('node:path'),S=require('./song')
+const [text,file,out]=process.argv.slice(2)
+const {rows}=S.prepare(fs.readFileSync(text,'utf8'),require('./run').dict())
+const score=require('./provider')(rows,JSON.parse(fs.readFileSync(file,'utf8')).words)
+fs.mkdirSync(out)
+fs.writeFileSync(path.join(out,'input.ass'),S.ass(score))
+fs.writeFileSync(path.join(out,'input.json'),JSON.stringify(score,null,2))
+for(const format of ['srt','vtt','lrc'])fs.writeFileSync(path.join(out,'input.'+format),require('./lyrics').render(score,'both',format))

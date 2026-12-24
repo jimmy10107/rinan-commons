@@ -31,3 +31,7 @@ node scripts/lyrics.js examples/demo.txt export-check
 把 `export-check/both.srt` 複製到 `examples/both.srt`。用瀏覽器開啟 `studio.html`，測試播放、改字、時間重疊提示和字幕下載。
 
 提交前用 `git diff --cached` 檢查檔案。Pull Request 請說明改了什麼、用哪些裝置測過，還有哪些地方沒測。
+
+## 3.0 試唱與對時
+
+在這個資料夾執行 node scripts/build3.js 產生 sing.html，將檔案同步至官網 public/song/sing/index.html。請一併執行 node evals/check.js。詞庫授權與生成方式見 [研究筆記](docs/research.md)。不要將演唱者的錄音、模型或個別工具的帳戶、連結提交進來。

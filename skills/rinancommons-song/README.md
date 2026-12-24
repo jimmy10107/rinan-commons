@@ -1,49 +1,43 @@
-# RinanCommons song｜台語歌詞與字幕工作臺
+# RinanCommons song 3.0｜台語試唱與逐字字幕
 
-[開啟線上工作臺](https://www.rinancommons.com/song/#work) · [下載離線版 ZIP](https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v2.zip) · [聽〈走傱日南〉和〈有閒來坐〉](https://www.rinancommons.com/song/)
+[直接開啟試唱工作臺](https://www.rinancommons.com/song/sing/index.html)　·　[下載 3.0 離線包](https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v3.zip)　·　[聽兩首歌](https://www.rinancommons.com/song/)
 
-我是邱大澤，高雜訊工作室的創辦人。也是日南稻站的共同發起人。
+我是邱大澤。寫〈有閒來坐〉時，「沓沓」一直唱得像「到到」。我想把這種需要倒回去聽的地方標出來，讓寫歌的人點一下就能重聽。
 
-〈有閒來坐〉唱了兩次「無話欲講，咱慢慢坐」。第一次在 0:51，第二次在 2:06。做字幕時，我把這句寫了兩行，各填一次時間。
+### 第一次試唱
 
-這個工作臺可以邊聽錄音邊改時間。歌詞和臺羅要自己填，錄音只在自己的裝置上播放。匯出的字幕每次顯示一句。官網上跟著歌聲逐字亮起的歌詞，另外標了每個字的時間。
+1. 打開上方工作臺。保留〈換我提傘〉，或選「我有故事」換成自己的內容。
+2. 按「產生兩版試唱與字幕」，選 A 或 B，再按播放。兩版旋律、長度不同。
+3. 下載同一版的「試聽 WAV」和「KTV · ASS」。用支援 ASS 的播放器打開音檔後載入字幕。調整字幕可在「逐句重聽與微調」選字。
+4. 想改讀音，展開「查看臺羅與多音字」，把臺羅帶回歌詞，改好再產生。錄音不會上傳。
 
-## 手機和電腦怎麼開
+離線使用請解壓後雙擊 **sing.html**。只有四句伴奏練習和逐句編輯需求，可用 [原本的 studio.html](docs/how-to.md)。手機若只看見程式碼，請點上方線上版。
 
-- **手機**　點[線上工作臺](https://www.rinancommons.com/song/#work)，再按「開啟字幕工作臺」。不用登入 GitHub。
-- **電腦**　可以用線上版。想離線用，下載 [rinancommons-song-v2.zip](https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v2.zip)。Windows 按右鍵選「解壓縮全部」，Mac 連按兩下 ZIP。打開解壓後的 `rinancommons-song` 資料夾，用瀏覽器開啟 `studio.html`。
+| 你想做什麼 | 打開哪一份 |
+| --- | --- |
+| 讓 AI 根據自己的故事作詞和執行程式 | [SKILL.md](SKILL.md) · [創作練習](docs/start.md) |
+| 分辨本調、語境和實際唱法 | [台語校音](docs/diction.md) · [〈有閒來坐〉試唱紀錄](docs/listening.md) |
+| 製作有伴奏的試唱 | [外部歌唱服務與逐詞資料](docs/generation.md) |
+| 有自己的 MP3，想找可疑位置 | [錄音分析與逐字對時](docs/audio.md) |
+| 已經有時間碼 | [批次轉檔](docs/reference.md) |
+| 評估工具是否好用 | [三首歌實測](docs/results.md) · [研究與開發取捨](docs/research.md) · [測試情境](evals/cases.json) |
 
-如果只看到一整頁程式碼，多半是點到了 GitHub 上的 `studio.html`。回到自己的下載資料夾，開解壓後的檔案就可以了。
+### 用程式產生第一份試唱
 
-[GitHub 檔案位置與下載步驟](https://www.rinancommons.com/song/#github)
+在解壓後的 rinancommons-song 資料夾開啟終端機。使用 Node.js 24，不需 npm install。最後一行會建立新資料夾。
 
-## 用「天光矣」試做字幕
-
-1. 按「播放練習伴奏」。這段音樂有 24 秒，只有伴奏，沒有歌聲。
-2. 找到第一行的 `3750`，改成 `4500`。第二個數字是字幕消失的時間，單位是毫秒。
-3. 點「1 天光矣」重播。這句會從開頭顯示到第 4.5 秒，比原來多 0.75 秒。
-4. 選「漢字＋臺羅」和「SRT」，按「下載字幕」。用文字編輯器打開 `both.srt`，核對前四行。
-
-```text
-1
-00:00:00,000 --> 00:00:04,500
-天光矣
-Thinn kng--ah
+```sh
+node scripts/test.js
+node evals/check.js
+node scripts/run.js examples/umbrella.txt export-01
 ```
 
-下次還要改，關掉網頁前先按「存工作稿 TXT」。重新開啟工作臺時，把 `draft.txt` 的內容貼回文字框，再選一次音檔。
+每版有 WAV、逐字 JSON、ASS、雙行 SRT、VTT 和 LRC。詞稿及疑音另存。純文字故事模式在指令後附加 `--story`，僅支援短句拆分和幾種情境。要依完整故事重寫，請讓可執行程式的 AI 讀取 SKILL.md 和 scripts 整個資料夾。
 
-## 換成自己的歌
+### 哪些地方仍要自己聽
 
-- [用自己的錄音對字幕](docs/how-to.md)　怎麼記每句的起點、結束時間，以及修正字幕重疊。
-- [〈有閒來坐〉的回聽筆記](docs/listening.md)　「沓沓」的咬字和兩遍副歌的人聲差異。
-- [用 AI 試寫四句副歌](docs/start.md)　附夜市收攤的練習題和可以貼進對話的 [SKILL.md](SKILL.md)。
-- [字幕格式與批次轉檔](docs/reference.md)　已有時間碼的文字稿，可用 Node.js 一次輸出九個檔案。
+離線導唱採共振峰合成，適合抓拍點，音色偏機械。詞庫列的是常見讀法，連讀變調、地方口音仍要核對。伴奏混音的對時可能偏移數秒。試改音會替換該字整段聲音，請保留原唱。
 
-## 版本與授權
+[回報問題](https://github.com/jimmy10107/rinan-commons/issues) · [參與開發](CONTRIBUTING.md) · [版本紀錄](CHANGELOG.md) · [分項授權](LICENSE.md)
 
-邱大澤（高雜訊工作室），《台語歌詞與字幕工作臺》，RinanCommons song 2.0.5，2026。
-
-程式、教學指引與表格結構採 MIT 授權，使用時請保留原聲明。歌曲、錄音、範例歌詞和品牌另有權利限制。若要公開自己的版本，請先換掉範例歌詞，再重新建立工作臺。
-
-[授權全文](LICENSE.md) · [版本紀錄](CHANGELOG.md) · [修改程式](CONTRIBUTING.md) · [回報問題](https://github.com/jimmy10107/rinan-commons/issues)
+邱大澤（高雜訊工作室），RinanCommons song 3.0.0，2026。程式 MIT，讀音資料另依 CC BY-SA 4.0。歌曲、品牌和示例文字各自保留權利。
