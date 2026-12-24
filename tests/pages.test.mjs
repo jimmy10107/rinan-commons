@@ -52,11 +52,18 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');
   assert.ok(html.includes('https://www.rinancommons.com/song/tea-full.mp3'));
   const books = JSON.parse(html.match(/const books=(.+);/)[1]);
+  const beats = JSON.parse(html.match(/const beats=(.+);/)[1]);
   for (const [id, count, duration] of [['train',48,223008],['sit',22,171192]]) {
     assert.ok(html.includes('data-full="' + id + '"'));
     assert.equal(books[id].length,count);
     let last=0;
-    for(const [start,end,han,lo] of books[id]){
+    assert.equal(beats[id].length,count);
+    for(const [i,[start,end,han,lo]] of books[id].entries()){
+      const times=beats[id][i];
+      assert.equal(times[0],start);
+      assert.equal(times.length,Array.from(han.replaceAll('　','')).length);
+      assert.equal(times.length,lo.split(/[-　 ]+/).length);
+      assert.ok(times.every((v,j)=>Number.isInteger(v)&&v<end&&(!j||v>times[j-1])));
       assert.ok(start>=last && end>start && end<=duration && han.trim() && lo.trim());
       last=end;
     }
