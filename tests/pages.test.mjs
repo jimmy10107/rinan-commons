@@ -8,7 +8,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
 const gameRoot = path.join(root, 'rinan-game');
-const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root, 'cycling/index.html') && !['index.html','legacy.html','classic.html','r05/index.html'].some(name=>f===path.join(root,'bike',name)));
+const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root, 'cycling/index.html') && !['legacy.html','classic.html','r05/index.html','tools/index.html','field/index.html'].some(name=>f===path.join(root,'bike',name)));
 test('the standalone Rinan game exports with its textures', () => {
   const html = readFileSync(path.join(gameRoot, 'index.html'), 'utf8');
   assert.match(html, /<title>從日南新手村出發<\/title>/);
@@ -147,14 +147,14 @@ test('passport preview stays private while the production passport is indexable 
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
   const lessons = JSON.parse(readFileSync(new URL('../app/brand-guide/films.json', import.meta.url), 'utf8'));
-  assert.equal(htmlFiles.length, 25 + lessons.length);
+  assert.equal(htmlFiles.length, 25 + lessons.length + 5 + 114 * 3);
   for (const { id } of lessons) assert.ok(htmlFiles.includes(path.join(root, 'brand-guide/lesson', id, 'index.html')));
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);
     assert.match(html, /id="content"/);
     // 預覽頁不被搜尋引擎收錄，其餘公開頁維持可收錄
-    if (file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || /\/booking\/(?:admin|review)\//.test(file.split(path.sep).join('/'))) assert.match(html, /name="robots" content="noindex, nofollow"/);
+    if (file === path.join(root,'bike/lab/index.html') || file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || /\/booking\/(?:admin|review)\//.test(file.split(path.sep).join('/'))) assert.match(html, /name="robots" content="noindex, nofollow"/);
     else assert.match(html, /name="robots" content="index, follow"/);
     assert.doesNotMatch(html, /從一粒米出發/);
     assert.doesNotMatch(html, /中山路二段\s*1\s*號對面/, file);
@@ -345,7 +345,7 @@ test('passport leads both navigation systems and the annual event lives under th
   const mobile = home.match(/<nav aria-label="手機網站導覽">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(desktop && mobile);
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/visit/'];
+  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/bike/', '/rinan-commons/bike/taichung/', '/rinan-commons/visit/'];
   const expectedLinks = [
     '/rinan-commons/passport/', ...discoveryRoutes,
     '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/',
@@ -562,22 +562,54 @@ test('bike keeps classic and the ten-route legacy explorer reachable', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
   const legacy = read('legacy.html');
   assert.equal(legacy, readFileSync(path.join(root, 'cycling/index.html'), 'utf8'));
-  assert.ok(legacy.includes('<base href="/cycling/">'));
+  assert.ok(legacy.includes('<base href="/rinan-commons/cycling/">'));
   assert.ok(legacy.includes('rel="canonical" href="https://www.rinancommons.com/bike"'));
-  assert.ok(read('classic.html').includes('/bike/legacy.html'));
-  assert.ok(read('index.html').includes('/bike/classic.html'));
-  for (const name of ['classic.html','index.html']){
-    const page=read(name);
-    for(const tag of ['<title>','<main','<footer','/bike/map.js','/bike/map.css']) assert.ok(page.includes(tag),name+' '+tag);
-    for(const [,file] of page.matchAll(/(?:href|src)="(\/bike\/[^"?]+)"/g)) assert.ok(existsSync(path.join(root,file)),file);
+  const home = read('index.html');
+  assert.ok(read('classic.html').includes('content="0; url=/rinan-commons/bike/"'));
+  for (const link of ['legacy.html','tools/','r05/','taichung']) {
+    assert.ok(home.includes('href="/rinan-commons/bike/'+link+'"'), link);
+  }
+  for (const tag of ['/bike/map.js','/bike/map.css','/bike/tools/app.js','/bike/field']) {
+    assert.ok(read('tools/index.html').includes('/rinan-commons'+tag),tag);
+  }
+  assert.ok(read('field/index.html').includes('/rinan-commons/bike/tools'));
+  for (const name of ['tools/app.js', 'city.js', 'city-map.js', 'ready.js', 'rider.js']) {
+    assert.doesNotMatch(read(name), /["'`]\/bike\//, name);
   }
 });
+
+test('both cycling regions export every route, ride stage and matching track', () => {
+  const dir = path.join(root,'bike');
+  const read = name => readFileSync(path.join(dir,name),'utf8');
+  const routes = JSON.parse(read('catalog.json'));
+  assert.equal(routes.filter(r=>r.local).length,10);
+  assert.equal(routes.filter(r=>!r.local).length,104);
+  assert.equal(new Set(routes.map(r=>r.slug)).size,114);
+  const expected = ['index.html','taichung/index.html','lab/index.html','mine/index.html','invite/index.html'];
+  for (const {slug,id,name,local} of routes) {
+    const {q} = JSON.parse(read('paths/'+slug+'.json'));
+    assert.deepEqual(q.slice(0,2), [id,name]);
+    assert.ok(q[6].flat().length > 1,slug);
+    assert.ok(statSync(path.join(dir,'thumb',slug+'.png')).size>0);
+    for (const stage of ['', '/ready', '/done']) {
+      const file = slug+stage+'/index.html';
+      expected.push(file);
+      const html = read(file);
+      assert.ok(html.includes('href="https://www.rinancommons.com/bike/'+slug+stage+'"'),file);
+      assert.ok(html.includes(local?'class="state-local"':'class="state-city"'),file);
+      assert.ok(html.includes('src="/rinan-commons/bike/rider.js"'),file);
+    }
+  }
+  const actual = htmlFiles.filter(f=>f.startsWith(dir+path.sep)).map(f=>path.relative(dir,f).split(path.sep).join('/'));
+  assert.deepEqual(actual.sort(),expected.sort());
+});
+
 test('R05 exports the GPU scene, route corridor and self-hosted map assets', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
-  assert.ok(read('index.html').includes('/bike/r05/'));
+  assert.ok(read('index.html').includes('/rinan-commons/bike/r05/'));
   const ride=read('r05/index.html');
-  for(const tag of ['<base href="/bike/r05/">','src="ride.js"','id="map"','id="exit"','id="passport"','非導航']) assert.ok(ride.includes(tag),tag);
-  for(const asset of ['r05/three.webgpu.min.js','r05/three.core.min.js','r05/team.js','r05/LICENSE.txt','map.js','map.css','v41/core-00.bin','v41/core-01.bin']) assert.ok(statSync(path.join(root,'bike',asset)).size>0,asset);
+  for(const tag of ['<base href="/rinan-commons/bike/r05/">','src="ride.js"','id="map"','id="exit"','id="passport"','非導航']) assert.ok(ride.includes(tag),tag);
+  for(const asset of ['r05/three.webgpu.min.js','r05/three.core.min.js','r05/team.js','r05/LICENSE.txt','map.js','map.css',...Array.from({length:9},(_,i)=>'v41/roads-0'+i+'.bin')]) assert.ok(statSync(path.join(root,'bike',asset)).size>0,asset);
   assert.match(read('r05/ride.js'), /WebGPURenderer/);
   const {points,names,stops}=JSON.parse(read('r05/route.json'));
   assert.equal(points.length,names.length);

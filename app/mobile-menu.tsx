@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { sitePath } from './site-path';
 import Link from 'next/link';
 type LinkItem = readonly [string, string, string, 'sub'?];
 type LinkGroup = readonly [string, string, null, readonly LinkItem[]];
@@ -13,6 +14,11 @@ export function MobileMenu({items,active}:{items:readonly Item[];active:string})
     return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape);};
   },[]);
   function renderLink([id, label, path, sub]: LinkItem, grouped = false) {
+    if (['bike', 'cityBike', 'passport', 'books'].includes(id)) {
+      return <a key={id} className={sub || grouped ? 'mobile-sub' : undefined} href={sitePath(path)} aria-current={active===id?'page':undefined} onClick={()=>{if(ref.current)ref.current.open=false;}}>
+        <span className="mobile-link-label">{label}</span><span className="mobile-link-arrow" aria-hidden="true">→</span>
+      </a>;
+    }
     return <Link key={id} className={sub || grouped ? 'mobile-sub' : undefined} href={path}
       aria-current={active===id?'page':undefined} onClick={()=>{if(ref.current)ref.current.open=false;}}
     ><span className="mobile-link-label">{label}</span><span className="mobile-link-arrow" aria-hidden="true">→</span></Link>;

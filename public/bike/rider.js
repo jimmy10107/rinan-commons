@@ -6,7 +6,7 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 const json=async p=>{let r=await fetch('/bike/'+p+'.json');if(!r.ok)throw Error(p);return r.json()}
 const load=name=>new Promise((ok,fail)=>{let s=document.createElement('script');s.onload=ok;s.onerror=fail;s.src='/bike/'+name+'.js';document.head.append(s)})
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-const [key='',step='']=location.pathname.replace(/\/index\.html$/,'').split('/').slice(2)
+const [key='',step='']=location.pathname.replace(/\/index\.html$/,'').split('/bike').pop().split('/').slice(1)
 const query=new URLSearchParams(location.search),store=read('rinan-ride-02',{}),fav=new Set(read('bikeFav',store.fav||[])),compare=new Set(read('bikeCompare',[])),reports=read('bikeNotes',[])
 let catalog,timer,speed=read('bikeSpeed',16)===12?12:16,limit=read('bikeTime',120),selected=read('bikeLast','')
 const cityHome='/bike/taichung'
