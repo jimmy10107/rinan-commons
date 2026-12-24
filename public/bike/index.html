@@ -157,4 +157,33 @@ async function unpack5(key,n){
  return new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).text()
 }
 unpack5('core',2).then(js=>{document.querySelector('main').hidden=false;let node=document.createElement('script');node.textContent=js;document.body.append(node)}).catch(()=>document.querySelector('#wait5 h2').textContent='未能讀取資料，請重新載入或使用原版。')
-</script></html>
+</script><style>
+#r05enter{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;margin:10px 0;background:#173e39;color:#f8f9ef;width:100%;border:0;border-radius:14px;text-align:left;gap:8px;font-size:15px}
+#r05enter span{font-size:12px;color:#d6edaa}#r05enter strong{color:#1a392e;background:#daef93;padding:9px 13px;border-radius:30px;white-space:nowrap;font-size:14px}
+#r05dialog{padding:0;border:0;max-width:none;max-height:none;width:100%;height:100%;background:#163e39}#r05dialog iframe{width:100%;height:100%;border:0;display:block;border-radius:0;min-height:0}body:has(#r05dialog[open]){overflow:hidden}
+</style>
+<dialog id="r05dialog" aria-label="日南到火炎山沉浸騎乘"></dialog>
+<script>
+(()=>{
+ const modal=document.querySelector('#r05dialog'),btn=document.createElement('button')
+ btn.id='r05enter';btn.innerHTML='<div><span>R05　／　9.98 km　候選線</span><br>日南車站 → 火炎山西麓</div><strong>沉浸騎乘 ↗</strong>'
+ document.querySelector('nav').after(btn)
+ function launch(){
+  pause()
+  const f=document.createElement('iframe')
+  f.src='/bike/r05/';f.title='火炎山西麓模擬騎乘';modal.replaceChildren(f);modal.showModal()
+ }
+ btn.onclick=launch
+ modal.onclose=()=>modal.replaceChildren()
+ window.addEventListener('message',e=>{
+  if(!modal.open||e.origin!==location.origin||e.source!==modal.firstChild?.contentWindow)return
+  if(e.data?.ride==='exit')modal.close()
+  if(e.data?.ride==='map'&&Number.isFinite(e.data.m)){
+   modal.close();show(0);choose(routes.find(q=>q[0]==='R05'));ratio=clamp(e.data.m/1000/len,0,1);renderPos()
+   $('earth').scrollIntoView({block:'center'})
+  }
+ })
+ if(location.hash==='#r05'){const check=setInterval(()=>{if(!document.querySelector('#wait5')){clearInterval(check);launch()}},200);setTimeout(()=>clearInterval(check),60000)}
+})()
+</script>
+</html>

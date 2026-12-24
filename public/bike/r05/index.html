@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>西麓慢騎｜騎進臺中</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#123b35;background:#143832;overflow:hidden}
+button,select,input,textarea{font:inherit;accent-color:#cbea79}button,select{cursor:pointer;background:#f6f7ed;color:#183c36;border:0;border-radius:25px;padding:9px 15px;min-height:44px;font-weight:600}button:disabled{opacity:.55}button:hover{filter:brightness(.94)}button:focus-visible{outline:3px solid #ff854d}#view,#view canvas,#rain{position:absolute;inset:0;width:100%;height:100%;display:block}#rain{pointer-events:none;background:repeating-linear-gradient(110deg,transparent 0 27px,#fff4 28px,transparent 29px 81px);mask-image:repeating-linear-gradient(0deg,black,transparent 10px,transparent 51px);animation:rain .45s linear infinite}@keyframes rain{to{mask-position:0 102px}}
+[hidden]{display:none!important}.row,header,footer{display:flex;align-items:center;gap:8px}header,footer,#story,#loading{position:absolute;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}header{top:max(14px,env(safe-area-inset-top));justify-content:space-between}
+#story,footer,#loading,dialog{border-radius:20px;background:#102f2cef;color:white;box-shadow:0 8px 32px #00261f22}
+#story{top:80px;right:auto;max-width:330px;padding:15px 20px;pointer-events:none}
+small{font-size:12px;color:#cfdfd7}#place{font-size:21px;letter-spacing:.03em;margin:3px 0}#caption{font-size:14px;color:#f7efd9}
+#stats{font-variant-numeric:tabular-nums;margin-top:9px;color:#dbf69e;font-weight:600}
+footer{bottom:max(14px,env(safe-area-inset-bottom));padding:13px 18px;max-width:880px;margin:auto;flex-wrap:wrap}
+#track{flex:1;min-width:150px}#seek{width:100%;margin:0;height:25px;display:block}#progress{justify-content:space-between;font-size:13px}#profile{display:block;width:100%;height:23px}#play,.lime{background:#d7f38c}#loading{top:46%;text-align:center;padding:14px;margin:auto;max-width:370px}
+dialog{border:none;max-width:min(460px,94vw);width:100%;padding:20px;max-height:88dvh;overflow:auto}dialog::backdrop{background:#06282477}h2,h3{margin:7px 0}dialog .row{flex-wrap:wrap;margin:8px 0}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0}textarea{width:100%;height:75px}summary{padding:12px 0;cursor:pointer}details{border-top:1px solid #ffffff33;margin-top:14px}a{color:#cdf397}#stamps button{font-size:14px;text-align:left;width:100%;margin:3px 0}#mini{width:108px;height:112px;position:absolute;right:16px;top:80px;background:#133833dc;border-radius:17px}
+@media(max-width:700px){button,select{font-size:14px;padding:8px 12px}#story{top:68px;max-width:calc(100% - 114px);padding:10px 13px}#place{font-size:17px}#caption,#stats{font-size:12px}#mini{width:76px;height:90px;top:68px}footer{gap:5px;padding:10px 12px;justify-content:space-between}#track{flex-basis:100%;order:-1}#profile{height:17px}#stats{margin-top:4px}#story small{font-size:11px}}
+@media(max-height:530px){#story{top:64px;max-width:230px;padding:7px 10px}#caption,#profile,#mini{display:none}#place{font-size:15px}footer{padding:6px 10px;bottom:5px}#track{flex-basis:30%}#stats{margin:0;font-size:12px}}
+</style>
+<div id="view"></div><div hidden id="rain"></div>
+<header><button id="exit">← 返回</button><div class="row"><button id="map">地圖定位</button><button id="menu">旅程設定</button></div></header>
+<div id="story"><small id="region">R05　／　西麓慢騎</small><h1 id="place">日南車站</h1><div id="caption">沿西麓騎到火炎山遊樂區入口。</div><div id="stats"></div></div>
+<canvas id="mini" width="216" height="224" aria-label="路線位置，北方朝上"></canvas>
+<div id="loading" role="status">正在鋪設路面與地景…</div>
+<footer><button id="play" disabled>出發</button><div id="track"><div class="row" id="progress"><b id="distance">0 / 9.98 km</b><small>模擬・未試騎・非導航</small></div><canvas id="profile" width="700" height="42"></canvas><input type="range" id="seek" aria-label="路線進度（公尺）" value="0" min="0" max="9984"></div><select id="rate" aria-label="時間倍率"><option>1×</option><option selected>4×</option><option>12×</option><option>30×</option></select><button id="camera">跟騎</button><button id="stamp">護照 0/5</button></footer>
+<dialog id="panel"><div class="row" style="justify-content:space-between"><h2>西麓慢騎</h2><button id="done" class="lime">回到旅程</button></div><small id="backend"></small>
+<section id="settings"><label>平路時速 km/h <select id="speed"><option>12</option><option selected>20</option><option>28</option></select></label>
+<label>時間 <select id="hour"><option value="8">清晨</option><option value="13" selected>午後</option><option value="17">黃昏</option><option value="21">夜騎</option><option value="0">臺灣當地時間</option></select></label>
+<label>天候 <select id="weather"><option>晴朗</option><option>陰霧</option><option>下雨</option></select></label>
+<label>風向與風速 <select id="wind"><option value="0">無風</option><option value="4">北風 4 m/s</option><option value="-4">南風 4 m/s</option></select></label>
+<label>季節配色 <select id="season"><option>春綠</option><option>夏青</option><option>秋金</option><option>冬褐</option></select></label>
+<small>天氣與速度為情境模擬。點視角按鈕切換跟騎、第一人稱或空拍。</small>
+<details id="team"><summary>雙人同行 · 同機或區域網路</summary>
+<p>同機雙視窗可用同一瀏覽器開兩個分頁，輸入相同六位數。</p><div class="row"><input style="width:100px;padding:10px" inputmode="numeric" maxlength="6" placeholder="六位數" id="room" aria-label="同機房號"><button id="twin">加入雙視窗</button></div><p>不同裝置試用 WebRTC。雙方開啟本頁，在同一 Wi-Fi 下交換連線碼。連線碼含網路資訊，僅私下交給信任的同行者。只同步模擬里程，離開即斷線。</p>
+<textarea id="signal" placeholder="在此貼上對方的連線碼" aria-label="連線碼"></textarea>
+<div class="row"><button id="invite">建立邀請</button><button id="answer">接受邀請</button><button id="connect">套用回覆</button><button id="copy">複製</button><button id="bye">斷線</button></div><p id="peer">邀請方建立邀請，對方接受後傳回回覆碼，邀請方再套用回覆。</p></details>
+<details><summary>GPX 回放與匯出</summary><p>匯入沿 R05 去程的單段 GPX，按原時間回放並對齊示範線。偏離路線或逆向請改用主站「足跡」。檔案只在裝置處理。</p><input id="file" type="file" accept=".gpx" style="width:100%"><p id="result"></p><div class="row"><button id="export">匯出示範線</button><button id="reset">回到模擬</button></div></details>
+<details><summary>資料來源與限制</summary>候選路線，終點在火炎山遊樂區入口，不進入保留區或步道。里界採 Rinan GeoLab 內政部九里界，範圍外採示意地景。樹木、房屋與道路寬度為示意。高程由原站路線及 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain</a> 取樣，路面周邊經平滑調整。© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>。<a href="https://doi.org/10.5281/zenodo.7254221">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，裁切重取樣。耕地不代表水稻。<a href="LICENSE.txt">Three.js</a></details></section>
+<section id="passport" hidden><p>抵達地標前後 60 公尺內可蓋模擬章。點地標可跳轉，進度只存本機。</p><div id="stamps"></div><button class="lime" id="collect">蓋章</button><p id="notice" role="status"></p><h3>沿途小任務</h3><div class="row" id="quiz"></div></section></dialog>
+<script>
+for(let id of ['exit','map'])document.getElementById(id).onclick=()=>parent===window?location.assign('/bike/'):parent.postMessage({ride:id,m:window.meters||0},location.origin)
+</script><script type="module" src="ride.js"></script></html>
