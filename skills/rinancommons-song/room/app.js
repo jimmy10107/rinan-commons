@@ -1,12 +1,12 @@
 'use strict'
 const $=s=>document.getElementById(s),all=s=>[...document.querySelectorAll(s)],v=s=>$(s).value.trim(),line=s=>s.split(/\s+/),enc=s=>new TextEncoder().encode(s),[lex,alts]=DICT
 let timer;function msg(s){clearTimeout(timer);$('msg').textContent=s;timer=setTimeout(()=>$('msg').textContent='',5000)}
-function btn(p,s,fn){let b=document.createElement('button');b.textContent=s;b.onclick=fn;p.append(b);return b}
+function btn(p,s,fn){let b=document.createElement('button');b.type="button";b.textContent=s;b.onclick=fn;p.append(b);return b}
 function save(name,x){let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([x]));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),45000)}
-const names=['台語校音','拍子與和弦','地區讀音','生成助手','對時與匯出','辭典與語料']
-let tab=START,rows=[],units=[],sel,changes={},records=[],settings,previous,clip=null,selected=0,next=0,loop=false,stop=Infinity,cache=-2
+const names=['台語校音','試編曲','地區讀音','生成助手','查用法']
+let tab=START,rows=[],units=[],sel,changes={},records=[],settings,previous
 function openTab(i,scroll=true){
- tab=i;all('section').forEach((s,j)=>s.hidden=i!==j);all('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));if(i!==4)$('player').pause();if(i!==1)$('music').pause();if(scroll){const n=document.querySelector('nav');if(n.getBoundingClientRect().top<0||innerWidth<821)n.scrollIntoView();if(innerWidth<821)collapse(true)}
+ tab=i;all('section').forEach((s,j)=>s.hidden=i!==j);all('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));document.body.classList.toggle('finding',i===4);songAudio.pause();if(i!==1)$('music').pause();if(scroll){const n=document.querySelector('nav');if(n.getBoundingClientRect().top<0||innerWidth<821)n.scrollIntoView();if(innerWidth<821)collapse(true)}
 }
 names.forEach((s,i)=>btn(document.querySelector('nav'),s,()=>openTab(i)).innerHTML='<small>0'+(i+1)+'</small>'+s)
 const syll=t=>t.split(/[\s-]+/).filter(Boolean),plain=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
@@ -36,11 +36,11 @@ function read(){
  $('aligned').textContent=rows.map(r=>r.h+'\n'+r.t).join('\n\n')
  $('stats').textContent=rows.length+' 句 · '+units.length+' 個字位\n'+units.filter(x=>x.tl==='?').length+' 個待查讀音'
  const summary=$('stats').textContent.split(String.fromCharCode(10));$('stats').textContent=summary[0];let badge=document.createElement('em');badge.textContent=summary[1];$('stats').append(badge);if(first)showToken(focus||first);else{$('picked').textContent='—';$('reading').value='';$('why').textContent='請先輸入台語漢字。'}
- update();if(clip){cache=-2;drawTicks();sync()}
+ update()
 }
 $('apply').onclick=()=>{let a=syll(v('reading').normalize('NFC'));if(!sel||a.length!==sel.n||a.some(s=>!/^\p{Script=Latin}[\p{Script=Latin}\p{M}]*$/u.test(s)))return msg('請按字數填寫臺羅，以空格或連字號隔開。');changes[sel.key]=a.join(' ');window.chosen=sel.key;read();msg('已更新這一處，讀音請再聽校。')}
 $('textOut').onclick=()=>save('tailo.txt',$('aligned').textContent+'\n'+v('heard'))
-$('lyrics').oninput=()=>{changes={};window.chosen=-1;pending=null;$('file').value='';clearClip();read()}
+$('lyrics').oninput=()=>{changes={};window.chosen=-1;read()}
 const scale=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],tri={C:[0,4,7],Dm:[2,5,9],Em:[4,7,11],F:[5,9,12],G:[7,11,14],Am:[9,12,16]},hz=m=>440*2**((m-69)/12)
 function update(){
  const bpm=+v('bpm'),shift=+v('shift'),db=+v('db'),ch=line(v('chords')),voice=v('voice')
@@ -57,7 +57,7 @@ function update(){
  let summary=bpm+' BPM，4/4 拍，'+voice+'，'+prog.join(' → ')+'，移調 '+shift+' 半音，增益 '+db+' dB'
  let obj={notes,summary,voice,shift,db,dur:beats*60/bpm,bpm}
  if(settings&&(settings.summary!==summary||settings.notes.length!==notes.length))previous=settings
- if(clip?.generated&&clip.summary!==summary){$('report').textContent='編曲已變更，請先儲存舊進度，再按「載入現在的編曲」更新。'}
+
  settings=obj;$('score').textContent=summary+'\n逐字配音符，暫按一字一音節。\n\n'+desc.join('\n\n')
  notes.slice(0,60).forEach(n=>{let i=document.createElement('i');i.style.height=(n.m-42)*1.35+'px';i.title=hz(n.m).toFixed(1)+' Hz';$('meters').append(i)})
  $('singText').value=v('lyrics');let sun=v('service')==='Suno';$('kind').textContent=sun?'Styles · 編曲要求':'Flow Music · 生成要求'
@@ -115,151 +115,16 @@ for(let [title,why,url] of [
  ['Google 音樂生成文件','查閱 Lyria 續改與分段生成的範例。','https://aistudio.google.com/docs/music-generation']
 ]){let a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=title+' ↗';let p=document.createElement('p');p.textContent=why;$('links').append(a,p)}
 $('sourceOut').onclick=()=>save('sources.txt',all('#links a').map(x=>x.textContent+' '+x.href).join('\n')+'\n'+v('source'))
-const player=$('player')
-function clearClip(){player.pause();if(player.src)URL.revokeObjectURL(player.src);player.removeAttribute('src');player.load();clip=null;peaks=[];plot();$('waveNote').textContent='';loop=false;stop=Infinity;cache=-2;next=selected=0;$('loop').setAttribute('aria-pressed','false');for(let k of ['ticks','caption','report','cue','seconds'])$(k).textContent='';$('seconds').value='';$('slow').textContent='0.75 倍速'}
-function valid(){return clip&&clip.times.every((x,i)=>Number.isFinite(x)&&x>=0&&x<clip.dur&&(!i||x>=clip.times[i-1]+30))}
-function choose(i){selected=i;plot();$('seconds').value=(clip.times[i]/1000).toFixed(3);all('#ticks button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
-function drawTicks(){
- $('ticks').replaceChildren();units.forEach((u,i)=>btn($('ticks'),u.h+' '+(clip.times[i]/1000).toFixed(2),()=>{choose(i);player.currentTime=clip.times[i]/1000;sync()}))
- choose(selected);$('report').textContent=clip.name+' · '+clip.origin+'\n人工標記 '+clip.marks.filter(Boolean).length+' / '+units.length+' 字　'+(valid()?'時間順序正常':'時間重疊或超出音檔，請修正')+'\n'+units.filter(x=>x.tl==='?').length+' 字讀音待查'
- $('tap').textContent=next<units.length?'標第 '+(next+1)+' 字「'+units[next].h+'」':'已標完'
-}
-function sync(){
- if(!clip)return
- let t=player.currentTime*1000,r=rows[units[selected].row]
- if(loop&&t>=(clip.times[r.a+r.u.length]??clip.dur)-20){player.currentTime=clip.times[r.a]/1000;t=clip.times[r.a]}
- if(t>=stop){player.pause();stop=Infinity}
- let i=clip.times.findLastIndex(x=>x<=t);if(cache===i)return;cache=i
- let row=rows[units[Math.max(0,i)].row];$('caption').replaceChildren()
- row.u.forEach((u,j)=>{let x=document.createElement(j+row.a<=i?'b':'span');x.textContent=u.h;if(j+row.a===i)x.style.textDecoration='underline';$('caption').append(x)})
- let sub=document.createElement('i');sub.textContent=row.t;$('caption').append(sub)
- $('cue').textContent=i<0?'等待第一字':(i+1)+' / '+units.length+'　'+units[i].h+' · '+(clip.times[i]/1000).toFixed(3)+' 秒　'+(clip.marks[i]?'手動':clip.origin)
-}
-function frame(){sync();if(!player.paused)requestAnimationFrame(frame)}
-player.onplay=frame;player.onseeked=sync;player.onended=()=>{if(loop&&clip){player.currentTime=clip.times[rows[units[selected].row].a]/1000;player.play()}}
-function setup(obj){clearClip();clip=obj;load(player,obj.file);analyse(obj);drawTicks();sync()}
-function use(){
- try{let file=render(settings);pending=null;setup({file,generated:true,summary:settings.summary,name:'score.wav',dur:Math.round(settings.dur*1000),times:settings.notes.map(n=>Math.round(n.t*1000)),marks:units.map(()=>false),origin:'樂譜拍點'});$('file').value=''}catch(e){msg(e.message)}
-}
-$('use').onclick=use
-let pending=null
-$('file').onchange=()=>{
- let file=$('file').files[0];if(!file)return
- if(!units.length||file.size>80000000){$('file').value='';return msg('請先填歌詞，音檔限 80 MB。')}
- let probe=new Audio();probe.preload='metadata';load(probe,file)
- probe.onerror=()=>{URL.revokeObjectURL(probe.src);msg('無法開啟，請改選 WAV 或 MP3。');$('file').value=''}
- probe.onloadedmetadata=()=>{
- URL.revokeObjectURL(probe.src);if(file!==$('file').files[0])return
- let dur=Math.round(probe.duration*1000);if(!units.length||!Number.isFinite(dur)||dur<units.length*30){$('file').value='';return msg('音檔太短或無法取得長度。')}
- let ok=pending&&!pending.generated&&pending.size===file.size&&pending.name===file.name&&Math.abs(pending.dur-dur)<100&&pending.times.length===units.length
- setup({file,name:file.name,dur,times:ok?pending.times:units.map((_,i)=>Math.floor(i*dur/units.length)),marks:ok?pending.marks:units.map(()=>false),origin:ok?'載入舊稿，請核對版本':'平均估時'});pending=null
- }}
-function setTime(i,ms,tapping=false){
- if(!clip)return
- let x=Math.round(ms)
- if(!Number.isFinite(x)||x<0||x>clip.dur-30||(i&&x<clip.times[i-1]+30))return msg('時間須在音檔內，並比前字晚至少 0.03 秒。')
- let j=i+1
- if(tapping||x+30>(clip.times[j]??Infinity)){while(j<units.length&&!clip.marks[j])j++
- let end=clip.times[j]??clip.dur
- if(end-x<(j-i)*30)return msg('和後面的時間重疊，請先調整後一字。')
- for(let k=i+1;k<j;k++)clip.times[k]=x+Math.floor((end-x)*(k-i)/(j-i))
- if(j>i+1)clip.origin='含重新分配的估時'}
- clip.times[i]=x;clip.marks[i]=true;selected=i;if(tapping)next++;cache=-2;drawTicks();sync()
-}
-$('tap').onclick=()=>{if(clip&&next<units.length)setTime(next,player.currentTime*1000,true)}
-document.onkeydown=e=>{if(tab===4&&clip&&e.code==='Space'&&!['TEXTAREA','INPUT','SELECT','AUDIO'].includes(e.target.tagName)){e.preventDefault();if(!e.repeat)$('tap').click()}}
-$('undo').onclick=()=>{if(clip&&next){selected=--next;clip.marks[next]=false;player.currentTime=clip.times[next]/1000;cache=-2;drawTicks();sync()}}
-$('mark').onclick=()=>{if(v('seconds'))setTime(selected,+v('seconds')*1000)}
-for(let [k,n] of [['minus',-50],['plus',50]])$(k).onclick=()=>{if(clip)setTime(selected,clip.times[selected]+n)}
-$('slow').onclick=()=>{player.playbackRate=player.playbackRate===1?.75:1;$('slow').textContent=player.playbackRate===1?'0.75 倍速':'恢復原速'}
-$('loop').onclick=()=>{if(!clip)return;loop=!loop;$('loop').setAttribute('aria-pressed',loop);stop=Infinity;if(loop){player.currentTime=clip.times[rows[units[selected].row].a]/1000;player.play()}}
-$('rehear').onclick=()=>{if(!clip)return;if(loop)$('loop').click();player.currentTime=Math.max(0,clip.times[selected]-500)/1000;stop=(clip.times[selected+1]??clip.dur)+450;player.play()}
-const pad=(x,n=2)=>String(x).padStart(n,'0')
-function stamp(ms,k){
- let t=Math.round(ms/10),s=Math.floor(t/100),m=Math.floor(s/60),h=Math.floor(m/60)
- if(k==='l')return pad(m)+':'+pad(s%60)+'.'+pad(t%100)
- if(k==='a')return h+':'+pad(m%60)+':'+pad(s%60)+'.'+pad(t%100)
- return pad(h)+':'+pad(m%60)+':'+pad(s%60)+(k==='s'?',':'.')+pad(t%100*10,3)
-}
-function subs(){
- let {times:t,dur}=clip,srt='',vtt='WEBVTT\n\n',lrc='',ass=`[Script Info]
-ScriptType: v4.00+
-PlayResX: 1280
-PlayResY: 720
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Noto Sans CJK TC,48,&H0065DEFF,&H00FFFFFF,&H00202020,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,60,1
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-`
- rows.forEach((r,i)=>{
- let a=t[r.a],b=t[r.a+r.u.length]??dur
- for(let k of ['s','v']){let line=stamp(a,k)+' --> '+stamp(b,k)+'\n'+r.h+'\n'+r.t+'\n\n';if(k==='s')srt+=(i+1)+'\n'+line;else vtt+=line}
- lrc+='['+stamp(a,'l')+']'+r.h+'  '+r.t+'\n'
- let parts=r.u.map((u,j)=>'{\\kf'+(Math.round((t[r.a+j+1]??dur)/10)-Math.round(t[r.a+j]/10))+'}'+u.h).join('')
- ass+='Dialogue: 0,'+stamp(a,'a')+','+stamp(b,'a')+',Default,,0,0,0,,'+parts+'\\N{\\fs29}'+r.t+'\n'
- })
- return {'song.ass':ass,'song.srt':srt,'song.vtt':vtt,'song.lrc':lrc,'timing.json':JSON.stringify(units.map((u,i)=>({...u,ms:t[i],origin:clip.marks[i]?'手動':clip.origin})),null,2)}
-}
-function zip(entries){
- let chunks=[],central=[],pos=0,size=0,table=Array.from({length:256},(_,i)=>{for(let n=0;n<8;n++)i=i&1?0xedb88320^(i>>>1):i>>>1;return i})
- function le(...nums){let a=[];for(let n of nums){a.push(n&255,n>>>8&255)}return new Uint8Array(a)}
- for(let [name,bytes] of entries){
- let k=enc(name),n=bytes.length,c=-1;for(let b of bytes)c=table[(c^b)&255]^(c>>>8);c^=-1
- let body=le(20,2048,0,0,33,c,c>>>16,n,n>>>16,n,n>>>16,k.length,0)
- chunks.push(le(0x4b50,0x403),body,k,bytes)
- central.push(le(0x4b50,0x201,20),body,le(0,0,0,0,0,pos,pos>>>16),k)
- pos+=30+n+k.length;size+=46+k.length
- }
- let n=entries.length;return new Blob([...chunks,...central,le(0x4b50,0x605,0,0,n,n,size,size>>>16,pos,pos>>>16,0)],{type:'application/zip'})
-}
-$('pack').onclick=async()=>{
- if(!clip){if(pending)return msg('請先選回原錄音。');if($('file').files.length)return msg('請等候音檔載入。');use()}
- if(clip?.generated&&clip.summary!==settings?.summary)return msg('編曲已變更，請重新載入。');if(!valid())return msg('請先檢查音檔和時間。')
- let file=clip.file,ext=clip.name.match(/\.(wav|mp3|ogg|flac|m4a|webm|aac|mp4|opus|aiff)$/i)?.[0]||'.audio',files=Object.entries(subs()).map(([k,x])=>[k,enc(x)])
- $('pack').disabled=true
- try{let b=await file.arrayBuffer();save('rinan-karaoke.zip',zip([['song'+ext,new Uint8Array(b)],...files]))}catch(e){msg('檔案讀取失敗，請重新選取。')}finally{$('pack').disabled=false}
-}
 const keys=['lyrics','heard','natural','bpm','db','shift','voice','chords','service','style','change','source',...fields]
-$('keep').onclick=()=>save('rinan-session.json',JSON.stringify({version:1,fields:Object.fromEntries(keys.map(k=>[k,v(k)])),changes,records,audio:clip&&{generated:!!clip.generated,summary:clip.summary,name:clip.name,size:clip.file.size,dur:clip.dur,times:clip.times,marks:clip.marks,origin:clip.origin}},null,2))
+$('keep').onclick=()=>save('rinan-session.json',JSON.stringify({version:1,fields:Object.fromEntries(keys.map(k=>[k,v(k)])),changes,records},null,2))
 $('restore').onchange=async()=>{
  try{
  let f=$('restore').files[0];if(!f||f.size>2000000)throw Error()
  let o=JSON.parse(await f.text())
  if(o.version!==1||!keys.every(k=>typeof o.fields[k]==='string'&&o.fields[k].length<=10000)||o.fields.lyrics.length>2000||!Object.values(o.changes).every(t=>typeof t==='string'&&/^[\p{Script=Latin}\p{M} -]+$/u.test(t))||!o.records.every(a=>Array.isArray(a)&&a.length===7&&a.every(x=>typeof x==='string')))throw Error()
- if(o.audio&&(!o.audio.times.every(Number.isFinite)||o.audio.marks.length!==o.audio.times.length||typeof o.audio.name!=='string'))throw Error()
- clearClip();$('file').value='';keys.forEach(k=>$(k).value=o.fields[k]);changes=o.changes;records=o.records;list();read();pending=o.audio
- if(pending&&pending.name==='score.wav'&&pending.origin!=='平均估時'&&settings&&Math.round(settings.dur*1000)===pending.dur&&pending.times.length===units.length&&pending.generated&&(!pending.summary||pending.summary===settings.summary)){let old=pending;use();clip.times=old.times;clip.marks=old.marks;clip.origin=old.origin;drawTicks();pending=null}
- msg(pending?'請再選同一份音檔以載回時間。':'已讀取進度。')
+ keys.forEach(k=>$(k).value=o.fields[k]);changes=o.changes;records=o.records;list();read();msg('已讀取歌詞與設定。')
  }catch{msg('無法讀取，請選擇本工具匯出的 JSON。')}
 }
-let peaks=[],waveDur=0
-const canvas=$('wave'),ctx=canvas.getContext('2d')
-async function analyse(obj){
- peaks=[];waveDur=0;plot();$('waveNote').textContent='正在讀取聲音…'
- if(obj.dur>600000){$('waveNote').textContent='超過十分鐘，請以播放與秒數對時。';return}
- try{
- const ac=new OfflineAudioContext(1,1,16000),buffer=await ac.decodeAudioData(await obj.file.arrayBuffer())
- if(clip!==obj)return
- const x=buffer.getChannelData(0);waveDur=buffer.duration
- let step=Math.max(1,Math.round(buffer.sampleRate*.005))
- for(let j=0;j<x.length;j+=step){let max=0;for(let k=j;k<Math.min(x.length,j+step);k++)max=Math.max(max,Math.abs(x[k]));peaks.push(max)}
- $('waveNote').textContent='波形顯示第一聲道。點波形移動播放位置，再按「用播放位置」校正所選字。鼓聲也會出現峰值。';plot()
- }catch{if(clip===obj)$('waveNote').textContent='無法顯示波形，仍可使用秒數微調。'}
-}
-function plot(){
- let w=canvas.width,h=canvas.height;ctx.fillStyle='#153e36';ctx.fillRect(0,0,w,h)
- if(!clip||!peaks.length)return
- ctx.fillStyle='#83bd9d'
- for(let i=0;i<w;i++){let a=0;for(let j=Math.floor(i*peaks.length/w);j<Math.ceil((i+1)*peaks.length/w);j++)a=Math.max(a,peaks[j]||0)
- let z=Math.sqrt(a)*h*.43;ctx.fillRect(i,h/2-z,1,Math.max(1,z*2))}
- ctx.fillStyle='#e9c883';for(let i=0;i<clip.times.length;i++)ctx.fillRect(w*clip.times[i]/clip.dur,0,2,i===selected?h:15)
- ctx.fillStyle='#fff';ctx.fillRect(w*player.currentTime/waveDur,0,4,h)
-}
-canvas.onclick=e=>{if(!clip)return;stop=Infinity;if(loop)$('loop').click();player.currentTime=clip.dur/1000*e.offsetX/canvas.getBoundingClientRect().width;plot()}
-$('here').onclick=()=>setTime(selected,player.currentTime*1000)
-player.addEventListener('timeupdate',plot)
-
 const icons=[
 'M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4',
 'M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4v4h4V4zM14 10v4h4v-4zM6 16v4h4v-4z',
@@ -274,7 +139,7 @@ const icons=[
 function icon(i){return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'}
 all('nav button').forEach((b,i)=>b.innerHTML=icon(i)+'<span>'+names[i]+'</span>')
 all('section h2').forEach((h,i)=>h.insertAdjacentHTML('afterbegin','<small>0'+(i+1)+'</small>'))
-for(let [id,i] of [['loadBtn',6],['keep',7],['edit',8],['wav',7],['textOut',7],['pack',7],['geoOut',7],['sourceOut',7],['sendText',7]])$(id).insertAdjacentHTML('afterbegin',icon(i))
+for(let [id,i] of [['loadBtn',6],['keep',7],['edit',8],['wav',7],['textOut',7],['geoOut',7],['sourceOut',7],['sendText',7]])$(id).insertAdjacentHTML('afterbegin',icon(i))
 $('loadBtn').onclick=()=>$('restore').click()
 function numberLines(){
  $('nums').textContent=$('lyrics').value.split('\n').map((_,i)=>String(i+1).padStart(2,'0')).join('\n')
@@ -296,4 +161,168 @@ const cards=all('#links a');cards.forEach((a,i)=>{
 })
 $('lyrics').addEventListener('input',()=>{$('lyrics').title='可直接編輯'})
 
-read();openTab(tab,false)
+const cache=new Map()
+let revision=0
+const site=window.location.protocol==='about:'?new URL('.',parent.location.origin+parent.location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')+'/').href:'https://www.rinancommons.com/song/'
+function card(title,sub=''){
+ const el=document.createElement('div');el.className='answer'
+ const h=document.createElement('h3');h.textContent=title;el.append(h)
+ if(sub)lineOf(el,sub)
+ $('answers').append(el);return el
+}
+function lineOf(el,txt){const p=document.createElement('p');p.textContent=txt;el.append(p);return p}
+async function dataset(key,n){
+ if(!cache.has(key))cache.set(key,Promise.all(Array.from({length:n},async(_,i)=>{
+ const url=new URL('terms/'+key+i+'.gz',site)
+ const res=await fetch(url);if(!res.ok)throw Error()
+ const buf=new Uint8Array(await res.arrayBuffer())
+ return buf[0]===31?new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(buf))
+ })).then(x=>x.flat()).catch(e=>{cache.delete(key);throw e}))
+ return cache.get(key)
+}
+const norm=s=>plain(s).replace(/[\s\-0-9]/g,'')
+const han=s=>/\p{Script=Han}/u.test(s)
+function matchText(s,q){return han(q)?s.includes(q):norm(s).includes(norm(q))}
+function copyLine(el,txt){btn(el,'複製',async()=>{try{await navigator.clipboard.writeText(txt);msg('已複製')}catch{$('source').value=txt;$('source').select();msg('已放進筆記，可長按複製')}})}
+function searchTerms(external=false){
+ const q=v('query').normalize('NFC'),out=$('answers'),seq=++revision
+ out.replaceChildren()
+ if(!q||!norm(q)||!/^[-\p{Script=Han}\p{Script=Latin}\p{M} 0-9]+$/u.test(q))return card('請輸入漢字或臺羅')
+ const roman=norm(q)
+ const same=s=>norm(s)===roman
+ const words=Object.keys(lex),matches=han(q)?words.filter(w=>w.includes(q)):words.filter(w=>same(lex[w]))
+ matches.sort((a,b)=>a.length-b.length)
+ const primary=matches.find(w=>w===q)||matches[0]
+ const a=card('Taibun　讀音與組詞')
+ if(!matches.length){
+ const pieces=[]
+ for(let i=0;han(q)&&i<q.length;){
+ let n=Math.min(8,q.length-i);while(n&&!Object.hasOwn(lex,q.slice(i,i+n)))n--
+ if(n)pieces.push(q.slice(i,i+n))
+ i+=n||1
+ }
+ lineOf(a,pieces.length?'整句查不到，可以分開查。':'本機詞庫沒有對應詞，請看下方辭典和語料。')
+ for(const w of new Set(pieces))btn(a,w+'　'+lex[w],()=>findWord(w))
+}
+ for(const w of matches.slice(0,6))btn(a,w+'　'+[...new Set([lex[w],...(alts[w]||[])])].join(' / '),()=>findWord(w))
+ async function fill(title,key,n,fn){
+ const box=card(title),status=lineOf(box,'查詢中…')
+ try{const data=await dataset(key,n);if(seq!==revision)return;status.remove();fn(box,data);if(box.children.length===1)lineOf(box,'這份資料沒有符合的詞。')}
+ catch{status.textContent='資料未載入，請連網後再查一次。'}
+ }
+ fill('教育部辭典　詞義和例句','moe',6,(el,data)=>{
+ let result=data.filter(r=>han(q)?r[9]===q||r[10]===q:same(r[5].replace(/\(.*?\)/g,''))||same(r[7]))
+ if(!result.length&&han(q)){result=data.filter(r=>r[9].includes(q)||r[14].includes(q));if(result.length)lineOf(el,'收錄這個詞的相關條目')}
+ for(const r of result.slice(0,4)){
+ lineOf(el,r[9]+'　'+[r[5],r[6]].filter(Boolean).join(' ／ ')).className='term'
+ lineOf(el,r[14]||r[12]||'此條目未列釋義。')
+ if(r[15])lineOf(el,'地區音　'+r[15])
+ if(r[16])lineOf(el,'近義　'+r[16])
+ const more=document.createElement('details'),title=document.createElement('summary');title.textContent='原詞條 #'+r[0];more.append(title)
+ lineOf(more,r.join(' ｜ '));el.append(more)
+ }
+ })
+ fill('找台語　iTaigi 華台對照','ita',1,(el,data)=>{
+ const rows=data.filter(([h,t,m])=>han(q)?h.includes(q)||m.includes(q):same(t)).sort((a,b)=>a[0].length-b[0].length)
+ for(const [h,t,m] of rows.slice(0,6))lineOf(el,m+'　→　'+h+'　'+t)
+ })
+ fill('iCorpus　新聞裡的用法','news',4,(el,data)=>{
+ const rows=data.filter(r=>han(q)?r[1].replaceAll(' ','').includes(q):matchText(r[2],q))
+ if(rows.length)lineOf(el,'符合 '+rows.length+' 行，最多顯示 3 行。')
+ if(han(q)&&rows.length){
+ const surrounding=new Map()
+ for(const [,h] of rows){const parts=h.split(/ +/);parts.forEach((w,i)=>{
+ if(w!==q)return
+ for(const n of [i-1,i+1])if(parts[n]&&han(parts[n])){const pair=n<i?parts[n]+w:w+parts[n];surrounding.set(pair,(surrounding.get(pair)||0)+1)}
+ })}
+ const pairs=[...surrounding].sort((x,y)=>y[1]-x[1]).slice(0,5)
+ if(pairs.length)lineOf(el,'前後搭配　'+pairs.map(([w,c])=>w+'（'+c+' 次）').join('、'))
+ }
+ for(const [i,h,t] of rows.slice(0,3)){
+ lineOf(el,h).className='term';lineOf(el,t);lineOf(el,'iCorpus 第 '+i+' 行').className='small'
+ }
+ })
+ const remote=card('國教院　語料與關聯詞')
+ if(location.protocol==='about:'&&external&&$('remote').checked&&/^\p{Script=Han}{1,10}$/u.test(q)){
+ const state=lineOf(remote,'正在查詢國教院…')
+ fetch('/api/song-terms?q='+encodeURIComponent(q),{signal:AbortSignal.timeout(13000)}).then(r=>r.json()).then(data=>{
+ if(data.count==null)throw Error()
+ state.textContent='部分符合 '+data.count+' 筆'+(data.terms.length?'，關聯詞有「'+data.terms.join('」、「')+'」。':'。')
+ }).catch(()=>state.textContent='未取得國教院回覆，其他來源仍可使用。')
+ }else lineOf(remote,location.protocol==='file:'?'國教院連線查詢限官網使用。':'勾選上方選項後，輸入 1 至 10 個漢字再按查用法。')
+ const word=han(q)?q:primary
+ if(word){
+ const refs=card('歌曲裡怎麼唱')
+ let found=0
+ if(window.songLines)for(const [title,rows] of window.songLines){
+ for(const [ms,h,t] of rows.filter(r=>r[1].replaceAll('　','').includes(word)).slice(0,3)){
+ found++;lineOf(refs,h+'\n'+t);btn(refs,'▶ '+title+'　'+Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0'),e=>window.listenAt(title,ms,e.currentTarget))
+ }}
+ if(!found)lineOf(refs,window.songLines?'兩首歌都沒有這個詞。':'官網可查兩首歌的唱法。')
+ for(const [name,txt] of [['Suno','台語獨唱。唱到「'+word+'」時先保留完整字音，這一句不用和聲。'],['Lyria','試做兩個台語副歌版本。保留「'+word+'」的歌詞，第二版把這一句的伴奏減輕，讓人聲清楚。']]){
+ const el=card(name+'　試唱指令草稿',txt);copyLine(el,txt)
+ }
+ }
+}
+function findWord(q){$('query').value=q;openTab(4);searchTerms(false)}
+if(location.protocol==='file:')$('remote').parentElement.hidden=true
+$('finder').onsubmit=e=>{e.preventDefault();searchTerms(true)}
+for(const word of ['有閒','坐','泡茶','車頭','慢慢'])btn($('quickTerms'),word,()=>findWord(word))
+$('checkWord').onclick=()=>{if(sel)findWord(sel.word)}
+const songAudio=new Audio()
+function silence(){all('audio').forEach(el=>el.pause());songAudio.pause()}
+const projects=new Map()
+let active='mine',lastPlay=null,stopAt=0
+function snapshot(){return {fields:keys.map(k=>$(k).value),changes,records,tab,previous,query:$('query').value}}
+function setPlay(button,url,ms=0,end=0){
+ const toggle=lastPlay===button&&!songAudio.paused
+ silence();resetPlayer()
+ if(toggle)return
+ lastPlay=button;stopAt=end
+ songAudio.onloadedmetadata=()=>{if(ms)songAudio.currentTime=ms/1000};songAudio.src=url;button.textContent='載入中…'
+ songAudio.play().then(()=>{if(!songAudio.paused&&lastPlay===button)button.textContent='Ⅱ 暫停'}).catch(err=>{if(err.name!=='AbortError'){resetPlayer();msg('這段錄音還沒載入，請確認網路後再試。')}})
+}
+function resetPlayer(){if(lastPlay)lastPlay.textContent=lastPlay.dataset.title;lastPlay=null}
+songAudio.onended=resetPlayer
+songAudio.ontimeupdate=()=>{if(stopAt&&songAudio.currentTime*1000>=stopAt){songAudio.pause();resetPlayer()}}
+songAudio.onpause=()=>{if(songAudio.paused)resetPlayer()}
+$('music').onplay=()=>{songAudio.pause();resetPlayer()}
+$('songPlay').onclick=()=>{
+ const start=active==='mine'?46928:0
+ setPlay($('songPlay'),new URL(active==='mine'?'tea-full.mp3':active+'.wav',site).href,start,start?54800:0)
+}
+$('scorePlay').onclick=()=>{
+ if(!$('music').paused){$('music').pause();return}
+ $('demo').click()
+}
+$('music').addEventListener('play',()=>$('scorePlay').textContent='Ⅱ 暫停伴奏')
+$('music').addEventListener('pause',()=>$('scorePlay').textContent='▶ 聽伴奏')
+window.quiet=()=>{silence();resetPlayer();cache.clear()}
+window.switchSong=(id,ex,i,q)=>{
+ if(active!==id){
+  projects.set(active,snapshot())
+  const fresh=!projects.has(id),o=projects.get(id)||projects.get('blank')
+  active=id;keys.forEach((k,j)=>$(k).value=o.fields[j])
+  changes=fresh?{}:o.changes;records=fresh?[]:o.records;window.chosen=-1
+  $('query').value=o.query;$('answers').replaceChildren();revision++
+  list();read();previous=o.previous
+  if(fresh&&ex){
+   $('lyrics').value=ex.h;$('lyrics').oninput()
+   for(let el of all('.chip')){el.click();changes[sel.key]=ex.t.slice(sel.key,sel.key+sel.n).join(' ')}
+   window.chosen=-1;read()
+  }
+ }
+ const b=$('songPlay');b.textContent=b.dataset.title=active==='mine'?'▶ 聽〈有閒來坐〉副歌':'▶ 播放這句原唱'
+ openTab(i===undefined?0:+i,false)
+ if(innerWidth<=820)collapse(true)
+ requestAnimationFrame(()=>document.querySelector('nav').scrollIntoView())
+ if(q){$('query').value=q;searchTerms(false)}
+}
+window.listenAt=(title,ms,button)=>{
+ const rows=window.songLines.find(r=>r[0]===title)[1],end=rows.find(r=>r[0]===ms)[3]
+ const url=title==='走傱日南'?new URL('../motion2026/theme-song/theme.mp3',site).href:new URL('tea-full.mp3',site).href
+ button.dataset.title ||=button.textContent
+ setPlay(button,url,ms,end)
+}
+
+read();openTab(tab,false);projects.set('blank',snapshot())

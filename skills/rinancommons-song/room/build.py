@@ -6,4 +6,4 @@ app=(d/'app.js').read_text().replace('DICT',words).replace('START','0')
 page=(d/'page').read_text().replace('/*APP*/',app)
 with zipfile.ZipFile(d/'RinanCommons-studio.zip','w',8) as z:
  z.writestr('index.html',page)
- for path in [d/'README.md',d/'LICENSE.md',*sorted(d.glob('*/SKILL.md'))]:z.write(path,path.relative_to(d))
+ for path in [d/'README.md',d/'LICENSE.md',*sorted(f for f in d.glob('*/SKILL.md') if f.parent.name!='karaoke')]:z.write(path,path.relative_to(d))
