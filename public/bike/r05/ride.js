@@ -1,4 +1,5 @@
 import {cockpit,atmosphere,asphalt} from './lens.js'
+import {layers} from './nlsc.js'
 import * as T from './three.webgpu.min.js'
 import {pair} from './team.js'
 const $=id=>document.getElementById(id),V=T.Vector3,clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
@@ -82,7 +83,7 @@ async function init(){
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(tri)
   let m=color===0x626f70?asphalt():mat(color);m.side=T.DoubleSide;mesh(g,m)
  }
- ribbon(-8,-5,.09,0x949669);ribbon(5,8,.09,0x949669);ribbon(-5,5,.10,0x626f70);ribbon(-.09,.09,.15,0xffcf6d,2,true)
+ ribbon(-8,-5,.09,0x949669);ribbon(5,8,.09,0x949669);ribbon(-5,5,.10,0x626f70);for(let offset of [-.125,.125])ribbon(offset-.055,offset+.055,.13,0xffc456)
  for(let s of [-4.55,4.55])ribbon(s-.08,s+.08,.15,0xfff8da)
  let seed=571
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -144,6 +145,8 @@ async function init(){
  for(let [g,c,items] of batches.values()){
   const inst=new T.InstancedMesh(g,mat(c),items.length);items.forEach((m,i)=>inst.setMatrixAt(i,m));world.add(inst)
  }
+ const stream=layers(world,height,()=>{cut=true},false)
+ let footprints
  fetch('buildings.json').then(r=>r.json()).then(houses=>{
   const v=[]
   for(let [,ring,holes] of houses){
@@ -155,7 +158,7 @@ async function init(){
    }
   }
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3))
-  mesh(g,new T.MeshBasicMaterial({color:0xaf805f,side:T.DoubleSide}));cut=true
+  footprints=mesh(g,new T.MeshBasicMaterial({color:0xaf805f,side:T.DoubleSide}));cut=true
  }).catch(()=>{})
  const shade=mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x132e2c,transparent:true,opacity:.34,side:T.DoubleSide}))
  shade.geometry.rotateX(-Math.PI/2);shade.scale.set(.44,1,1.09)
@@ -297,14 +300,17 @@ async function init(){
   }
   pose(rider,meters,.95);shade.position.copy(rider.position);shade.position.y+=.021;shade.rotation.copy(rider.rotation);rider.visible=mode!==1;spin(meters)
   priorPeer=team();friend.visible=priorPeer!==null;if(friend.visible)pose(friend,priorPeer,-1.1)
-  let eye=p.clone().addScaledVector(side,.95),target=eye.clone()
-  eye.addScaledVector(f,[-6.5,.15,-72][mode]);eye.y+=[3.15,1.63,98][mode]
-  target.addScaledVector(look,[8,16,12][mode]);target.y+=mode===2?0:1.18+grade*10
+  let eye=p.clone().addScaledVector(side,mode===1?1.72:.95),target=eye.clone()
+  eye.addScaledVector(f,[-6.5,.15,-72][mode]);eye.y+=[3.15,1.52,98][mode]
+  target.addScaledVector(look,[8,16,12][mode]);target.y+=mode===2?0:(mode===1?.32:1.18)+grade*10
   if(mode===2)eye.y=Math.max(eye.y,height(eye.x,eye.z)+45)
   let blend=cut?1:1-Math.exp(-dt*(mode===2?6:16))
-  cam.position.lerp(eye,blend);focus.lerp(target,blend);if(mode!==2&&cam.position.distanceTo(p)>9){cam.position.copy(eye);focus.copy(target)}cam.fov=mode===1?(mobile?75:68):59;cam.updateProjectionMatrix();cam.lookAt(focus)
-  hands(mode===1,meters,speed,f.x*look.z-f.z*look.x,dt,!run)
+  cam.position.lerp(eye,blend);focus.lerp(target,blend);if(mode!==2&&cam.position.distanceTo(p)>9){cam.position.copy(eye);focus.copy(target)}cam.fov=mode===1?(innerWidth<innerHeight?79:62):59;cam.updateProjectionMatrix();cam.lookAt(focus)
+  hands(mode===1,meters,speed,f.x*look.z-f.z*look.x,dt,!run,grade,p.y)
   document.body.classList.toggle('pov',mode===1)
+  const official=stream(p,mode===2)
+  if(footprints)footprints.visible=!official.built
+  $('credit').hidden=!official.text;$('credit').textContent=official.text
   skyDome(cam.position,sun.intensity>1)
   if(now-last>100||cut||!run){
    let i=stops.findLastIndex(s=>s[1]<=meters+1),j=ix(meters),t=land[cell(p.x,p.z)]

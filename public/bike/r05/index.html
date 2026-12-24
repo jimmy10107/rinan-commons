@@ -19,7 +19,7 @@ body.pov #story{padding:9px 14px;border-radius:14px;background:#10332eda}
 body.pov #caption{display:none}body.pov #place{font-size:16px}body.pov #stats{font-size:13px;margin:0}
 #drawer{max-width:540px}#vlist{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
 #vlist button{border-radius:11px;text-align:left;padding:12px;background:#fffef2}#vlist button small{display:block;color:#4a6460}#vlist .chosen{background:#dbf1a4}
-#drawer label{justify-content:flex-start;gap:10px}#drawer input{height:20px;width:20px}
+#station3{margin:6px 0}#panel label:has(#official5),#drawer label{justify-content:flex-start;gap:10px}#official5,#drawer input{height:20px;width:20px}
 #source{margin:8px 0 0;line-height:1.6}#source a{display:inline-block}
 #credit{position:absolute;right:16px;bottom:119px;background:#122f2be6;color:white;border-radius:6px;padding:2px 6px;font-size:11px;pointer-events:none}
 #flight{position:absolute;top:211px;right:15px;display:grid;gap:6px}#flight button{border-radius:12px;min-width:44px}
@@ -30,15 +30,30 @@ body.pov #credit{top:189px;left:15px;bottom:auto;right:auto;font-size:10px;backg
 @media(max-height:530px){body.pov #credit{top:158px}}
 @media(max-width:700px){body.pov #credit{top:172px}}
 #vlist button:focus-visible{outline:3px solid #ff8048}
-</style>
+
+#instruments{display:none;pointer-events:none;position:absolute;inset:0;color:white;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #132b31}
+body.pov #instruments{display:block}body.pov #mini,body.pov #stats,body.pov #profile{display:none}
+body.pov #story{top:69px;max-width:calc(100% - 32px);background:#122c2cc9;padding:7px 14px;border-radius:13px}
+body.pov #place{display:inline;font-size:15px;margin-left:7px}
+body.pov #credit{top:114px;left:14px;right:auto;bottom:auto;font-size:10px}
+#dial,#sideData{position:absolute;bottom:clamp(145px,26vh,245px)}
+#sideData{left:max(17px,env(safe-area-inset-left));display:grid;gap:5px}
+#sideData span{font-size:12px;color:#fff}#sideData b{font-size:22px;line-height:1}
+#dial{right:max(17px,env(safe-area-inset-right));width:96px;aspect-ratio:1;display:grid;place-content:center;text-align:center;background:#082a314f;border-radius:50%}
+#dial:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 225deg,#9ff1d9 0deg,var(--sweep,#3fe1fd) var(--angle,0deg),#ffffff54 var(--angle,0deg) 270deg,transparent 270deg);mask:radial-gradient(transparent 61%,#000 62%)}
+#dial b{font-size:33px;line-height:1.2}#dial span{font-size:11px;letter-spacing:1px}
+body.pov footer{background:#0d2828da;backdrop-filter:blur(9px)}
+@media(max-width:700px){#dial{width:78px}#dial b{font-size:28px}#sideData b{font-size:18px}#sideData,#dial{bottom:max(190px,29vh)}}
+@media(max-height:540px){body.pov #story{top:61px}body.pov #credit{top:102px}#sideData,#dial{bottom:96px}#sideData{gap:2px}#dial{width:72px}#sideData b{font-size:17px}#dial b{font-size:24px}body.pov footer{flex-wrap:nowrap}body.pov #track{min-width:94px}body.pov #progress small{display:none}}
+#credit{max-width:calc(100vw - 32px)}dialog>.row:first-child{position:sticky;top:-20px;z-index:2;background:#102f2c;padding:8px 0}dialog small{line-height:1.65}</style>
 <div id="view"></div><div hidden id="rain"></div>
-<header><button id="exit">← 返回</button><div class="row"><button id="nine">九里漫遊</button><button id="map">地圖定位</button><button id="menu">旅程設定</button></div></header>
+<div id="instruments"><div id="sideData"><span>坡度</span><b id="roadGrade"></b><span>海拔約</span><b id="roadAlt"></b></div><div id="dial"><b id="roadSpeed"></b><span>KM/H</span></div></div><header><button id="exit">← 返回</button><div class="row"><button id="nine">九里漫遊</button><button id="map">地圖定位</button><button id="menu">旅程設定</button></div></header>
 <div id="story"><small id="region">R05　／　西麓慢騎</small><h1 id="place">日南車站</h1><div id="caption">沿西麓騎到火炎山遊樂區入口。</div><div id="stats"></div></div>
 <canvas id="mini" width="216" height="224" aria-label="路線位置，北方朝上"></canvas>
 <div id="loading" role="status">正在鋪設路面與地景…</div>
 <footer><button id="play" disabled>出發</button><div id="track"><div class="row" id="progress"><b id="distance">0 / 9.98 km</b><small>模擬・未試騎・非導航</small></div><canvas id="profile" width="700" height="42"></canvas><input type="range" id="seek" aria-label="路線進度（公尺）" value="0" min="0" max="9984"></div><select id="rate" aria-label="時間倍率"><option>1×</option><option selected>4×</option><option>12×</option><option>30×</option></select><button id="camera">跟騎</button><button id="stamp">護照 0/5</button></footer>
 <dialog id="panel"><div class="row" style="justify-content:space-between"><h2>西麓慢騎</h2><button id="done" class="lime">回到旅程</button></div><small id="backend"></small>
-<section id="settings"><label>平路時速 km/h <select id="speed"><option>12</option><option selected>20</option><option>28</option></select></label>
+<label><input type="checkbox" id="official5">國土測繪中心 · 三維建物</label><small>直接向<a href="https://3dmaps.nlsc.gov.tw/nlsc/entrance" target="_blank" rel="noopener">內政部國土測繪中心</a>讀取鄰近圖幅，會傳送檢視區域。建物索引約 13 MB，另計模型流量。模型保留原高差，地面貼合為估算，非現況實測。僅供線上瀏覽。</small><section id="settings"><label>平路時速 km/h <select id="speed"><option>12</option><option selected>20</option><option>28</option></select></label>
 <label>時間 <select id="hour"><option value="8">清晨</option><option value="13" selected>午後</option><option value="17">黃昏</option><option value="21">夜騎</option><option value="0">臺灣當地時間</option></select></label>
 <label>天候 <select id="weather"><option>晴朗</option><option>陰霧</option><option>下雨</option></select></label>
 <label>風向與風速 <select id="wind"><option value="0">無風</option><option value="4">北風 4 m/s</option><option value="-4">南風 4 m/s</option></select></label>
@@ -55,11 +70,11 @@ body.pov #credit{top:189px;left:15px;bottom:auto;right:auto;font-size:10px;backg
 <dialog id="drawer"><div class="row" style="justify-content:space-between"><h2>日南九里</h2><button id="close9">關閉</button></div>
 <p>選里進入 3D 空拍，拖動畫面平移，按「車把」切到第一人稱。每里有一段沿道路中心線產生的視覺導覽。</p>
 <div id="vlist"></div><p id="count9"></p>
-<label><input id="volume" type="checkbox">以統一 6 公尺示意建物高度（非實測）</label>
+<button id="station3" class="lime">看日南站周邊三維建物</button><label><input id="building" type="checkbox">國土測繪中心 · 三維建物</label><label><input id="road2nd" type="checkbox">三維道路 · 空拍近景</label><small>直接向<a href="https://3dmaps.nlsc.gov.tw/nlsc/entrance" target="_blank" rel="noopener">內政部國土測繪中心</a>讀取鄰近圖幅，會傳送檢視區域。建物索引約 13 MB，另計模型流量。模型保留原高差，地面貼合為估算，非現況實測。僅供線上瀏覽。</small><label><input id="volume" type="checkbox">以統一 6 公尺示意建物高度（非實測）</label>
 <label><input id="photo" type="checkbox">線上正射影像（向國土測繪中心送出圖幅位置）</label>
 <label><input id="lines" type="checkbox" checked>空拍顯示里界與導覽線</label>
 <button id="go5" class="lime">回西麓慢騎</button>
-<details><summary>圖資、精度與使用限制</summary><small id="source">日南九里範圍約 37.87 km²。Rinan GeoLab 整理內政部村里界、國土測繪中心鐵路、水利署河道與<a href="https://data.gov.tw/dataset/177459" target="_blank">臺中市道路中心線</a>，政府資料開放授權條款第 1 版。路寬採來源值，橋梁高度與標線為示意。高程採 Mapzen Terrain，地形取樣約 32 m。© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium，重取樣，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>。建物僅收錄有輪廓的區塊，未測量外牆、樓層或樹高。© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>，來源 <a href="https://huggingface.co/datasets/zhu-xlab/GBA.ODbLPolygon" target="_blank">GlobalBuildingAtlas ODbLPolygon</a>，<a href="buildings.json" download>裁切與座標轉換資料 ODbL 1.0</a>。不含私人門牌。圖資年代不同，導覽不代表道路可通行。</small></details></dialog>
+<details><summary>圖資、精度與使用限制</summary><small id="source">日南九里範圍約 37.87 km²。Rinan GeoLab 整理內政部村里界、國土測繪中心鐵路、水利署河道與<a href="https://data.gov.tw/dataset/177459" target="_blank">臺中市道路中心線</a>，政府資料開放授權條款第 1 版。路寬採來源值，橋梁高度與標線為示意。高程採 Mapzen Terrain，地形取樣約 32 m。© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium，重取樣，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>。離線建物僅收錄有輪廓的區塊，未測量外牆、樓層或樹高。© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>，來源 <a href="https://huggingface.co/datasets/zhu-xlab/GBA.ODbLPolygon" target="_blank">GlobalBuildingAtlas ODbLPolygon</a>，<a href="buildings.json" download>裁切與座標轉換資料 ODbL 1.0</a>。不含私人門牌。圖資年代不同，導覽不代表道路可通行。</small></details></dialog>
 <script>
 for(let id of ['exit','map'])document.getElementById(id).onclick=()=>parent===window?location.assign('/bike/'):parent.postMessage({ride:id,m:window.meters||0},location.origin)
 document.getElementById('nine').onclick=()=>location.replace('/bike/r05/?nine=1')

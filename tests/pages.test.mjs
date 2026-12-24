@@ -599,3 +599,18 @@ test('nine-village terrain and independent building footprint layer retain GIS c
   assert.ok(Math.abs(db.vill.reduce((s,v)=>s+v.area,0)-37.873252)<.00001);
   for(const js of ['nine.js','lens.js'])assert.ok(read(js).length>1000);
 });
+test('NLSC local frame keeps a synthetic station landmark and its 12 m roof aligned',async()=>{
+  const base=path.join(root,'bike/r05');
+  for(const f of ['district-worker.js','tiles.js','nlsc.js'])assert.ok(statSync(path.join(base,f)).size>0);
+  const T=await import(path.join(base,'three.webgpu.min.js'));
+  const {align}=await import(path.join(base,'nlsc.js'));
+  const scene=new T.Group();
+  const p=new T.Vector3(-2963665.44,2616503.92,-5000600.32);
+  const up=p.clone().normalize().multiplyScalar(12);
+  const g=new T.BufferGeometry().setFromPoints([new T.Vector3(),up]);
+  const mesh=new T.Mesh(g);mesh.position.copy(p);scene.add(mesh);
+  assert.ok(align(scene,()=>71,false));
+  const foot=mesh.localToWorld(new T.Vector3()),roof=mesh.localToWorld(up);
+  assert.ok(Math.abs(foot.x+47.69)<.1&&Math.abs(foot.z-11.11)<.1);
+  assert.ok(Math.abs(foot.y-70.75)<.1&&Math.abs(roof.y-foot.y-12)<.01);
+});

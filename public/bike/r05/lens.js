@@ -8,38 +8,55 @@ export function cockpit(scene,camera){
  function part(g,m,x=0,y=0,z=0){let a=new T.Mesh(g,m);bars.add(a);a.position.set(x,y,z);return a}
  function soft(m,x,y,z,w,h,d){let a=part(new T.SphereGeometry(1,16,12),m,x,y,z);a.scale.set(w,h,d);return a}
  function tube(coords,r,m){return part(new T.TubeGeometry(new T.CatmullRomCurve3(coords.map(v=>new T.Vector3(...v))),18,r,9,false),m)}
- tube([[-.33,0,0],[0,-.02,.01],[.33,0,0]],.022,black)
- tube([[0,-.02,0],[0,-.1,.045],[0,-.29,.07]],.035,black)
+ const tire=new T.Group();bars.add(tire)
+ const wheel=new T.Mesh(new T.TorusGeometry(.34,.017,10,52),black)
+ tire.add(wheel);wheel.rotation.y=Math.PI/2
  for(let s of [-1,1]){
-  tube([[s*.31,0,0],[s*.39,.015,-.04],[s*.40,.015,-.12],[s*.40,-.10,-.08],[s*.39,-.15,.035]],.027,black)
-  tube([[s*.36,0,-.08],[s*.22,-.14,-.06],[s*.03,-.14,0]],.005,black)
-  tube([[s*.4,.02,-.115],[s*.415,-.06,-.15],[s*.412,-.13,-.127]],.012,black)
-  soft(black,s*.39,.042,-.102,.033,.068,.047)
-  const arm=tube([[s*.62,-.26,.18],[s*.48,-.075,.038],[s*.405,.025,-.045]],.052,skin)
-  soft(glove,s*.408,.027,-.048,.064,.056,.085).rotation.z=s*.25
-  soft(black,s*.358,.039,-.023,.032,.029,.057).rotation.z=s*.5
-  tube([[s*.45,-.039,.018],[s*.473,.0,.016]],.054,glove)
-  tube([[s*.451,.04,-.032],[s*.407,.075,-.044],[s*.376,.062,-.065]],.007,accent)
-  for(let k=0;k<3;k++)soft(skin,s*(.382+k*.021),-.016,-.112,.012,.023,.022)
- }
- part(new T.BoxGeometry(.085,.115,.04),black,0,.019,-.015)
- let canvas=document.createElement('canvas');canvas.width=128;canvas.height=160
- let ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
- part(new T.PlaneGeometry(.072,.098),new T.MeshBasicMaterial({map:tex}),0,.019,.006)
- let last=-1,roll=0
- return (on,d=0,v=0,bend=0,dt=.05,still=false)=>{
-  bars.visible=on;if(!on)return
-  let h=Math.tan(camera.fov*Math.PI/360)*.68,w=h*camera.aspect
-  const ratio=Math.min(1.24,w*1.77),compact=innerHeight<535
-  const bottom=(document.querySelector('footer').getBoundingClientRect().top/innerHeight*2-1)
-  const sway=still||matchMedia('(prefers-reduced-motion: reduce)').matches?0:1
-  roll+=(T.MathUtils.clamp(bend,-.09,.09)*sway-roll)*(1-Math.exp(-dt*7))
-  bars.scale.setScalar(ratio)
-  bars.position.set(.009*sway*Math.sin(d*.77),-bottom*h+.096*ratio+.003*sway*Math.cos(d*1.54),-.68)
-  bars.rotation.z=-roll*.53;camera.rotateZ(roll)
-  if(last!==Math.round(v)){
-   last=Math.round(v);ctx.fillStyle='#dceaca';ctx.fillRect(0,0,128,160);ctx.fillStyle='#142925';ctx.font='bold 65px sans-serif';ctx.textAlign='center';ctx.fillText(last,64,86);ctx.font='24px sans-serif';ctx.fillText('km/h',64,123);tex.needsUpdate=true
+  const group=new T.Group();bars.add(group)
+  const before=bars.children.length
+  tube([[s*.14,-.17,.05],[s*.28,-.12,.025],[s*.368,-.07,-.02],[s*.374,.013,-.053]],.021,black)
+  tube([[s*.36,-.04,-.02],[s*.315,-.077,-.025],[s*.16,-.19,-.02]],.004,black)
+  // Drop-bar hoods, levers and curled fingers.
+  tube([[s*.373,-.055,-.05],[s*.374,.025,-.064],[s*.374,.075,-.092]],.034,black)
+  soft(black,s*.375,.073,-.091,.037,.037,.042)
+  tube([[s*.365,.042,-.104],[s*.353,.012,-.138],[s*.339,-.073,-.122]],.010,black)
+  tube([[s*.57,-.19,.2],[s*.455,-.063,.084],[s*.403,.015,-.004]],.051,skin)
+  soft(glove,s*.408,.024,-.02,.054,.052,.075).rotation.z=s*.35
+  soft(black,s*.369,.008,-.009,.036,.037,.051)
+  tube([[s*.448,-.028,.056],[s*.433,-.01,.042]],.054,glove)
+  tube([[s*.444,.041,-.015],[s*.414,.069,-.021],[s*.392,.067,-.041]],.005,accent)
+  for(let k=0;k<4;k++){
+   let x=s*(.348+k*.016),y=-.005-k*.012
+   tube([[x+s*.013,y,-.036],[x,y-.005,-.052],[x,y-.016,-.067]],.010,skin)
+   soft(glove,x+s*.016,y+.006,-.036,.015,.015,.018)
   }
+  for(let o of bars.children.slice(before))group.add(o)
+ }
+ const dial=document.getElementById('dial'),speed=document.getElementById('roadSpeed')
+ const grade=document.getElementById('roadGrade'),alt=document.getElementById('roadAlt')
+ let roll=0,steer=0,limit=0
+ return (on,d=0,v=0,bend=0,dt=.05,still=false,slope=0,elevation=0)=>{
+  bars.visible=on;if(!on)return
+  const h=Math.tan(camera.fov*Math.PI/360)*.64,w=h*camera.aspect
+  const ratio=Math.min(w*2.53,1.9)
+  if(!limit||limit!==innerHeight){limit=innerHeight}
+  const lower=document.querySelector('footer').getBoundingClientRect().top/innerHeight*2-1
+  const sway=still||matchMedia('(prefers-reduced-motion: reduce)').matches?0:1
+  const phase=d*1.06
+  const target=T.MathUtils.clamp(bend*.78,-.112,.112)
+  roll+=(target*sway-roll)*(1-Math.exp(-dt*5.5))
+  steer+=(T.MathUtils.clamp(bend,-.2,.2)-steer)*(1-Math.exp(-dt*9))
+  bars.position.set(.006*sway*Math.sin(phase),-lower*h+.019*ratio+.002*sway*Math.cos(phase*2),-.64)
+  for(let [i,g] of bars.children.entries())if(i){
+   const s=i===1?-1:1
+   g.scale.setScalar(ratio);g.position.x=s*(w*.918-.375*ratio)
+   g.position.y=.003*sway*Math.sin(phase)*s
+  }
+  tire.position.set(0,-.32+.014*h,-.013);tire.scale.set(.98,1,1);tire.rotation.y=steer*.38
+  bars.rotation.z=-roll*.44;bars.rotation.y=steer*.19;camera.rotateZ(roll)
+  const values=[[speed,v.toFixed(0)],[grade,(slope>0?'+':'')+(100*slope).toFixed(1)+'%'],[alt,Math.round(elevation)+' m']]
+  for(const [node,label] of values)if(node.textContent!==label)node.textContent=label
+  dial.style.setProperty('--angle',Math.min(270,Math.max(0,v*4.5))+'deg')
  }
 }
 export function atmosphere(scene){

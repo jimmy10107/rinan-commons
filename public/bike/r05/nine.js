@@ -1,3 +1,4 @@
+import {layers} from './nlsc.js'
 import * as T from './three.webgpu.min.js'
 import {cockpit,atmosphere,asphalt} from './lens.js'
 const $=id=>document.getElementById(id),V=T.Vector3,{clamp,lerp}=T.MathUtils
@@ -71,7 +72,7 @@ export async function start(){
  for(let [,p,h] of houses){polygon(foot,p,h,.24);polygon(roof,p,h,6,walls)}
  triangles(water,0x559aa5);const base=triangles(foot,0xa96b4b),volume=[triangles(walls,0xf2dbb9),triangles(roof,0xb65e43)]
  function buildings(){base.visible=!$('volume').checked;volume.forEach(o=>o.visible=!base.visible);dirty=true}
- let dirty=true;buildings();$('volume').onchange=buildings
+ let dirty=true;const stream=layers(world,height,()=>{dirty=true},true);buildings();$('volume').onchange=buildings
  // Only grow illustrative trees in cells classified as forest.
  let treeSites=[]
  for(let i=0;i<cover.length;i+=2)if(cover[i]===1){
@@ -145,7 +146,9 @@ export async function start(){
      band(sides,prev(s*prevW),prev(s*(prevW+1.7),-1.3),cross(s*w),cross(s*(w+1.7),-1.3))
      band(rim,prev(s*(prevW-.21),.023),prev(s*(prevW-.12),.023),cross(s*(w-.21),.023),cross(s*(w-.12),.023))
     }
-    if(w>=2.9&&i%5<2)band(paint,prev(-.069,.024),prev(.069,.024),cross(-.069,.024),cross(.069,.024))
+    if(w>=3.45){
+     for(const s of [-.12,.12])band(paint,prev(s-.055,.024),prev(s+.055,.024),cross(s-.055,.024),cross(s+.055,.024))
+    }else if(w>=2.9&&i%5<2)band(paint,prev(-.069,.024),prev(.069,.024),cross(-.069,.024),cross(.069,.024))
    }
    if(i%22===0)poles.push(cross(-w-.36,-.32))
    for(let s of [-1,1]){
@@ -177,7 +180,7 @@ export async function start(){
   mark=strips([[12,0,route]],0xff7634,1)
   mark.material.dispose();mark.material=new T.MeshBasicMaterial({color:0xff702d,side:T.DoubleSide,depthTest:false});mark.renderOrder=7
   $('seek').max=total;$('seek').step='any';$('seek').value=0
-  $('count9').textContent=v.name+'　'+v.area.toFixed(2)+' km² · '+v.count+' 段道路 · '+houses.filter(h=>h[0]===v.name).length+' 個建物輪廓。全區共 449 個輪廓，並未涵蓋所有建物。'
+  $('count9').textContent=v.name+'　'+v.area.toFixed(2)+' km² · '+v.count+' 段道路 · '+houses.filter(h=>h[0]===v.name).length+' 個內建輪廓。九里共 449 個，開啟線上圖層可查看畫面中心附近的模型。'
   Array.from($('vlist').children).forEach((b,j)=>b.classList.toggle('chosen',i===j))
   $('camera').textContent='車把';drawer.close();dirty=true;plot(at(0));$('place').textContent=v.name;$('distance').textContent='0.00 / '+(total/1000).toFixed(2)+' km'
  }
@@ -208,7 +211,12 @@ export async function start(){
  $('flight').hidden=false;$('profile').hidden=true;$('credit').hidden=false
  $('lines').onchange=$('photo').onchange=()=>{dirty=true;photoKey='refresh'}
  $('center').onclick=reset
- function zoomBy(a){zoom=clamp(zoom*a,.65,32);dirty=true}
+ $('station3').onclick=()=>{
+  select(0);focus.set(0,0,0);zoom=clamp(span/260,1,52)
+  if(!$('building').checked)$('building').click()
+  dirty=true
+ }
+ function zoomBy(a){zoom=clamp(zoom*a,.65,52);dirty=true}
  $('closer').onclick=()=>zoomBy(1.65);$('far').onclick=()=>zoomBy(1/1.65)
  canvas.onwheel=e=>{if(!view){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.001))}}
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
@@ -241,10 +249,10 @@ export async function start(){
   imagery(aerial?focus:p,aerial?(span/zoom>2000?14:span/zoom>680?16:17):17)
   bounds.visible=mark.visible=aerial&&$('lines').checked;routeMarker.visible=aerial
   $('flight').hidden=!aerial;document.body.classList.toggle('pov',!aerial)
-  camera.fov=aerial?54:small?76:69;camera.near=aerial?3:.065;camera.updateProjectionMatrix()
+  camera.fov=aerial?54:innerWidth<innerHeight?79:62;camera.near=aerial?3:.065;camera.updateProjectionMatrix()
   if(aerial){
    let h=Math.min(span/zoom,15600)
-   camera.position.set(focus.x,height(focus.x,focus.z)+h,focus.z+h*.28)
+   camera.position.set(focus.x,height(focus.x,focus.z)+h,focus.z+h*(h<700&&($('building').checked||$('road2nd').checked)?.72:.28))
    camera.lookAt(focus.x,height(focus.x,focus.z),focus.z)
    world.fog.near=15000;world.fog.far=28000
    routeMarker.position.copy(p);routeMarker.scale.setScalar(h*.012)
@@ -254,19 +262,25 @@ export async function start(){
    if(!run||heading.lengthSq()<.1||heading.dot(bearing)<-.6)heading.copy(bearing)
    else heading.lerp(bearing,1-Math.exp(-dt*8)).normalize()
    let target=p.clone().addScaledVector(heading.clone().applyAxisAngle(new V(0,1,0),angle),13)
-   target.y=height(target.x,target.z)+.94
-   let eye=p.clone();eye.y+=view===1?2.13:2.24
+   target.y=height(target.x,target.z)+(view===1?.75:.94)
+   const lane=heading.clone().cross(new V(0,1,0)).multiplyScalar(view===1?Math.min(1.45,route[dist.findLastIndex(d=>d<=progress)][3]*.22):0)
+   target.add(lane)
+   let eye=p.clone().add(lane);eye.y+=view===1?2.06:2.24
    if(view===2&&run)eye.y+=.025*Math.sin(progress*7)
    camera.position.copy(eye);camera.lookAt(target)
   }
-  sky(camera.position,!aerial);hands(view===1,progress,speed,bend*.4,dt,!run)
+  sky(camera.position,!aerial);hands(view===1,progress,speed,bend*.4,dt,!run,(at(progress+18).y-at(progress-18).y)/Math.min(36,18+progress,18+total-progress),p.y)
+  const official=stream(aerial?focus:p,aerial)
+  base.visible=!official.built&&!$('volume').checked
+  volume.forEach(o=>o.visible=!official.built&&$('volume').checked)
+  $('volume').disabled=official.built
   if(dirty||now-lastUi>110){
    const v=vill[selected],j=Math.max(0,dist.findLastIndex(t=>t<=progress))
    $('region').textContent='日南九里　/　'+(aerial?'空拍':view===1?'第一人稱':'步行')
    $('place').textContent=v.name+(aerial?'':' · '+(route[j][2]||'未具名路段'))
    $('caption').textContent='拖曳平移 · ＋ 放大 · 按車把進入騎乘'
    $('stats').textContent=aerial?v.area.toFixed(2)+' km²　'+v.count+' 段道路':speed+' km/h　海拔約 '+Math.round(p.y)+' m'
-   $('credit').textContent=($('photo').checked?(bad?'影像缺漏 · ':Array.from(photos.values()).some(o=>!o.mesh)?'載入中 · ':'')+'國土測繪中心 · ':'')+($('volume').checked?'6 m 示意':'輪廓不全')+' · © OSM'
+   $('credit').textContent=($('photo').checked?(bad?'影像缺漏 · ':Array.from(photos.values()).some(o=>!o.mesh)?'載入中 · ':'')+'國土測繪中心 · ':'')+official.text+(official.built?'':($('volume').checked?' 6 m 示意':' 離線輪廓')+' · © OSM')
    $('distance').textContent=(progress/1000).toFixed(2)+' / '+(total/1000).toFixed(2)+' km'
    $('seek').value=progress;$('camera').textContent=aerial?'車把':'空拍';plot(p);lastUi=now
   }
