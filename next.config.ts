@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import "./scripts/bike/build.cjs";
+
 const isGitHubPages = process.env.GITHUB_PAGES === "true";
 
 const nextConfig: NextConfig = {
@@ -15,6 +17,17 @@ const nextConfig: NextConfig = {
         // LINE's LIFF endpoint is /library/. Keep that URL untouched until
         // liff.init() finishes; retain the site's usual redirects elsewhere.
         skipTrailingSlashRedirect: true,
+        async headers() {
+          return [{source:"/bike/v41/:part*",headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]}];
+        },
+        async rewrites() {
+          return [
+            {source:"/bike/classic.html",destination:"/bike",permanent:false},
+            {source:"/bike",destination:"/bike/index.html"},
+            {source:"/bike/:ride([a-z0-9-]+)",destination:"/bike/:ride/index.html"},
+            {source:"/bike/:ride([a-z0-9-]+)/:stage(ready|done)",destination:"/bike/:ride/:stage/index.html"},
+          ];
+        },
         async redirects() {
           return [
             {

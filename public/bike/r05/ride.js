@@ -213,7 +213,7 @@ async function init(){
  for(let id of ['stamp','menu'])$(id).onclick=()=>{stop();passport();$('passport').hidden=id!=='stamp';$('settings').hidden=id==='stamp';$('panel').showModal();$('panel').scrollTop=0}
  $('done').onclick=()=>$('panel').close()
  $('export').onclick=()=>{
-  const xml='<?xml version="1.0"?><gpx version="1.1" creator="Rinan Commons" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>R05 候選去程 非導航</name><trkseg>'+points.map(([x,y,h])=>'<trkpt lat="'+y+'" lon="'+x+'"><ele>'+h+'</ele></trkpt>').join('')+'</trkseg></trk></gpx>'
+  const xml='<?xml version="1.0"?><gpx version="1.1" creator="Rinan Commons" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>R05 火炎山西麓去程 非導航</name><trkseg>'+points.map(([x,y,h])=>'<trkpt lat="'+y+'" lon="'+x+'"><ele>'+h+'</ele></trkpt>').join('')+'</trkseg></trk></gpx>'
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([xml],{type:'application/gpx+xml'}));a.download='R05-west.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }
  function quizData(){return [
@@ -292,15 +292,15 @@ async function init(){
    let i=1;while(i<replay.length-1&&replay[i][0]<=time)i++
    let [a,x]=replay[i-1],[b,y]=replay[i];meters=lerp(x,y,clamp((time-a)/(b-a||1),0,1));speed=(y-x)*3.6/(b-a||1);if(time>=replay.at(-1)[0])stop()
   }else if(run){meters=Math.min(end,meters+speed/3.6*dt*parseInt($('rate').value));if(meters>=end)stop()}
-  window.meters=meters
+  window.meters=meters;document.getElementById('originPhoto').hidden=meters>65
   let p=smooth(meters),f=heading(meters,9),side=f.clone().cross(up),look=heading(meters,14)
   function pose(o,d,lane){
    let v=heading(d,5);o.position.copy(smooth(d)).addScaledVector(v.clone().cross(up),lane);o.position.y+=.16
    o.rotation.set(Math.atan2(at(d+3).y-at(d-3).y,6),Math.atan2(-v.x,-v.z),0,'YXZ')
   }
-  pose(rider,meters,.95);shade.position.copy(rider.position);shade.position.y+=.021;shade.rotation.copy(rider.rotation);rider.visible=mode!==1;spin(meters)
-  priorPeer=team();friend.visible=priorPeer!==null;if(friend.visible)pose(friend,priorPeer,-1.1)
-  let eye=p.clone().addScaledVector(side,mode===1?1.72:.95),target=eye.clone()
+  pose(rider,meters,3.22);shade.position.copy(rider.position);shade.position.y+=.021;shade.rotation.copy(rider.rotation);rider.visible=mode!==1;spin(meters)
+  priorPeer=team();friend.visible=priorPeer!==null;if(friend.visible)pose(friend,priorPeer,1.7)
+  let eye=p.clone().addScaledVector(side,mode===1?3.22:3.22),target=eye.clone()
   eye.addScaledVector(f,[-6.5,.15,-72][mode]);eye.y+=[3.15,1.52,98][mode]
   target.addScaledVector(look,[8,16,12][mode]);target.y+=mode===2?0:(mode===1?.32:1.18)+grade*10
   if(mode===2)eye.y=Math.max(eye.y,height(eye.x,eye.z)+45)
