@@ -604,6 +604,15 @@ test('both cycling regions export every route, ride stage and matching track', (
   assert.deepEqual(actual.sort(),expected.sort());
 });
 
+test('unfinished village tour stays off the map and old links return to Explore', () => {
+  const explore = readFileSync(path.join(root,'explore/index.html'),'utf8');
+  const ride = readFileSync(path.join(root,'bike/r05/index.html'),'utf8');
+  assert.doesNotMatch(explore + ride, /九里地景漫遊|九里漫遊|nine=1|id="nine"/);
+  assert.ok(explore.includes('/rinan-commons/visit/'));
+  assert.ok(ride.includes("has('nine'))location.replace('/rinan-commons/explore/')"));
+  assert.ok(!readFileSync(path.join(root,'bike/r05/ride.js'),'utf8').includes('nine.js'));
+});
+
 test('R05 exports the GPU scene, route corridor and self-hosted map assets', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
   assert.ok(read('index.html').includes('/rinan-commons/bike/r05/'));

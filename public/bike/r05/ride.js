@@ -326,5 +326,4 @@ async function init(){
  draw(performance.now());$('loading').hidden=true;$('play').disabled=false
  renderer.setAnimationLoop(t=>{try{draw(t)}catch(e){renderer.setAnimationLoop(null);fail(e)}})
 }
-if(new URLSearchParams(location.search).has('nine'))import('./nine.js').then(m=>m.start()).catch(fail)
-else init().catch(fail)
+if(!new URLSearchParams(location.search).has('nine')) init().catch(fail)
