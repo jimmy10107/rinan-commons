@@ -6,7 +6,7 @@ const root = path.resolve('out/bike')
 const prefix = '/rinan-commons'
 const scripts = new Set([
   'rider.js', 'city.js', 'city-map.js', 'lab.js', 'places.js', 'ready.js',
-  'r05/nine.js', 'tools/app.js'
+  'r05/nine.js', 'tools/app.js', 'team/ride.js'
 ])
 for (const name of [...fs.readdirSync(root, { recursive: true }), '../cycling/index.html']) {
   if (!name.endsWith('.html') && !scripts.has(name)) continue

@@ -148,14 +148,14 @@ test('passport preview stays private while the production passport is indexable 
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
   const lessons = JSON.parse(readFileSync(new URL('../app/brand-guide/films.json', import.meta.url), 'utf8'));
-  assert.equal(htmlFiles.length, 25 + lessons.length + 5 + 114 * 3);
+  assert.equal(htmlFiles.length, 25 + lessons.length + 6 + 114 * 3);
   for (const { id } of lessons) assert.ok(htmlFiles.includes(path.join(root, 'brand-guide/lesson', id, 'index.html')));
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);
     assert.match(html, /id="content"/);
     // 預覽頁不被搜尋引擎收錄，其餘公開頁維持可收錄
-    if (file === path.join(root,'bike/lab/index.html') || file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || /\/booking\/(?:admin|review)\//.test(file.split(path.sep).join('/'))) assert.match(html, /name="robots" content="noindex, nofollow"/);
+    if (['lab','team'].some(name => file === path.join(root,'bike',name,'index.html')) || file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || /\/booking\/(?:admin|review)\//.test(file.split(path.sep).join('/'))) assert.match(html, /name="robots" content="noindex, nofollow"/);
     else assert.match(html, /name="robots" content="index, follow"/);
     assert.doesNotMatch(html, /從一粒米出發/);
     assert.doesNotMatch(html, /中山路二段\s*1\s*號對面/, file);
@@ -586,7 +586,7 @@ test('both cycling regions export every route, ride stage and matching track', (
   assert.equal(routes.filter(r=>r.local).length,10);
   assert.equal(routes.filter(r=>!r.local).length,104);
   assert.equal(new Set(routes.map(r=>r.slug)).size,114);
-  const expected = ['index.html','taichung/index.html','lab/index.html','mine/index.html','invite/index.html'];
+  const expected = ['index.html','taichung/index.html','lab/index.html','mine/index.html','invite/index.html','team/index.html'];
   for (const {slug,id,name,local} of routes) {
     const {q} = JSON.parse(read('paths/'+slug+'.json'));
     assert.deepEqual(q.slice(0,2), [id,name]);
@@ -598,7 +598,7 @@ test('both cycling regions export every route, ride stage and matching track', (
       const html = read(file);
       assert.ok(html.includes('href="https://www.rinancommons.com/bike/'+slug+stage+'"'),file);
       assert.ok(html.includes(local?'class="state-local"':'class="state-city"'),file);
-      assert.ok(html.includes('src="/rinan-commons/bike/rider.js"'),file);
+      assert.match(html, /src="\/rinan-commons\/bike\/rider\.js(?:\?v=[\w.-]+)?"/,file);
     }
   }
   const actual = htmlFiles.filter(f=>f.startsWith(dir+path.sep)).map(f=>path.relative(dir,f).split(path.sep).join('/'));
@@ -612,6 +612,14 @@ test('unfinished village tour stays off the map and old links return to Explore'
   assert.ok(explore.includes('/rinan-commons/visit/'));
   assert.ok(ride.includes("has('nine'))location.replace('/rinan-commons/explore/')"));
   assert.ok(!readFileSync(path.join(root,'bike/r05/ride.js'),'utf8').includes('nine.js'));
+});
+
+test('team room loads catalog and route data within the Pages deployment', () => {
+  const room = readFileSync(path.join(root,'bike/team/ride.js'),'utf8');
+  for (const file of ['catalog.json','paths/']) assert.ok(room.includes('/rinan-commons/bike/'+file));
+  for (const name of ['index.html','taichung/index.html']) {
+    assert.ok(readFileSync(path.join(root,'bike',name),'utf8').includes('href="/rinan-commons/bike/team"'));
+  }
 });
 
 test('Rinan home offers direct access to the Mt. Huoyan simulation before the filters', () => {
