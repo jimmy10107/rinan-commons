@@ -34,10 +34,10 @@ async function start(){
  resize();window.addEventListener('resize',resize)
  if(opts.has('buildings'))$('official5').click()
  const frames=[],backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2'
- let changed=0,ui=0
+ let changed=0,ui=0,settle=0,calls=0,faces=0
  function stats(){
   const fps=frames.length?1000*frames.length/frames.reduce((a,b)=>a+b):0
-  $('numbers').textContent=backend+' · '+canvas.width+' × '+canvas.height+' · '+(fps?fps.toFixed(1)+' FPS':'待騎乘')+' · '+renderer.info.render.drawCalls+' 次繪製 · '+renderer.info.render.triangles+' 面 · 圖幅 '+(Number($('numbers').dataset.modelBytes||0)/1e6).toFixed(2)+' MB'
+  $('numbers').textContent=backend+' · '+canvas.width+' × '+canvas.height+' · '+(fps?fps.toFixed(1)+' FPS':'待騎乘')+' · '+calls+' 次繪製 · '+faces+' 面 · 圖幅 '+(Number($('numbers').dataset.modelBytes||0)/1e6).toFixed(2)+' MB'
   return fps
  }
  function stop(){run=false;v=0;$('play').textContent=d>=500?'再騎':'出發';sound.update(0,false);dirty=true}
@@ -61,7 +61,11 @@ async function start(){
  let hour=0,weather=0,clipKey='',lightKey=''
  function draw(now){
   const elapsed=now-last,dt=clamp(elapsed/1000,0,.125);last=now
-  if(document.hidden||(!dirty&&!run))return
+  if(document.hidden)return
+  if(!dirty&&!run){
+   if(settle>0){renderer.render(scene,cam);settle--}
+   return
+  }
   if(run&&elapsed>0){
    frames.push(elapsed);if(frames.length>120)frames.shift()
    if(!$('quality').selectedIndex&&frames.length>=6&&now-changed>1800){
@@ -122,6 +126,8 @@ async function start(){
    ui=now
   }
   dirty=false;renderer.render(scene,cam)
+  calls=renderer.info.render.drawCalls;faces=renderer.info.render.triangles
+  settle=run?0:2
  }
  $('alert').hidden=true;$('play').disabled=false
  renderer.setAnimationLoop(t=>{try{draw(t)}catch(e){renderer.setAnimationLoop(null);fail(e)}})

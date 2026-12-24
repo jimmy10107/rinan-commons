@@ -6,6 +6,7 @@ const root=site+'/r05/pilot/'
 const data=JSON.parse(readFileSync(root+'field.json'))
 test('navigation and source attribution',()=>{
  const home=readFileSync(site+'/index.html','utf8')
+ assert.ok(readFileSync(root+'index.html','utf8').includes('<base href="/bike/r05/pilot/">'))
  for(const id of ['#r05','#station500','#nine','pilot/?buildings=1'])assert.ok(home.includes(id))
  for(const file of ['index.html','world.js','pilot.js','stream.js','motion.js','detail.js'])assert.ok(existsSync(root+file))
  assert.equal(JSON.parse(readFileSync(root+'sources.json')).coordinates.epsg,3826)
