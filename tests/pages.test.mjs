@@ -165,7 +165,7 @@ test('all public and preview routes export headings, main content and indexable 
     assert.equal((html.match(/<h1[\s>]/g)||[]).length, 1, file);
     assert.match(html, /id="content"/);
     // 預覽頁不被搜尋引擎收錄，其餘公開頁維持可收錄
-    if (['lab','team'].some(name => file === path.join(root,'bike',name,'index.html')) || file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || /\/booking\/(?:admin|review)\//.test(file.split(path.sep).join('/'))) assert.match(html, /name="robots" content="noindex, nofollow"/);
+    if (['lab','team','invite','mine'].some(name => file === path.join(root,'bike',name,'index.html')) || /\/bike\/[^/]+\/(?:ready|done)\/index\.html$/.test(file.split(path.sep).join('/')) || file.includes(`${path.sep}market-preview${path.sep}`) || file.endsWith('/quiz/souvenir.html') || /\/booking\/(?:admin|review)\//.test(file.split(path.sep).join('/'))) assert.match(html, /name="robots" content="noindex, nofollow"/);
     else assert.match(html, /name="robots" content="index, follow"/);
     assert.doesNotMatch(html, /從一粒米出發/);
     assert.doesNotMatch(html, /中山路二段\s*1\s*號對面/, file);
@@ -215,7 +215,8 @@ test('approved homepage and about review stays linked and keeps planned services
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
   const about = readFileSync(path.join(root, 'about/index.html'), 'utf8');
   const visit = readFileSync(path.join(root, 'visit/index.html'), 'utf8');
-  assert.match(home, /車站旁，一個可以停下來休息的地方。/);
+  assert.match(home, /臺中大甲日南車站旁的地方文化據點/);
+  assert.match(home, /href="\/rinan-commons\/about\/#practical"/);
   assert.match(home, /href="\/rinan-commons\/about\/#place"/);
   assert.match(home, /href="\/rinan-commons\/explore\/"/);
   assert.match(home, /class="btn primary map-explore-cta"[^>]*href="\/rinan-commons\/explore\/"[^>]*><span>開啟完整九里地圖<\/span>/);
