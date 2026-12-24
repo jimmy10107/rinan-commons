@@ -1,6 +1,7 @@
 function syncURL(){
  if(current.user||current.synthetic||!/^\d+$/.test(current[0]))return
  const key='tc-'+current[0]
+ $('joinRide').href='/bike/team?route='+key
  $('backRoute').href='/bike/'+key+(current[6].length>1?'?part='+(idx+1):'')
  try{localStorage.setItem('bikeLastCity',JSON.stringify(key));localStorage.setItem('bikeLast',JSON.stringify(key))}catch{}
  history.replaceState(null,'','/bike/tools?route='+key+'&view='+tab+'&part='+(idx+1))
