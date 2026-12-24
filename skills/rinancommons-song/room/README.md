@@ -1,6 +1,6 @@
 # RinanCommons song ｜ 台語歌製作練習室
 
-[聽兩首歌](https://www.rinancommons.com/song/) · [開啟練習室](https://www.rinancommons.com/song/#practice) · [下載練習室 ZIP](https://www.rinancommons.com/song/RinanCommons-studio.zip)
+[聽兩首歌](https://www.rinancommons.com/song/) · [開啟練習室](https://www.rinancommons.com/song/#practice) · [下載練習室 ZIP](https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip)
 
 我是高雜訊工作室創辦人邱大澤，也是日南稻站的共同發起人。寫〈有閒來坐〉時，我反覆聽「咱沓沓坐」，聽起來還是像「到到」。最後我選了「咱慢慢坐」。
 
