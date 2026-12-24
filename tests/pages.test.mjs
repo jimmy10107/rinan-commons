@@ -46,7 +46,7 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
   assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song'));
   assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip'));
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), '206958d5749579c81a2ab5da73b0eca01ba74ad21ad0dda34136810fb76a6e1f');
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), '5012503e8ebec54f57f4cc81388bb1f1004a1b829f5fe59819ca5a8a56a3b84b');
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
   const audioFile = path.join(root, 'song/tea-full.mp3');
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');
@@ -70,7 +70,12 @@ test('the theme song production story exports with its authorized artwork, both 
   }
   assert.ok(books.sit[12][2].startsWith('這杯茶'));
   assert.equal(books.sit.filter(r=>r[2].includes('咱慢慢坐')).length,2);
+  assert.equal((html.match(/data-take="/g)||[]).length,4);
+  assert.ok(html.includes('日南稻站的共同發起人'));
+  assert.ok(html.includes('id="github"') && html.includes('id="quickStudio"'));
   const samples = {
+    'tea2.mp3': 'cc29803b2ac2f327040ae2f922a76e1ac766f92b680a4adce8f9e324a1900f07',
+    'tea1.mp3': 'b0d9eb0d9a20f6e0b081dabc33765a230aeeebbd672eb908b621c2f23c986f47',
     't.mp3': '68db1bdc3024c9db121caa8518e567abd98addd134bf72cdd245791ef4aba3ca',
     'r.mp3': 'e9f44ab7ebfaecd9f87e6f3448364e243e98ab849561e18a1a71d4199d53728d',
     'tea.mp3': '8f08cf76f465c844bfce07f147436f5415988fa73701dcb35c883bd6e1ca0153',
