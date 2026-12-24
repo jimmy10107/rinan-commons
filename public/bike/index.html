@@ -171,13 +171,18 @@ unpack5('core',2).then(js=>{document.querySelector('main').hidden=false;let node
  function launch(nine=false){
   pause()
   const f=document.createElement('iframe')
-  f.src='/bike/r05/'+(nine===true?'?nine=1':'');f.title='火炎山西麓模擬騎乘';modal.replaceChildren(f);modal.showModal()
+  f.src='/bike/r05/'+(nine==='pilot'?'pilot/?buildings=1':nine===true?'?nine=1':'');f.title='火炎山西麓模擬騎乘';modal.replaceChildren(f);modal.showModal()
  }
  btn.onclick=()=>launch()
  const nine=document.createElement('button')
  nine.id='explore9';nine.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#e3eed8;color:#143d35;border:0;border-radius:14px;padding:13px 16px;margin-bottom:12px;font-size:15px'
  nine.innerHTML='<b>日南九里 · 地景漫遊</b><span>空拍與第一人稱 ↗</span>'
  nine.onclick=()=>launch(true);btn.after(nine)
+ const pilot=document.createElement('button')
+ pilot.id='pilot500'
+ pilot.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e2f49c;border:0;border-radius:14px;margin:0 0 10px;width:100%;padding:12px 16px;color:#163a32;text-align:left;font:600 15px/1.45 system-ui'
+ pilot.innerHTML='<span>日南站前 500 公尺 · 試騎版<br><small style="font-weight:400">載入國土測繪中心圖幅與示意立面</small></span><b>出發 ↗</b>'
+ pilot.onclick=()=>launch('pilot');btn.after(pilot)
  modal.onclose=()=>modal.replaceChildren()
  window.addEventListener('message',e=>{
   if(!modal.open||e.origin!==location.origin||e.source!==modal.firstChild?.contentWindow)return
@@ -187,7 +192,7 @@ unpack5('core',2).then(js=>{document.querySelector('main').hidden=false;let node
    $('earth').scrollIntoView({block:'center'})
   }
  })
- if(['#r05','#nine'].includes(location.hash)){const check=setInterval(()=>{if(!document.querySelector('#wait5')){clearInterval(check);launch(location.hash==='#nine')}},200);setTimeout(()=>clearInterval(check),60000)}
+ if(['#r05','#nine','#station500'].includes(location.hash)){const check=setInterval(()=>{if(!document.querySelector('#wait5')){clearInterval(check);launch(location.hash==='#station500'?'pilot':location.hash==='#nine')}},200);setTimeout(()=>clearInterval(check),60000)}
 })()
 </script>
 </html>

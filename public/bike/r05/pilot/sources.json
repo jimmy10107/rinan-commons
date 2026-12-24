@@ -1,0 +1,10 @@
+{
+ "scope":"R05 日南車站前 500 公尺試作。不可用於導航或工程量測。",
+ "coordinates":{"epsg":3826,"origin":[214908.79,2696940.605],"axes":["東向公尺","南向公尺","TWVD2001 高程公尺"],"source":"WGS84 → TWD97 TM2 zone 121 via PROJ。GLB 以測區中心局部切平面近似，逐幅校正地面，未做現地控制點檢核。"},
+ "route":{"source":"Rinan Geolab、臺中市道路中心線 https://data.gov.tw/dataset/177459","basis":"R05 起點至首段道路起點約 21 m 為銜接線。中山路二段 8 段中心線平滑後每公尺內插，保留終點前視延伸。資料中的路寬包含全路幅。","replace_with":"實際騎乘軌跡、量測路緣與路口影像。"},
+ "grid":{"source":"https://data.gov.tw/dataset/138563","basis":"內政部 2020 年版 20 m DTM，20 m 方格 81 × 81，分米整數。中央 95214046 分幅原始測量日期 2013-10-25。此格距無法表達路緣及路拱。","license":"政府資料開放授權條款第 1 版"},
+ "trees":{"source":["https://registry.opendata.aws/dataforgood-fb-forests/","https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_51RTH_20261130_0_L2A"],"basis":"Meta/WRI 高度圖 132123211 的 7 × 7 像素局部極大值，至少 3 m。以單期 Sentinel-2 紅光、近紅外光正規化差值 > 0.21 篩選，中心線 7 m 內排除，4 m 網格抽稀。列為候選點，畫面只取鄰近區域。","license":"CHM CC BY 4.0. Meta and World Resources Institute (WRI), 2024. Source imagery © 2016 Maxar. Accessed 2026-12-24. Contains modified Copernicus Sentinel data (2026).","replace_with":"多期去雲 NDVI 與現場樹種、樹冠調查。"},
+ "building":{"source":"https://3dtiles.nlsc.gov.tw/building/tiles3d/1/tileset.json","basis":"僅於使用者開啟後讀取 4 個官方 GLB 連結。無材質立面的窗戶與鐵捲門是即時示意，未重發模型。圖幅連結若變更，需重新檢查官方索引。","replace_with":"獲授權的現場立面影像與實測控制點。"},
+ "rail":{"source":"Rinan Geolab 國土測繪中心海線鐵路中心線","basis":"站區鄰近線段。車次、車型和時間為模擬。"},
+ "visual":{"source":"https://travel.taichung.gov.tw/zh-tw/Attractions/Intro/336","basis":"木造站房、山牆、圓窗為造型參考。站房尺寸、行人、動物、人車流量、時段光線、天候、路面標記與電桿位置為示意。上傳影片僅供構圖和運動參考。"}
+}
