@@ -168,12 +168,16 @@ unpack5('core',2).then(js=>{document.querySelector('main').hidden=false;let node
  const modal=document.querySelector('#r05dialog'),btn=document.createElement('button')
  btn.id='r05enter';btn.innerHTML='<div><span>R05　／　9.98 km　候選線</span><br>日南車站 → 火炎山西麓</div><strong>沉浸騎乘 ↗</strong>'
  document.querySelector('nav').after(btn)
- function launch(){
+ function launch(nine=false){
   pause()
   const f=document.createElement('iframe')
-  f.src='/bike/r05/';f.title='火炎山西麓模擬騎乘';modal.replaceChildren(f);modal.showModal()
+  f.src='/bike/r05/'+(nine===true?'?nine=1':'');f.title='火炎山西麓模擬騎乘';modal.replaceChildren(f);modal.showModal()
  }
- btn.onclick=launch
+ btn.onclick=()=>launch()
+ const nine=document.createElement('button')
+ nine.id='explore9';nine.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#e3eed8;color:#143d35;border:0;border-radius:14px;padding:13px 16px;margin-bottom:12px;font-size:15px'
+ nine.innerHTML='<b>日南九里 · 地景漫遊</b><span>空拍與第一人稱 ↗</span>'
+ nine.onclick=()=>launch(true);btn.after(nine)
  modal.onclose=()=>modal.replaceChildren()
  window.addEventListener('message',e=>{
   if(!modal.open||e.origin!==location.origin||e.source!==modal.firstChild?.contentWindow)return
@@ -183,7 +187,7 @@ unpack5('core',2).then(js=>{document.querySelector('main').hidden=false;let node
    $('earth').scrollIntoView({block:'center'})
   }
  })
- if(location.hash==='#r05'){const check=setInterval(()=>{if(!document.querySelector('#wait5')){clearInterval(check);launch()}},200);setTimeout(()=>clearInterval(check),60000)}
+ if(['#r05','#nine'].includes(location.hash)){const check=setInterval(()=>{if(!document.querySelector('#wait5')){clearInterval(check);launch(location.hash==='#nine')}},200);setTimeout(()=>clearInterval(check),60000)}
 })()
 </script>
 </html>

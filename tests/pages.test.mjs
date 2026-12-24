@@ -577,3 +577,25 @@ test('mobile cycling ride cockpit shares map, narration and controls without dup
   assert.match(js, /dock\.append\(story,player\)/);
   assert.match(js, /Math\.exp\(-dt\/\.18\)/);
 });
+
+test('nine-village terrain and independent building footprint layer retain GIS coverage',()=>{
+  const read=n=>readFileSync(path.join(root,'bike/r05',n));
+  const db=JSON.parse(gunzipSync(read('villages.bin')));
+  assert.equal(db.vill.length,9);
+  assert.equal(db.roads.length,3293);
+  assert.equal(db.rail.length,13);
+  assert.equal(db.river.length,85);
+  assert.equal(gunzipSync(read('relief.bin')).length,385*385*2+1024*1024);
+  const houses=JSON.parse(read('buildings.json'));
+  assert.equal(houses.length,449);
+  for(const v of db.vill){
+    assert.ok(houses.some(r=>r[0]===v.name),v.name);
+    assert.ok(v.route.length>=2 && v.ring.length>3);
+    for(const [x,y,name] of v.route){
+      assert.ok(Number.isFinite(x) && Number.isFinite(y));
+      assert.doesNotMatch(name || '', /高速|快速|匝道|交流道/);
+    }
+  }
+  assert.ok(Math.abs(db.vill.reduce((s,v)=>s+v.area,0)-37.873252)<.00001);
+  for(const js of ['nine.js','lens.js'])assert.ok(read(js).length>1000);
+});

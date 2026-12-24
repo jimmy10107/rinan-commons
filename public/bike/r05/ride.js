@@ -1,3 +1,4 @@
+import {cockpit,atmosphere,asphalt} from './lens.js'
 import * as T from './three.webgpu.min.js'
 import {pair} from './team.js'
 const $=id=>document.getElementById(id),V=T.Vector3,clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
@@ -37,6 +38,7 @@ async function init(){
  renderer=new T.WebGPURenderer({antialias:!mobile,forceWebGL:location.search.includes('gl=1')})
  await renderer.init()
  $('view').append(renderer.domElement)
+ const hands=cockpit(world,cam),skyDome=atmosphere(world)
  const gpu=renderer.backend.isWebGPUBackend
  $('backend').textContent=(gpu?'WebGPU':'WebGL2')+'　·　Three.js　／　日南 → 火炎山西麓'
  let density=Math.min(devicePixelRatio,mobile?1.25:1.6)
@@ -78,7 +80,7 @@ async function init(){
    if(j&&(!dash||j%5===1)){let k=2*j;tri.push(k-2,k-1,k,k,k-1,k+1)}
   }
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(tri)
-  let m=mat(color);m.side=T.DoubleSide;mesh(g,m)
+  let m=color===0x626f70?asphalt():mat(color);m.side=T.DoubleSide;mesh(g,m)
  }
  ribbon(-8,-5,.09,0x949669);ribbon(5,8,.09,0x949669);ribbon(-5,5,.10,0x626f70);ribbon(-.09,.09,.15,0xffcf6d,2,true)
  for(let s of [-4.55,4.55])ribbon(s-.08,s+.08,.15,0xfff8da)
@@ -90,18 +92,14 @@ async function init(){
   if(!batches.has(kind))batches.set(kind,[g,col,[]])
   let obj=new T.Object3D();obj.position.set(x,y,z);obj.scale.set(a,b,c);obj.rotation.y=yaw;obj.updateMatrix();batches.get(kind)[2].push(obj.matrix)
  }
+ // Only mapped features are shown. Do not extrapolate buildings beyond Rinan.
  const near=new Set()
  for(let d=0;d<end;d+=2){let p=at(d);near.add(Math.round(p.x/10)+','+Math.round(p.z/10))}
  const blocked=(x,z)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(near.has((Math.round(x/10)+i)+','+(Math.round(z/10)+j)))return true;return false}
  for(let d=0;d<end;d+=mobile?9:6){
   let p=at(d),s=dir(d).cross(up),r=(rand()<.5?-1:1)*(18+rand()**2*175),x=p.x+s.x*r,z=p.z+s.z*r,b=land[cell(x,z)],h=height(x,z)
   if(blocked(x,z)||b===8)continue
-  if(b===5||(!b&&rand()<.08)){
-   let size=5+rand()*7
-   put('walls',box,0xf1dfba,x,h+size/2-3,z,10,size+6,9)
-   put('roof',new T.ConeGeometry(1,1,4),0xb65c42,x,h+size+1.5,z,8,3,8,.785)
-   for(let f of [-1,1])put('glass',box,0x36565a,x,h+size-2,z+4.52*f,7,1.4,.08)
-  }else if(b===1||rand()<(b===4?.12:.64)){
+  if(b===1||b===3&&rand()<.15){
    let a=2+rand()*3
    put('wood',rod,0x79553b,x,h+1,z,.34,10,.34)
    put('crown',ball,0x327653,x,h+5,z,a,a*1.25,a)
@@ -125,23 +123,13 @@ async function init(){
   board.position.copy(p);board.position.y+=3.3;board.lookAt(board.position.clone().sub(f).addScaledVector(right,-.3))
   put('pylon',rod,0x435851,p.x,p.y-1,p.z,.095,7,.095)
  }
- // Brick kiln and rush-weaving stop markers, schematic scale only.
- for(const [i,d] of bends.entries()){
-  const f=dir(d-12,4),p=at(d).addScaledVector(f,21)
-  const y=height(p.x,p.z)
-  put('hall',box,0xb36043,p.x,y+1,p.z,20,9,12)
-  for(let k=-1;k<=1;k++){
-   put('gable',new T.ConeGeometry(1,1,4),0x394c4c,p.x+k*6.6,y+7,p.z,6,3,9,.785)
-   if(i)put('kiln',new T.CylinderGeometry(.7,1.4,1,10),0x9e4b36,p.x+k*4,y+7,p.z-4,1,14+k*3,1)
-  }
- }
  // Gateposts, shelter belts, and hedges follow the local road normal.
  for(let d=6;d<end;d+=13){
   const a=smooth(d),side=dir(d).cross(up)
   let p=a.clone().addScaledVector(side,(rand()<.5?-1:1)*(9+rand()*4))
   if(near.has(Math.round(p.x/10)+","+Math.round(p.z/10)))continue
   let c=land[cell(p.x,p.z)],h=Math.min(p.y,height(p.x,p.z))
-  if(c===8||c===6)continue
+  if(c!==1&&c!==4&&c!==3)continue
   if(c===4&&rand()<.68){
    put('bush',ball,0x828e37,p.x,h+.2,p.z,1.6,.85,1.4);continue
   }
@@ -156,6 +144,19 @@ async function init(){
  for(let [g,c,items] of batches.values()){
   const inst=new T.InstancedMesh(g,mat(c),items.length);items.forEach((m,i)=>inst.setMatrixAt(i,m));world.add(inst)
  }
+ fetch('buildings.json').then(r=>r.json()).then(houses=>{
+  const v=[]
+  for(let [,ring,holes] of houses){
+   if(!ring.every(([x,z])=>x>-2450&&x<7400&&z>-7450&&z<2450))continue
+   const profile=r=>r.slice(0,-1).map(([x,z])=>new T.Vector2(x,z))
+   const a=profile(ring),b=holes.map(profile),points=[a,...b].flat()
+   for(let t of T.ShapeUtils.triangulateShape(a,b))for(let i of t){
+    let {x,y:z}=points[i];v.push(x,height(x,z)+.19,z)
+   }
+  }
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3))
+  mesh(g,new T.MeshBasicMaterial({color:0xaf805f,side:T.DoubleSide}));cut=true
+ }).catch(()=>{})
  const shade=mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x132e2c,transparent:true,opacity:.34,side:T.DoubleSide}))
  shade.geometry.rotateX(-Math.PI/2);shade.scale.set(.44,1,1.09)
  const rider=new T.Group();world.add(rider)
@@ -297,11 +298,14 @@ async function init(){
   pose(rider,meters,.95);shade.position.copy(rider.position);shade.position.y+=.021;shade.rotation.copy(rider.rotation);rider.visible=mode!==1;spin(meters)
   priorPeer=team();friend.visible=priorPeer!==null;if(friend.visible)pose(friend,priorPeer,-1.1)
   let eye=p.clone().addScaledVector(side,.95),target=eye.clone()
-  eye.addScaledVector(f,[-6.5,.15,-72][mode]);eye.y+=[3.15,1.83,98][mode]
+  eye.addScaledVector(f,[-6.5,.15,-72][mode]);eye.y+=[3.15,1.63,98][mode]
   target.addScaledVector(look,[8,16,12][mode]);target.y+=mode===2?0:1.18+grade*10
   if(mode===2)eye.y=Math.max(eye.y,height(eye.x,eye.z)+45)
   let blend=cut?1:1-Math.exp(-dt*(mode===2?6:16))
-  cam.position.lerp(eye,blend);focus.lerp(target,blend);if(mode!==2&&cam.position.distanceTo(p)>9){cam.position.copy(eye);focus.copy(target)}cam.lookAt(focus)
+  cam.position.lerp(eye,blend);focus.lerp(target,blend);if(mode!==2&&cam.position.distanceTo(p)>9){cam.position.copy(eye);focus.copy(target)}cam.fov=mode===1?(mobile?75:68):59;cam.updateProjectionMatrix();cam.lookAt(focus)
+  hands(mode===1,meters,speed,f.x*look.z-f.z*look.x,dt,!run)
+  document.body.classList.toggle('pov',mode===1)
+  skyDome(cam.position,sun.intensity>1)
   if(now-last>100||cut||!run){
    let i=stops.findLastIndex(s=>s[1]<=meters+1),j=ix(meters),t=land[cell(p.x,p.z)]
    $('region').textContent='R05 · '+(names[j]||'九里範圍外')+(t?' · '+labels[t]:' · 示意')
@@ -316,4 +320,5 @@ async function init(){
  draw(performance.now());$('loading').hidden=true;$('play').disabled=false
  renderer.setAnimationLoop(t=>{try{draw(t)}catch(e){renderer.setAnimationLoop(null);fail(e)}})
 }
-init().catch(fail)
+if(new URLSearchParams(location.search).has('nine'))import('./nine.js').then(m=>m.start()).catch(fail)
+else init().catch(fail)
