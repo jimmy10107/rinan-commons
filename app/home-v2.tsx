@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { publicFacts } from './public-facts';
 import { sitePath } from './site-path';
 import { setupHomeExperience } from './home-v2-effects';
 import './home-v2.css';
@@ -18,7 +19,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
   <div className="hero-copy">
    <p className="eyebrow">臺中・海線・日南 <span>RINAN COMMONS</span></p>
    <h1 id="hero-title">在往返之間，<br /><em>認識日南。</em></h1>
-   <p className="hero-deck">車站旁，一個可以停下來休息的地方。</p>
+   <p className="hero-deck">{publicFacts.description}</p>
    <div className="hero-actions"><a href={sitePath("/about/")} className="btn primary">走進日南稻站</a><a href="#home-exhibition" className="text-link">看《往・返》策展</a></div>
    <div className="opening"><div className="opening-head"><span id="open-dot" className="status-dot"></span><strong id="open-label">固定開放｜週一、週三</strong></div><p>週一、週三 14:00–22:00・其他時段採預約制</p><a href="#visit" className="text-link small" data-rinan-control="home-quick-visit">查詢到訪資訊</a><small>開放狀態依固定時段推估，臨時異動以公告為準。</small></div>
   </div>
@@ -72,7 +73,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
    <div className="map-details"><div className="map-details-head"><h3 id="map-selection-title">日南九里</h3><p id="map-selection-count">選擇里別或類別，瀏覽據點。</p></div><div className="map-filters" role="group" aria-label="據點類別"><button type="button" data-category="" aria-pressed="true">全部</button><button type="button" data-category="place" aria-pressed="false">據點</button><button type="button" data-category="food" aria-pressed="false">美食</button><button type="button" data-category="select" aria-pressed="false">選物</button></div><div className="selected-place" id="selected-place" aria-live="polite"></div><ul className="place-list" id="place-list"></ul></div>
   </div>
  </section>
- <section className="about wrapper" aria-labelledby="about-title"><div className="about-text"><p className="eyebrow">一個地方的入口</p><h2 id="about-title">下了火車，<br />還有好多日南。</h2></div><div className="about-copy"><p>木造車站、田野與聚落，海邊的風、工業區裡的日常，還有廟口延續的信仰。每天為生活走傱的人，讓熟悉的日南，也有你還沒遇見的樣子。</p><p>這裡原本是關著的舊軍營，現在，我們把門慢慢打開，讓地方故事、展覽與交流走進來。</p><a href={sitePath("/about/#place")} className="text-link">空間的故事與願景</a></div></section>
+ <section className="about wrapper" aria-labelledby="about-title"><div className="about-text"><p className="eyebrow">一個地方的入口</p><h2 id="about-title">下了火車，<br />還有好多日南。</h2></div><div className="about-copy"><p>木造車站、田野與聚落，海邊的風、工業區裡的日常，還有廟口延續的信仰。每天為生活走傱的人，讓熟悉的日南，也有你還沒遇見的樣子。</p><p>{publicFacts.audience}</p><p>{publicFacts.area}</p><p>想借書、找活動空間或安排走讀？<a href={sitePath("/about/#practical")}>查看服務、聯絡與費用說明</a>，也可以直接寫信到 <a href={"mailto:"+publicFacts.email}>{publicFacts.email}</a>。</p><a href={sitePath("/about/#place")} className="text-link">空間的故事與願景</a></div></section>
  <section id="stories" className="stories wrapper" aria-labelledby="stories-title">
   <div className="section-heading"><h2 id="stories-title">慢慢讀日南</h2><a className="text-link" href={sitePath("/stories/")}>前往地方筆記</a></div>
   <div className="home-journal-grid">{stories}</div>

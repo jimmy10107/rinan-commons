@@ -5,7 +5,7 @@ import { PreferencesMount } from './preferences-mount';
 export const metadata: Metadata = {
   title: '版權聲明 Copyright Notice｜日南稻站',
   description: '日南稻站 Rinan Commons 網站內容、合作單位素材與引用授權說明。',
-  alternates: { canonical: 'https://www.rinancommons.com/copyright/' },
+  alternates: { canonical: 'https://www.rinancommons.com/copyright' },
 };
 
 export default function CopyrightPage() {

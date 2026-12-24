@@ -74,8 +74,10 @@ function page(key,title,info){
  const desc=key==='taichung'?'從地圖找臺中 104 條自行車路線，依地區、里程與可用時間挑選，查沿途設施和風雨，或自己規劃走法。':info?info.note+'　'+(info.meters/1000).toFixed(1)+' 公里。':'從日南出發，挑一條騎得完的路。看地圖、查風雨、約朋友。'
  const url='https://www.rinancommons.com/bike'+(key?'/'+key:'')
  const img=info?'/bike/thumb/'+info.slug+'.png':'/images/commons-exterior-1200.webp'
- const meta='<title>'+esc(title)+'</title><meta name="description" content="'+esc(desc)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:image" content="https://www.rinancommons.com'+img+'"><link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'">'+(key==='lab'?'<meta name="robots" content="noindex, nofollow">':'<meta name="robots" content="index, follow">')
- write(key?key+'/index.html':'index.html',shell.replace('<!--heading-->',esc(title.split('｜')[0])).replace('<!--meta-->',meta).replace('<!--area-->',city?'state-city':'state-local'))
+ const indexable=!['invite','mine','lab'].includes(key)&&!key.endsWith('/ready')&&!key.endsWith('/done')
+ const schema={'@context':'https://schema.org','@type':'WebPage',name:title,description:desc,url,inLanguage:'zh-Hant-TW',isPartOf:{'@type':'WebSite','@id':'https://www.rinancommons.com/#website',name:'日南稻站 Rinan Commons',url:'https://www.rinancommons.com/'}}
+ const meta='<title>'+esc(title)+'</title><meta name="description" content="'+esc(desc)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:image" content="https://www.rinancommons.com'+img+'"><link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'">'+(!indexable?'<meta name="robots" content="noindex, nofollow">':'<meta name="robots" content="index, follow">')+(indexable?'<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>':'')
+ write(key?key+'/index.html':'index.html',shell.replace('<!--heading-->',esc(title.split('｜')[0])).replace('<!--meta-->',meta).replace('<!--summary-->',esc(desc)).replace('<!--area-->',city?'state-city':'state-local'))
 }
 page('','騎進日南｜日南稻站')
 page('taichung','騎進臺中｜104 條自行車路線・日南稻站')

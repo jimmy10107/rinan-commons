@@ -1,3 +1,4 @@
+import { PublicGraph } from '../../seo';
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "../../site-shell";
 import { sitePath } from "../../site-path";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default function ExhibitionPage() {
   return (
     <main className={`exhibition-page ${s.page}`} id="top">
-      <SiteHeader active="exhibition" />
+      <SiteHeader active="exhibition" /><PublicGraph path="/exhibition/to-and-from" name="往・返開館策展" description={metadata.description as string} type="WebPage"/>
 
       <div className={s.wrap}>
       <section className={s.intro} id="content">

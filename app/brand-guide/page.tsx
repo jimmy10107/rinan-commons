@@ -1,3 +1,4 @@
+import { PublicGraph } from '../seo';
 import type { Metadata } from 'next';
 import { sitePath } from '../site-path';
 import { FilmLibrary } from './film-library';
@@ -13,13 +14,13 @@ export const metadata: Metadata = {
   openGraph: { title: courseTitle, type: 'website', locale: 'zh_TW' },
   twitter: { card: 'summary', title: courseTitle },
   description: '從一份可離線打開的首頁開始，跟著三個步驟改文字、發布網址，用手機確認成果。',
-  alternates: { canonical: 'https://www.rinancommons.com/brand-guide/' },
+  alternates: { canonical: 'https://www.rinancommons.com/brand-guide' },
 };
 const pagesDocs = 'https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site';
 
 export default function Guide() {
   const photo = (w: number) => sitePath(w === 480 ? '/images/guide-courtyard-480.webp' : '/images/commons-exterior-'+w+'.webp');
-  return <div className="fieldguide" id="top">
+  return <div className="fieldguide" id="top"><PublicGraph path="/brand-guide" name="日南稻站網站小教室" description={metadata.description as string} type="WebPage"/>
     <a className="guide-skip" href="#content">跳到主要內容</a>
     <header className="guide-header"><a href={sitePath('/')} className="guide-brand">日南稻站</a><span aria-hidden="true">／</span><a href="#top">網站小教室</a></header>
     <main id="content">

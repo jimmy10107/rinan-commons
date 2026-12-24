@@ -5,11 +5,11 @@ import { sitePath } from './site-path';
 import { articles } from './content';
 import { StoryPhoto } from './stories/story-photo';
 import { compareStories } from './stories/story-order';
+import { PublicGraph, publicMetadata } from './seo';
+import { publicFacts } from './public-facts';
 import { HomeExperience } from './home-v2';
 
-export const metadata: Metadata = {
-  alternates: { canonical: 'https://www.rinancommons.com/' },
-};
+export const metadata: Metadata = publicMetadata('/', '日南稻站 Rinan Commons｜臺中大甲地方文化據點', publicFacts.description);
 
 export default function HomePage() {
   // The homepage is an invitation; the journal owns the full archive and filters.
@@ -21,6 +21,7 @@ export default function HomePage() {
     </a>
   ));
   return <main className="home-v2" id="top">
+    <PublicGraph path="/" name="日南稻站 Rinan Commons" description={publicFacts.description} />
     <SiteHeader active="home" />
     <HomeExperience stories={stories}/>
     <SiteFooter note="在往返之間，認識日南。" />

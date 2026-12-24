@@ -1,3 +1,4 @@
+import { PublicGraph } from '../../seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from '../../site-shell';
@@ -7,7 +8,7 @@ import '../booking.css';
 export const metadata: Metadata = {
   title: '借場地說明｜跟著做就好',
   description: '五個步驟借日南稻站的場地：選地方、選日子、選時間、說說要做什麼、留下聯絡方式。還有要記得的事和常見問題。',
-  alternates: { canonical: 'https://www.rinancommons.com/booking/sop/' },
+  alternates: { canonical: 'https://www.rinancommons.com/booking/sop' },
 };
 
 const STEPS = [
@@ -30,7 +31,7 @@ const FAQ = [
 
 export default function BookingGuidePage() {
   return <main className="commons-page bk-page bk-easy-page" id="top">
-    <SiteHeader active="booking" />
+    <SiteHeader active="booking" /><PublicGraph path="/booking/sop" name="借場地說明" description={metadata.description as string} type="WebPage"/>
     <header className="page-intro bk-intro bk-easy-intro" id="content">
       <p className="kicker">HOW TO <span>借場地說明</span></p>
       <h1>借場地，跟著做就好</h1>

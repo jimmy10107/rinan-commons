@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const a = articles.find(a => a.slug === slug);
   if (!a) return {};
-  const url = `https://www.rinancommons.com/stories/${a.slug}/`;
+  const url = `https://www.rinancommons.com/stories/${a.slug}`;
   return { title: a.title, description: a.summary, alternates: { canonical: url },
     openGraph: { type: 'article', locale: 'zh_TW', siteName: '日南稻站 Rinan Commons', title: a.title, description: a.summary, url,
       modifiedTime: a.updatedAt,
@@ -31,17 +31,17 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   const people = a.category === '人物故事';
   const storyPlaces = mapPlacesForStory(slug);
   const categoryId = people ? 'people' : a.category === '鐵道文史' ? 'railway' : 'everyday';
-  const url = `https://www.rinancommons.com/stories/${a.slug}/`;
+  const url = `https://www.rinancommons.com/stories/${a.slug}`;
   const schema = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'BlogPosting', '@id': `${url}#article`, headline: a.title, description: a.summary,
       mainEntityOfPage: url, url, inLanguage: 'zh-Hant', articleSection: a.category, dateModified: a.updatedAt,
-      author: { '@type': 'Organization', name: '日南稻站', url: 'https://www.rinancommons.com/about/' },
+      author: { '@type': 'Organization', name: '日南稻站', url: 'https://www.rinancommons.com/about' },
       publisher: { '@type': 'Organization', name: '日南稻站 Rinan Commons', url: 'https://www.rinancommons.com/' },
       ...(a.cover ? { image: [new URL(a.cover.src, 'https://www.rinancommons.com').href] } : {}),
     },
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: '日南稻站', item: 'https://www.rinancommons.com/' },
-      { '@type': 'ListItem', position: 2, name: '地方筆記', item: 'https://www.rinancommons.com/stories/' },
+      { '@type': 'ListItem', position: 2, name: '地方筆記', item: 'https://www.rinancommons.com/stories' },
       { '@type': 'ListItem', position: 3, name: a.title, item: url },
     ] },
   ] };

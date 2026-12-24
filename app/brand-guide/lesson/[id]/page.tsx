@@ -20,7 +20,7 @@ function getLesson(id: string) {
 export async function generateMetadata({params}: Props) {
   const {film,note} = getLesson((await params).id);
   const title = film.title+'｜日南稻站・網站小教室';
-  return {title:{absolute:title},description:note.goal,openGraph:{title,description:note.goal},twitter:{title,description:note.goal},alternates:{canonical:'https://www.rinancommons.com/brand-guide/lesson/'+film.id+'/'}};
+  return {title:{absolute:title},description:note.goal,openGraph:{title,description:note.goal},twitter:{title,description:note.goal},alternates:{canonical:'https://www.rinancommons.com/brand-guide/lesson/'+film.id}};
 }
 export default async function Lesson({params}: Props) {
   const {film,index,note}=getLesson((await params).id);

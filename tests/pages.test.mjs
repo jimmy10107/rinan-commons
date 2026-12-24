@@ -45,7 +45,7 @@ test('the theme song production story exports with its authorized artwork, both 
   const legacy = readFileSync(path.join(song, 'index.html'), 'utf8');
   assert.ok(legacy.includes('location.replace("https://www.rinancommons.com/song" + location.search + location.hash)'));
   assert.ok(legacy.includes('href="https://www.rinancommons.com/song"'));
-  assert.ok(html.includes('<link rel="canonical" href="https://www.rinancommons.com/song/">'));
+  assert.ok(html.includes('<link rel="canonical" href="https://www.rinancommons.com/song">'));
   assert.match(legacy, /name="robots" content="noindex, nofollow"/);
   assert.ok(html.includes('<title>〈走傱日南〉與〈有閒來坐〉｜邱大澤的台語歌詞與字幕工作臺</title>'));
   assert.ok(html.includes('name="robots" content="index, follow"'));
@@ -123,7 +123,7 @@ test('passport preview stays private while the production passport is indexable 
   const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   assert.match(preview, /name="robots" content="noindex, nofollow"/);
   assert.match(passport, /name="robots" content="index, follow"/);
-  assert.match(passport, /https:\/\/www\.rinancommons\.com\/passport\//);
+  assert.match(passport, /rel="canonical" href="https:\/\/www\.rinancommons\.com\/passport"/);
   for (const html of [preview, passport]) {
     assert.match(html, /facebook\.com\/huaningdessert\//);
     assert.match(html, /instagram\.com\/hua_ning_studio\//);
@@ -153,7 +153,7 @@ test('passport preview stays private while the production passport is indexable 
   // Public image assets may be reused; navigation must never lead into the private preview.
   assert.doesNotMatch(home, /href="[^"]*passport-preview(?:\/|")/);
   assert.match(home, /href="\/rinan-commons\/passport\/"[^>]*>走傱護照<\/a>/);
-  assert.match(sitemap, /https:\/\/www\.rinancommons\.com\/passport\//);
+  assert.match(sitemap, /https:\/\/www\.rinancommons\.com\/passport<\/loc>/);
 });
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
@@ -187,7 +187,7 @@ test('copyright notice and working footer links appear on all published pages', 
   }
   const map = readFileSync(path.join(root, 'maps/index.html'), 'utf8');
   assert.match(map, /https:\/\/www\.rinancommons\.com\/copyright\//);
-  assert.match(sitemap, /https:\/\/www\.rinancommons\.com\/copyright\//);
+  assert.match(sitemap, /https:\/\/www\.rinancommons\.com\/copyright<\/loc>/);
   for (const phrase of ['本網站所刊載之文字、照片、影像、插圖、地圖、版面設計與標誌', '權利歸原權利人所有', '未經書面同意', '新聞報導、教學、評論', '活動資訊以官方公告為準', '最後更新：2026 年 12 月 13 日']) assert.ok(notice.includes(phrase), phrase);
   assert.match(notice, /href="mailto:rinancommons@gmail\.com"/);
 });
@@ -344,7 +344,7 @@ test('published market is discoverable and retains the corrected vendor informat
     assert.doesNotMatch(renderedMain, /09\d{2}(?:[- ]?\d{3}){2}|現場負責人行動電話|現場主要負責人姓名|押金匯款後五碼|進場卸貨車輛登記/);
   }
   assert.match(event, /href="#market"/);
-  assert.match(sitemap, /https:\/\/www.rinancommons.com\/motion2026\/market\//);
+  assert.match(sitemap, /https:\/\/www.rinancommons.com\/motion2026\/market<\/loc>/);
   assert.doesNotMatch(sitemap, /market-preview/);
   assert.match(market, /name="robots" content="index, follow"/);
   assert.match(preview, /name="robots" content="noindex, nofollow"/);
@@ -477,7 +477,7 @@ test('booking system is launched at /booking/ and grouped with the bookshelf und
   for (const page of ['booking', 'booking/sop']) {
     const html = readFileSync(path.join(root, page, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="index, follow"/, page);
-    assert.match(html, new RegExp(`rel="canonical" href="https://www\\.rinancommons\\.com/${page}/"`), page);
+    assert.match(html, new RegExp(`rel="canonical" href="https://www\\.rinancommons\\.com/${page}"`), page);
   }
   for (const page of ['booking/admin', 'booking/review']) {
     const html = readFileSync(path.join(root, page, 'index.html'), 'utf8');
@@ -486,7 +486,7 @@ test('booking system is launched at /booking/ and grouped with the bookshelf und
   }
   assert.ok(!existsSync(path.join(root, 'booking/test')), 'the /booking/test/ preview path is retired');
   const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
-  for (const page of ['/rental/', '/booking/', '/booking/sop/']) assert.ok(sitemap.includes(`<loc>https://www.rinancommons.com${page}</loc>`), page);
+  for (const page of ['/rental', '/booking', '/booking/sop']) assert.ok(sitemap.includes(`<loc>https://www.rinancommons.com${page}</loc>`), page);
   assert.doesNotMatch(sitemap, /\/booking\/(?:admin|review|test)/);
   const rental = readFileSync(path.join(root, 'rental/index.html'), 'utf8');
   assert.match(rental, /name="robots" content="index, follow"/);

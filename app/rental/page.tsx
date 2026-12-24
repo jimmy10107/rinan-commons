@@ -1,18 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from '../site-shell';
+import { PublicGraph, publicMetadata } from '../seo';
+import { publicFacts } from '../public-facts';
 import { sitePath } from '../site-path';
 import './rental.css';
 
-export const metadata: Metadata = {
-  title: '租借服務｜借書、借場地',
-  description: '日南稻站的書和空間都可以借：在稻站書架找書、登入會員借回家讀；或線上預約室內、戶外場地，辦講座、工作坊與聚會。',
-  alternates: { canonical: 'https://www.rinancommons.com/rental/' },
-  openGraph: { title: '租借服務｜日南稻站', description: '借一本書，借一個地方。日南稻站的書和空間都可以借。', url: 'https://www.rinancommons.com/rental/' },
-};
+const summary = '日南稻站的書和空間都可以借：一般借期 14 天；也可線上申請室內、戶外場地，辦講座、工作坊與聚會。場地費用依活動個案確認。';
+export const metadata: Metadata = publicMetadata('/rental','租借服務｜借書、借場地',summary);
 
 export default function RentalPage() {
   return <main className="commons-page rental-page" id="top">
+    <PublicGraph path="/rental" name="稻站租借服務" description={summary} service/>
     <SiteHeader active="rental" />
     <header className="page-intro" id="content">
       <p className="kicker">RENTAL / 租借服務</p>
@@ -24,7 +23,7 @@ export default function RentalPage() {
         <p className="rental-icon" aria-hidden="true">📚</p>
         <p className="rental-kicker">BOOKS / 稻站書架</p>
         <h2 id="rental-books-title">借書</h2>
-        <p className="rental-lead">稻站書架上的書，可以借回家慢慢讀。</p>
+        <p className="rental-lead">{publicFacts.books}</p>
         <ol className="rental-steps">
           <li>在稻站書架找一本想讀的書，看看現在能不能借。</li>
           <li>登入稻站會員，確認借期，完成借閱。</li>
@@ -39,7 +38,7 @@ export default function RentalPage() {
         <p className="rental-icon" aria-hidden="true">🏠</p>
         <p className="rental-kicker">SPACES / 場地預約</p>
         <h2 id="rental-booking-title">借場地</h2>
-        <p className="rental-lead">室內、戶外的空間，可以借來辦講座、上課、讀書會或聚會。</p>
+        <p className="rental-lead">室內、戶外的空間，可以借來辦講座、上課、讀書會或聚會。{publicFacts.costs}</p>
         <ol className="rental-steps">
           <li>先看場地行事曆，挑一段還沒有人借的時間。</li>
           <li>跟著五個步驟線上申請，寫下活動名稱和聯絡方式。</li>
