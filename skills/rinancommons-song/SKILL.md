@@ -6,6 +6,9 @@ metadata:
   version: "3.0.0"
 ---
 
+先依手上的素材選工具。已有錄音要對時，讀 room/karaoke/SKILL.md。查詞音、試編曲、比較地區用法、整理生成提示或找語料，分別讀 room 下的 pronunciation、arrangement、region、generation、resources 目錄中的 SKILL.md。官網兩段原唱的時間以片段起點為零。練習標記與人工覆核分開記錄。未獲同意不外傳錄音、歌詞、私人語料或動用點數。
+
+
 # RinanCommons song
 
 先看使用者已經交付哪些素材。以能直接播放的檔案為優先。程式路徑都相對於這個資料夾。把輸入和輸出放在專案外的私人工作目錄，輸出資料夾必須是新名稱。
