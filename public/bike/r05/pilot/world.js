@@ -1,3 +1,4 @@
+import {station} from './station.js'
 import * as T from '../three.webgpu.min.js'
 const V=T.Vector3,up=new V(0,1,0),{clamp,lerp,smoothstep}=T.MathUtils
 export function build(scene,data){
@@ -54,7 +55,7 @@ export function build(scene,data){
  let closest=0,min=Infinity
  for(let d=0;d<rail.getLength();d+=2){const q=rail.getPoint(d/rail.getLength()),l=Math.hypot(q.x,q.z);if(l<min){min=l;closest=d}}
  const junctions=[20,66,155,165,185,373,464,484]
- for(let i=0;i<535;i++){
+ for(let i=19;i<535;i++){
   const w=width(i),v=width(i+1),isCross=junctions.some(d=>Math.abs(i-d)<5)
   const strip=(key,a,b,c,d,y)=>quad(key,point(i,a,y),point(i,b,y),point(i+1,c,y),point(i+1,d,y))
   strip('asphalt',-w,w,-v,v,0)
@@ -92,7 +93,7 @@ export function build(scene,data){
   mesh(g,k==='asphalt'?paving:flat(k)).receiveShadow=true
  }
  let prev
- for(let i=8;i<535;i+=29){
+ for(let i=37;i<535;i+=29){
   const q=point(i,-width(i)-.65),x=q.x,z=q.z,h=q.y
   put(stem,0x97988e,x,h+4.3,z,.148,8.6,.148)
   const yaw=Math.atan2(-dir(i).x,-dir(i).z)
@@ -126,22 +127,7 @@ export function build(scene,data){
    put(leaves,[0x658343,0x3d633e,0x486635,0x345237,0x597540][i],x+k*Math.cos(a),y+h*(i===0?.79:.58+random()*.1),z+k*Math.sin(a),r*.8,h*.23,r*.8,a)
   }
  }
- // Small timber portico faces the square. Details are interpretive.
- const angle=.76,station=(x,h,z,w,b,l,c)=>put(cube,c,6+x*Math.cos(angle)+z*Math.sin(angle),ground(6,6)+h,6-x*Math.sin(angle)+z*Math.cos(angle),w,b,l,angle)
- for(let x=-9;x<=9;x+=3){station(x,1.85,-3,.22,3.7,.22,0x513f32);station(x,2.05,-1,2.89,2.6,.2,0xf5e7c7);station(x,2,-1.15,2.15,1.77,.12,0x43565a);for(let j=-1;j<=1;j++)station(x+j*.67,2,-1.23,.07,1.82,.12,0x80583d)}
- station(0,3.58,-3,20,.24,.32,0x48372f);station(0,.21,0,22,.46,8,0xb4aa98)
- for(let j=0;j<14;j++)station(0,3.8+j*.16,0,22-j*.48,.25,9-j*.58,0x404950)
- // Front gable, timber beams and round attic window. Interpretive dimensions.
- const front=document.createElement('canvas');front.width=768;front.height=512
- const ct=front.getContext('2d')
- ct.fillStyle='#f0e5c5';ct.beginPath();ct.moveTo(0,260);ct.lineTo(384,0);ct.lineTo(768,260);ct.fill()
- ct.strokeStyle='#593a29';ct.lineWidth=30;ct.stroke()
- ct.fillStyle='#48382f';ct.fillRect(30,240,708,38);ct.fillRect(70,260,32,252);ct.fillRect(666,260,32,252)
- ct.beginPath();ct.arc(384,148,58,0,Math.PI*2);ct.fill();ct.fillStyle='#cec8a4';ct.fillRect(340,145,88,6);ct.fillRect(381,104,6,88)
- ct.fillStyle='#fcf8eb';ct.fillRect(218,253,332,104);ct.fillStyle='#154e8a';ct.font='bold 82px sans-serif';ct.textAlign='center';ct.fillText('日 南',384,334)
- const tex=new T.CanvasTexture(front);tex.colorSpace=T.SRGBColorSpace
- const fa=mesh(new T.PlaneGeometry(6,4),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,alphaTest:.5}))
- fa.rotation.y=angle+Math.PI;fa.position.set(6-4.85*Math.sin(angle),ground(6,6)+3.7,6-4.85*Math.cos(angle))
+ station(scene,at(0).y-.2)
  for(const [g,list]of bunch){
   const inst=new T.InstancedMesh(g,flat(0xffffff),list.length)
   list.forEach(([matrix,c],i)=>{inst.setMatrixAt(i,matrix);inst.setColorAt(i,c)})

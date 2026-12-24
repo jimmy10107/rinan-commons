@@ -1,10 +1,11 @@
+import {station} from './pilot/station.js'
 import {cockpit,atmosphere,asphalt} from './lens.js'
 import {layers} from './nlsc.js'
 import * as T from './three.webgpu.min.js'
 import {pair} from './team.js'
 const $=id=>document.getElementById(id),V=T.Vector3,clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
 const world=new T.Scene(),cam=new T.PerspectiveCamera(59,1,.08,12000)
-let renderer,run=false,meters=0,mode=0,cut=true,replay=null,time=0
+let renderer,run=false,meters=0,mode=1,cut=true,replay=null,time=0
 const key='rinan.r05.v1',tags=new Set()
 try{for(const i of JSON.parse(localStorage.getItem(key)||'[]'))if(Number.isInteger(i)&&i>=0&&i<5)tags.add(i)}catch{}
 function stop(){run=false;$('play').textContent='出發'}
@@ -78,13 +79,14 @@ async function init(){
   for(let j=0;j<=Math.ceil(end/step)+18;j++){
    let d=clamp(j*step-24,0,end),p=smooth(d).addScaledVector(dir(d),j*step-24-d),side=dir(d,4).cross(up)
    for(let offset of [left,right])v.push(p.x+side.x*offset,p.y+y-(Math.abs(offset)>6?12:0),p.z+side.z*offset)
-   if(j&&(!dash||j%5===1)){let k=2*j;tri.push(k-2,k-1,k,k,k-1,k+1)}
+   if(j*step-24>18&&(!dash||j%5===1)){let k=2*j;tri.push(k-2,k-1,k,k,k-1,k+1)}
   }
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(tri)
   let m=color===0x626f70?asphalt():mat(color);m.side=T.DoubleSide;mesh(g,m)
  }
  ribbon(-8,-5,.09,0x949669);ribbon(5,8,.09,0x949669);ribbon(-5,5,.10,0x626f70);for(let offset of [-.125,.125])ribbon(offset-.055,offset+.055,.13,0xffc456)
  for(let s of [-4.55,4.55])ribbon(s-.08,s+.08,.15,0xfff8da)
+ station(world,path[0].y-.1,true)
  let seed=571
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const box=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(1,0),rod=new T.CylinderGeometry(1,1,1,7)
@@ -107,13 +109,13 @@ async function init(){
    put('leaf',ball,0x69a455,x+1,h+6.7,z,a*.78,a,a*.78)
   }
  }
- for(let d=4;d<end;d+=32){
+ for(let d=36;d<end;d+=32){
   let p=smooth(d).addScaledVector(dir(d).cross(up),-5.35)
   put('post',box,0xf9efd3,p.x,p.y+.2,p.z,.18,1.7,.18)
   put('cap',box,0xf17a34,p.x,p.y+.92,p.z,.2,.21,.2)
  }
  // Roadside landmarks are illustrative. Signs face the incoming direction.
- for(let [name,d] of stops){
+ for(let [name,d] of stops){if(d===0)continue
   let m=clamp(d-9,24,end-10),f=dir(m),right=f.clone().cross(up),p=smooth(m).addScaledVector(right,6.55)
   const sign=document.createElement('canvas');sign.width=768;sign.height=288
   let ctx=sign.getContext('2d');ctx.fillStyle='#113d38';ctx.fillRect(0,0,768,288)
@@ -145,7 +147,9 @@ async function init(){
  for(let [g,c,items] of batches.values()){
   const inst=new T.InstancedMesh(g,mat(c),items.length);items.forEach((m,i)=>inst.setMatrixAt(i,m));world.add(inst)
  }
- const stream=layers(world,height,()=>{cut=true},false)
+ const city=new T.Group();world.add(city)
+ const stream=layers(city,height,()=>{cut=true},false)
+ if(new URLSearchParams(location.search).has('buildings'))$('official5').click()
  let footprints
  fetch('buildings.json').then(r=>r.json()).then(houses=>{
   const v=[]
@@ -293,6 +297,7 @@ async function init(){
    let [a,x]=replay[i-1],[b,y]=replay[i];meters=lerp(x,y,clamp((time-a)/(b-a||1),0,1));speed=(y-x)*3.6/(b-a||1);if(time>=replay.at(-1)[0])stop()
   }else if(run){meters=Math.min(end,meters+speed/3.6*dt*parseInt($('rate').value));if(meters>=end)stop()}
   window.meters=meters
+  window.street=()=>[y0-p.z/111200,x0+p.x/101500,Math.atan2(f.x,-f.z)*180/Math.PI]
   let p=smooth(meters),f=heading(meters,9),side=f.clone().cross(up),look=heading(meters,14)
   function pose(o,d,lane){
    let v=heading(d,5);o.position.copy(smooth(d)).addScaledVector(v.clone().cross(up),lane);o.position.y+=.16
@@ -306,11 +311,22 @@ async function init(){
   if(mode===2)eye.y=Math.max(eye.y,height(eye.x,eye.z)+45)
   let blend=cut?1:1-Math.exp(-dt*(mode===2?6:16))
   cam.position.lerp(eye,blend);focus.lerp(target,blend);if(mode!==2&&cam.position.distanceTo(p)>9){cam.position.copy(eye);focus.copy(target)}cam.fov=mode===1?(innerWidth<innerHeight?79:62):59;cam.updateProjectionMatrix();cam.lookAt(focus)
-  hands(mode===1,meters,speed,f.x*look.z-f.z*look.x,dt,!run,grade,p.y)
+  if(!run&&meters===0&&mode===1){
+   const r=clamp(11/(cam.aspect*Math.tan(cam.fov*Math.PI/360)),15,32)
+   cam.position.set(6-.764*r,path[0].y+1.65,6-.645*r)
+   cam.lookAt(6,path[0].y+2.6,6);cut=true
+  }
+  hands(mode===1&&(run||meters>0),meters,speed,f.x*look.z-f.z*look.x,dt,!run,grade,p.y)
   document.body.classList.toggle('pov',mode===1)
   const official=stream(p,mode===2)
-  if(footprints)footprints.visible=!official.built
-  $('credit').hidden=!official.text;$('credit').textContent=official.text
+  city.visible=run||meters!==0||mode!==1
+  $('instruments').style.visibility=city.visible?'visible':'hidden'
+  if(!run&&meters===0){
+   const waiting=!city.visible&&$('official5').checked&&!official.built&&/讀取中|載入中/.test(official.text)
+   $('play').disabled=waiting;$('play').textContent=waiting?'載入中':'出發'
+  }else $('play').disabled=false
+  if(footprints)footprints.visible=city.visible&&!official.built
+  $('credit').hidden=!official.text;$('credit').textContent=official.text?official.text+' · 立面示意':''
   skyDome(cam.position,sun.intensity>1)
   if(now-last>100||cut||!run){
    let i=stops.findLastIndex(s=>s[1]<=meters+1),j=ix(meters),t=land[cell(p.x,p.z)]
@@ -323,7 +339,7 @@ async function init(){
  }
  for(let id of ['hour','season','weather','speed','wind'])$(id).addEventListener('change',()=>cut=true)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();cut=true})
- draw(performance.now());$('loading').hidden=true;$('play').disabled=false
+ draw(performance.now());$('loading').hidden=true
  renderer.setAnimationLoop(t=>{try{draw(t)}catch(e){renderer.setAnimationLoop(null);fail(e)}})
 }
 if(new URLSearchParams(location.search).has('nine'))import('./nine.js').then(m=>m.start()).catch(fail)

@@ -60,5 +60,5 @@ export function layers(world,height,wake){
  }
  box.onchange=()=>{reset();if(box.checked){active=new AbortController();start(active.signal)}}
  window.addEventListener('pagehide',e=>{if(!e.persisted)reset()})
- return ()=>({bytes,built:ready>0,text:box.checked?'內政部國土測繪中心 · '+(ready?'建物'+ready+' 幅':'')+(failed?' 圖幅缺漏':ready<4?' 載入中':''):''})
+ return ()=>({bytes,waiting:box.checked&&!ready&&!failed,built:ready>0,text:box.checked?'內政部國土測繪中心 · '+(ready?'建物'+ready+' 幅':'')+(failed?' 圖幅缺漏':ready<4?' 載入中':''):''})
 }

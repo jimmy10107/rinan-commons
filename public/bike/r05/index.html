@@ -51,7 +51,7 @@ body.pov footer{background:#0d2828da;backdrop-filter:blur(9px)}
 <div id="story"><small id="region">R05　／　西麓慢騎</small><h1 id="place">日南車站</h1><div id="caption">沿西麓騎到火炎山遊樂區入口。</div><div id="stats"></div></div>
 <canvas id="mini" width="216" height="224" aria-label="路線位置，北方朝上"></canvas>
 <div id="loading" role="status">正在鋪設路面與地景…</div>
-<footer><button id="play" disabled>出發</button><div id="track"><div class="row" id="progress"><b id="distance">0 / 9.98 km</b><small>模擬・未試騎・非導航</small></div><canvas id="profile" width="700" height="42"></canvas><input type="range" id="seek" aria-label="路線進度（公尺）" value="0" min="0" max="9984"></div><select id="rate" aria-label="時間倍率"><option>1×</option><option selected>4×</option><option>12×</option><option>30×</option></select><button id="camera">跟騎</button><button id="stamp">護照 0/5</button></footer>
+<footer><button id="play" disabled>出發</button><div id="track"><div class="row" id="progress"><b id="distance">0 / 9.98 km</b><small>模擬・未試騎・非導航</small></div><canvas id="profile" width="700" height="42"></canvas><input type="range" id="seek" aria-label="路線進度（公尺）" value="0" min="0" max="9984"></div><select id="rate" aria-label="時間倍率"><option>1×</option><option selected>4×</option><option>12×</option><option>30×</option></select><button id="camera">第一人稱</button><button id="stamp">護照 0/5</button></footer>
 <dialog id="panel"><div class="row" style="justify-content:space-between"><h2>西麓慢騎</h2><button id="done" class="lime">回到旅程</button></div><small id="backend"></small>
 <label><input type="checkbox" id="official5">國土測繪中心 · 三維建物</label><small>直接向<a href="https://3dmaps.nlsc.gov.tw/nlsc/entrance" target="_blank" rel="noopener">內政部國土測繪中心</a>讀取鄰近圖幅，會傳送檢視區域。建物索引約 13 MB，另計模型流量。模型保留原高差，地面貼合為估算，非現況實測。僅供線上瀏覽。</small><section id="settings"><label>平路時速 km/h <select id="speed"><option>12</option><option selected>20</option><option>28</option></select></label>
 <label>時間 <select id="hour"><option value="8">清晨</option><option value="13" selected>午後</option><option value="17">黃昏</option><option value="21">夜騎</option><option value="0">臺灣當地時間</option></select></label>
@@ -78,4 +78,4 @@ body.pov footer{background:#0d2828da;backdrop-filter:blur(9px)}
 <script>
 for(let id of ['exit','map'])document.getElementById(id).onclick=()=>parent===window?location.assign('/bike/'):parent.postMessage({ride:id,m:window.meters||0},location.origin)
 document.getElementById('nine').onclick=()=>location.replace('/bike/r05/?nine=1')
-</script><script type="module"  src="ride.js"></script></html>
+</script><script type="module"  src="real.js"></script></html>

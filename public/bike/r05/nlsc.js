@@ -1,3 +1,4 @@
+import {styleTile} from './pilot/detail.js'
 import * as T from './three.webgpu.min.js'
 // Display only. Shared local east/up/south frame with the Rinan terrain.
 const rad=Math.PI/180,l=120.654078*rad,b=24.378093*rad,s=Math.sin(l),c=Math.cos(l),u=Math.sin(b),v=Math.cos(b)
@@ -66,6 +67,7 @@ export function layers(world,height,wake,nine){
    if(!res.ok)throw Error()
    const {scene}=await new GLTFLoader().parseAsync(await res.arrayBuffer(),a.root)
    if(signal.aborted||!a.cache.has(t.uri)||!align(scene,height,a.key==='road2nd'))return dispose(scene)
+   if(!nine&&a.key!=='road2nd')styleTile(scene,height)
    scene.visible=a.key!=='road2nd'||!!last?.aerial;world.add(scene);a.cache.set(t.uri,scene)
   }catch{if(!signal.aborted)a.failed=true}
   finally{a.busy--;wake()}
