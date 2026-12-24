@@ -6,7 +6,7 @@ function save(name,x){let a=document.createElement('a');a.download=name;a.href=U
 const names=['台語校音','試編曲','地區讀音','生成助手','查用法']
 let tab=START,rows=[],units=[],sel,changes={},records=[],settings,previous
 function openTab(i,scroll=true){
- tab=i;all('section').forEach((s,j)=>s.hidden=i!==j);all('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));document.body.classList.toggle('finding',i===4);songAudio.pause();if(i!==1)$('music').pause();if(scroll){const n=document.querySelector('nav');if(n.getBoundingClientRect().top<0||innerWidth<821)n.scrollIntoView();if(innerWidth<821)collapse(true)}
+ tab=i;all('section').forEach((s,j)=>s.hidden=i!==j);all('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));document.body.classList.toggle('finding',i===4);if(i===4)refreshApply();songAudio.pause();if(i!==1)$('music').pause();if(scroll){const n=document.querySelector('nav');if(n.getBoundingClientRect().top<0||innerWidth<821)n.scrollIntoView();if(innerWidth<821)collapse(true)}
 }
 names.forEach((s,i)=>btn(document.querySelector('nav'),s,()=>openTab(i)).innerHTML='<small>0'+(i+1)+'</small>'+s)
 const syll=t=>t.split(/[\s-]+/).filter(Boolean),plain=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
@@ -19,7 +19,7 @@ function showToken(o){
 }
 function read(){
  numberLines();
- rows=[];units=[];sel=null;$('tokens').replaceChildren();let first,focus
+ segments=[];rows=[];units=[];sel=null;$('tokens').replaceChildren();let first,focus
  for(let raw of v('lyrics').split(/\n/)){
  let chars=Array.from(raw.replace(/[\s\p{P}]/gu,''));if(!chars.length)continue
  let row={h:chars.join(''),a:units.length,u:[]},box=document.createElement('div');box.className='row';box.dataset.line=String(rows.length+1).padStart(2,'0');$('tokens').append(box)
@@ -27,7 +27,7 @@ function read(){
  let n=Math.min(8,chars.length-i),word
  while(n){word=chars.slice(i,i+n).join('');if(n===1||Object.hasOwn(lex,word))break;n--}
  let key=units.length,t=changes[key]||lex[word]||'?';if(syll(t).length!==n)t=Array(n).fill('?').join(' ')
- let o={word,t,key,n};o.button=btn(box,word,()=>showToken(o));o.button.className='chip';let span=document.createElement('span');span.textContent=t;o.button.append(span)
+ let o={word,t,key,n};segments.push(o);o.button=btn(box,word,()=>showToken(o));o.button.className='chip';let span=document.createElement('span');span.textContent=t;o.button.append(span)
  if(!first)first=o;if(key===window.chosen)focus=o
  syll(t).forEach((tl,j)=>{let u={h:chars[i+j],tl,row:rows.length};row.u.push(u);units.push(u)});i+=n
  }
@@ -161,6 +161,7 @@ const cards=all('#links a');cards.forEach((a,i)=>{
 })
 $('lyrics').addEventListener('input',()=>{$('lyrics').title='可直接編輯'})
 
+let segments=[]
 const cache=new Map()
 let revision=0
 const site=window.location.protocol==='about:'?new URL('.',parent.location.origin+parent.location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')+'/').href:'https://www.rinancommons.com/song/'
@@ -186,13 +187,16 @@ function matchText(s,q){return han(q)?s.includes(q):norm(s).includes(norm(q))}
 function copyLine(el,txt){btn(el,'複製',async()=>{try{await navigator.clipboard.writeText(txt);msg('已複製')}catch{$('source').value=txt;$('source').select();msg('已放進筆記，可長按複製')}})}
 function searchTerms(external=false){
  const q=v('query').normalize('NFC'),out=$('answers'),seq=++revision
- out.replaceChildren()
+ silence();resetPlayer();msg('');out.replaceChildren()
  if(!q||!norm(q)||!/^[-\p{Script=Han}\p{Script=Latin}\p{M} 0-9]+$/u.test(q))return card('請輸入漢字或臺羅')
+ all('#quickTerms button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===q))
  const roman=norm(q)
  const same=s=>norm(s)===roman
  const words=Object.keys(lex),matches=han(q)?words.filter(w=>w.includes(q)):words.filter(w=>same(lex[w]))
  matches.sort((a,b)=>a.length-b.length)
  const primary=matches.find(w=>w===q)||matches[0]
+ const first=card('教育部臺灣台語常用詞辭典');first.classList.add('official');voiceAnswer(q,seq,first)
+ const extra=groupBox(out,'詞義、組詞和語料')
  const a=card('Taibun　讀音與組詞')
  if(!matches.length){
  const pieces=[]
@@ -207,6 +211,8 @@ function searchTerms(external=false){
  for(const w of matches.slice(0,6))btn(a,w+'　'+[...new Set([lex[w],...(alts[w]||[])])].join(' / '),()=>findWord(w))
  async function fill(title,key,n,fn){
  const box=card(title),status=lineOf(box,'查詢中…')
+ if(matches.length&&!extra.open)await new Promise(resolve=>extra.addEventListener('toggle',resolve,{once:true}))
+ if(seq!==revision)return
  try{const data=await dataset(key,n);if(seq!==revision)return;status.remove();fn(box,data);if(box.children.length===1)lineOf(box,'這份資料沒有符合的詞。')}
  catch{status.textContent='資料未載入，請連網後再查一次。'}
  }
@@ -242,6 +248,8 @@ function searchTerms(external=false){
  lineOf(el,h).className='term';lineOf(el,t);lineOf(el,'iCorpus 第 '+i+' 行').className='small'
  }
  })
+ if(matches.length)for(const el of [...out.querySelectorAll('.answer:not(.official)')])extra.append(el)
+ else extra.remove()
  const remote=card('國教院　語料與關聯詞')
  if(location.protocol==='about:'&&external&&$('remote').checked&&/^\p{Script=Han}{1,10}$/u.test(q)){
  const state=lineOf(remote,'正在查詢國教院…')
@@ -249,7 +257,8 @@ function searchTerms(external=false){
  if(data.count==null)throw Error()
  state.textContent='部分符合 '+data.count+' 筆'+(data.terms.length?'，關聯詞有「'+data.terms.join('」、「')+'」。':'。')
  }).catch(()=>state.textContent='未取得國教院回覆，其他來源仍可使用。')
- }else lineOf(remote,location.protocol==='file:'?'國教院連線查詢限官網使用。':'勾選上方選項後，輸入 1 至 10 個漢字再按查用法。')
+ }else lineOf(remote,location.protocol==='file:'?'國教院連線查詢限官網使用。':'勾選上方選項後，輸入 1 至 10 個漢字再按查詞。')
+ if(!external||!$('remote').checked)remote.hidden=true
  const word=han(q)?q:primary
  if(word){
  const refs=card('歌曲裡怎麼唱')
@@ -259,16 +268,164 @@ function searchTerms(external=false){
  found++;lineOf(refs,h+'\n'+t);btn(refs,'▶ '+title+'　'+Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0'),e=>window.listenAt(title,ms,e.currentTarget))
  }}
  if(!found)lineOf(refs,window.songLines?'兩首歌都沒有這個詞。':'官網可查兩首歌的唱法。')
+ const drafts=groupBox(out,'Suno 和 Lyria 試唱指令')
  for(const [name,txt] of [['Suno','台語獨唱。唱到「'+word+'」時先保留完整字音，這一句不用和聲。'],['Lyria','試做兩個台語副歌版本。保留「'+word+'」的歌詞，第二版把這一句的伴奏減輕，讓人聲清楚。']]){
- const el=card(name+'　試唱指令草稿',txt);copyLine(el,txt)
+ const el=card(name+'　試唱指令草稿',txt);copyLine(el,txt);drafts.append(el)
  }
  }
 }
 function findWord(q){$('query').value=q;openTab(4);searchTerms(false)}
 if(location.protocol==='file:')$('remote').parentElement.hidden=true
 $('finder').onsubmit=e=>{e.preventDefault();searchTerms(true)}
-for(const word of ['有閒','坐','泡茶','車頭','慢慢'])btn($('quickTerms'),word,()=>findWord(word))
+for(const word of ['有閒','囝','讀書','泡茶'])btn($('quickTerms'),word,()=>findWord(word))
 $('checkWord').onclick=()=>{if(sel)findWord(sel.word)}
+const strip=s=>s.replace(/【[^】]*】/g,'').trim()
+const firstTone=t=>strip(t).split('/')[0]
+const charsOf=s=>Array.from(s.replace(/[\s\p{P}]/gu,''))
+const sounds=t=>syll(t.replace(/[^\p{L}\p{M}-]/gu,' '))
+function locate(w){
+ if(sel&&sel.word===w)return sel.key
+ for(const r of rows){
+ const i=r.h.indexOf(w)
+ if(i>=0)return r.a+Array.from(r.h.slice(0,i)).length
+ }
+ return -1
+}
+function refreshApply(){
+ all('.adopt').forEach(b=>{
+ const exists=locate(b.dataset.h)>=0,valid=b.dataset.valid==='1'
+ b.hidden=exists&&!valid
+ b.textContent=exists?'套用讀音':valid?'加入歌詞':'加入漢字'
+ })
+}
+function adopt(el,w,t){
+ const h=charsOf(w).join(''),ts=sounds(t)
+ if(!h)return
+ const valid=ts.length===Array.from(h).length
+ if(!valid&&locate(h)>=0)return
+ const b=btn(el,locate(h)<0?(valid?'加入歌詞':'加入漢字'):'套用讀音',()=>{
+ let i=locate(h)
+ if(i<0){
+ const val=v('lyrics')+(v('lyrics')?'\n':'')+w
+ if(val.length>$('lyrics').maxLength)return msg('歌詞已達字數上限。')
+ i=units.length;$('lyrics').value=val;read()
+ }
+ if(valid){
+ let offset=0
+ for(const token of segments){
+ const end=token.key+token.n
+ if(end<=i||token.key>=i+ts.length)continue
+ const a=syll(token.t)
+ for(let j=Math.max(i,token.key);j<Math.min(end,i+ts.length);j++)a[j-token.key]=ts[j-i]
+ changes[token.key]=a.join(' ')
+ if(token.key<=i)offset=token.key
+ }
+ window.chosen=offset
+ }else window.chosen=i
+ read();openTab(0)
+ requestAnimationFrame(()=>sel?.button.scrollIntoView({block:'center'}))
+ msg(valid?'已套用到歌詞':'已加入漢字，請核對讀音。')
+ })
+ b.className='adopt'
+ b.dataset.h=h;b.dataset.valid=valid?'1':'0'
+}
+function playVoice(el,id,label,kind='subak'){
+ const b=btn(el,'▶ '+label,()=>setPlay(b,'https://sutian.moe.edu.tw/media/senn/mp3/imtong/'+kind+'/'+Math.floor(id/1000)+'/'+id+'.mp3'))
+ b.dataset.title=b.textContent;b.className='go hear '+kind
+}
+function groupBox(el,title){
+ const d=document.createElement('details'),s=document.createElement('summary')
+ s.textContent=title;d.append(s);el.append(d);return d
+}
+async function examples(el,id,seq){
+ try{
+ const list=(await dataset('verse'+id%2+'-',1)).filter(r=>r[0]===id)
+ if(seq!==revision||!list.length)return
+ let audio
+ const entries=[]
+ for(const [,h,t,m,mp3] of list){
+ const block=document.createElement('div');block.className='sample'
+ lineOf(block,h).className='term';lineOf(block,t);if(m)lineOf(block,m).className='meaning'
+ const slot=document.createElement('span');block.append(slot)
+ if(mp3)playVoice(slot,mp3,'聽例句','leku')
+ else entries.push([slot,h])
+ adopt(block,h,t)
+ if(!audio&&el.children.length)audio=groupBox(el,'更多例句')
+ ;(audio||el).append(block)
+ }
+ if(entries.length){
+ const r=await fetch(new URL('/api/song-voice?id='+id,site),{signal:AbortSignal.timeout(11000)})
+ if(!r.ok)throw Error()
+ const files=new Map(await r.json())
+ if(seq!==revision)return
+ for(const [slot,h] of entries)if(files.has(h))playVoice(slot,files.get(h),'聽例句','leku')
+ }
+ }catch{if(seq===revision)lineOf(el,'例句資料未完整載入，請稍後再查。')}
+}
+async function voiceAnswer(q,seq,box){
+ const empty=lineOf(box,'查詢中…')
+ try{
+ const data=await dataset('voice',1)
+ if(seq!==revision)return
+ empty.remove()
+ const hits=data.filter(([,w,t])=>han(q)?strip(w)===q:strip(t).split('/').some(x=>norm(x)===norm(q)))
+ if(!han(q))hits.sort((a,b)=>Number(firstTone(b[2])===q)-Number(firstTone(a[2])===q))
+ const main=hits[0],word=main?strip(main[1]):q
+ if(!main)lineOf(box,'查無整詞錄音。可改查下方的詞。')
+ let more
+ const area=document.createElement('div'),ex=document.createElement('div')
+ for(const [id,w,t] of hits){
+ const row=document.createElement('div');row.className='pron'
+ lineOf(row,w+'　'+t).className='term'
+ const tone=firstTone(t)
+ playVoice(row,id,t.includes('/')?'聽 '+tone:'聽發音')
+ adopt(row,strip(w),tone)
+ if(id===main[0]){box.append(row);examples(ex,id,seq)}
+ else{more||=groupBox(box,'其他詞音（'+(hits.length-1)+'）');more.append(row)}
+ }
+ box.append(area,ex)
+ const [header,...allPlaces]=await dataset('places',1)
+ if(seq!==revision)return
+ const variants=new Map()
+ function add(w,t,l){
+ if(!t||!w)return
+ const k=w+' '+t
+ if(!variants.has(k))variants.set(k,{w,t,z:new Set()})
+ variants.get(k).z.add(l)
+ }
+ const hasDiff=allPlaces.some(r=>r.length>5&&r[1]===word)
+ const meanings=new Set(allPlaces.filter(r=>r.length===5&&(r[1]===word||r[3]===word)).map(r=>r[0]))
+ for(const r of allPlaces){
+ if(r.length>5&&r[1]===word)r.slice(2).forEach((x,i)=>x.split(',').forEach(t=>add(word,t.trim(),header[i+2])))
+ if(r.length===5&&meanings.has(r[0])&&(!hasDiff||r[3]===word))add(r[3],r[4],r[2])
+ }
+ if(main){
+ const id=word+' '+firstTone(main[2]),primary=variants.get(id)
+ if(primary){
+ const row=box.querySelector('.pron')
+ const p=lineOf(row,[...primary.z].map(x=>x.slice(0,2)).join('、'))
+ p.className='locations';p.title=[...primary.z].join('、');row.firstChild.after(p)
+ variants.delete(id)
+ }
+ }
+ if(!variants.size)return
+ const panel=variants.size>4?groupBox(area,'各地說法（'+variants.size+'）'):area
+ if(panel===area)lineOf(panel,'各地說法').className='areaTitle'
+ const choices=[...variants.values()].map(o=>{
+ const match=data.find(([,w,t])=>strip(w)===o.w&&firstTone(t)===o.t)
+ const ref=match||data.find(([,w,t])=>firstTone(t)===o.t)
+ return {...o,match,ref}
+ }).sort((a,b)=>Number(!!b.ref)-Number(!!a.ref))
+ for(const {w,t,z,match,ref} of choices){
+ const row=document.createElement('div');row.className='variant'
+ lineOf(row,w+'　'+t).className='term'
+ lineOf(row,[...z].map(x=>x.slice(0,2)).join('、')).title=[...z].join('、')
+ if(ref)playVoice(row,ref[0],match?'聽詞音':'同音「'+strip(ref[1])+'」')
+ adopt(row,w,t);panel.append(row)
+ }
+ lineOf(panel,'地名標示用法，錄音採辭典通行腔。').className='meaning'
+ }catch{empty.textContent='尚未載入辭典，請重新查詢。';box.append(empty)}
+}
 const songAudio=new Audio()
 function silence(){all('audio').forEach(el=>el.pause());songAudio.pause()}
 const projects=new Map()

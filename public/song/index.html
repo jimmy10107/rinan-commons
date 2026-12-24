@@ -160,9 +160,14 @@ body:has(#desk[open]){overflow:hidden}
 #room #fold{white-space:nowrap}
 @media(max-width:410px){#room #switcher button,#room #fold{font-size:14px;padding:7px 10px}#room .transport{gap:1px}#room .transport button{padding:6px;min-width:38px}#room #go{min-width:82px;font-size:15px}#room .rack{padding-inline:8px}#wordBox{padding:14px}}
 @media(max-width:350px){#room #switcher button,#room #fold{font-size:13px;padding:6px 8px}#desk #project{font-size:13px}#desk #back{font-size:14px}}
+ 
+.duo .full:first-child,.duo .full{background:#143e35;border-color:#143e35}
+.full[aria-pressed=true]:before{content:"Ⅱ"}.duo .full[aria-pressed=true]{background:#a83714;border-color:#a83714}
+#flip{white-space:nowrap}
+@media(max-width:620px){.intro p{font-size:16px;line-height:1.8}.duo .full{min-width:0;flex:1}.transport button{min-height:46px}#flip{font-size:14px;padding:0 10px}}
 </style>
 <a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="navset"><a href="#tracks">兩首歌</a><button class="toRoom" data-open="mine">練習室</button><a href="#lab">GitHub 教學</a><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
-<main id="top"><div class="hero"><div class="intro"><div class="mono">RINAN COMMONS　／　台語歌創作手記</div><h1>走傱日南<br><em>有閒來坐</em></h1><p>我是邱大澤，高雜訊工作室的創辦人。<br>也是日南稻站的共同發起人。</p><p>〈走傱日南〉的「咱」，我從第一個字挪到第五個字。〈有閒來坐〉裡，我唱過「咱沓沓坐」，最後留下「咱慢慢坐」。</p><small class="hint">完整播放　／　漢字・臺羅逐字亮起</small><div class="row duo"><button class="full" data-full="train">走傱日南</button><button class="full" data-full="sit">有閒來坐</button></div><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#github">GitHub 下載步驟</a></div></div>
+<main id="top"><div class="hero"><div class="intro"><div class="mono">RINAN COMMONS　／　台語歌創作手記</div><h1>走傱日南<br><em>有閒來坐</em></h1><p>我是邱大澤，高雜訊工作室的創辦人。<br>也是日南稻站的共同發起人。</p><p>〈走傱日南〉的「咱」，我從第一個字挪到第五個字。〈有閒來坐〉裡，我唱過「咱沓沓坐」，最後留下「咱慢慢坐」。</p><div class="row duo"><button class="full" data-full="train">走傱日南</button><button class="full" data-full="sit">有閒來坐</button></div><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#github">GitHub 下載步驟</a></div></div>
 <div class="press">
 <div class="machine">
 <span class="serial">RC 01　·　33 ⅓</span>
@@ -174,7 +179,7 @@ body:has(#desk[open]){overflow:hidden}
 <circle cx="109" cy="82" r="43" fill="url(#bearing)"/><g id="needle"><path d="M109 22v211q0 27-16 47l-34 44" stroke="#242822" stroke-width="17" fill="none"/><path d="M109 22v211q0 27-16 47l-34 44" stroke="url(#steel)" stroke-width="13" fill="none"/><rect x="89" y="5" width="40" height="44" rx="4" fill="url(#steel)"/><circle cx="109" cy="82" r="24" fill="#1e2523"/><circle cx="109" cy="82" r="14" fill="url(#steel)"/><g transform="translate(64 317) rotate(38)"><rect x="-15" y="-12" width="30" height="59" rx="4" fill="#202621"/><path d="M-12 37H12" stroke="#f4582a" stroke-width="7"/><circle r="4" fill="silver"/></g></g></svg>
 <span class="rpm" aria-hidden="true">●　STEREO</span>
 </div>
-<div class="transport"><button id="flip" aria-label="切換另一首歌">A / B</button><div><b id="sideName">走傱日南</b><small id="sideTime">00:00　/　03:43</small></div><button id="readSong">看歌詞</button><button id="spin" aria-label="播放走傱日南">▶</button></div>
+<div class="transport"><button id="flip" aria-label="切換另一首歌">換歌</button><div><b id="sideName">走傱日南</b><small id="sideTime">00:00　/　03:43</small></div><button id="readSong">看歌詞</button><button id="spin" aria-label="播放走傱日南">▶</button></div>
 </div>
 </div>
 <div class="tracks" id="tracks"><a href="#train"><b class="num">01</b><div><strong>走傱日南</strong><span>副歌裡的「日南」</span></div>↘</a><a href="#tea"><b class="num">02</b><div><strong>有閒來坐</strong><span>「沓沓」怎麼唱</span></div>↘</a></div><div class="banner"><div><small>RinanCommons song　／　製作練習室</small><h2>拿自己的歌詞來試</h2><button data-open="mine">開啟練習室　↗</button></div><svg class="print" aria-hidden="true" viewBox="0 0 630 185" xmlns="http://www.w3.org/2000/svg">
@@ -185,7 +190,7 @@ body:has(#desk[open]){overflow:hidden}
 <h3>副歌原本唱「咱攏咧走傱」</h3><p>這首歌原本叫〈兩分鐘〉，講的是火車在日南停多久。第二段我寫了透早巡田水的人，還有工場的燈，暗暝猶原光光。後來我把歌名改成〈走傱日南〉，副歌也跟著改。</p>
 <blockquote>咱攏咧走傱，一路行來<br><em>走傱日南，咱一路行來</em></blockquote>
 <p>「咱」從第一個字挪到第五個字。整句一樣是九個音節。</p>
-<aside><small>〈走傱日南〉兩版試聽</small><div class="row"><button data-k="t">A　正式版</button><button data-k="r">B　搖滾版</button></div><p>正式版的副歌從第 41 秒開始。前兩句收在「行來」、「過來」，第三句唱「兩分鐘」，第四句才又唱回「轉來」。</p><button class="full" data-full="train">聽完整主題曲與歌詞</button></aside><button class="lesson" data-open="train">▶ 聽「咱」落在哪一拍</button>
+<aside><small>〈走傱日南〉兩版試聽</small><div class="row"><button data-k="t">A　正式版</button><button data-k="r">B　搖滾版</button></div><p>正式版的副歌從第 41 秒開始。前兩句收在「行來」、「過來」，第三句唱「兩分鐘」，第四句才又唱回「轉來」。</p><button class="full" data-full="train">聽整首</button></aside><button class="lesson" data-open="train">▶ 聽「咱」落在哪一拍</button>
 <details><summary>正式版的吉他、鼓和貝斯</summary>我想用清音吉他彈和弦，鼓和貝斯帶節奏。最後一遍副歌，我想多加幾層樂器，主唱照原來的音域唱。</details></div></section>
 
 <section id="tea"><div class="side"><div class="mono">02　／　自然聲線 B　 02:51</div><h2>有閒來坐</h2><p>「無話欲講，咱慢慢坐。」</p><button class="full" data-full="sit">聽整首 · 02:51</button></div><div><div id="takes"><h3>副歌最後四個字</h3>
@@ -198,18 +203,18 @@ body:has(#desk[open]){overflow:hidden}
 <button data-k="tea" class="main">聽整段副歌 · 17 秒</button></aside><button class="lesson" data-open="sit">▶ 聽「慢慢坐」和查讀音</button>
 <details><summary>試剪版的前奏差了 7.6 秒</summary><p>早期的「提椅仔」長 184.5 秒。我想剪到三分鐘以內，副歌整段留著，只剪前奏和間奏。當時試剪了兩版，A 版長 169.3 秒，B 版約 170 秒。</p><blockquote>第一句進來的時間<br>原版 16.7 秒 → A 9.1 秒 ／ B 16.7 秒</blockquote><p>這是 v0.5 的兩份試剪。後來選定的「自然聲線 B」長 171.16 秒，我又重新對了一次字幕。</p></details>
 <details><summary>1 分 44 秒的「這杯茶」</summary>這裡唱的是「一杯茶」。我後來把字幕改成「這杯茶」，歌聲留原來那一軌。</details></div></section>
-<div role="region" aria-label="台語歌製作練習室" id="practice"><div class="side"><div class="mono">03　／　RinanCommons song</div><h2>台語歌製作練習室</h2><p>用自己的歌詞，或選上面兩首歌的副歌。每一份都能分開改，關掉網頁前記得儲存進度。</p><a id="getSix" class="btn" download="RinanCommons-studio.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip">下載練習室 ↓</a></div><div class="tools"><form id="wordBox"><label for="qHome">這個詞怎麼用？</label><div><input id="qHome" value="有閒" maxlength="40" placeholder="輸入漢字或臺羅" required><button type="submit">查用法</button></div><small>試試「有閒」、「泡茶」或「車頭」</small><input type="button" hidden id="sendQuery" data-open="mine" data-i="4"></form><button data-open="mine" data-i="0"><small>01　↗</small><b>台語校音</b>點歌詞，查臺羅</button><button data-open="mine" data-i="1"><small>02　↗</small><b>拍子與和弦</b>改速度，聽伴奏</button><button data-open="mine" data-i="2"><small>03　↗</small><b>地區讀音</b>記下在地的念法</button><button data-open="mine" data-i="3"><small>04　↗</small><b>生成助手</b>整理 Suno、Lyria 提示詞</button><button data-open="mine" data-i="4"><small>05　↗</small><b>查詞和用法</b>看例句、聽歌裡的唱法</button></div></div><section id="lab"><div class="side"><div class="mono">04　／　GitHub · <span style="display:inline-block;letter-spacing:normal">RinanCommons song</span></div><h2>GitHub 開源教學</h2><p>寫四句，聽兩種旋律。也可以選自己的錄音，找出要重聽的字。</p><div class="getKit"><a class="btn main sing3" href="https://www.rinancommons.com/song/sing/index.html">▶　開啟 3.0 試唱工作臺</a><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a class="btn" id="kit" download="rinancommons-song-v3.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v3.zip">舊版 3.0 試唱包 ↓</a></div><p class="note">3.0.0 · 可離線使用</p><div id="guideNav"><a href="#write">01　試寫副歌</a><a href="#compare">02　比較錄音</a><a href="#work">03　查用法</a><a href="#code">04　改程式與引用</a></div></div>
+<div role="region" aria-label="台語歌製作練習室" id="practice"><div class="side"><div class="mono">03　／　RinanCommons song</div><h2>台語歌製作練習室</h2><p>用自己的歌詞，或選上面兩首歌的副歌。每一份都能分開改，關掉網頁前記得儲存進度。</p><a id="getSix" class="btn" download="RinanCommons-studio.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip">下載練習室 ↓</a></div><div class="tools"><form id="wordBox"><label for="qHome">查台語發音和例句</label><div><input id="qHome" value="有閒" maxlength="40" placeholder="輸入漢字或臺羅" required><button type="submit">查詞</button></div><input type="button" hidden id="sendQuery" data-open="mine" data-i="4"></form><button data-open="mine" data-i="0"><small>01　↗</small><b>台語校音</b>點歌詞，查臺羅</button><button data-open="mine" data-i="1"><small>02　↗</small><b>拍子與和弦</b>改速度，聽伴奏</button><button data-open="mine" data-i="2"><small>03　↗</small><b>地區讀音</b>記下在地的念法</button><button data-open="mine" data-i="3"><small>04　↗</small><b>生成助手</b>整理 Suno、Lyria 提示詞</button><button data-open="mine" data-i="4"><small>05　↗</small><b>查詞和用法</b>看例句、聽歌裡的唱法</button></div></div><section id="lab"><div class="side"><div class="mono">04　／　GitHub · <span style="display:inline-block;letter-spacing:normal">RinanCommons song</span></div><h2>GitHub 開源教學</h2><p>寫四句，聽兩種旋律。也可以選自己的錄音，找出要重聽的字。</p><div class="getKit"><a class="btn main sing3" href="https://www.rinancommons.com/song/sing/index.html">▶　開啟 3.0 試唱工作臺</a><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a class="btn" id="kit" download="rinancommons-song-v3.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v3.zip">舊版 3.0 試唱包 ↓</a></div><p class="note">3.0.0 · 可離線使用</p><div id="guideNav"><a href="#write">01　試寫副歌</a><a href="#compare">02　比較錄音</a><a href="#work">03　查用法</a><a href="#code">04　改程式與引用</a></div></div>
 <div><div id="github">
 <small>GITHUB　／　第一次使用</small><h3>第一次用 GitHub</h3><p>點「GitHub 開源專案」，往下看 README。想查音或試編曲，在這裡就能用。</p>
 <button id="quickStudio" class="main" data-open="mine">開啟練習室</button>
 <p>要下載請按上方「下載練習室」，解壓縮後開啟 index.html。內建讀音與伴奏可以離線使用，跨庫查詢和歌曲試聽需要網路。</p></div><h3 id="write"><span>01　創作練習</span>用 AI 試寫台語副歌</h3><p>把下面這段貼進 AI 對話，換成你想寫的人和地方。想逐句改詞，可以附上教學包裡的 SKILL.md。</p>
 <textarea aria-label="創作練習" id="promptBox" rows="5">我想寫一首台語歌給夜市收攤的人。攤子收好了，還留一張椅子等人。請給我兩種四句副歌，標出換氣和韻腳，先讓我選。不要上傳錄音或花點數。</textarea><button id="copy">複製練習文字</button>
 <h3 id="compare"><span>02　聽辨方法</span>比較兩版錄音</h3><p>拿手機錄一遍。要是每次唱到「還留一張椅子」都來不及換氣，試試把「還」拿掉，再錄一次。兩版都從前一句開始聽。</p><p>用 Suno 試唱時，把四句歌詞貼進 Lyrics，在 Styles 填「輕聲獨唱、木吉他、句尾留白」。按下生成前，先看這次要用多少點數。</p>
-<h3 id="work"><span>03　查用法</span>「有閒」還能怎麼講？</h3><p>輸入一個詞，先看辭典和例句。歌詞裡有這個詞，按歌名就能從那一句開始聽。</p><button id="studio" class="main" data-open="mine" data-i="4" data-word="有閒">查「有閒」</button>
+<h3 id="work"><span>03　查用法</span>「有閒」還能怎麼講？</h3><p>按「聽發音」聽單詞，再聽整句。試查「讀書」，比較「讀書」和「讀冊」。</p><button id="studio" class="main" data-open="mine" data-i="4" data-word="有閒">查「有閒」</button>
 <h3 id="code"><span>04　開源與協作</span>離線使用與修改程式</h3>
 <p>進 GitHub 的 room 資料夾，開啟 page 看版面，app.js 看程式。想回報問題可到 Issues，請不要貼私人錄音或生成提示。</p><details><summary>程式授權與歌曲版權</summary>程式、教學指引和表格結構依 <a href="https://github.com/jimmy10107/rinan-commons/blob/main/skills/rinancommons-song/LICENSE.md" target="_blank" rel="noopener">MIT 授權聲明</a>使用，請保留聲明。歌曲、錄音、歌詞、範例內容與品牌另保留權利。這頁的試聽片段僅供聆聽，未納入開源授權。我的口音錄音、完整製作設定和私人創作紀錄都沒有放進教學包。</details><details><summary>教學設計參考</summary><p><a href="https://g0v.tw/intl/zh-TW/" target="_blank" rel="noopener">臺灣 g0v</a>　專案與新手指南</p><p><a href="https://tonejs.github.io/" target="_blank" rel="noopener">Tone.js</a>　可試聽的音訊範例</p><p><a href="https://diataxis.fr/" target="_blank" rel="noopener">Diátaxis</a>　教學、操作、解說與規格的分工</p></details></div></section></main>
 <footer><b>高雜訊工作室　／　邱大澤獨立開發<br>音樂與錄音保留所有權利</b><span><a href="https://www.rinancommons.com/">日南稻站</a>　<a href="https://www.rinancommons.com/motion2026">走傱日南活動專區</a>　<a href="https://www.rinancommons.com/copyright/">版權聲明</a>　·　2026　　<a href="#top">回頁首 ↑</a></span></footer>
-<div id="dock" hidden><button id="expand" hidden>歌詞 ↑</button><button id="toggle" aria-label="播放或暫停">Ⅱ</button><strong id="now" aria-live="polite"></strong><div id="wave"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放進度"></div><small id="clock"></small><button id="close" aria-label="關閉播放器">✕</button></div>
+<div id="dock" hidden><button id="expand" hidden>看歌詞</button><button id="toggle" aria-label="播放或暫停">Ⅱ</button><strong id="now" aria-live="polite"></strong><div id="wave"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放進度"></div><small id="clock"></small><button id="close" aria-label="關閉播放器">✕</button></div>
 <dialog><button id="exit">關閉工作臺</button><iframe title="字幕練習工作臺"></iframe></dialog>
 <dialog id="room" aria-label="兩首台語歌的同步歌詞">
 <div class="rack"><div id="switcher"><button data-song="train">走傱日南</button><button data-song="sit">有閒來坐</button></div><button id="fold" aria-label="回歌曲頁，繼續播放">← 回歌曲頁</button></div>
@@ -242,6 +247,7 @@ let mode='pair',focusLine=-2,manual=false,frame=0,loop=false;
 try{mode=localStorage.getItem('rinan-text')||mode}catch{}
 if(!['han','lo','pair'].includes(mode))mode='pair';
 function mark(){
+ all('[data-full]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.full===key&&!a.paused))
  const live=!a.paused;window.spinStatus?.(key,live);document.body.classList.toggle('playing',live);
  $('#toggle').textContent=live?'Ⅱ':'▶';$('#go').textContent=live?'Ⅱ 暫停':'▶ 播放';
  $('#go').setAttribute('aria-label',live?'暫停':'播放');
@@ -324,9 +330,9 @@ function jump(i){
 function openBook(){if(!room.open)room.showModal();follow(true);center();requestAnimationFrame(refresh)}
 data.tea1=['https://www.rinancommons.com/song/tea1.mp3',Array(40).fill(40)];
 data.tea2=['https://www.rinancommons.com/song/tea2.mp3',Array(40).fill(40)];
-function start(k,inline=false){
+function start(k,inline=true){
  
- if(k===key){if(books[k]){openBook();if(a.paused)play()}else $('#toggle').click();return}
+ if(k===key){if(books[k]&&!inline){openBook()}else $('#toggle').click();return}
  a.pause();key=k;focusLine=-2;
  const rows=books[k];a.loop=!!rows&&loop;
  $('#expand').hidden=!rows;$('#dock').hidden=false;$('#now').textContent=names[k];
@@ -377,7 +383,7 @@ async function asset(url){
  return res
 }
 async function prepare(){
- const html=(await Promise.all(['./practice-1.txt?v=lookup1','./practice-2.txt?v=lookup1'].map(async url=>(await asset(url)).text()))).join('')
+ const html=(await Promise.all(['./practice-1.txt?v=voice3','./practice-2.txt?v=voice3'].map(async url=>(await asset(url)).text()))).join('')
  await new Promise((yes,no)=>{
  panel.onload=()=>panel.contentWindow.switchSong?yes():no(Error('載入失敗'))
  panel.srcdoc=html;desk.append(panel)
@@ -419,7 +425,7 @@ function repaint(){
 window.spinStatus=(k,on)=>{if(books[k])side=k;repaint()}
 vinyl.onclick=spin.onclick=()=>{if(key!==side)start(side,true);else if(a.paused)play();else a.pause()}
 $('#flip').onclick=()=>{side=side==='train'?'sit':'train';start(side,true);repaint()}
-$('#readSong').onclick=()=>start(side)
+$('#readSong').onclick=()=>start(side,false)
 a.addEventListener('timeupdate',repaint);repaint()
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData&&window.WebGL2RenderingContext){
  const load=()=>import(new URL('vinyl.js',songBase).href).then(v=>v.mount(vinyl,press)).catch(()=>{})
