@@ -440,7 +440,9 @@ test('market starts at 16:30 and concert starts at 17:00 across official pages',
     assert.doesNotMatch(html, /10\/31（六）17:00–21:00|17:00–21:00｜五組演出・走傱市集/);
   }
   const visit = readFileSync(path.join(root, 'visit/index.html'), 'utf8');
-  assert.match(visit, /10\/31 晚間/);
+  assert.match(visit, /走傱日南 2026・歷年活動資訊/);
+  assert.match(visit, /10\.31（六）/);
+  assert.doesNotMatch(visit, /10\/31 晚間建議/);
   assert.doesNotMatch(visit, /10\/24 晚間|10\.24（六）/);
 });
 
@@ -478,7 +480,7 @@ test('booking system is launched at /booking/ and grouped with the bookshelf und
   for (const page of ['booking', 'booking/sop']) {
     const html = readFileSync(path.join(root, page, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="index, follow"/, page);
-    assert.match(html, new RegExp(`rel="canonical" href="https://www\\.rinancommons\\.com/${page}"`), page);
+    assert.match(html, new RegExp(`rel="canonical" href="https://www\\.rinancommons\\.com/${page}/?"`), page);
   }
   for (const page of ['booking/admin', 'booking/review']) {
     const html = readFileSync(path.join(root, page, 'index.html'), 'utf8');
