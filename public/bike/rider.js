@@ -51,7 +51,12 @@ document.addEventListener('click',e=>{
  if('close'in d)$('dialog').close()
 })
 function home(){
- main.innerHTML=`<h1>今天想騎多久？</h1><p>從日南附近的 10 條路線開始挑。時間包含騎車和休息，到起點的車程另外算。</p>
+ main.innerHTML=`<a class="ride-preview" href="/bike/r05/?from=rinan">
+ <img src="/bike/huoyan.svg" width="520" height="180" alt="">
+ <span class="ride-copy"><span>R05　／　3D 騎乘體驗</span><strong>火炎山模擬騎乘</strong><span>日南車站 → 火炎山西麓・9.98 km</span></span>
+ <span class="ride-go">進入體驗 <span aria-hidden="true">→</span></span>
+ </a>
+ <h1>今天想騎多久？</h1><p>從日南附近的 10 條路線開始挑。時間包含騎車和休息，到起點的車程另外算。</p>
  <div class="picker"><label>時間<select id="limit">${[30,45,60,90,120,180,240,9999].map(v=>'<option value="'+v+'">'+(v===9999?'不限':v+' 分')+'</option>').join('')}</select></label>
  <label>速度<select id="speed"><option value="12">慢慢騎 12 km/h</option><option value="16">一般 16 km/h</option></select></label>
  <label><input type="checkbox" id="quiet">不走幹道，也不跟汽車同路</label></div>
@@ -154,7 +159,7 @@ async function init(){
  tray()
  if(!key){
  if(location.hash==='#nine')return location.replace('/explore/')
- if(location.hash==='#r05')return location.replace('/bike/huoyan')
+ if(location.hash==='#r05')return location.replace('/bike/r05/?from=rinan')
  return home()
 }
  if(key==='mine')return mine()

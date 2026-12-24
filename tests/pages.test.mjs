@@ -46,7 +46,7 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
   assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinan-song'));
   assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinan-song-v2.zip'));
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), '9ecf48c0b2d6646d9fa548057e53fdc3a709ec03cac89599f3ad07d674ce750c');
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinan-song-v2.zip', import.meta.url))).digest('hex'), '3775954388a135b2da3d892fcd55cc7b08f7982497fc12466b4a297a782b60ec');
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
   const audioFile = path.join(root, 'song/tea-full.mp3');
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');
@@ -611,6 +611,15 @@ test('unfinished village tour stays off the map and old links return to Explore'
   assert.ok(explore.includes('/rinan-commons/visit/'));
   assert.ok(ride.includes("has('nine'))location.replace('/rinan-commons/explore/')"));
   assert.ok(!readFileSync(path.join(root,'bike/r05/ride.js'),'utf8').includes('nine.js'));
+});
+
+test('Rinan home offers direct access to the Mt. Huoyan simulation before the filters', () => {
+  const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
+  const home = read('rider.js').split('function home(){')[1].split('class="picker"')[0];
+  assert.ok(home.includes('class="ride-preview" href="/rinan-commons/bike/r05/?from=rinan"'));
+  assert.ok(home.includes('src="/rinan-commons/bike/huoyan.svg"'));
+  assert.ok(read('huoyan.svg').includes('<svg'));
+  assert.ok(read('r05/index.html').includes("id==='exit'?'/rinan-commons/bike/'"));
 });
 
 test('R05 exports the GPU scene, route corridor and self-hosted map assets', () => {

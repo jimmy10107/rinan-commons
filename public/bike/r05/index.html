@@ -83,6 +83,9 @@ new ResizeObserver(alignPhoto).observe(storyBox)
 alignPhoto()
 for(let id of ['exit','map'])document.getElementById(id).onclick=()=>parent===window?backToRide(id):parent.postMessage({ride:id,m:window.meters||0},location.origin)
 function backToRide(id){
+ if(new URLSearchParams(location.search).get('from')==='rinan'){
+   return location.assign(id==='exit'?'/bike/':'/bike/huoyan?m='+Math.round(window.meters||0))
+ }
  let prev
  try{prev=JSON.parse(localStorage.getItem('bikeLast'))}catch{}
  if(prev&&prev!=='huoyan'&&/^[a-z0-9-]+$/.test(prev))return location.assign('/bike/'+prev)

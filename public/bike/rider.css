@@ -107,3 +107,20 @@ body:not(:has(#tray:not([hidden]))) footer{padding:10px 0 14px}
  .cityItem button{padding:7px}
  .cityHeading h1{font-size:26px}
 }
+
+/* 日南首頁的模擬騎乘入口 */
+.ride-preview{display:flex;position:relative;isolation:isolate;overflow:hidden;justify-content:space-between;gap:12px;padding:22px 3%;margin-bottom:24px;border-radius:18px;background:#153e35;color:#fffaf0;text-decoration:none}
+.ride-preview img{position:absolute;z-index:-1;bottom:0;right:12%;height:100%;width:auto;max-width:none;mask-image:linear-gradient(90deg,transparent,#000 27%,#000 80%,transparent)}
+.ride-copy{display:grid;gap:3px;font-size:15px}
+.ride-copy>span:first-child{font-size:13px;letter-spacing:.1em;color:#ffdc91;font-weight:700}
+.ride-copy strong{font:700 clamp(26px,3vw,36px)/1.4 var(--serif);letter-spacing:.04em}
+.ride-go{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:46px;padding:0 19px;border-radius:30px;background:#ffda88;color:#143d34;font-weight:700}
+.ride-preview:is(:hover,:focus-visible) .ride-go{background:#fff2cf}
+@media(max-width:985px){.ride-preview img{right:9%;mask-image:linear-gradient(90deg,transparent 25%,#000 56%,#000 80%,transparent)}}
+@media(max-width:760px){
+ .ride-preview{flex-direction:column;align-items:flex-start;padding:16px 18px;gap:10px;margin-bottom:18px}
+ .ride-preview img{right:-38px;width:360px;height:auto;mask-image:linear-gradient(90deg,transparent 16%,#000 64%)}
+ .ride-copy{font-size:14px}
+ .ride-go{min-height:44px;font-size:15px;padding:0 16px}
+}
+@media(max-width:470px){.ride-preview img{width:65%;right:0;mask-image:linear-gradient(90deg,transparent,#000 45%)}}
