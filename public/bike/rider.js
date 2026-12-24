@@ -83,12 +83,14 @@ function home(){
 function remember(slug,city){
  save(scopeKey(city),slug);save('bikeLast',slug)
  $('nav a:nth-child(2)').href='/bike/invite?area='+(city?'city':'local')+(slug?'&route='+slug:'')
+ const room=$('nav a:nth-child(4)');if(room)room.href=$('nav a:nth-child(2)').href.replace('/invite','/team')
 }
 function styleArea(city){
  document.body.className=city?'state-city':'state-local'
  document.querySelectorAll('.regions a')[city?1:0].setAttribute('aria-current','location')
  $('nav a').href=city?cityHome:'/bike'
  $('nav a:nth-child(2)').href='/bike/invite?area='+(city?'city':'local')+(selected?'&route='+selected:'')
+ const room=$('nav a:nth-child(4)');if(room)room.href=$('nav a:nth-child(2)').href.replace('/invite','/team')
  $('nav a:nth-child(3)').href='/bike/mine?area='+(city?'city':'local')
 }
 async function detail(r){
@@ -164,6 +166,7 @@ async function init(){
 }
  if(key==='mine')return mine()
  const r=route(key==='invite'?(query.get('route')||selected):key)
+ if(r&&$('nav a:nth-child(4)'))$('nav a:nth-child(4)').href='/bike/team?route='+r.slug
  if(!r){main.innerHTML='<h1>先選一條路線</h1><a href="'+(city?cityHome:'/bike')+'" class="btn primary">選路線</a>';return}
  if(step==='done')return done(r)
  if(key==='invite'||step==='ready'){
