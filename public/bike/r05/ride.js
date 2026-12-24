@@ -300,7 +300,7 @@ async function init(){
   }
   pose(rider,meters,3.22);shade.position.copy(rider.position);shade.position.y+=.021;shade.rotation.copy(rider.rotation);rider.visible=mode!==1;spin(meters)
   priorPeer=team();friend.visible=priorPeer!==null;if(friend.visible)pose(friend,priorPeer,1.7)
-  let eye=p.clone().addScaledVector(side,mode===1?3.22:3.22),target=eye.clone()
+  let eye=p.clone().addScaledVector(side,3.22),target=eye.clone()
   eye.addScaledVector(f,[-6.5,.15,-72][mode]);eye.y+=[3.15,1.52,98][mode]
   target.addScaledVector(look,[8,16,12][mode]);target.y+=mode===2?0:(mode===1?.32:1.18)+grade*10
   if(mode===2)eye.y=Math.max(eye.y,height(eye.x,eye.z)+45)

@@ -104,7 +104,11 @@ async function init(){
  document.querySelectorAll('nav a')[key==='mine'?2:key==='invite'?1:0].setAttribute('aria-current','page')
  if(key==='lab'){await load('lab');return window.lab(main,catalog)}
  tray()
- if(!key)return home()
+ if(!key){
+ if(location.hash==='#nine')return location.replace('/explore/')
+ if(location.hash==='#r05')return location.replace('/bike/huoyan')
+ return home()
+}
  if(key==='mine')return mine()
  const r=route(key==='invite'?(query.get('route')||selected):key)
  if(!r){main.innerHTML='<h1>先選一條路線</h1><a href="/bike" class="btn primary">選路線</a>';return}

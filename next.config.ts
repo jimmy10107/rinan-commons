@@ -22,7 +22,6 @@ const nextConfig: NextConfig = {
         },
         async rewrites() {
           return [
-            {source:"/bike/classic.html",destination:"/bike",permanent:false},
             {source:"/bike",destination:"/bike/index.html"},
             {source:"/bike/:ride([a-z0-9-]+)",destination:"/bike/:ride/index.html"},
             {source:"/bike/:ride([a-z0-9-]+)/:stage(ready|done)",destination:"/bike/:ride/:stage/index.html"},
@@ -30,6 +29,7 @@ const nextConfig: NextConfig = {
         },
         async redirects() {
           return [
+            {source:"/bike/classic.html",destination:"/bike",permanent:false},
             {
               // 場地預約已從測試路徑 /booking/test 正式上架到 /booking；
               // 舊信件裡的審核連結（/booking/test/review?t=…）會一併轉過去，查詢參數保留。
