@@ -332,8 +332,9 @@ body.cutPlaying #dock{display:none!important}
 #making dt span{display:block;color:#213e36;font:650 15px/1.55 system-ui;letter-spacing:0}
 #making dd{margin:0;text-wrap:pretty}
 #making .credits,#making .beatGuide{color:#536258;text-indent:0;font:500 15px/1.6 system-ui;letter-spacing:0;text-align:left}
-#making .credits{display:flex;align-items:center;flex-wrap:wrap;gap:3px 0;margin:5px 0 0}
-#making .credits>*+*:before{content:"·";margin:0 8px}
+#making .credits{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:2px 0 0;border-top:1px solid #dfddd0;padding-top:10px}
+#making .credits small{display:block;font:700 12px/1.35 ui-monospace,monospace;color:#9e371b;letter-spacing:.055em}
+#making .credits time{font:inherit}
 #making .chorusBar{justify-content:space-between;gap:6px}
 #making .chorusBar .playAll{background:#164237;color:white;padding:6px 16px;border-radius:26px;font-size:16px;min-width:142px}
 #making .chorusBar .playAll[aria-pressed=true]{background:#a93617}
@@ -366,7 +367,7 @@ body.cutPlaying #dock{display:none!important}
  #making .makingIntro{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 0 17px;margin-bottom:16px}
  #making #bio h3{min-height:0}
  #making .makingIntro h3{font-size:21px}
- #making dl div{grid-template-columns:67px minmax(0,1fr);gap:8px;padding:8px 0}
+ #making dl div{grid-template-columns:67px minmax(0,1fr);gap:8px;padding:6px 0}
  #making .credits,#making .beatGuide{font-size:14px}
  #making .credits{margin:2px 0 0}
  #making .scoreView{border-top:1px solid #dcd8c8;padding-top:12px}
@@ -380,19 +381,19 @@ body.cutPlaying #dock{display:none!important}
  #making .ends .beatCell{font-size:clamp(16px,4.5vw,20px)}
  #making .ends .beatLine{gap:1px}
  #making .ends .beatCell{flex-basis:calc((100% - 10px)/11)}
- #making .credits>*+*:before{margin:0 5px}
+ #making .credits{margin:0;padding-top:7px}
 }
 @media(max-width:359px){
  #making .ends .hearSet button{padding-inline:3px;gap:2px;grid-template-columns:18px minmax(0,1fr) 33px}
  #making .ends .hearSet .rime{width:18px;height:18px;font-size:12px}
  #making .ends .hearSet .tail{font-size:14px}
- #making .credits{font-size:13px}
+ #making .credits{font-size:13px;gap:3px}
 }
 @media(max-width:600px){
  #making .makingHead{padding-block:10px}
  #making .workflow{padding-top:12px}
- #making .makingIntro{gap:11px;padding-top:10px}
- #making .scoreView{padding-top:9px}
+ #making .makingIntro{gap:9px;padding-top:10px}
+ #making .scoreView{padding-top:7px}
  #making #bio dd{line-height:1.55}
  #making .ends .ear .beatGuide{margin:5px 0 8px;text-align:left}
 }
@@ -429,7 +430,7 @@ body.cutPlaying #dock{display:none!important}
 <div><dt>HOW<span>怎麼做</span></dt><dd>我跟 AI 討論編曲，用臺羅校音，再到 Suno 試唱、挑版本。</dd></div>
 <div><dt>WHAT<span>寫了什麼</span></dt><dd>〈兩分鐘〉改名〈走傱日南〉，唱的是為生活奔波的人。</dd></div>
 </dl>
-<p class="credits"><span>邱大澤</span><span>日南車站月台</span><time datetime="2026-09-07">2026.09.07 試唱</time></p>
+<div class="credits"><span><small>WHO</small>邱大澤</span><span><small>WHERE</small>日南車站月台</span><span><small>WHEN</small><time datetime="2026-09-07">2026.09.07 試唱</time></span></div>
 </div>
 <div data-intro="sit" hidden>
 <dl aria-label="有閒來坐的創作背景">
@@ -437,7 +438,7 @@ body.cutPlaying #dock{display:none!important}
 <div><dt>HOW<span>怎麼做</span></dt><dd>「沓沓」唱得像「到到」。換臺羅讓 Suno 重唱，旋律也變了。</dd></div>
 <div><dt>WHAT<span>寫了什麼</span></dt><dd>〈有閒來坐〉副歌第二句唱「無話欲講，咱慢慢坐」。</dd></div>
 </dl>
-<p class="credits"><span>邱大澤</span><span>日南稻站</span><time datetime="2026-12-23">2026.12.23 試唱</time></p>
+<div class="credits"><span><small>WHO</small>邱大澤</span><span><small>WHERE</small>日南稻站</span><span><small>WHEN</small><time datetime="2026-12-23">2026.12.23 試唱</time></span></div>
 </div>
 </div>
 <div class="scoreView">

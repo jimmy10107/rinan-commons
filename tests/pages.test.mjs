@@ -716,17 +716,32 @@ test('NLSC local frame keeps a synthetic station landmark and its 12 m roof alig
 });
 test('song practice has a working route to every tool and playable examples for both songs', () => {
   const page = readFileSync(path.join(root,'song/index.html'),'utf8');
-  const section = page.split('<details id="making">')[1].split('</details>')[0];
+  const section = page.split('<div id="making" role="region"')[1].split('<div class="tracks"')[0];
+  assert.doesNotMatch(section, /<details|id="bioBtn"|看逐字節拍/);
+  const [intro,steps] = section.split('<div class="stepRow"');
+  assert.ok(intro.includes('<div id="bio">'));
+  assert.match(intro,/創作背景[\s\S]*逐字節拍/);
+  const books=JSON.parse(page.match(/const books=(.+);/)[1]);
   assert.equal((section.match(/data-step="/g)||[]).length,6);
   for (const [key,id,duration] of [['train','casetrain',223008],['sit','casesit',171192]]) {
-    const cases=section.split('data-songcase="'+key+'"').slice(1).map(x=>x.split('data-songcase=')[0]);
+    const hidden=key==='train'?'':' hidden';
+    const bio=intro.split('<div data-intro="'+key+'"'+hidden+'>')[1].split('data-intro=')[0];
+    assert.deepEqual([...bio.matchAll(/<(?:dt|small)>([A-Z]+)/g)].map(m=>m[1]),['WHY','HOW','WHAT','WHO','WHERE','WHEN']);
+    const chorus=intro.split('<div class="ends" data-intro="'+key+'"'+hidden+'>')[1].split('data-intro=')[0];
+    assert.ok(chorus.includes('逐字節拍') && chorus.includes('class="playAll"'));
+    const offset=key==='train'?8:6;
+    const rows=books[key].slice(offset,offset+4);
+    assert.deepEqual([...chorus.matchAll(/class="beatLine"[^>]*>([^<]+)/g)].map(m=>m[1]),rows.map(r=>r[2]));
+    assert.deepEqual([...chorus.matchAll(/data-begin="(\d+)" data-stop="(\d+)"/g)].map(m=>[+m[1],+m[2]]),rows.map(r=>r.slice(0,2)));
+    const cases=steps.split('data-songcase="'+key+'"').slice(1).map(x=>x.split('data-songcase=')[0]);
     assert.equal(cases.length,6);
     for (const [i,tab] of [0,4,1,1,3,1].entries()) {
       const view=cases[i];
       assert.ok(view.includes('data-index="'+i+'"'));
       assert.ok(view.includes('data-open="'+id+'" data-i="'+tab+'"'));
       if (i===1) assert.ok(view.includes('data-i="2"'));
-      const clips=[...view.matchAll(/data-sound="(\w+)" data-begin="(\d+)" data-stop="(\d+)"/g)];
+      // Each song's four rhyme clips now stay available above all six steps.
+      const clips=[...(i===0?chorus:view).matchAll(/data-sound="(\w+)" data-begin="(\d+)" data-stop="(\d+)"/g)];
       assert.equal(clips.length,[4,2,2,2,2,4][i]);
       for(const [,source,from,to] of clips){
         assert.ok(source===key||key==='train'&&['t','r'].includes(source));
