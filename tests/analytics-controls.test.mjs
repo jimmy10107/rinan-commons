@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 const source = readFileSync(new URL('../public/analytics/track.js', import.meta.url), 'utf8')
   .replace("const pixelId = '';", "const pixelId = '100000000000001';");
 
-function setup({ analytics, marketing, path = '/', embedded = false }) {
+function setup({ analytics, marketing, path = '/', embedded = false, navigator = {}, search = '' }) {
   const ga = [];
   const meta = [];
   const listeners = new Map();
@@ -30,25 +30,25 @@ function setup({ analytics, marketing, path = '/', embedded = false }) {
     setAttribute() {}
     closest(selector) {
       if (selector.startsWith('.rinan-analytics-notice') && this.dataset.private) return this;
-      if (selector.startsWith('a[href],button') && this.localName === 'button') return this;
+      if (selector.startsWith('a[href],button') && ['button','summary'].includes(this.localName)) return this;
       return null;
     }
   }
   const body = new Element('body');
   runInNewContext(source, {
     window, parent, Element, URL, URLSearchParams, performance,
-    location: { origin, hostname: 'www.rinancommons.com', pathname: path, search: '', hash: '' },
-    navigator: {}, localStorage: { getItem: () => JSON.stringify({ analytics, marketing }) },
+    location: { origin, hostname: 'www.rinancommons.com', pathname: path, search, hash: '' },
+    navigator, localStorage: { getItem: () => JSON.stringify({ analytics, marketing }) },
     addEventListener() {}, setInterval() {},
     document: {
       body, head: new Element('head'), referrer: '', hidden: false,
       createElement: tag => new Element(tag), hasFocus: () => true,
-      addEventListener: (type, listener) => listeners.set(type, listener),
+      addEventListener: (type, listener) => listeners.set(type, [...(listeners.get(type) || []), listener]),
     },
   });
   return {
     ga, meta, forwarded, body, Element, track: (action,id)=>window.RinanAnalytics.track(action,id),
-    click: target => listeners.get('click')({ target }),
+    click: target => { for (const listener of listeners.get('click') || []) listener({ target }); },
   };
 }
 
@@ -108,3 +108,63 @@ test('plant readiness, downloads and composite action IDs reach GA4 safely',()=>
   const excluded=setup({analytics:true,marketing:false,path:'/brand-guide/lesson/25/'});
   assert.equal(excluded.ga.filter(([,name])=>name==='page_view').length,0);
  });
+
+test('public visitor and winter routes support GA only after consent and stay outside marketing', () => {
+  for (const path of ['/activities','/activities/ai-talk/','/activities/hotpot','/faq/','/research','/guide','/booking/sop','/rental']) {
+    const enabled = setup({ path, analytics: true, marketing: true });
+    assert.equal(enabled.ga.filter(([, name]) => name === 'page_view').length, 1, path);
+    assert.equal(enabled.meta.length, 0);
+    for (const navigator of [{globalPrivacyControl: true}, {doNotTrack:'1'}]) {
+      assert.equal(setup({ path, analytics: true, marketing: true, navigator }).ga.length, 0);
+    }
+    assert.equal(setup({ path, analytics:false, marketing:true }).ga.length, 0);
+  }
+  for (const path of ['/activities/draft','/activities/ai-talk/admin','/booking','/booking/review','/bike/team','/bike/mine','/song/sing','/admin']) {
+    assert.equal(setup({ path, analytics:true, marketing:true }).ga.length, 0, path);
+  }
+});
+
+test('public static landings only send a clean page view, never control events or deep links', () => {
+  for (const path of ['/song', '/bike', '/bike/taichung']) {
+    const app = setup({ path, analytics: true, marketing: false });
+    app.click(new app.Element('button', {rinanControl:'winter-next'}, app.body));
+    assert.deepEqual(app.ga.filter(x => x[0] === 'event').map(x=>x[1]), ['page_view']);
+    assert.equal(setup({path,analytics:true,marketing:false,search:'?room=invite'}).ga.length, 0);
+  }
+});
+
+test('intent metrics use fixed identifiers, count opening not closing, and honor private controls', () => {
+  const app = setup({path:'/activities/', analytics:true, marketing:false});
+  const row = new app.Element('details',{},app.body);
+  const summary = new app.Element('summary',{rinanControl:'winter-row-ai-talk'},row);
+  app.click(summary);
+  row.open=true;
+  app.click(summary);
+  for(const id of ['winter-next','winter-detail-ai-talk','winter-ics','winter-date-hotpot','winter-row-unknown']) {
+    app.click(new app.Element('button',{rinanControl:id},app.body));
+  }
+  app.click(new app.Element('button',{private:true,rinanControl:'winter-ics'},app.body));
+  const events = app.ga.filter(([,name])=>String(name).startsWith('rinan_winter_'));
+  assert.deepEqual(events.map(x=>x[1]), ['rinan_winter_open','rinan_winter_next','rinan_winter_detail','rinan_winter_ics','rinan_winter_date']);
+  const home=setup({analytics:true,marketing:false});
+  for (const id of ['home-hero-visit','home-explore-visit','home-hero-exhibition']) {
+    home.click(new home.Element('button',{rinanControl:id},home.body));
+  }
+  assert.deepEqual(home.ga.filter(([,n])=>String(n).startsWith('rinan_home_')).map(x=>x[1]),
+    ['rinan_home_hero_visit','rinan_home_card_visit','rinan_home_exhibit']);
+});
+
+test('GA defaults prevent an automatic query-bearing view before bootstrap and before config', () => {
+  const {ga} = setup({analytics:true, marketing:false, path:'/activities/', search:'?qa=omit'});
+  const start = ga.findIndex(([op]) => op === 'js');
+  const defaults = ga.findIndex(([op, data]) => op === 'set' && data.send_page_view === false);
+  const config = ga.findIndex(([op]) => op === 'config');
+  assert.ok(defaults >= 0 && defaults < start && start < config);
+  for (const settings of [ga[defaults][1], ga[config][2]]) {
+    assert.equal(settings.send_page_view, false);
+    assert.equal(settings.page_location, 'https://www.rinancommons.com/activities/');
+    assert.equal(settings.allow_google_signals, false);
+    assert.equal(settings.allow_ad_personalization_signals, false);
+  }
+  assert.equal(ga.filter(([op, name]) => op === 'event' && name === 'page_view').length, 1);
+});

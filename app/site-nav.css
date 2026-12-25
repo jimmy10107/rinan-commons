@@ -46,3 +46,12 @@ body:has(.site-header .mobile-menu[open]) .entry-media { display:none; }
 .site-header .mobile-menu :is(a,summary):focus-visible{outline:2px solid var(--clay);outline-offset:-2px;border-radius:3px}
 @media(hover:hover){.site-header .mobile-menu nav :is(a,summary):hover{background:#edf0e7}}
 @media(prefers-reduced-motion:reduce){.site-header .mobile-menu .mobile-group-chevron{transition:none}}
+
+
+/* Shared mobile masthead: the brand remains legible away from the homepage. */
+.site-brand .site-brand-name-mobile{display:none}
+@media(max-width:850px){
+ .site-header .site-brand.site-brand-mark:has(.site-brand-name-mobile){gap:8px;min-width:0}
+ .site-brand .site-brand-name-mobile{display:flex;flex-direction:column;white-space:nowrap;font:700 17px/1.4 "Noto Serif TC","Songti TC",serif;color:var(--ink)}
+ .site-brand .site-brand-name-mobile small{display:block;font:650 9px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.12em;color:var(--ink)}
+}

@@ -1,0 +1,40 @@
+name: Vercel telemetry safety and build validation
+on:
+  pull_request:
+    paths:
+      - 'app/vercel-telemetry*'
+      - 'app/layout.tsx'
+      - 'public/analytics/track.js'
+      - 'tests/vercel-telemetry-policy.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'docs/analytics/vercel-data-collection.md'
+      - '.github/workflows/vercel-telemetry-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run content:build
+      - name: Privacy and route tests
+        run: node --test tests/vercel-telemetry-policy.test.mjs tests/analytics-controls.test.mjs
+      - name: TypeScript integration
+        run: npx tsc --noEmit
+      - name: Validate Next.js public site static build
+        run: npm run build:pages
+        env:
+          GITHUB_PAGES: "true"
+          NEXT_PUBLIC_BASE_PATH: /rinan-commons

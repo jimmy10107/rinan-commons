@@ -1,0 +1,13 @@
+騎進臺中 3.0｜日南稻站　2026-12-23
+OSM 路網與節點 © OpenStreetMap contributors，ODbL 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+https://download.geofabrik.de/asia/taiwan/taiwan-261222.osm.pbf
+roads.bin 與 places.bin 為 gzip JSON，依 ODbL 1.0 提供。範圍 120.455–120.910 E，23.965–24.504 N，包含部分鄰縣，不涵蓋整個和平山區。
+路網 [點,線]。點 [經度×100000,緯度×100000,號誌]；線 [類別 0單車道 1共用 2一般 3次幹 4主幹,鋪面 0未知 1常見鋪面 2其他,方向 0雙向 1正向 -1反向,點索引陣列]。設施 [經度,緯度,類別,名稱]。
+OSM 資料可能過時或缺漏，單車道分類不代表全程實體隔離。未整合所有路口轉向規則、臨時封閉、道路管理與車流，非即時導航。
+市府及內政部清冊 2026 年上半年 https://data.gov.tw/dataset/90135
+高程 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+國土測繪圖資服務雲 PHOTO2 https://maps.nlsc.gov.tw/
+OpenFreeMap https://openfreemap.org/  MapLibre GL JS 5.6.2 /bike/map-license.txt
+非商業探索研究服務，天氣使用 Open-Meteo CC BY 4.0 https://open-meteo.com/ 風向依路段前進方向換算，非現場觀測。

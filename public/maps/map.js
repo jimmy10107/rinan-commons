@@ -224,10 +224,10 @@
     $('directory-results').replaceChildren();
     const labels = {stories:'個有故事的地點',places:'個地點',routes:'段探索路線'};
     const missing = state.view === 'routes' ? 0 : results.filter(place => !hasPosition(place)).length;
-    $('result-summary').textContent = `${results.length} ${labels[state.view]}${missing ? `・${missing} 個可先查看資訊` : ''}`;
+    $('result-summary').textContent = results.length ? `${results.length} ${labels[state.view]}${missing ? `・${missing} 個可先查看資訊` : ''}` : state.query ? '搜尋結果' : '探勘中';
     if (!results.length) {
       const empty = el('div','empty-message');
-      empty.append(el('p','',state.query || state.category !== 'all' || state.area !== 'all' ? '沒有符合的結果，試試另一個地名或清除篩選。' : (state.view === 'routes' ? '路線正在整理中，你可以先從地點與故事選擇下一站。' : '這一類內容正在整理中，先看看其他地點。')));
+      empty.append(el('p','',state.query ? '試試另一個地名，或清除篩選繼續探索。' : (state.view === 'routes' ? '路線正在整理中，你可以先從地點與故事選擇下一站。' : '探勘中・這一類地方資料仍在整理，歡迎下次再來探索。')));
       empty.append(button('查看全部地點',() => changeView('places'))); $('directory-results').append(empty);
     } else results.slice((state.page - 1) * pageSize,state.page * pageSize).forEach(item => $('directory-results').append(state.view === 'routes' ? routeCard(item) : placeCard(item)));
     $('pagination').hidden = pages < 2;
@@ -387,9 +387,14 @@
     if (!state.place && !state.route) resetBounds();
     writeURL(true);reportState();
   }
+  function enableDirectoryControls() {
+    document.querySelectorAll('[data-map-pending]').forEach(control=>{control.disabled=false;control.removeAttribute('data-map-pending');});
+    document.querySelector('.directory').setAttribute('aria-busy','false');
+  }
   window.addEventListener('message',event=>{
     if (!embedded || event.origin !== location.origin || event.source !== window.parent || event.data?.type !== 'rinan-map:select') return;
-    if (!ready) pendingSelection = event.data; else applySelection(event.data);
+    if (!ready) pendingSelection = event.data;
+    else {applySelection(event.data);enableDirectoryControls();}
   });
   window.addEventListener('popstate',()=>{
     if(!ready)return;
@@ -409,14 +414,24 @@
     if (event.target.value.trim()) window.RinanAnalytics?.track('map_search', filteredPlaces().length || filteredRoutes().length ? 'results' : 'no_results');
   });
   $('clear-search').addEventListener('click',()=>{cancelPendingSearch();state.query='';state.page=1;render();writeURL(true);reportState();$('place-search').focus();});
-  for(const key of ['category','area']) $(key).addEventListener('change',event=>{window.RinanAnalytics?.track('map_filter', key);cancelPendingSearch();state[key]=event.target.value;state.page=1;state.place=null;state.route=null;render();writeURL();reportState();});
+  for(const key of ['category','area']) $(key).addEventListener('change',event=>{
+    const value=event.target.value,values=key==='category'?['all',...Object.keys(categories)]:['all','rinan','nearby'];
+    if(!values.includes(value))return;
+    const changed=state[key]!==value;
+    cancelPendingSearch();state[key]=value;state.page=1;state.place=null;state.route=null;render();writeURL();reportState();
+    if(changed)window.RinanAnalytics?.track('map_filter',key+'-'+value);
+  });
   for(const [id,delta] of [['previous-page',-1],['next-page',1]]) $(id).addEventListener('click',()=>{
     cancelPendingSearch();state.page += delta;render();writeURL(true);reportState();
     document.querySelector('.directory-head').scrollIntoView({block:'nearest',behavior:reduced?'auto':'smooth'});
   });
   $('reset').addEventListener('click',()=>{cancelPendingSearch();state.place=null;state.route=null;render();resetBounds();writeURL();reportState();});
   $('opacity').addEventListener('input',event=>{const opacity=Number(event.target.value);$('opacity-value').textContent=`${opacity}%`;villages.forEach(({polygon})=>polygon.setStyle({fillOpacity:opacity/100}));});
-  $('wheel').addEventListener('change',event=>{if(map)map.scrollWheelZoom[event.target.checked?'enable':'disable']();});
+  $('opacity').addEventListener('change',event=>{
+    const value=Number(event.target.value);
+    if(Number.isFinite(value))window.RinanAnalytics?.track('map_filter','opacity-'+Math.max(0,Math.min(100,Math.round(value))));
+  });
+  $('wheel').addEventListener('change',event=>{if(map){map.scrollWheelZoom[event.target.checked?'enable':'disable']();window.RinanAnalytics?.track('map_toggle',event.target.checked?'wheel-on':'wheel-off');}});
   $('controls').addEventListener('toggle',reportHeight);
 
   async function readJSON(filename) {
@@ -428,6 +443,52 @@
       return await response.json();
     } finally { clearTimeout(timeout); }
   }
+  // Record a completed user gesture, never map coordinates or automatic fitBounds.
+  function installMovementTracking(instance) {
+    const container=instance.getContainer(),pointers=new Set();
+    let pan=false,zoom=false,panIntent=0,zoomIntent=0,settled;
+    const finish=()=>{
+      clearTimeout(settled);
+      if(pan||zoom)window.RinanAnalytics?.track('map_view',pan&&zoom?'gesture-pan-zoom':pan?'gesture-pan':'gesture-zoom');
+      pan=false;zoom=false;
+    };
+    const armZoom=()=>{zoomIntent=Date.now()+1200;};
+    const pointerDown=event=>{
+      if(!event.isTrusted)return;
+      pointers.add(event.pointerId);
+      if(pointers.size>1&&instance.touchZoom?.enabled())armZoom();
+    };
+    const pointerEnd=event=>{pointers.delete(event.pointerId);};
+    const wheel=event=>{if(event.isTrusted&&instance.scrollWheelZoom.enabled())armZoom();};
+    const doubleClick=event=>{if(event.isTrusted&&instance.doubleClickZoom?.enabled())armZoom();};
+    const controlClick=event=>{
+      if(event.isTrusted&&event.target?.closest?.('.leaflet-control-zoom-in,.leaflet-control-zoom-out'))armZoom();
+    };
+    const keyDown=event=>{
+      if(!event.isTrusted||event.target!==container||!instance.keyboard?.enabled())return;
+      if(['+','=','-','_'].includes(event.key))armZoom();
+      else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))panIntent=Date.now()+1200;
+    };
+    const moveStart=()=>{
+      if(panIntent>Date.now()){pan=true;panIntent=0;}
+      if(pan||zoom)clearTimeout(settled);
+    };
+    instance.on('dragstart',()=>{if(pointers.size){pan=true;clearTimeout(settled);}});
+    instance.on('zoomstart',()=>{if(zoomIntent>Date.now()){zoom=true;zoomIntent=0;clearTimeout(settled);}});
+    instance.on('movestart',moveStart);
+    instance.on('moveend zoomend',()=>{if(pan||zoom){clearTimeout(settled);settled=setTimeout(finish,250);}});
+    container.addEventListener('pointerdown',pointerDown,true);
+    window.addEventListener('pointerup',pointerEnd,true);window.addEventListener('pointercancel',pointerEnd,true);
+    container.addEventListener('wheel',wheel,{capture:true,passive:true});
+    container.addEventListener('dblclick',doubleClick,true);container.addEventListener('click',controlClick,true);container.addEventListener('keydown',keyDown,true);
+    instance.once('unload',()=>{
+      clearTimeout(settled);pointers.clear();
+      container.removeEventListener('pointerdown',pointerDown,true);
+      window.removeEventListener('pointerup',pointerEnd,true);window.removeEventListener('pointercancel',pointerEnd,true);
+      container.removeEventListener('wheel',wheel,true);container.removeEventListener('dblclick',doubleClick,true);
+      container.removeEventListener('click',controlClick,true);container.removeEventListener('keydown',keyDown,true);
+    });
+  }
   function initializeMap(boundary) {
     if (!window.L) {
       document.querySelector('.canvas').classList.add('is-unavailable');
@@ -435,6 +496,7 @@
       return;
     }
     map = L.map('map',{scrollWheelZoom:false,zoomControl:true,zoomAnimation:!reduced,fadeAnimation:!reduced,attributionControl:true});
+    installMovementTracking(map);
     street = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri — Esri, HERE, Garmin, FAO, NOAA, USGS'});
     satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri — Esri, Maxar, Earthstar Geographics'});
     activeTiles=street;
@@ -446,20 +508,21 @@
     street.addTo(map);
     markerLayer=L.featureGroup().addTo(map);
     if(boundary && Array.isArray(boundary.li) && Array.isArray(boundary.outer)){
-      villages=boundary.li.map(village=>{
+      villages=boundary.li.map((village,index)=>{
+        const analyticsId='village-'+(index+1);
         const polygon=L.polygon(village.latlngs,{color:village.color,weight:1.2,fillOpacity:.16}).addTo(map);
         polygon.bindPopup(el('span','',village.name));
-        polygon.on('click',()=>{$('selection').textContent=village.name;});
+        polygon.on('click',()=>{$('selection').textContent=village.name;window.RinanAnalytics?.track('map_view',analyticsId+'-select');});
         const row=el('div','village');const checkbox=el('input');checkbox.type='checkbox';checkbox.checked=true;checkbox.setAttribute('aria-label',`顯示${village.name}`);
-        checkbox.addEventListener('change',()=>{if(checkbox.checked)polygon.addTo(map);else map.removeLayer(polygon);});
+        checkbox.addEventListener('change',()=>{if(checkbox.checked)polygon.addTo(map);else map.removeLayer(polygon);window.RinanAnalytics?.track('map_filter',analyticsId+(checkbox.checked?'-on':'-off'));});
         const swatch=el('span','swatch');swatch.style.background=village.color;
-        const focus=button(village.name,()=>{checkbox.checked=true;polygon.addTo(map);map.fitBounds(polygon.getBounds(),{padding:[30,60],maxZoom:15,animate:!reduced});polygon.openPopup();$('selection').textContent=village.name;});focus.setAttribute('aria-label',`定位${village.name}`);
+        const focus=button(village.name,()=>{checkbox.checked=true;polygon.addTo(map);map.fitBounds(polygon.getBounds(),{padding:[30,60],maxZoom:15,animate:!reduced});polygon.openPopup();$('selection').textContent=village.name;window.RinanAnalytics?.track('map_view',analyticsId+'-focus');});focus.setAttribute('aria-label',`定位${village.name}`);
         row.append(checkbox,swatch,focus);$('villages').append(row);return {polygon,checkbox};
       });
       outer=L.polygon(boundary.outer,{color:'#173b50',weight:2.6,fill:false,interactive:false}).addTo(map);boundaryLoaded=true;
     }else $('data-status').textContent='九里範圍暫時無法載入，地點與導航連結仍可使用。';
     for(const [id,tiles] of [['street',street],['satellite',satellite]]) $(id).addEventListener('click',()=>{
-      if(activeTiles!==tiles){map.removeLayer(activeTiles);activeTiles=tiles;tileFailureShown=false;clearStatus();tiles.addTo(map);}
+      if(activeTiles!==tiles){map.removeLayer(activeTiles);activeTiles=tiles;tileFailureShown=false;clearStatus();tiles.addTo(map);window.RinanAnalytics?.track('map_view','basemap-'+id);}
       $('street').setAttribute('aria-pressed',String(tiles===street));$('satellite').setAttribute('aria-pressed',String(tiles===satellite));
     });
     if(window.ResizeObserver)new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'));
@@ -480,4 +543,10 @@
   ready=true;readURL();render({focusPlace:Boolean(state.place),popup:Boolean(state.place),focusRoute:!state.place && Boolean(state.route)});
   if(pendingSelection){applySelection(pendingSelection);pendingSelection=null;}
   post({type:'rinan-map:ready'});reportState();reportHeight();
+  // In an iframe the parent replies with its initial selection. Until then,
+  // keep filters disabled so a quick tap cannot be overwritten by initialization.
+  // A fallback also enables a map embedded on its own without the host bridge.
+  if(embedded)setTimeout(enableDirectoryControls,400);else enableDirectoryControls();
 })();
+
+

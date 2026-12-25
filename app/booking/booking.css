@@ -813,3 +813,70 @@
 @media (prefers-reduced-motion: reduce) {
   .bk-adm-tabs button, .bk-adm-row > button { transition: none; }
 }
+
+
+/* Venue photos: tap the image, keep the existing horizontal carousel and booking pick separate. */
+.bk-car-zoom {
+  display:block;position:relative;width:100%;padding:0;border:0;border-radius:16px;
+  background:transparent;cursor:zoom-in;text-align:left;overflow:hidden;
+}
+.bk-car-zoom:focus-visible {outline:3px solid var(--gold);outline-offset:-4px;}
+.bk-car-zoom-hint {
+  position:absolute;bottom:9px;left:9px;display:flex;align-items:center;gap:6px;
+  padding:6px 9px;border-radius:99px;background:#183e35e8;color:#fffef9;
+  font-size:12px;font-weight:650;line-height:1.3;pointer-events:none;
+}
+.bk-car-zoom-icon {display:block;width:11px;height:11px;border:1.5px solid currentColor;border-radius:50%;position:relative;margin-right:3px;}
+.bk-car-zoom-icon::after {content:"";position:absolute;width:5px;height:1.5px;background:currentColor;right:-4px;bottom:-2px;transform:rotate(45deg);}
+html:has(.bk-photo-dialog[open]) {overflow:hidden;}
+.bk-photo-dialog {
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:14px;
+  width:min(960px,calc(100vw - 24px));max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+  background:#183e35;color:#fffef9;overflow:auto;overscroll-behavior:contain;
+}
+.bk-photo-dialog::backdrop {background:rgba(23,32,27,.86);}
+.bk-photo-panel {display:flex;flex-direction:column;gap:10px;padding:12px;}
+.bk-photo-head {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline:6px;font:600 14px var(--bk-mono);}
+.bk-photo-head button,.bk-photo-nav button {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 15px;
+  border:1px solid #b5c4b8;border-radius:8px;background:#fffef9;color:#183e35;
+  font:650 15px/1.35 var(--sans,system-ui,sans-serif);cursor:pointer;
+}
+.bk-photo-head button:focus-visible,.bk-photo-nav button:focus-visible {outline:3px solid #e3bb68;outline-offset:2px;}
+.bk-photo-nav button:disabled {opacity:.5;cursor:default;}
+.bk-photo-figure {margin:0;min-width:0;}
+.bk-photo-figure img {
+  display:block;width:100%;height:auto;max-height:calc(100vh - 185px);max-height:calc(100dvh - 185px);
+  object-fit:contain;background:#142e28;border-radius:6px;
+}
+.bk-photo-figure figcaption {padding:8px 5px 0;text-align:center;font-size:14px;line-height:1.45;color:#fffef9;}
+.bk-photo-nav {display:flex;justify-content:space-between;gap:12px;}
+@media(max-width:620px){
+ .bk-photo-dialog{border-radius:10px;width:calc(100vw - 16px);max-width:calc(100vw - 16px);}
+ .bk-photo-panel{padding:8px}
+}
+
+
+/* Real touch targets, not overlapping invisible pseudo-element hit areas. */
+@media(max-width:870px){
+ .bk-car-dots{height:auto;min-height:44px;gap:0;padding:0 4px}
+ .bk-car-dots button,.bk-car-dots button.on{
+  flex:0 0 44px;width:44px;height:44px;min-height:44px;background:transparent;transition:none
+ }
+ .bk-car-dots button::before{
+  inset:auto;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);
+  border-radius:99px;background:var(--bk-soft2);pointer-events:none;transition:width .2s,background .2s
+ }
+ .bk-car-dots button.on::before{width:24px;background:var(--ink)}
+ .bk-round{min-width:44px;min-height:44px}
+}
+/* Small phone: swipe, arrows and the photo count remain available. */
+@media(max-width:365px){.bk-car-dots{display:none}}
+@media(prefers-reduced-motion:reduce){.bk-car-dots button::before{transition:none}}
+
+/* Preserve a conventional seven-column month even on a 320px phone. */
+@media(max-width:380px){
+ .bk-easy-cal{margin-inline:-10px}
+ .bk-easy-cal .bk-cal-grid button .n{max-width:100%;width:min(38px,100%)}
+}

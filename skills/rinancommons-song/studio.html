@@ -1,0 +1,175 @@
+<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RinanCommons song｜台語歌詞與字幕工作臺｜高雜訊工作室</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f4eb;color:#242219;margin:25px auto;padding:0 5% 60px;max-width:860px;font:17px/1.8 system-ui,sans-serif}h1{font:700 clamp(23px,6.6vw,38px)/1.4 'Songti TC','Noto Serif CJK TC',serif;margin:.35em 0}h2{font-size:20px;margin:30px 0 8px;border-top:1px solid #bcb5a5;padding-top:18px}p{margin:7px 0 14px}audio,textarea{width:100%;margin:10px 0}
+textarea{padding:12px;font:16px/1.9 monospace;border:1px solid #756f60;border-radius:6px}
+#cue{background:#21201c;color:#fff9df;text-align:center;border-radius:7px;padding:18px 8px;white-space:pre-line;min-height:126px;font-size:clamp(19px,3vw,24px);overflow-wrap:anywhere}
+input,button,select,.local{font:inherit;font-size:16px;max-width:100%;min-height:46px;padding:8px 13px;border:1px solid #756f60;border-radius:6px;margin:4px 0;cursor:pointer}
+button{background:#a63318;color:white;border-color:#a63318}button:disabled{opacity:.45}#status,small{color:#923416}small{letter-spacing:.04em}#lines{display:flex;flex-wrap:wrap;gap:5px}#lines button,#guide,#backup,#jump{background:transparent;color:#363326;border-color:#a49a87}#lines .current{background:#302d27;color:white}#lines button{overflow-wrap:anywhere}#file{position:absolute;width:1px;opacity:0;min-height:0;padding:0}.local{display:inline-block}.local:focus-within,:focus-visible{outline:3px solid #256881}#time{font:15px monospace}#source{overflow-wrap:anywhere;display:block}#status{font-weight:bold}
+</style>
+<small>高雜訊工作室　／　RinanCommons song</small>
+<h1>台語歌詞與字幕工作臺</h1>
+<p>按「播放練習伴奏」試用下方的四句歌詞。要對自己的錄音，按「選本機音檔」。音檔只在這台裝置播放。</p>
+<button id="practice">播放練習伴奏</button> <label class="local">選本機音檔<input id="file" type="file" accept="audio/*"></label>
+<small id="source" role="status">練習伴奏長 24 秒，沒有人聲</small>
+<audio id="audio" controls></audio>
+<div id="cue"></div>
+<button id="jump">跳到首句</button>　<output id="time"></output>
+<div id="lines" aria-label="從指定句子播放"></div>
+<h2><label for="box">調整文字與時間</label></h2>
+<p>把第一行的 3750 改成 4500，再點「1 天光矣」。這句字幕會多顯示 0.75 秒。</p>
+<small>開始毫秒 | 結束毫秒 | 漢字 | 臺羅</small>
+<textarea spellcheck="false" id="box" rows="5">0|3750|天光矣|Thinn kng--ah
+6000|9750|風來矣|Hong lâi--ah
+12000|15750|雨停矣|Hōo thîng--ah
+18000|21750|行，來去|Kiânn, lâi-khì
+</textarea>
+<div id="status" role="status"></div>
+<p>換自己的錄音時，每句都要重新填時間。副歌唱兩次，就分開寫兩次。關閉網頁前請按「存工作稿 TXT」，下次把 draft.txt 裡的文字貼回來就能繼續改。</p>
+<button id="backup">存工作稿 TXT</button> <button id="guide">下載伴奏 WAV</button>
+<h2>匯出字幕</h2>
+<p>影片剪輯選 SRT，網頁選 VTT，音樂播放器選 LRC。LRC 會把雙語排成一行。</p>
+<select id="lang" aria-label="文字"><option value="both">漢字＋臺羅</option><option value="han">漢字</option><option value="tailo">臺羅</option></select>
+<select id="fmt" aria-label="格式"><option value="srt">SRT</option><option value="vtt">VTT</option><option value="lrc">LRC</option></select>
+<button id="save">下載字幕</button>
+<script>'use strict';
+// UTF-8. All timing decisions use integer milliseconds.
+function parse(text) {
+  let last = 0;
+  if (!text.trim()) throw Error('請先填入歌詞');
+  return text.trim().split(/\r?\n/).map((line,i)=>{
+    const fields = line.split('|').map(x=>x.trim());
+    const [a,b,h,t] = fields, s=Number(a), e=Number(b);
+    const fail=msg=>{throw Error('第 '+(i+1)+' 行 · '+msg)};
+    if(fields.length!==4)fail('請用三個半形 | 分出四欄');
+    if(!h||!t)fail('請填寫漢字和臺羅');
+    if(!/^\d+$/.test(a)||!/^\d+$/.test(b))fail('時間請填整數毫秒');
+    if(s<last)fail('起點早於上一句結束，請改為 '+last+' 或更晚');
+    if(e<=s)fail('結束時間必須晚於起點');
+    if(e>=360000000)fail('時間需小於 100 小時');
+    if(/[<>\[\]\x00-\x1f]|-->/.test(h+t))
+      fail('請移除尖括號、方括號或控制字元');
+    last=e;
+    return {s,e,h,t};
+  });
+}
+const pad=(v,n=2)=>String(v).padStart(n,'0');
+function clock(ms,fmt){
+  const m=Math.floor(ms/60000), sec=pad(Math.floor(ms/1000)%60);
+  if(fmt==='lrc') return '['+pad(m)+':'+sec+'.'+pad(ms%1000,3)+']';
+  return pad(Math.floor(m/60))+':'+pad(m%60)+':'+sec+
+    (fmt==='srt'?',':'.')+pad(ms%1000,3);
+}
+function render(rows,lang,fmt){
+  let out=fmt==='vtt'?'WEBVTT\n\n':'';
+  const at=x=>clock(x,fmt);
+  rows.forEach(({s,e,h,t},i)=>{
+    const words=lang==='han'?h:lang==='tailo'?t:h+(fmt==='lrc'?' ／ ':'\n')+t;
+    if(fmt==='lrc'){
+      out+=at(s)+words+'\n';
+      if(rows[i+1]?.s!==e) out+=at(e)+'\n';
+    }else{
+      const safe=fmt==='vtt'?words.replaceAll('&','&amp;'):words;
+      out+=(i+1)+'\n'+at(s)+' --> '+at(e)+'\n'+safe+'\n\n';
+    }
+  });
+  return out;
+}
+const langs=['han','tailo','both'], formats=['srt','vtt','lrc'];
+if(typeof document==='undefined'){
+  module.exports={parse,render};
+  if(require.main===module){
+    const fs=require('node:fs'), path=require('node:path');
+    const [src,dir]=process.argv.slice(2);
+    if(!src||!dir) throw Error('node scripts/lyrics.js examples/demo.txt new-folder');
+    const rows=parse(fs.readFileSync(src,'utf8'));
+    fs.mkdirSync(dir);
+    for(const l of langs) for(const f of formats)
+      fs.writeFileSync(path.join(dir,l+'.'+f),render(rows,l,f));
+    console.log(rows.length+' cues × 9 files');
+  }
+}else{
+  const el=id=>document.getElementById(id);
+  const audio=el('audio'), box=el('box'), status=el('status');
+  let rows=[],url;
+  function check(){
+    try{
+      rows=parse(box.value);
+      status.textContent=rows.length+' 句 · '+(rows.at(-1).e/1000)+' 秒結束';
+      if(audio.duration && rows.at(-1).e>audio.duration*1000)
+        throw Error('字幕超過音檔長度，請檢查末句');
+    }catch(e){rows=[]; status.textContent=e.message}
+    el('save').disabled=!rows.length;
+    el('lines').replaceChildren(...rows.map((r,i)=>{
+      const b=document.createElement('button'); b.textContent=(i+1)+' '+r.h;
+      b.onclick=()=>{if(!audio.src)loadSample();audio.currentTime=r.s/1000;start()};
+      return b;
+    }));
+    show();
+  }
+  function show(){
+    const now=Math.round(audio.currentTime*1000);
+    el('time').textContent=now+' ms';
+    const r=rows.find(x=>x.s<=now&&now<x.e);
+    Array.from(el('lines').children).forEach((b,i)=>b.classList.toggle('current',rows[i]===r));
+    el('cue').textContent=r?r.h+'\n'+r.t:'♪';
+  }
+  function start(){audio.play().catch(()=>el('source').textContent='請重新選音檔，並按播放')}
+  function loadSample(){
+    if(url)URL.revokeObjectURL(url);
+    audio.src=url=URL.createObjectURL(new Blob([rehearsal()],{type:'audio/wav'}));
+    el('source').textContent='練習伴奏 · 24 秒';el('file').value='';
+  }
+  el('practice').onclick=()=>{loadSample();start()};
+  el('file').onchange=e=>{
+    const f=e.target.files[0]; if(!f)return;
+    if(url) URL.revokeObjectURL(url);
+    audio.src=url=URL.createObjectURL(f);el('source').textContent=f.name;
+  };
+  audio.ontimeupdate=show;
+  audio.onloadedmetadata=check;
+  box.oninput=check;
+  el('jump').onclick=()=>{if(!audio.src)loadSample();if(rows.length)audio.currentTime=rows[0].s/1000};
+  function save(name,text){
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    link.download=name; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+  el('backup').onclick=()=>save('draft.txt',box.value);
+  el('save').onclick=()=>{
+    check();if(!rows.length)return;
+    const l=el('lang').value,f=el('fmt').value;
+    save(l+'.'+f,render(rows,l,f));
+  };
+  check();
+}
+
+// Eight-bar rehearsal WAV. 80 BPM at 16 kHz, mono, 16-bit PCM.
+function rehearsal(){
+  const rate=16000, beat=12000, n=beat*32;
+  const view=new DataView(new ArrayBuffer(44+n*2));
+  function str(i,s){for(const c of s)view.setUint8(i++,c.charCodeAt(0))}
+  const u16=(i,v)=>view.setUint16(i,v,true), u32=(i,v)=>view.setUint32(i,v,true);
+  str(0,'RIFF');u32(4,n*2+36);str(8,'WAVEfmt ');u32(16,16);
+  u16(20,1);u16(22,1);u32(24,rate);u32(28,rate*2);u16(32,2);u16(34,16);
+  str(36,'data');u32(40,n*2);
+  const lead=[[60,62,64,67],[69,67,64,62],[64,67,69,67],[65,64,62,60]];
+  const chords=[[48,52,55],[45,48,52],[50,53,57],[43,47,50],[48,52,55],[45,48,52],[41,45,48],[48,52,55]];
+  const tone=(note,t)=>Math.sin(2*Math.PI*440*2**((note-69)/12)*t/rate);
+  for(let i=0;i<n;i++){
+    const bar=Math.floor(i/(4*beat)), j=i%(8*beat), k=i%(4*beat);
+    const idx=Math.min(3,Math.floor(j/beat)), pos=j-idx*beat;
+    const env=Math.min(1,pos/200,((idx===3?2:1)*beat-pos)/900);
+    const mel=env>0?0.4*env*tone(lead[Math.floor(bar/2)][idx],pos):0;
+    const backing=chords[bar].reduce((s,x)=>s+tone(x,k),0)*0.09*
+      Math.min(1,k/300,(4*beat-k)/900)*Math.exp(-k/(3*beat));
+    view.setInt16(44+i*2,Math.round(32767*(mel+backing)),true);
+  }
+  return view.buffer;
+}
+document.querySelector('#guide').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rehearsal()],{type:'audio/wav'}));
+  a.download='practice.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+</script></html>

@@ -17,16 +17,18 @@
     "content:build": "node scripts/build-content.mjs",
     "predev": "npm run content:build",
     "prebuild": "npm run content:build",
-    "build:pages": "npm run content:build && npm run images:build && npm run check:media && GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/rinan-commons next build",
+    "build:pages": "npm run content:build && npm run images:build && npm run check:media && GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/rinan-commons next build && node scripts/bike/pages.cjs",
     "test:content": "node --test tests/content.test.mjs",
-    "test:pages": "node --test tests/pages.test.mjs",
+    "test:pages": "node --test tests/pages.test.mjs tests/seo-public.test.mjs",
     "images:build": "node scripts/build-public-images.mjs",
     "check:media": "node scripts/check-public-media.mjs && node --test tests/media-privacy.test.mjs",
     "test:media-service": "node --test media-service/service.test.mjs",
     "test:plants": "node --test tests/plants.test.mjs",
-    "test:booking": "node --test tests/booking-nl.test.mjs tests/booking-calendar.test.mjs"
+    "test:booking": "node --test tests/booking-nl.test.mjs tests/booking-calendar.test.mjs tests/booking-security.test.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.0",
+    "@vercel/speed-insights": "^2.0.0",
     "drizzle-orm": "0.45.2",
     "jose": "6.2.12",
     "jsqr": "1.4.0",
@@ -62,3 +64,4 @@
   "type": "module",
   "displayName": "走傱日南｜互動走讀"
 }
+

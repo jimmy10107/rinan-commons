@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self' wss://cptumhxogztdwzeeauhd.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>團騎位置房｜日南稻站</title><link rel="stylesheet" href="/bike/team/ride.css"><script defer src="/bike/team/ride.js"></script></head>
+<body><header><a id="home" href="/bike">‹ 騎進日南</a><span>日南稻站　/　團騎</span></header>
+<main id="content"><div class="top"><h1>即時位置房</h1><b id="status" role="status">準備連線</b></div>
+<p id="error" role="alert"></p>
+<div class="grid">
+<section><h2 id="title">選一條同行路線</h2>
+<form id="setup"><label>路線<select id="route"></select></label>
+<label>隊友看到的暱稱<input id="nick" maxlength="12" autocomplete="off" placeholder="例如　阿禾" required></label>
+<button id="go" disabled>建立位置房</button></form>
+<div id="live" hidden>
+<p id="limit"></p><div class="row" id="admin" hidden><button id="copy">複製邀請連結</button><button id="lock" class="light">鎖定房間</button></div>
+<input aria-label="邀請連結" id="url" readonly hidden>
+<p id="note" role="status"></p>
+<div id="approved" hidden><button id="share">開始分享我的位置</button><p id="gps">定位尚未開啟</p>
+<label>與房主相距多遠時提醒<select id="range"><option value="200">200 公尺</option><option value="500" selected>500 公尺</option><option value="1000">1 公里</option><option value="2000">2 公里</option></select></label>
+<p id="alert" role="alert"></p>
+<h2 id="count">同行隊友</h2><div id="people"></div></div>
+<button class="danger" id="leave">離開房間</button></div>
+<button id="reset" hidden>重新開房</button></section>
+<div><section><div class="top"><h2>隊伍位置</h2><small>北 ↑</small></div>
+<canvas width="960" height="660" aria-label="隊伍相對位置與路線示意圖"></canvas>
+<p>橘色為房主，綠色為隊友。編號對照隊伍名單。圖上只顯示選定路線，無道路底圖。</p>
+<small>提醒採用直線距離，扣除定位誤差，連續兩次超過門檻才顯示。缺少定位時無法判斷。請停妥再看，勿用於導航或緊急救援。</small></section>
+<section><h2>出發前先說好</h2>
+<p>上限 8 人，最長 4 小時。私下傳送邀請，房主請先向本人核對代碼。入房不會自動定位。</p>
+<p>開啟分享後，核准的隊友約每 5 秒收到最新位置。暱稱與位置加密傳送，服務會處理連線 IP。本站不寫入定位紀錄，隊友仍可能截圖。</p>
+<p>切到背景會停止定位。位置逾 30 秒清除，房主關頁或失聯 2 分鐘就散團。結束後請重新開房。</p></section></div></div>
+</main><footer>© <a href="/">日南稻站 Rinan Commons</a>　<a href="/copyright/">版權聲明</a>　保留所有權利</footer></body></html>

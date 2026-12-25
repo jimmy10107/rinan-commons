@@ -1,5 +1,6 @@
 'use strict';
 const COLORS={'學習方法':'#5f657f','心理成長':'#417575','溝通表達':'#44715e','文學小說':'#8c5450','詩與散文':'#927045','旅行地方':'#617445','歷史社會':'#88644c','地方文史':'#9a6949','藝術影像':'#716081','理財':'#967333','商業思考':'#426179','資料科學':'#4b648d'};
+const TOPIC_ACTIONS={'':'all','學習方法':'learning','心理成長':'psychology','溝通表達':'communication','文學小說':'fiction','詩與散文':'poetry','旅行地方':'travel','歷史社會':'history','地方文史':'local-history','藝術影像':'art','理財':'finance','商業思考':'business','資料科學':'data-science','其他選書':'other'};
 const CATALOG_ENDPOINT='https://rinan-library.jimmy10107-tw.workers.dev/api/catalog';
 const PAGE_SIZE=12;
 const CATALOG_REFRESH_MS=30000;
@@ -70,7 +71,7 @@ function circulation(book){
 function filterBooks(books,query,category,status){
   const q=String(query||'').trim().normalize('NFKC').toLocaleLowerCase();
   return books.filter(book=>(!category||book.cat===category)&&
-    (!q||[book.title,book.sub,book.author,book.pub,book.cat,book.isbn,bookId(book)].join(' ').normalize('NFKC').toLocaleLowerCase().includes(q))&&
+    (!q||[book.title,book.sub,book.author,book.pub,book.cat,book.isbn,book.planter,book.planted,bookId(book)].join(' ').normalize('NFKC').toLocaleLowerCase().includes(q))&&
     (shelfState.phase!=='ready'||status==='all'||circulation(book).kind===status));
 }
 function borrowHref(book){return '../library/?book='+encodeURIComponent(bookId(book));}
@@ -83,7 +84,9 @@ function safeCover(book){
 let topic='',statusFilter='available',shown=PAGE_SIZE,lastFocus=null,openedBookId=null;
 
 function coverImage(n,book,cls=''){
-  const cover=safeCover(book);
+  const url=safeCover(book);
+  const version=COVERS[n]?.version;
+  const cover=version && url?.startsWith('./assets/covers/')?url+'?v='+encodeURIComponent(version):url;
   return cover?`<img class="book-cover ${cls}" src="${esc(cover)}" alt="《${esc(book.title)}》封面" width="180" height="260" loading="lazy">`:
     `<span class="cover-pending">${esc(book.title)}<small>日南選書</small></span>`;
 }
@@ -173,11 +176,13 @@ function detailMarkup(book){
 }
 function openBook(value){
   const id=canonicalBookId(value),book=catalogBooks().find(row=>bookId(row)===id);if(!book)return;
+  const changed=!$('detail').open||openedBookId!==id;
   if(!$('detail').open)lastFocus=document.activeElement;
   openedBookId=id;$('detail-body').innerHTML=detailMarkup(book);
   history.replaceState(null,'',location.pathname+location.search+'#'+encodeURIComponent(id));
   if(!$('detail').open)$('detail').showModal();
   document.body.style.overflow='hidden';
+  if(changed)window.RinanAnalytics?.track('book_open',id);
 }
 function closeBook(){if($('detail').open)$('detail').close();}
 $('detail').addEventListener('close',()=>{
@@ -195,20 +200,28 @@ $('detail').querySelector('.close').addEventListener('click',closeBook);
 $('detail').addEventListener('click',event=>{if(event.target===$('detail')){const bounds=$('detail').getBoundingClientRect();if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeBook();}});
 $('books').addEventListener('click',event=>{
   const element=event.target.closest('[data-book]');
-  if(element){window.RinanAnalytics?.track('book_open',element.dataset.book);openBook(element.dataset.book);}
+  if(element)openBook(element.dataset.book);
 });
-function chooseTopic(value){topic=value;applyFilters();}
+function chooseTopic(value){
+  const changed=value!==topic;
+  topic=value;applyFilters();
+  if(changed)window.RinanAnalytics?.track('book_filter','topic-'+(Object.hasOwn(TOPIC_ACTIONS,value)?TOPIC_ACTIONS[value]:'other'));
+}
+function chooseStatus(value){
+  if(!['all','available','borrowed','room-only','paused','unsynced'].includes(value)||value===statusFilter)return;
+  statusFilter=value;applyFilters();window.RinanAnalytics?.track('book_filter','status-'+value);
+}
 $('topics').addEventListener('click',event=>{
   const element=event.target.closest('[data-topic]');if(!element)return;
   const selected=element.dataset.topic;chooseTopic(selected);
   [...$('topics').querySelectorAll('button')].find(button=>button.dataset.topic===selected)?.focus();
 });
 $('topic-select').addEventListener('change',()=>chooseTopic($('topic-select').value));
-$('status-filter').addEventListener('change',()=>{statusFilter=$('status-filter').value;applyFilters();});
+$('status-filter').addEventListener('change',()=>chooseStatus($('status-filter').value));
 $('search').addEventListener('input',applyFilters);
 $('search').addEventListener('change',()=>{if($('search').value.trim())window.RinanAnalytics?.track('book_search',$('empty').hidden?'results':'no_results');});
-$('reset').addEventListener('click',reset);
-$('empty-reset').addEventListener('click',()=>{topic='';statusFilter='all';shown=PAGE_SIZE;$('search').value='';$('status-filter').value='all';render();});
+$('reset').addEventListener('click',()=>{reset();window.RinanAnalytics?.track('book_filter','reset-available');});
+$('empty-reset').addEventListener('click',()=>{topic='';statusFilter='all';shown=PAGE_SIZE;$('search').value='';$('status-filter').value='all';render();window.RinanAnalytics?.track('book_filter','reset-all');});
 $('more-books').addEventListener('click',()=>{
   const first=shown;shown+=PAGE_SIZE;render();
   const card=$('books').children[first];card?.focus({preventScroll:true});card?.scrollIntoView({block:'nearest'});

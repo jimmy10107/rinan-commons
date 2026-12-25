@@ -1,7 +1,7 @@
 export function TrainArrival() {
   return <figure className="train-arrival">
     <svg viewBox="0 0 720 280" role="img" aria-labelledby="arrival-title">
-      <title id="arrival-title">沿著海線鐵軌到站的火車插畫</title>
+      <desc id="arrival-title">沿著海線鐵軌到站的火車插畫</desc>
       <circle cx="558" cy="76" r="43" fill="#cc7652" />
       <path d="M28 186 Q150 130 274 180 T700 162" fill="none" stroke="#a8b49a" strokeWidth="2" />
       <path d="M28 223H692M28 239H692" stroke="#3b574b" strokeWidth="3" />

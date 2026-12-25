@@ -90,3 +90,31 @@
 .entry-media-inline .entry-media-launchers{position:relative;inset:auto;width:100%;box-shadow:none;border-radius:0;border:1px solid #cbd3c8;border-top:3px solid #d99a2b}
 .entry-media-inline .entry-quiz-card-main .entry-quiz-action{width:fit-content;min-height:44px;animation:none;padding:10px 24px}
 .entry-media-inline .entry-quiz-eyebrow:before{animation:none}
+
+
+/* Mobile: an invitation rather than a persistent panel covering the page. */
+@media(max-width:870px){
+ .entry-media:not(.is-open):not(.entry-media-inline){width:auto;max-width:calc(100vw - 24px)}
+ .entry-media:not(.is-open):not(.entry-media-inline) .entry-media-launchers{
+  display:flex;align-items:center;gap:0;width:auto;max-width:calc(100vw - 24px);left:auto;
+  right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));
+  padding:0;background:#183e35;color:#fffdf8;border:1px solid #183e35;border-radius:6px;box-shadow:0 8px 22px #27352e33
+ }
+ .entry-media:not(.is-open):not(.entry-media-inline) .entry-quiz-card-main{
+  display:flex;align-items:center;min-height:48px;min-width:0;padding:4px 10px;color:inherit;background:transparent
+ }
+ .entry-media:not(.is-open):not(.entry-media-inline) .entry-quiz-card-main :is(.entry-quiz-eyebrow,strong,p,ol){display:none}
+ .entry-media:not(.is-open):not(.entry-media-inline) .entry-quiz-card-main .entry-quiz-action{
+  display:inline-flex;align-items:center;width:auto;min-height:44px;padding:0 3px;font-size:14px;background:transparent;border:0;animation:none
+ }
+ .entry-media:not(.is-open):not(.entry-media-inline) .entry-media-dismiss{
+  flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;margin:2px;align-self:center;
+  background:transparent;color:#fffdf8;border:0;border-radius:0
+ }
+ .entry-media.is-open .entry-media-close{width:44px;height:44px;flex-basis:44px}
+}
+
+@media(max-width:870px){
+ .entry-media-inline .entry-media-dismiss{width:44px;height:44px;min-width:44px;min-height:44px}
+ .entry-media-inline .entry-quiz-card-main{padding-right:64px}
+}
