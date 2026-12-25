@@ -778,3 +778,30 @@ test('song practice shares the MOE Rinan recording and tracks both four-line cho
   }
 });
 
+test('song MV menu presents the eight chapters with all 41 timed frames and linked examples',()=>{
+  const page=readFileSync(path.join(root,'song/index.html'),'utf8');
+  for(const marker of ['href="#mv"','href="#mv-process"','id="mvNotes"','id="mvBoard"','id="mvStory"','id="mvSeek"','id="mvSteps"','id="mvChapter"','audio.src=src.sit']){
+    assert.ok(page.includes(marker),marker);
+  }
+  const {shots,chapters}=JSON.parse(page.match(/<script id="mvData" type="application\/json">(.+?)<\/script>/)[1]);
+  assert.equal(chapters.length,8);
+  assert.deepEqual(chapters.map((_,i)=>shots.filter(s=>s.chapter===i+1).length),[5,7,4,6,8,5,3,3]);
+  assert.equal(shots.length,41);
+  assert.equal(shots[0].cs,0);
+  const frames=new Set();
+  for(const [i,s] of shots.entries()){
+    assert.equal(s.n,String(i+1).padStart(2,'0'));
+    assert.ok(s.caption && s.kind && s.transition);
+    const [m,t]=s.time.split(':').map(Number);
+    assert.equal(s.cs,Math.round((60*m+t)*100));
+    const end=shots[i+1]?.cs??17116;
+    assert.ok(end>s.cs&&Math.abs(end-s.cs-Math.round(100*s.duration))<=1,s.n);
+    const data=readFileSync(path.join(root,'song/mv5',s.n+'.jpg'));
+    assert.equal(data.readUInt16BE(0),0xffd8);
+    frames.add(createHash('sha256').update(data).digest('hex'));
+  }
+  assert.equal(frames.size,41);
+  const examples=[...page.matchAll(/data-examples="([0-9 ]+)"/g)].map(m=>m[1].split(' ').map(Number));
+  assert.ok(examples.some(g=>g.includes(13)&&g.includes(33)));
+  assert.ok(examples.flat().every(n=>shots[n-1]));
+});

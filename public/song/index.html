@@ -397,8 +397,126 @@ body.cutPlaying #dock{display:none!important}
  #making #bio dd{line-height:1.55}
  #making .ends .ear .beatGuide{margin:5px 0 8px;text-align:left}
 }
+/* 〈有閒來坐〉MV 手記 */
+nav header .navset .mvNav{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:#9f381c;font-weight:750;white-space:nowrap}
+.mvEntry,#bio .mvLink{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#9f381c;min-height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#ad513f78}
+#bio .mvLink{font-size:15px;margin-top:4px}
+#tea .lesson[data-open="sit"]{margin-bottom:4px}
+@media(max-width:720px){
+ nav header .navset .mvNav{padding:2px;gap:3px;font-size:14px}
+}
+@media(max-width:460px){
+ nav header{width:94%}
+ nav header .navset{gap:3px}
+ nav header #quickFind svg{display:none}
+ nav header .navset .toRoom,nav header #quickFind{padding-inline:7px}
+}
+@media(max-width:359px){
+ nav header .brand i{display:none}
+ nav header .navset{gap:1px}
+ nav header .navset .toRoom,nav header #quickFind{padding-inline:5px;font-size:13px}
+}
+html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
+#mvNotes{--line:#143f3633;--muted:#52655c;--edge:clamp(16px,3vw,42px);padding:0;border:none;width:min(94vw,1070px);height:min(92dvh,1000px);max-width:100vw;max-height:100dvh;margin:auto;overflow:hidden;background:#f8f6ee;color:#143f36;border-radius:18px;font:16px/1.7 system-ui,"Noto Sans CJK TC",sans-serif;letter-spacing:.01em}
+#mvNotes[open]{display:flex;flex-direction:column}
+#mvNotes::backdrop{background:rgba(5,25,21,.74)}
+#mvNotes :is(h2,h3,h4,p){margin:0;padding:0;text-align:left;color:inherit;letter-spacing:0}
+#mvNotes button{float:none;margin:0;line-height:1.35;font-size:15px;color:inherit;background:none;min-height:44px;padding:7px 14px;border:1px solid var(--line);border-radius:9px;box-shadow:none}
+#mvNotes button:disabled{opacity:.38;cursor:default}
+#mvNotes :is(button,select,input):focus-visible{outline:3px solid #ad3f1e;outline-offset:2px}
+#mvNotes button.mvPrimary{background:#143f36;color:white;border-color:#143f36}
+#mvNotes .mvRail{padding:0 var(--edge);border-bottom:1px solid var(--line);background:#fcfaf3;flex-shrink:0}
+#mvNotes .mvHead,#mvNotes .mvIntro,#mvNotes .mvFilter,#mvNotes .mvTime,#mvNotes .mvActions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#mvNotes .mvHead{padding:11px 0 4px}
+#mvNotes #mvTitle{font-weight:800;font-size:23px;line-height:1.3;margin-left:-.42em}
+#mvNotes #mvTitle span{margin-left:4px;color:#9d3b21;font-weight:650;font-size:.78em}
+#mvNotes #mvClose{border-radius:30px;white-space:nowrap;line-height:1;padding:5px 13px}
+#mvMenu{display:flex;gap:24px}
+#mvNotes #mvMenu button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:6px 3px;font-size:16px;font-weight:700;color:var(--muted);gap:7px}
+#mvNotes #mvMenu button[aria-pressed=true]{color:#a13717;border-bottom-color:currentColor}
+#mvMenu span{font:600 14px system-ui}
+#mvNotes .mvScroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:0 var(--edge) max(22px,env(safe-area-inset-bottom))}
+#mvNotes .mvIntro,#mvNotes .mvLead{padding:24px 0 18px}
+#mvNotes .mvIntro>div{max-width:43em}
+#mvNotes h3{font-size:clamp(21px,2.3vw,28px);line-height:1.45;font-weight:800}
+#mvNotes p{margin-top:6px;color:#3e534c;font-size:16px;line-height:1.75;text-wrap:pretty}
+#mvNotes .mvPrimary{flex-shrink:0}
+#mvNotes .mvFilter{border-top:1px solid var(--line);padding:13px 0;font-size:14px;color:var(--muted)}
+#mvNotes select{background:#fcfaf3;border:1px solid #96a79c;border-radius:8px;color:#143f36;padding:5px 8px;font:600 16px system-ui;min-height:44px;max-width:65%}
+#mvGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 18px}
+#mvNotes button[data-shot]{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;text-align:left;padding:0;border:0;border-radius:7px;overflow:hidden}
+#mvNotes img{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:7px;object-fit:contain;background:#e2e2d6}
+#mvNotes .mvIndex,#mvNotes #mvNum{color:#a13717;font-weight:750;font-variant-numeric:tabular-nums}
+#mvNotes .mvIndex{display:flex;justify-content:space-between;align-items:baseline;gap:3px;margin:10px 0 5px;font-size:14px}
+#mvNotes .mvIndex time{color:var(--muted);font:13px ui-monospace,monospace}
+#mvNotes .mvText{font-size:15px;line-height:1.55;font-weight:550}
+#mvNotes .mvMeta{text-wrap:balance;color:var(--muted);font-size:13px;font-weight:450;line-height:1.55;margin:5px 0 0}
+#mvNotes #mvCredit{margin:26px 0 0;border-top:1px solid var(--line);padding-top:17px;color:var(--muted);font-size:14px}
+#mv-process{max-width:850px;margin:auto}
+#mvNotes #mvSteps{counter-reset:scene}
+#mvSteps article{display:grid;grid-template-columns:1fr 42%;gap:5%;align-items:center;border-top:1px solid var(--line);padding:24px 0;counter-increment:scene}
+#mvSteps article h4:before{content:counter(scene,decimal-leading-zero);display:block;color:#a13717;font:700 15px ui-monospace,monospace;margin-bottom:8px}
+#mvNotes h4{font-size:20px;line-height:1.5}
+#mvSteps [data-examples]{display:flex;gap:10px}
+#mvNotes #mvSteps button{position:relative;flex:1;max-width:140px}
+#mvSteps button span{background:#102f28e8;position:absolute;left:0;top:0;border-radius:0 0 7px 0;color:white;padding:4px 8px;font:650 14px ui-monospace,monospace}
+#mvNotes .mvEnd{border-top:1px solid var(--line);padding-top:22px}
+#mvNotes .mvSpecs{font-size:15px;font-weight:650;margin:10px 0 18px}
+#mvNotes #mvReturn{border:none;color:#9f381c;padding-inline:0;margin:5px 0}
+#mvNotes .mvScreen{display:grid;grid-template-columns:minmax(0,auto) minmax(290px,415px);gap:5%;align-items:center;justify-content:center}
+#mvNotes #mvStill{height:min(576px,65dvh);width:auto;max-width:100%;margin:auto}
+#mvNotes #mvCaption{font-size:clamp(20px,2vw,26px);margin:8px 0}
+#mvNotes .mvTime{margin:18px 0 12px;font:14px ui-monospace,monospace}
+#mvNotes #mvSeek{width:100%;min-width:0;margin:0;padding:0;accent-color:#a13717;cursor:pointer;height:40px}
+#mvNotes #mvDetails,#mvNotes #mvHint{color:var(--muted);font-size:14px}
+#mvNotes #mvHint{margin-top:12px}
+#mvNotes #mvPlay{flex:1}
+#mvNotes .mvActions{gap:7px}
+#mvNotes .mvActions button{padding:7px 9px}
+@media(hover:hover){
+ #mvNotes button:not(:disabled):hover{background:#e5ede4}
+ #mvNotes button[data-shot]:hover{background:transparent;color:#993719}
+ #mvNotes button[data-shot]:hover img{filter:brightness(1.09)}
+ #mvNotes button.mvPrimary:hover{background:#225f53}
+}
+@media(max-width:960px){#mvGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){
+ #mvNotes{height:100dvh;width:100vw;border-radius:0}
+ #mvGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 12px}
+ #mvSteps article{grid-template-columns:1fr;gap:15px;padding:19px 0}
+ #mvNotes .mvIntro{align-items:flex-start;flex-direction:column}
+ #mvNotes #mvStill{height:min(55dvh,470px)}
+}
+@media(max-width:600px){
+ #mvNotes .mvHead{padding:6px 0 1px}
+ #mvNotes #mvTitle{font-size:19px}
+ #mvNotes #mvClose{padding:6px 10px;font-size:14px}
+ #mvNotes .mvIntro,#mvNotes .mvLead{padding:16px 0}
+ #mvNotes #mvStart{width:100%}
+ #mvNotes .mvFilter{padding:10px 0;font-size:13px}
+ #mvNotes .mvScreen{display:block}
+ #mvNotes #mvStill{height:min(46dvh,110vw);margin:0 auto 12px}
+ #mvGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mvNotes #mvNum{font-size:14px}
+ #mvNotes #mvCaption{font-size:19px;margin:3px 0}
+ #mvNotes #mvDetails{margin:0}
+ #mvNotes .mvTime{margin:3px 0 4px}
+ #mvNotes #mvHint{font-size:13px;margin-top:6px}
+ #mvNotes #mvReturn{margin:0}
+}
+@media(max-height:530px) and (min-width:540px){
+ #mvNotes{height:100dvh;width:100vw;border-radius:0}
+ #mvNotes .mvRail{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}
+ #mvNotes .mvHead{padding:3px 0}
+ #mvNotes #mvTitle{display:none}
+ #mvNotes .mvScreen{display:grid;grid-template-columns:auto minmax(280px,415px)}
+ #mvNotes #mvStill{height:65dvh}
+ #mvNotes .mvTime{margin:2px 0}
+}
+#mvNotes [hidden]{display:none!important}
+#mvNotes .mvMethod{padding:16px 18px;margin-bottom:18px;background:#e6ece3;border-radius:9px}
 </style>
-<a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="navset"><a href="#making">製作過程</a><a href="#lab" class="gitNav">GitHub 教學</a><button id="quickFind" data-open="mine" data-i="4"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詞</button><button class="toRoom" data-open="mine">練習室</button><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
+<a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="navset"><a href="#making">製作過程</a><a href="#lab" class="gitNav">GitHub 教學</a><a class="mvNav" href="#mv" aria-label="有閒來坐 MV 分鏡表與製作流程" aria-haspopup="dialog">MV<span> 分鏡</span></a><button id="quickFind" data-open="mine" data-i="4"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詞</button><button class="toRoom" data-open="mine">練習室</button><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
 <main id="top"><div class="hero"><div class="intro"><div class="mono">RINAN COMMONS <i></i> 創作手記</div><h1>日南的台語歌</h1><div class="duo" role="group" aria-label="選歌播放"><div class="track" id="track-train"><button data-full="train" aria-label="播放走傱日南" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">走傱日南</span><time>3:43</time></button><button data-book="train" aria-label="看〈走傱日南〉歌詞">看歌詞</button></div><div class="track" id="track-sit"><button data-full="sit" aria-label="播放有閒來坐" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">有閒來坐</span><time>2:51</time></button><button data-book="sit" aria-label="看〈有閒來坐〉歌詞">看歌詞</button></div><div id="scrub" hidden><span id="played">0:00</span><input id="mainRange" aria-label="歌曲播放進度" min="0" max="1000" value="0" type="range"><span id="length"></span></div></div><div id="notice" role="status"></div><p>我是邱大澤，高雜訊工作室的創辦人，<br class="bio">也是日南稻站的共同發起人。</p><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#making" class="seeMaking">怎麼做的？ ↓</a></div></div>
 <div class="press">
 <div class="machine">
@@ -439,6 +557,7 @@ body.cutPlaying #dock{display:none!important}
 <div><dt>WHAT<span>寫了什麼</span></dt><dd>〈有閒來坐〉副歌第二句唱「無話欲講，咱慢慢坐」。</dd></div>
 </dl>
 <div class="credits"><span><small>WHO</small>邱大澤</span><span><small>WHERE</small>日南稻站</span><span><small>WHEN</small><time datetime="2026-12-23">2026.12.23 試唱</time></span></div>
+<a class="mvLink" href="#mv-process" aria-haspopup="dialog">看 MV 製作流程　↗</a>
 </div>
 </div>
 <div class="scoreView">
@@ -524,6 +643,7 @@ body.cutPlaying #dock{display:none!important}
 
 <div class="row"><button data-k="tea1">第一次 · 0:51</button><button data-k="tea2">第二次 · 2:06</button></div>
 <button data-k="tea" class="main">聽整段副歌 · 17 秒</button></aside><button class="lesson" data-open="sit">▶ 聽「慢慢坐」和查讀音</button>
+<a class="mvEntry" href="#mv" aria-haspopup="dialog">MV 分鏡表與製作流程　↗</a>
 <details><summary>試剪版的前奏差了 7.6 秒</summary><p>早期的「提椅仔」長 184.5 秒。我想剪到三分鐘以內，副歌整段留著，只剪前奏和間奏。當時試剪了兩版，A 版長 169.3 秒，B 版約 170 秒。</p><blockquote>第一句進來的時間<br>原版 16.7 秒 → A 9.1 秒 ／ B 16.7 秒</blockquote><p>這是 v0.5 的兩份試剪。後來選定的「自然聲線 B」長 171.16 秒，我又重新對了一次字幕。</p></details>
 <details><summary>1 分 44 秒的「這杯茶」</summary>這裡唱的是「一杯茶」。我後來把字幕改成「這杯茶」，歌聲留原來那一軌。</details></div></section>
 <div role="region" aria-label="台語歌製作練習室" id="practice"><div class="side"><div class="mono">03　／　RinanCommons song</div><h2>台語歌製作練習室</h2><p>寫自己的歌詞，或拿兩首歌的副歌來練習。關閉網頁前按「儲存」。</p><a id="getSix" class="btn" download="RinanCommons-studio.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip">下載練習室 ↓</a></div><div class="tools"><form id="wordBox"><label for="qHome">查台語發音和例句</label><div><input id="qHome" value="有閒" maxlength="40" placeholder="輸入漢字或臺羅" required><button type="submit">查詞</button></div><input type="button" hidden id="sendQuery" data-open="mine" data-i="4"></form><button data-open="mine" data-i="0"><small>01　↗</small><b>校音</b>點歌詞，查臺羅</button><button data-open="mine" data-i="1"><small>02　↗</small><b>編曲</b>改速度，聽伴奏</button><button data-open="mine" data-i="2"><small>03　↗</small><b>腔調筆記</b>記下在地的念法</button><button data-open="mine" data-i="3"><small>04　↗</small><b>試唱稿</b>整理 Suno、Lyria 提示詞</button></div></div><section id="lab"><div class="side"><div class="mono">04　／　GitHub · <span style="display:inline-block;letter-spacing:normal">RinanCommons song</span></div><h2>GitHub 開源教學</h2><p>下載練習室 ZIP，解壓縮後用瀏覽器開啟 index.html。</p><div class="getKit"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a class="btn" id="kit" download="RinanCommons-studio.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip">下載練習室 ZIP ↓</a></div><div id="guideNav"><a href="#write">01　試寫副歌</a><a href="#compare">02　比較錄音</a><a href="#work">03　查用法</a><a href="#code">04　改程式與引用</a></div></div>
@@ -974,4 +1094,236 @@ all('#making [data-listen]').forEach(b=>b.onclick=()=>{
  stopCut();start(b.dataset.listen,false);jump(+b.dataset.row)
 })
 
+</script><dialog id="mvNotes" aria-labelledby="mvTitle">
+ <div class="mvRail">
+  <div class="mvHead"><h2 id="mvTitle">〈有閒來坐〉<span>MV 手記</span></h2><button id="mvClose" aria-label="關閉 MV 手記，回歌曲頁" autofocus>關閉　×</button></div>
+  <div id="mvMenu" role="group" aria-label="MV 手記選單">
+   <button id="mvBoard" aria-pressed="true">分鏡表 <span>41 鏡</span></button>
+   <button id="mvStory" aria-pressed="false">製作流程</button>
+  </div>
+ </div>
+ <div class="mvScroll">
+  <div id="mv">
+   <div class="mvIntro">
+    <div><h3>一張桌子，兩張椅子。</h3><p>旅人站在門口，手上還提著布袋。唱到「無話欲講」，他才把袋子放下來。</p></div>
+    <button id="mvStart" class="mvPrimary">▶　聽歌看分鏡</button>
+   </div>
+   <div class="mvFilter"><select id="mvChapter" aria-label="依故事章節看分鏡"><option value="0">全部 8 章</option></select><span id="mvCount"></span></div>
+   <div id="mvGrid"></div>
+  </div>
+  <div id="mv-process" hidden>
+   <div class="mvLead"><h3>為什麼從兩張椅子開始？</h3>
+    <p>回到日南工作後，常聽到長輩說「有閒來家裡坐」。有天經過日南車站，看到一張桌子、兩張椅子，就想到稻站也有好多椅子。進來坐，想聊就聊，沒話講也沒關係。</p>
+   </div>
+   <div class="mvMethod"><h4>怎麼把一首歌拆成 41 鏡？</h4>
+    <p>先聽完整首歌，標出歌詞進來和停頓的時間，再把故事分成 8 章。每鏡寫下要看什麼、看多近、停幾秒、怎麼接到下一鏡。點下面的劇照，就能從那一句開始聽。</p>
+   </div>
+   <div id="mvSteps">
+    <article><div><h4>先想好，什麼時候放下布袋？</h4><p>旅人在車上就提著紅繩布袋。到了門口，手還沒鬆開。等到有人陪他喝茶，袋子才落地。</p></div><div data-examples="4 8 14"></div></article>
+    <article><div><h4>聽歌詞，找畫面切換的時間</h4><p>「一泡茶」唱出來，茶剛好從壺嘴流下來。「講話」的尾音拉長了，就讓杯口的熱氣多飄一會兒。</p></div><div data-examples="10 11 12"></div></article>
+    <article><div><h4>從一張舊照走進工場</h4><p>讓桌上的照片慢慢淡去，工場的光同時透進來。兩個畫面重疊 0.96 秒，這就是疊化。等木頭小火車回到桌上，故事也回到兩個人身邊。</p></div><div data-examples="19 20 23"></div></article>
+    <article><div><h4>用光影交代時間</h4><p>樹影掃過桌面，茶涼了。等夜燈亮起，再切到窗外的尾班車，觀眾就知道兩個人坐了多久。</p></div><div data-examples="17 25 29 30"></div></article>
+    <article><div><h4>同一句副歌，第二次怎麼拍？</h4><p>第一遍「有閒來坐」，看兩雙手捧茶。第二遍已經送到門口了，地上只留兩個人並肩的影子。</p></div><div data-examples="13 33"></div></article>
+    <article><div><h4>人走了，畫面再停一下</h4><p>先留兩張空椅，再看桌上的兩圈茶印。最後一鏡換成隔天早上的光，又多斟了一杯茶。</p></div><div data-examples="39 40 41"></div></article>
+   </div>
+   <div class="mvEnd"><h4>對字幕，輸出直式 MV</h4>
+    <p>用正式錄音逐字對齊漢字和臺羅，唱到哪個字，兩行字幕就跟著轉成金色。最後用 FFmpeg 輸出 1080 × 1920 的直式 MP4，每秒 30 格。</p>
+    <p class="mvSpecs">02:51　／　41 鏡　／　1 次淡入、25 次直切、15 次疊化</p><button id="mvReplay" class="mvPrimary">▶　從頭聽歌看分鏡</button>
+   </div>
+  </div>
+  <div id="mvCredit">高雜訊工作室　／　邱大澤<br>劇照取自〈有閒來坐〉故事版 KTV 第五版各鏡頭中段，疊化時間以過場中點計。舊照、工場與木製小火車是為故事設計的情節，沒有指涉特定人物的真實經歷。</div>
+  <div id="mvViewer" hidden>
+   <button id="mvReturn">← 回分鏡表</button>
+   <div class="mvScreen">
+    <img id="mvStill" width="324" height="576" alt="">
+    <div class="mvRead">
+     <div id="mvNum"></div>
+     <h3 id="mvCaption"></h3>
+     <p id="mvDetails"></p>
+     <div class="mvTime"><span id="mvTime">0:00</span><input type="range" id="mvSeek" step=".01" min="0" max="171.17" value="0" aria-label="分鏡播放時間"><span>2:51</span></div>
+     <div class="mvActions"><button id="mvPrev">上一鏡</button><button id="mvPlay" class="mvPrimary">▶ 播放原曲</button><button id="mvNext">下一鏡</button></div>
+     <p id="mvHint" role="status">播放原曲時，劇照會跟著剪接點切換。</p>
+     <audio id="mvAudio" preload="none"></audio>
+    </div>
+   </div>
+  </div>
+ </div>
+</dialog>
+<script id="mvData" type="application/json">{"chapters":["到站","兩張椅","布袋落地","工場的記憶","再斟一杯","送到門口","回程","明早"],"shots":[{"n":"01","chapter":1,"time":"00:00.00","cs":0,"kind":"近景","caption":"稻穗上的蜻蜓，風先進場。","transition":"淡入","duration":"4.17"},{"n":"02","chapter":1,"time":"00:04.17","cs":417,"kind":"特寫","caption":"鐵軌承接稻芒的斜線，列車將至。","transition":"直切","duration":"3.76"},{"n":"03","chapter":1,"time":"00:07.93","cs":793,"kind":"遠景","caption":"車頭從田外來，揭出日南的地景。","transition":"疊化 0.32 秒","duration":"3.74"},{"n":"04","chapter":1,"time":"00:11.67","cs":1167,"kind":"車內","caption":"第一次認出布袋上的紅繩。","transition":"直切","duration":"4.72"},{"n":"05","chapter":1,"time":"00:16.39","cs":1639,"kind":"正面全景","caption":"站名落在第一句「日南」。","transition":"疊化 0.28 秒","duration":"3.30"},{"n":"06","chapter":2,"time":"00:19.69","cs":1969,"kind":"手部","caption":"主人拉開椅子，先看手，再看客人。","transition":"直切","duration":"3.31"},{"n":"07","chapter":2,"time":"00:23.00","cs":2300,"kind":"低機位","caption":"一雙鞋踏上月台，帶出布袋。","transition":"直切","duration":"3.94"},{"n":"08","chapter":2,"time":"00:26.94","cs":2694,"kind":"門檻","caption":"袋子還提著，客人仍在等一句邀請。","transition":"直切","duration":"4.76"},{"n":"09","chapter":2,"time":"00:31.70","cs":3170,"kind":"反打","caption":"兩張空椅回答「敢會使坐」。","transition":"直切","duration":"3.47"},{"n":"10","chapter":2,"time":"00:35.17","cs":3517,"kind":"近景","caption":"壺嘴的茶流接住「一泡茶」。","transition":"直切","duration":"4.45"},{"n":"11","chapter":2,"time":"00:39.62","cs":3962,"kind":"手部","caption":"茶杯越過桌子，距離縮短。","transition":"直切","duration":"4.05"},{"n":"12","chapter":2,"time":"00:43.67","cs":4367,"kind":"俯拍","caption":"熱氣留給「講話」的長尾音。","transition":"疊化 0.58 秒","duration":"3.14"},{"n":"13","chapter":3,"time":"00:46.81","cs":4681,"kind":"雙人細節","caption":"兩雙手各有一杯茶。","transition":"直切","duration":"4.39"},{"n":"14","chapter":3,"time":"00:51.20","cs":5120,"kind":"低機位","caption":"袋子落地，「無話欲講」也能留下。","transition":"直切","duration":"3.77"},{"n":"15","chapter":3,"time":"00:54.97","cs":5497,"kind":"主觀遠景","caption":"明天要走的路，今天先擱著。","transition":"疊化 0.42 秒","duration":"3.72"},{"n":"16","chapter":3,"time":"00:58.69","cs":5869,"kind":"背面雙人","caption":"第一次在同一個畫面看見兩人。","transition":"直切","duration":"5.72"},{"n":"17","chapter":4,"time":"01:04.41","cs":6441,"kind":"仰拍","caption":"停一口氣，樹影移過桌面。","transition":"疊化 0.78 秒","duration":"5.65"},{"n":"18","chapter":4,"time":"01:10.06","cs":7006,"kind":"插入","caption":"客人打開袋子，話題從這裡開始。","transition":"直切","duration":"5.65"},{"n":"19","chapter":4,"time":"01:15.71","cs":7571,"kind":"桌面","caption":"舊照把兩人帶回工場。","transition":"直切","duration":"5.70"},{"n":"20","chapter":4,"time":"01:21.41","cs":8141,"kind":"全景","caption":"從照片進入記憶，斜光照進工作間。","transition":"疊化 0.96 秒","duration":"5.64"},{"n":"21","chapter":4,"time":"01:27.05","cs":8705,"kind":"特寫","caption":"手套旁邊的小火車，讓工場連到童年。","transition":"直切","duration":"5.63"},{"n":"22","chapter":4,"time":"01:32.68","cs":9268,"kind":"外景","caption":"巷口的腳踏車，孩子已經長大。","transition":"疊化 0.45 秒","duration":"3.76"},{"n":"23","chapter":5,"time":"01:36.44","cs":9644,"kind":"回桌面","caption":"舊照與木頭火車同框，接回歌聲。","transition":"疊化 0.33 秒","duration":"3.64"},{"n":"24","chapter":5,"time":"01:40.08","cs":10008,"kind":"近景","caption":"玩具成了兩個人都懂的話題。","transition":"直切","duration":"3.84"},{"n":"25","chapter":5,"time":"01:43.92","cs":10392,"kind":"靜物","caption":"茶面已涼，日光褪去。","transition":"直切","duration":"2.44"},{"n":"26","chapter":5,"time":"01:46.36","cs":10636,"kind":"細節","caption":"回斟熱茶。","transition":"直切","duration":"1.30"},{"n":"27","chapter":5,"time":"01:47.66","cs":10766,"kind":"特寫","caption":"熱氣把話接下去。","transition":"直切","duration":"1.88"},{"n":"28","chapter":5,"time":"01:49.54","cs":10954,"kind":"手部反打","caption":"小火車回到旅人手裡。","transition":"直切","duration":"1.86"},{"n":"29","chapter":5,"time":"01:51.40","cs":11140,"kind":"細節","caption":"夜燈亮起。","transition":"直切","duration":"2.06"},{"n":"30","chapter":5,"time":"01:53.46","cs":11346,"kind":"窗外","caption":"尾班車亮著燈，時間到了。","transition":"疊化 0.42 秒","duration":"2.57"},{"n":"31","chapter":6,"time":"01:56.03","cs":11603,"kind":"動作接點","caption":"同一只袋子再度被提起。","transition":"直切","duration":"2.84"},{"n":"32","chapter":6,"time":"01:58.87","cs":11887,"kind":"背面雙人","caption":"陪客人走到門口。","transition":"直切","duration":"3.58"},{"n":"33","chapter":6,"time":"02:02.45","cs":12245,"kind":"俯拍","caption":"第二次邀請留在並肩的影子裡。","transition":"疊化 0.4 秒","duration":"3.82"},{"n":"34","chapter":6,"time":"02:06.27","cs":12627,"kind":"越肩","caption":"主人停下，客人繼續往前。","transition":"直切","duration":"3.83"},{"n":"35","chapter":6,"time":"02:10.10","cs":13010,"kind":"月台","caption":"第二次踏上車門，方向相反。","transition":"直切","duration":"3.71"},{"n":"36","chapter":7,"time":"02:13.81","cs":13381,"kind":"車廂","caption":"玩具和紅繩一起踏上回程。","transition":"直切","duration":"4.43"},{"n":"37","chapter":7,"time":"02:18.24","cs":13824,"kind":"車窗","caption":"玻璃留下車站的燈光。","transition":"疊化 0.62 秒","duration":"5.91"},{"n":"38","chapter":7,"time":"02:24.15","cs":14415,"kind":"遠景","caption":"尾燈遠去，回應開頭車頭的燈。","transition":"疊化 0.55 秒","duration":"8.16"},{"n":"39","chapter":8,"time":"02:32.31","cs":15231,"kind":"固定全景","caption":"人先走了，椅子還是兩張。","transition":"疊化 0.84 秒","duration":"6.01"},{"n":"40","chapter":8,"time":"02:38.32","cs":15832,"kind":"俯拍","caption":"兩圈茶印，比人多留一會兒。","transition":"疊化 0.7 秒","duration":"7.46"},{"n":"41","chapter":8,"time":"02:45.78","cs":16578,"kind":"晨光","caption":"隔天，又替來客留了一杯。","transition":"疊化 1.2 秒","duration":"5.38"}]}</script>
+<script>
+;(()=>{
+ // Centiseconds and durations come from the finished film's edit notes.
+ const {chapters,shots}=JSON.parse($('#mvData').textContent)
+ const panel=$('#mvNotes'),scroll=panel.querySelector('.mvScroll'),board=$('#mv'),steps=$('#mv-process')
+ const grid=$('#mvGrid'),chapter=$('#mvChapter'),viewer=$('#mvViewer'),still=$('#mvStill')
+ const audio=$('#mvAudio'),seek=$('#mvSeek'),play=$('#mvPlay'),hint=$('#mvHint')
+ const picture=s=>new URL('mv5/'+s.n+'.jpg',songBase).href
+ const detail=s=>s.kind+' · '+s.duration+' 秒 · '+s.transition.replaceAll(' ',' ')
+ let current=-1,cursor=0,story=false,position=0,origin=null,raf=0
+ const help='播放原曲時，劇照會跟著剪接點切換。'
+ function make(tag,text,cls){
+  const el=document.createElement(tag)
+  if(text)el.textContent=text
+  if(cls)el.className=cls
+  return el
+ }
+ function thumbnail(n,example){
+  const s=shots[n-1],b=make('button'),img=make('img')
+  b.dataset.shot=n
+  img.width=324;img.height=576;img.loading='lazy';img.decoding='async';img.alt=''
+  img.src=picture(s)
+  b.append(img)
+  if(example){
+   b.setAttribute('aria-label','看第 '+n+' 鏡，'+s.caption)
+   b.append(make('span',s.n+' ↗'))
+  }else{
+   const index=make('span','鏡 '+s.n,'mvIndex')
+   index.append(make('time',s.time))
+   b.append(index,make('span',s.caption,'mvText'),make('span',detail(s),'mvMeta'))
+  }
+  return b
+ }
+ function filter(){
+  const part=Number(chapter.value)
+  let count=0
+  Array.from(grid.children).forEach((el,i)=>{
+   el.hidden=!!part&&shots[i].chapter!==part
+   if(!el.hidden)count++
+  })
+  $('#mvCount').textContent=count+' 鏡 · 點圖放大'
+  $('#mvStart').textContent=part?'▶　從這章聽歌看分鏡':'▶　聽歌看分鏡'
+ }
+ chapter.addEventListener('change',filter)
+ function showPage(isStory,restore=false){
+  audio.pause()
+  story=isStory
+  viewer.hidden=true;board.hidden=story;steps.hidden=!story
+  $('#mvCredit').hidden=false
+  $('#mvBoard').setAttribute('aria-pressed',!story)
+  $('#mvStory').setAttribute('aria-pressed',story)
+  if(story&&!$('#mvSteps button')){
+   for(const row of all('#mvSteps [data-examples]')){
+    row.dataset.examples.split(' ').forEach(n=>row.append(thumbnail(+n,true)))
+   }
+  }
+  if(!story&&!grid.children.length){
+   chapters.forEach((name,i)=>chapter.add(new Option((i+1)+'　'+name,i+1)))
+   shots.forEach((s,i)=>grid.append(thumbnail(i+1,false)))
+   filter()
+  }
+  scroll.scrollTop=restore?position:0
+  if(restore)origin?.focus({preventScroll:true})
+ }
+ function route(){
+  const hash=location.hash
+  if(hash!=='#mv'&&hash!=='#mv-process'){
+   if(panel.open){audio.pause();panel.close()}
+   return
+  }
+  if(!panel.open){
+   stopCut();a.pause()
+   if(grid.children.length){chapter.value="0";filter()}
+   panel.showModal()
+  }
+  showPage(hash==='#mv-process')
+ }
+ for(const link of all('a[href="#mv"],a[href="#mv-process"]')){
+  link.addEventListener('click',e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return
+   e.preventDefault()
+   history.pushState({mvPage:true},'',link.hash)
+   route()
+  })
+ }
+ function close(){
+  audio.pause()
+  if(history.state?.mvPage)history.back()
+  else{history.replaceState(history.state,'',location.pathname+location.search);route()}
+ }
+ $('#mvClose').onclick=close
+ panel.addEventListener('cancel',e=>{e.preventDefault();if(viewer.hidden)close();else showPage(story,true)})
+ panel.addEventListener('close',()=>audio.pause())
+ for(const [id,hash] of [['#mvBoard','#mv'],['#mvStory','#mv-process']]){
+  $(id).onclick=()=>{history.replaceState(history.state,'',hash);route()}
+ }
+ window.addEventListener('hashchange',route)
+ window.addEventListener('pagehide',()=>audio.pause())
+ function draw(t){
+  cursor=t
+  seek.value=t
+  const clock=stamp(t)
+  if($('#mvTime').textContent!==clock){
+   $('#mvTime').textContent=clock
+   seek.setAttribute('aria-valuetext',clock)
+  }
+  let i=0
+  while(i+1<shots.length&&shots[i+1].cs<=t*100+.0001)i++
+  if(i===current)return
+  current=i
+  const s=shots[i]
+  still.alt=s.caption;still.src=picture(s)
+  $('#mvNum').textContent='鏡 '+s.n+' / 41　·　'+chapters[s.chapter-1]+'　·　'+s.time
+  $('#mvCaption').textContent=s.caption
+  $('#mvDetails').textContent=detail(s)
+  $('#mvPrev').disabled=!i
+  $('#mvNext').disabled=i===shots.length-1
+  if(shots[i+1])new Image().src=picture(shots[i+1])
+ }
+ function jumpTo(t){
+  draw(t)
+  if(audio.src)audio.currentTime=t
+ }
+ function tick(){
+  if(audio.paused||viewer.hidden||!panel.open)return
+  if(!audio.seeking&&audio.readyState>=2)draw(audio.currentTime)
+  raf=requestAnimationFrame(tick)
+ }
+ function toggle(){
+  if(!audio.paused){audio.pause();return}
+  if(!audio.src||audio.error)audio.src=src.sit
+  if(cursor>=171.16)cursor=0
+  audio.currentTime=cursor
+  hint.textContent=help
+  audio.play().catch(err=>{
+   if(err.name!=='AbortError')hint.textContent='原曲暫時無法播放，仍可逐鏡查看。請稍後再試。'
+  })
+ }
+ audio.onplaying=()=>{
+  if(viewer.hidden||!panel.open){audio.pause();return}
+  play.textContent='Ⅱ 暫停'
+  cancelAnimationFrame(raf);tick()
+ }
+ audio.onpause=()=>{cancelAnimationFrame(raf);play.textContent='▶ 播放原曲'}
+ audio.onended=()=>{draw(171.16);play.textContent='▶ 再聽一次'}
+ play.onclick=toggle
+ seek.oninput=()=>jumpTo(+seek.value)
+ function view(b,i,start){
+  position=scroll.scrollTop;origin=b
+  board.hidden=steps.hidden=$('#mvCredit').hidden=true
+  viewer.hidden=false;scroll.scrollTop=0
+  $('#mvReturn').textContent=story?'← 回製作流程':'← 回分鏡表'
+  hint.textContent=help
+  play.textContent='▶ 播放原曲'
+  jumpTo(shots[i].cs/100)
+  play.focus({preventScroll:true})
+  if(start)toggle()
+ }
+ panel.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-shot]')
+  if(b)view(b,+b.dataset.shot-1,false)
+ })
+ $('#mvStart').onclick=e=>view(e.currentTarget,+grid.querySelector('button:not([hidden])').dataset.shot-1,true)
+ $('#mvReplay').onclick=e=>view(e.currentTarget,0,true)
+ $('#mvNext').onclick=()=>jumpTo(shots[current+1].cs/100)
+ $('#mvPrev').onclick=()=>jumpTo(shots[current-1].cs/100)
+ $('#mvReturn').onclick=()=>showPage(story,true)
+ panel.addEventListener('keydown',e=>{
+  if(viewer.hidden||e.target===seek||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault()
+   $(e.key==='ArrowLeft'?'#mvPrev':'#mvNext').click()
+  }
+ })
+ route()
+})()
 </script></html>
