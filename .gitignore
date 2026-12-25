@@ -58,3 +58,8 @@ next-env.d.ts
 # Account-specific media backend settings; do not commit identities or imported photos.
 /media-service/wrangler.jsonc
 /media-service/import-set/
+
+# Private analytics handover material: filenames contain a personal email, PDFs hold raw IP
+# rankings, and the workbook export is private operating data. Keep outside Git.
+/docs/handover/03_整合資料備份/
+/docs/handover/05_原始來源/

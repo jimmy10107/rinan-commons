@@ -72,12 +72,34 @@ export function exportMetadataSource(env, makeClient=bigQueryClient) {
   };
 }
 
+// Dated download names, so repeated exports do not overwrite each other on the user's computer.
+export function exportFilename(base, from, to = from) {
+  const day = /^\d{4}-\d\d-\d\d$/;
+  if (!day.test(from) || !day.test(to)) throw new Error('invalid_export_dates');
+  return `${base}-${from}${to === from ? '' : '-' + to}.xlsx`;
+}
+
+// A missing intraday table is normal once the complete daily table exists; say so instead of
+// showing the same alarming "resource not found" wording as a genuinely missing daily table.
+export function presentExportRows(rows) {
+  return rows.map(row => {
+    if (row[1] !== '找不到表或資源') return row;
+    const name = String(row[0]);
+    const dailyExists = name.startsWith('events_intraday_')
+      && rows.some(other => other[0] === name.replace('events_intraday_', 'events_') && other[1] === '表存在');
+    return dailyExists
+      ? [row[0], '未產生（日表已存在時屬正常）', '當日完整匯出表已存在，不需要即時表']
+      : [row[0], '指定匯出資源尚未找到', row[2]];
+  });
+}
+
 export function dataSource(env) {
   const client=bigQueryClient(env);
   if(!client)return async()=>{throw new Error('BigQuery configuration missing');};
   const {bigquery,projectId,property}=client;
+  const cache=new Map(), pending=new Map();
   const tables = '\x60' + projectId + '.analytics_' + property + '.events_*\x60';
-  return async (filter) => {
+  const read = async (filter) => {
     // Daily tables supersede the same day's intraday table when both exist.
     const query = `
       WITH daily AS (
@@ -149,5 +171,21 @@ export function dataSource(env) {
         salt: env.SESSION_HASH_SALT, timezone, paths },
     });
     return { ...result, truncated: result.events.length > 5000, events: result.events.slice(0, 5000) };
+  };
+  // Identical filters within 2 minutes share one BigQuery job (page loads and Excel exports
+  // otherwise each start a fresh query). Failures are never cached; a query still running
+  // after a caller's deadline keeps serving later callers instead of starting a duplicate.
+  return filter => {
+    const key = JSON.stringify([filter.from, filter.to, filter.page]);
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < 120000) return Promise.resolve(hit.value);
+    if (pending.has(key)) return pending.get(key);
+    const run = read(filter).then(value => {
+      cache.set(key, { at: Date.now(), value });
+      while (cache.size > 16) cache.delete(cache.keys().next().value);
+      return value;
+    }).finally(() => pending.delete(key));
+    pending.set(key, run);
+    return run;
   };
 }
