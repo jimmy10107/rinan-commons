@@ -749,3 +749,26 @@ test('song practice has a working route to every tool and playable examples for 
   for (const control of ['pointLesson','writeVariant','showRhyme','compareNote']) assert.ok(app.includes(control));
   assert.ok(section.includes('data-word="沓沓仔"')&&section.includes('data-word="tn̂g"'));
 });
+test('song practice shares the MOE Rinan recording and tracks both four-line choruses', () => {
+  const app=readFileSync(new URL('../skills/rinancommons-song/room/app.js',import.meta.url),'utf8');
+  const story=readFileSync(path.join(root,'song/index.html'),'utf8');
+  assert.ok(app.includes("id:20716,han:'日南',roman:'Ji̍t-lâm',path:'3A/ZH/207161.mp3'"));
+  assert.ok(app.includes('voiceURL(id,kind)')&&app.includes('voiceURL(id)'));
+  assert.ok(app.includes('cues.text!==lyricText()'));
+  assert.ok(app.includes("setAttribute('aria-current','true')"));
+  assert.equal((story.match(/class="playAll"/g)||[]).length,2);
+  const books=JSON.parse(story.match(/const books=(.+);/)[1]);
+  const beats=JSON.parse(story.match(/const beats=(.+);/)[1]);
+  for(const [song,offset,total] of [['train',8,41],['sit',6,33]]){
+    const lines=books[song].slice(offset,offset+4);
+    const timings=beats[song].slice(offset,offset+4);
+    assert.equal(timings.flat().length,total);
+    const words=lines.map(x=>x[2].replaceAll('　','')).join('');
+    assert.equal(Array.from(words).length,total);
+    if(song==='train'){
+      const indices=Array.from(words.matchAll(/日南/g),m=>m.index);
+      assert.deepEqual(indices,[2,23]);
+      assert.deepEqual(indices.map(i=>timings.flat().slice(i,i+2)),[[42130,42350],[48430,48750]]);
+    }
+  }
+});

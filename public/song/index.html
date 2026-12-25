@@ -371,6 +371,15 @@ body.large .hero .intro p{font-size:21px}
 #making .scene h3{text-wrap:balance}
 @media(max-width:870px){#making .storyText{grid-row:auto}#making .workflow .try button{min-height:46px}}
 body.cutPlaying #dock{display:none!important}
+#making .chorusBar{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;gap:8px}
+#making .chorusBar .playAll{background:#164237;color:white;padding:6px 16px;border-radius:26px;font-size:16px;min-width:126px}
+#making .chorusBar .playAll[aria-pressed=true]{background:#aa3916}
+#making .chorusBar small{font:600 14px/1.4 system-ui;letter-spacing:.08em;color:#5a5b4e}
+#making .ends .ear .lineNow{margin-top:10px;font-size:clamp(16px,2.2vw,22px);line-height:1.7;font-weight:700;text-align:center;color:#153d36;min-height:1.7em}
+#making .ends .lineNow .hit{color:#b33c18;box-shadow:inset 0 -3px #d34c20}
+#making .ends .hearSet button[aria-current=true]{box-shadow:inset 0 0 0 3px #b83915}
+#making .ends .hearSet button.landing[aria-current=true],#making .ends .hearSet button.landing[aria-current=true] span{background:#af3819;color:white;border-color:#af3819}
+@media(max-width:480px){#making .ends .ear .lineNow{font-size:18px}#making .chorusBar small{font-size:13px}#making .chorusBar .playAll{font-size:15px;padding-inline:12px;min-width:110px}}
 </style>
 <a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="navset"><a href="#making">製作過程</a><a href="#lab" class="gitNav">GitHub 教學</a><button id="quickFind" data-open="mine" data-i="4"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詞</button><button class="toRoom" data-open="mine">練習室</button><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
 <main id="top"><div class="hero"><div class="intro"><div class="mono">RINAN COMMONS <i></i> 創作手記</div><h1>日南的台語歌</h1><div class="duo" role="group" aria-label="選歌播放"><div class="track" id="track-train"><button data-full="train" aria-label="播放走傱日南" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">走傱日南</span><time>3:43</time></button><button data-book="train" aria-label="看〈走傱日南〉歌詞">看歌詞</button></div><div class="track" id="track-sit"><button data-full="sit" aria-label="播放有閒來坐" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">有閒來坐</span><time>2:51</time></button><button data-book="sit" aria-label="看〈有閒來坐〉歌詞">看歌詞</button></div><div id="scrub" hidden><span id="played">0:00</span><input id="mainRange" aria-label="歌曲播放進度" min="0" max="1000" value="0" type="range"><span id="length"></span></div></div><div id="notice" role="status"></div><p>我是邱大澤，高雜訊工作室的創辦人，<br class="bio">也是日南稻站的共同發起人。</p><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#making" class="seeMaking">怎麼做的？ ↓</a></div></div>
@@ -398,8 +407,8 @@ body.cutPlaying #dock{display:none!important}
 <div class="stepRow" role="group" aria-label="製作步驟"><button type="button" data-step="0" aria-pressed="true"><span>01</span>押韻</button><button type="button" data-step="1" aria-pressed="false"><span>02</span>校音</button><button type="button" data-step="2" aria-pressed="false"><span>03</span>編曲</button><button type="button" data-step="3" aria-pressed="false"><span>04</span>音高</button><button type="button" data-step="4" aria-pressed="false"><span>05</span>試唱</button><button type="button" data-step="5" aria-pressed="false"><span>06</span>響度</button></div>
 <div class="scenes"><div class="scene ends" data-songcase="train" data-index="0">
  <div class="storyText"><span class="tools">歌詞稿 × 臺羅</span><h3>歌名換了，要多唱幾個字？</h3><p>「咱」挪到第五個字，前四個字剛好唱完歌名。整句還是九個音節。第三句停在「兩分鐘」，第四句才又唱回 lâi。</p></div>
- <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="41330" data-stop="44362" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，行來 lâi"><b>行來</b><span>lâi</span></button><button data-sound="train" data-begin="44362" data-stop="47713" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，過來 lâi"><b>過來</b><span>lâi</span></button><button data-sound="train" data-begin="47713" data-stop="50984" aria-pressed="false" aria-label="播放〈走傱日南〉第3段，兩分鐘 tsing"><b>兩分鐘</b><span>tsing</span></button><button data-sound="train" data-begin="50984" data-stop="54894" aria-pressed="false" aria-label="播放〈走傱日南〉第4段，轉來 lâi"><b>轉來</b><span>lâi</span></button></div><p>點一句聽韻腳　·　A A B A</p></div>
- <div class="try"><button data-open="casetrain" data-i="0" data-aim="rhyme" >看四句韻腳 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="train" data-index="1" hidden>
+ <div class="ear"><div class="chorusBar"><button type="button" class="playAll" aria-pressed="false">▶ 連聽四句</button><small>韻腳　A A B A</small></div><div class="hearSet"><button data-sound="train" data-begin="41330" data-stop="44362" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，行來 lâi"><b>行來</b><span>lâi</span></button><button data-sound="train" data-begin="44362" data-stop="47713" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，過來 lâi"><b>過來</b><span>lâi</span></button><button data-sound="train" data-begin="47713" data-stop="50984" aria-pressed="false" aria-label="播放〈走傱日南〉第3段，兩分鐘 tsing"><b>兩分鐘</b><span>tsing</span></button><button data-sound="train" data-begin="50984" data-stop="54894" aria-pressed="false" aria-label="播放〈走傱日南〉第4段，轉來 lâi"><b>轉來</b><span>lâi</span></button></div><div class="lineNow" hidden></div></div>
+ <div class="try"><button data-open="casetrain" data-i="0" data-aim="rhyme" >看逐字節拍 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="train" data-index="1" hidden>
  <div class="storyText"><span class="tools">教育部台語辭典 × 臺羅</span><h3>「長」怎麼拉長音？</h3><p>「路真長」的「長」念 tn̂g。我讓 ng 延下去。遇到「日南」就反過來，「日」的 t 短收，把時間留給「南」。</p></div>
  <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="30798" data-stop="34149" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，路真長 tn̂g"><b>路真長</b><span>tn̂g</span></button><button data-sound="train" data-begin="47713" data-stop="50984" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，火車佇日南 Ji̍t-lâm"><b>火車佇日南</b><span>Ji̍t-lâm</span></button></div><p>早期試唱譜　日 0.45 拍／南 1.38 拍</p></div>
  <div class="try"><button data-open="casetrain" data-i="4" data-aim="" data-word="tn̂g">查「長」的讀音 <span aria-hidden="true">→</span></button><button data-open="casetrain" data-i="2" data-aim="word" >記日南腔 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="train" data-index="2" hidden>
@@ -416,8 +425,8 @@ body.cutPlaying #dock{display:none!important}
  <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="14400" data-stop="27700" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，主歌 −17.2"><i style="--h:43%"></i><b>主歌</b><span>−17.2</span></button><button data-sound="train" data-begin="27700" data-stop="41300" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，副歌前 −14.0"><i style="--h:57%"></i><b>副歌前</b><span>−14.0</span></button><button data-sound="train" data-begin="41300" data-stop="54850" aria-pressed="false" aria-label="播放〈走傱日南〉第3段，副歌 −12.2"><i style="--h:65%"></i><b>副歌</b><span>−12.2</span></button><button data-sound="train" data-begin="180500" data-stop="207500" aria-pressed="false" aria-label="播放〈走傱日南〉第4段，尾聲 −15.6"><i style="--h:50%"></i><b>尾聲</b><span>−15.6</span></button></div><p>點一段聽　·　分段響度 LUFS</p></div>
  <div class="try"><button data-open="casetrain" data-i="1" data-aim="db" >試調伴奏音量 <span aria-hidden="true">→</span></button><button data-listen="train" data-row="8">看同步歌詞 ↗</button></div></div><div class="scene ends" data-songcase="sit" data-index="0" hidden>
  <div class="storyText"><span class="tools">歌詞稿 × 臺羅</span><h3>「茶」和「坐」押韻嗎？</h3><p>「茶」念 tê，「坐」念 tsē。聲調不同，尾音都是 e。第三句唱到「行」換了韻，最後又回到「坐」。</p></div>
- <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="47228" data-stop="51050" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，茶 tê"><b>茶</b><span>tê</span></button><button data-sound="sit" data-begin="51050" data-stop="54800" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，坐 tsē"><b>坐</b><span>tsē</span></button><button data-sound="sit" data-begin="54932" data-stop="58650" aria-pressed="false" aria-label="播放〈有閒來坐〉第3段，行 kiânn"><b>行</b><span>kiânn</span></button><button data-sound="sit" data-begin="58699" data-stop="62550" aria-pressed="false" aria-label="播放〈有閒來坐〉第4段，坐 tsē"><b>坐</b><span>tsē</span></button></div><p>點一句聽韻腳　·　A A B A</p></div>
- <div class="try"><button data-open="casesit" data-i="0" data-aim="rhyme" >看四句韻腳 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="sit" data-index="1" hidden>
+ <div class="ear"><div class="chorusBar"><button type="button" class="playAll" aria-pressed="false">▶ 連聽四句</button><small>韻腳　A A B A</small></div><div class="hearSet"><button data-sound="sit" data-begin="47228" data-stop="51050" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，茶 tê"><b>茶</b><span>tê</span></button><button data-sound="sit" data-begin="51050" data-stop="54800" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，坐 tsē"><b>坐</b><span>tsē</span></button><button data-sound="sit" data-begin="54932" data-stop="58650" aria-pressed="false" aria-label="播放〈有閒來坐〉第3段，行 kiânn"><b>行</b><span>kiânn</span></button><button data-sound="sit" data-begin="58699" data-stop="62550" aria-pressed="false" aria-label="播放〈有閒來坐〉第4段，坐 tsē"><b>坐</b><span>tsē</span></button></div><div class="lineNow" hidden></div></div>
+ <div class="try"><button data-open="casesit" data-i="0" data-aim="rhyme" >看逐字節拍 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="sit" data-index="1" hidden>
  <div class="storyText"><span class="tools">教育部台語辭典 × Suno</span><h3>怎麼聽都像「到到」</h3><p>我寫的是「沓沓」，唱出來像「到到」。辭典收的是「沓沓仔」，多一個 á。先聽前兩個音，再聽我改唱的「慢慢坐」。</p></div>
  <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="51050" data-stop="54800" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，第一次 0:51"><b>第一次</b><span>0:51</span></button><button data-sound="sit" data-begin="126240" data-stop="129970" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，第二次 2:06"><b>第二次</b><span>2:06</span></button></div><p>兩段都是正式版。</p></div>
  <div class="try"><button data-open="casesit" data-i="4" data-aim="" data-word="沓沓仔">聽「沓沓仔」 <span aria-hidden="true">→</span></button><button data-open="casesit" data-i="2" data-aim="word" >記在地念法 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="sit" data-index="2" hidden>
@@ -653,7 +662,7 @@ async function asset(url){
  return res
 }
 async function prepare(){
- const html=(await Promise.all(['./practice-1.txt?v=notes6','./practice-2.txt?v=notes6'].map(async url=>(await asset(url)).text()))).join('')
+ const html=(await Promise.all(['./practice-1.txt?v=wordbeat1','./practice-2.txt?v=wordbeat1'].map(async url=>(await asset(url)).text()))).join('')
  await new Promise((yes,no)=>{
  panel.onload=()=>panel.contentWindow.switchSong?yes():no(Error('載入失敗'))
  panel.srcdoc=html;desk.append(panel)
@@ -764,10 +773,84 @@ const parts=all('#making [data-step]')
 for(const id of ['train','sit']){
  const rows=books[id].slice(id==='train'?8:6,id==='train'?12:10)
  const k='case'+id
- samples[k]={h:rows.map(r=>r[2]).join('\n'),t:rows.flatMap(r=>r[3].toLowerCase().split(/[-　 ]+/)),source:id,start:rows[0][0],end:rows[3][1]}
+ const grid=beats[id].slice(id==='train'?8:6,id==='train'?12:10)
+ samples[k]={times:grid.flat(),ends:grid.flatMap((times,j)=>times.map((t,i)=>times[i+1]??rows[j][1])),h:rows.map(r=>r[2]).join('\n'),t:rows.flatMap(r=>r[3].toLowerCase().split(/[-　 ]+/)),source:id,start:rows[0][0],end:rows[3][1]}
  names[k]=names[id]+' · 副歌'
 }
+// Advance the four rhyme tiles and the syllable in the line from the recording clock.
+let chorus=null,chorusIndex=-1,chorusRow=-1
+function clearChorus(){
+ if(!chorus)return
+ chorus.btn.setAttribute('aria-pressed','false')
+ chorus.btn.textContent='▶ 連聽四句'
+ for(const el of chorus.keys){el.removeAttribute('aria-current');el.classList.remove('landing')}
+ chorus.line.replaceChildren()
+ chorus.line.hidden=true
+ chorus=null;chorusIndex=chorusRow=-1
+}
+function updateChorus(){
+ if(!chorus||preview.paused)return
+ const {id,keys,btn,line}=chorus,ms=preview.currentTime*1000
+ const start=id==='train'?8:6
+ const row=keys.findIndex(b=>ms>=+b.dataset.begin&&ms<+b.dataset.stop)
+ if(row!==chorusRow){
+  keys.forEach((b,i)=>{b.classList.remove('landing');if(i===row)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})
+  chorusRow=row;chorusIndex=-1
+  if(row<0)return
+  const chars=Array.from(books[id][start+row][2])
+  line.replaceChildren()
+  for(const c of chars){
+   if(c==='　'){line.append('　');continue}
+   const glyph=document.createElement('span');glyph.textContent=c;line.append(glyph)
+  }
+  btn.textContent='Ⅱ 暫停　'+(row+1)+' / 4'
+ }
+ if(row<0)return
+ const grid=beats[id][start+row]
+ const i=grid.findLastIndex(t=>ms>=t)
+ if(i===chorusIndex)return
+ chorusIndex=i
+ for(let j=0;j<line.children.length;j++)line.children[j].classList.toggle('hit',j===i)
+ keys[row].classList.toggle('landing',i===grid.length-1)
+}
+function playFour(button){
+ const ear=button.closest('.ear'),btn=ear.querySelector('.playAll')
+ const keys=[...ear.querySelectorAll('[data-sound]')],id=keys[0].dataset.sound
+ if(chorus?.btn===btn&&button===btn){
+  if(!preview.paused){preview.pause();cancelAnimationFrame(segmentRAF);btn.textContent='▶ 繼續';btn.setAttribute('aria-pressed','false');return}
+  btn.setAttribute('aria-pressed','true');btn.textContent='Ⅱ 暫停'
+  preview.play().catch(()=>{if(currentCut===btn)stopCut()});cancelAnimationFrame(segmentRAF);segmentTick();return
+ }
+ stopCut();a.pause()
+ const line=ear.querySelector('.lineNow')
+ chorus={id,btn,keys,line}
+ const first=button===btn?keys[0]:button
+ line.hidden=false
+ line.textContent='載入中…'
+ document.body.classList.add('cutPlaying')
+ currentCut=btn;cutoff=+keys.at(-1).dataset.stop/1000
+ btn.setAttribute('aria-pressed','true');btn.textContent='Ⅱ 暫停'
+ const url=src[id],ticket=chorus
+ const seek=()=>{if(ticket===chorus)preview.currentTime=(+first.dataset.begin-(first===keys[0]?80:0))/1000}
+ if(preview.src!==url)preview.src=url
+ preview.onloadedmetadata=seek
+ if(preview.readyState>=1)seek()
+ preview.play().then(()=>{
+  if(chorus!==ticket||preview.paused)return
+  cancelAnimationFrame(segmentRAF);segmentTick()
+ }).catch(err=>{
+  if(chorus!==ticket||err.name==='AbortError')return
+  stopCut();$('#tell').textContent='音檔載入失敗，請再點一次。'
+ })
+}
+all('#making .ends .playAll').forEach(button=>button.onclick=()=>playFour(button))
+preview.addEventListener('play',()=>{
+ if(currentCut){cancelAnimationFrame(segmentRAF);segmentTick()}
+})
+preview.addEventListener('timeupdate',updateChorus)
+
 function stopCut(){
+ clearChorus()
  cancelAnimationFrame(segmentRAF)
  currentCut?.setAttribute('aria-pressed','false')
  currentCut=null
@@ -776,6 +859,7 @@ function stopCut(){
  $('#tell').textContent=''
 }
 function segmentTick(){
+ updateChorus()
  if(!currentCut)return
  if(preview.currentTime>=cutoff){stopCut();return}
  segmentRAF=requestAnimationFrame(segmentTick)
@@ -786,6 +870,7 @@ preview.ontimeupdate=()=>{if(currentCut&&preview.currentTime>=cutoff)stopCut()}
 route.addEventListener('toggle',()=>{if(!route.open)stopCut()})
 document.addEventListener('click',e=>{if(currentCut&&e.target.closest('[data-open],[data-book],[data-full],[data-k],#expand,#vinyl'))stopCut()},true)
 all('#making [data-sound]').forEach(b=>b.onclick=()=>{
+ if(b.closest('.ends'))return playFour(b)
  const same=currentCut===b
  stopCut()
  if(same)return

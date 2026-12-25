@@ -240,6 +240,28 @@ nav button{transition:none}
 #rhymeList button:hover:not([data-tag=A]){color:#164438;background:#f9e2bb}
 #rhymeToggle{margin:-4px 0 6px}
 #coach button:not(.go):hover{color:#164438;background:#fcf6e8}
+#tokens .chip .written{font:inherit;color:inherit;line-height:inherit;letter-spacing:inherit}
+#tokens .glyph{font-style:normal;position:relative}
+#tokens.following{max-height:var(--pane,44dvh);overflow:auto;overflow-anchor:none;padding-inline:3px}
+#tokens.following .chip[aria-pressed=true]:not([aria-current]){background:#f8f7ef;color:#173f37;border-color:#9fb1a2}
+#tokens.following .chip[aria-pressed=true]:not([aria-current]) span{color:#395849}
+#tokens.following .chip[aria-current=true]{background:#ac3616;color:white;border-color:#aa3616;box-shadow:0 0 0 3px #f3cba7}
+#tokens.following .chip[aria-current=true] span{color:#fff}
+#tokens .noteOn{color:#ffec9f}
+#tokens .noteOn:after{content:'';position:absolute;inset:auto 3% -1px;height:3px;background:#ffec9f;border-radius:3px}
+#rhymeList button.onLine{box-shadow:inset 0 0 0 3px #c7451e}
+#rhymeList button.onEnd{background:#ae3818;color:#fff;border-color:#ae3818}
+@media(prefers-reduced-motion:no-preference){
+ #tokens.following .chip[aria-current=true]{animation:wordTap .2s ease-out}
+ @keyframes wordTap{from{transform:scale(.97)}to{transform:scale(1)}}
+}
+@media(max-width:820px){
+ #rhyme{margin:6px 0;padding:8px}
+ #rhymeList button{padding:4px 1px;line-height:1.35}
+ #rhyme p{font-size:14px}
+}
+#tokens .chip,#rhymeList button{transition:none}
+#tokens.following .chip .written{line-height:inherit}
 </style><header><div><div class="logo"><svg viewBox="0 0 42 38" width="40" height="36" aria-hidden="true"><path stroke="currentColor" stroke-width="4.4" stroke-linecap="round" d="M4 16v7m7-13v17m7-23v30m7-25v19m7-15v12m7-9v5"/></svg>RinanCommons <i>song</i></div><div class="actions"><button id="loadBtn">開啟進度</button><input type=file id="restore" accept=".json" hidden><button id="keep">儲存進度</button></div></div></header>
 <main><div class="sleeve"><div class="title"><div class="kicker">高雜訊工作室　／　邱大澤</div><h1>台語歌製作練習室</h1><p>點歌詞查讀音，或換一個詞聽聽看。</p></div><svg class="print" aria-hidden="true" viewBox="0 0 630 185" xmlns="http://www.w3.org/2000/svg">
 <defs><pattern id="dot" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".9" cx="2" cy="2" fill="#163d39"/></pattern>
@@ -251,7 +273,7 @@ nav button{transition:none}
 無話欲講
 咱慢慢坐</textarea></div><output id="stats"></output><p class="note">每句一行。改詞後，請再聽一次改過的地方。</p><details class="help"><summary>怎麼接續上次的練習？</summary><p>儲存時會下載 JSON 進度檔。下次開啟這份檔案就能接著寫。</p></details></aside>
 <div style="min-width:0">
-<section><h2>這句怎麼唱？</h2><p>點歌詞裡的詞，聽辭典怎麼念。</p><div class="listenNow"><button class="go" id="songPlay" data-title="▶ 聽〈有閒來坐〉副歌">▶ 聽〈有閒來坐〉副歌</button><button id="scorePlay">▶ 聽伴奏</button></div><button type="button" id="rhymeToggle" aria-controls="rhyme" aria-expanded="false">看韻腳與字數</button><div id="rhyme" hidden><h3>每句怎麼押韻？</h3><div id="rhymeList"></div><p>按韻母分組，略過聲調。點一下看原詞。</p></div><div class="checkGrid"><div id="tokens"></div><div class="inspector"><div id="pickActions"><span id="currentWord" aria-live="polite"></span><button id="listenWord" type="button" class="go" disabled>聽發音</button><button id="checkWord" type="button">查例句</button></div><details id="tune"><summary>手動改讀音</summary><div class="picked" id="picked"></div><div><output id="why"></output><label>採用讀音<input id="reading"></label><button id="apply" class="go">套用</button></div><p class="note">每個字配一個音節，用空格或連字號分開。</p></details></div></div><details><summary>查看整份歌詞與臺羅</summary><output id="aligned"></output></details><details><summary>寫下實唱筆記</summary><label>實唱筆記<textarea id="heard" rows="2" placeholder="例如「沓沓」聽起來像「到到」"></textarea></label></details><button class="go" id="textOut">下載漢字、臺羅與筆記</button></section>
+<section><h2>這句怎麼唱？</h2><p>播放跟著唱，點詞查讀音。</p><div class="listenNow"><button class="go" id="songPlay" data-title="▶ 聽〈有閒來坐〉副歌">▶ 聽〈有閒來坐〉副歌</button><button id="scorePlay">▶ 聽伴奏</button></div><button type="button" id="rhymeToggle" aria-controls="rhyme" aria-expanded="false">看韻腳與字數</button><div id="rhyme" hidden><h3>每句怎麼押韻？</h3><div id="rhymeList"></div><p>按韻母分組，略過聲調。點一下看原詞。</p></div><div class="checkGrid"><div id="tokens"></div><div class="inspector"><div id="pickActions"><span id="currentWord" aria-live="polite"></span><button id="listenWord" type="button" class="go" disabled>聽發音</button><button id="checkWord" type="button">查例句</button></div><details id="tune"><summary>手動改讀音</summary><div class="picked" id="picked"></div><div><output id="why"></output><label>採用讀音<input id="reading"></label><button id="apply" class="go">套用</button></div><p class="note">每個字配一個音節，用空格或連字號分開。</p></details></div></div><details><summary>查看整份歌詞與臺羅</summary><output id="aligned"></output></details><details><summary>寫下實唱筆記</summary><label>實唱筆記<textarea id="heard" rows="2" placeholder="例如「沓沓」聽起來像「到到」"></textarea></label></details><button class="go" id="textOut">下載漢字、臺羅與筆記</button></section>
 <section><h2>用一句話改編曲</h2><div id="coach"></div><label>想怎麼改？<textarea id="natural" rows="2">慢一點，降低兩個半音，輕一點，換成木吉他</textarea></label><div class="row"><button id="parse" class="go">套用文字</button><button id="reset">還原設定</button></div><details><summary>支援哪些編曲用語？</summary><small>可組合「快一點」「慢一點」「升高 2 個半音」「大聲一點」「輕一點」「鋼琴」「木吉他」「小調」「明亮」「92 BPM」。每按一次會累加相對調整。</small></details>
 <div class="cols"><label>速度 BPM<input type=number id="bpm" min=50 max=170 value=86></label><label>移調（半音）<input type=number id="shift" min=-12 max=12 value=0></label><label>音量增益 dB<input type=number id="db" min=-24 max=3 value=-6></label><label>示意音色<select id="voice"><option>鋼琴</option><option>木吉他</option></select></label></div>
 <label>和弦進行 · 每句一個和弦，循環使用<input id="chords" value="C G Am F"></label><small>支援 C、Dm、Em、F、G、Am、Cmaj7、E♭、Dm7、Cm7、Gm7。空格分開。移調後的和弦顯示在下方。</small><div class="scoreboard"><div id="meters"></div><output id="score"></output></div><div class="row"><button id="demo" class="go">聽現在的編曲</button><button id="old">聽上一次</button><button id="wav">下載 WAV</button></div><audio id="music" controls></audio><p id="level"></p><small>本機只合成樂器示意音，沒有歌聲。增益控制振幅，顯示的是取樣峰值和 RMS，沒有量測整首 LUFS。</small></section>
