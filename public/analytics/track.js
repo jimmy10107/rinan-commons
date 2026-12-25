@@ -98,6 +98,11 @@
       ad_user_data: 'denied', ad_personalization: 'denied',
     });
     window.gtag('consent', 'update', { analytics_storage: 'granted' });
+    // Suppress the tag's bootstrap view as well as the config view. page() sends the only view.
+    window.gtag('set', {
+      send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+      page_location: location.origin + gaPage, page_referrer: referrer(), page_title: gaPage,
+    });
     window.gtag('js', new Date());
     window.gtag('config', gaId, {
       send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
