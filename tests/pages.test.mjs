@@ -29,14 +29,21 @@ test('the Rinan career talk exports as an unlisted standalone page', () => {
   assert.ok(existsSync(path.join(talk, 'media', 'collage.mp4')));
 });
 
-test('3.0 ships the same offline singing studio and reading dictionary as the teaching project', () => {
+test('song practice exports the current editor and routes older bookmarks to it', () => {
   const read = file=>readFileSync(new URL('../skills/rinancommons-song/'+file,import.meta.url));
-  const html = readFileSync(path.join(root,'song/sing/index.html'),'utf8');
-  assert.equal(html,read('sing.html').toString());
+  const oldEntry = readFileSync(path.join(root,'song/sing/index.html'),'utf8');
+  assert.ok(oldEntry.includes('location.replace(') && oldEntry.includes('#practice') && oldEntry.includes('noindex'));
+  assert.ok(!oldEntry.includes('id="player"'));
+  const html = read('sing.html').toString();
   assert.ok(html.includes(read('scripts/dict.gz').toString('base64')));
   for (const file of ['song.js','provider.js','ui.js']) assert.ok(html.includes(read('scripts/'+file).toString()));
   for (const tag of ['RinanCommons song','KTV · ASS','臺羅','CC BY-SA 4.0','id="player"','id="file"']) assert.ok(html.includes(tag));
-  assert.ok(readFileSync(path.join(root,'song/index.html'),'utf8').includes('/song/sing/index.html'));
+  const desk = [1,2].map(n=>readFileSync(path.join(root,'song/practice-'+n+'.txt'),'utf8')).join('');
+  const lexicon = gunzipSync(read('scripts/dict.gz')).toString().replaceAll('<','\\u003c');
+  assert.equal(desk,read('room/page').toString().replace('/*APP*/',()=>read('room/app.js').toString().replace('DICT',()=>lexicon).replace('START','0')));
+  for(const control of ['listenWord','chords','geo','plan','query','undoChange']) assert.ok(desk.includes(control),control);
+  assert.ok(read('room/RinanCommons-studio.zip').subarray(0,4).equals(Buffer.from([80,75,3,4])));
+  for (const page of ['README.md','room/README.md']) assert.doesNotMatch(read(page).toString(),/song-v3[.]zip|[/]song[/]sing[/]/);
 });
 
 test('the theme song production story exports with its authorized artwork, both recordings and page controls', () => {
@@ -56,8 +63,10 @@ test('the theme song production story exports with its authorized artwork, both 
   assert.ok(html.includes('src="https://www.rinancommons.com/motion2026/theme-song/artwork.png"'));
   assert.ok(html.includes('RinanCommons song'));
   assert.ok(html.includes('https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song'));
-  assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song-v3.zip'));
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../skills/rinancommons-song-v3.zip', import.meta.url))).digest('hex'), '6d13949b3eec833859dc9e326335d72e4dfc632f9abc4f7827cd467e4489cc33');
+  assert.ok(html.includes('https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip'));
+  assert.doesNotMatch(html,/song-v3[.]zip|[/]song[/]sing[/]|舊版.*試唱包/);
+  assert.ok(!existsSync(new URL('../skills/rinancommons-song-v3.zip',import.meta.url)));
+  for (const label of ['id="making"','WHO','WHAT','WHEN','WHERE','WHY','HOW','Suno','Python','JavaScript']) assert.ok(html.includes(label),label);
   assert.equal((html.match(/<section id=/g)||[]).length, 3);
   const audioFile = path.join(root, 'song/tea-full.mp3');
   assert.equal(createHash('sha256').update(readFileSync(audioFile)).digest('hex'), 'db76b1ad09e8d43791b7bc4e9576667ab273503957d5009578d7b95eda433104');

@@ -32,6 +32,8 @@ node scripts/lyrics.js examples/demo.txt export-check
 
 提交前用 `git diff --cached` 檢查檔案。Pull Request 請說明改了什麼、用哪些裝置測過，還有哪些地方沒測。
 
-## 3.0 試唱與對時
+## 製作練習室
 
-在這個資料夾執行 node scripts/build3.js 產生 sing.html，將檔案同步至官網 public/song/sing/index.html。請一併執行 node evals/check.js。詞庫授權與生成方式見 [研究筆記](docs/research.md)。不要將演唱者的錄音、模型或個別工具的帳戶、連結提交進來。
+編輯 `room/page` 和 `room/app.js`，在本目錄執行 `python3 room/build.py`。解壓縮 `room/RinanCommons-studio.zip` 後，用瀏覽器開啟 `index.html` 測試。官網使用同一份 HTML，按文字順序拆成 `public/song/practice-1.txt` 和 `public/song/practice-2.txt`。更新時一併調整官網載入這兩段的版本號。
+
+詞庫授權與生成方式見 [研究筆記](docs/research.md)。不要提交私人錄音、生成連結或帳戶資訊。原有的 `public/song/sing/index.html` 只負責把舊書籤帶到練習室。

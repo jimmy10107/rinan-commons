@@ -2,7 +2,18 @@
 
 [聽歌](https://www.rinancommons.com/song/) · [查詞和用法](https://www.rinancommons.com/song/#practice) · [下載練習室 ZIP](https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip)
 
-我是邱大澤，高雜訊工作室的創辦人，也是日南稻站的共同發起人。〈有閒來坐〉裡，我寫「沓沓」，聽起來一直像「到到」。後來改成「慢慢坐」。
+## [我怎麼做這兩首歌？](https://www.rinancommons.com/song/#making)
+
+| 5W1H | 製作手記 |
+| --- | --- |
+| Who・誰做的 | 我是邱大澤，高雜訊工作室創辦人，也是日南稻站的共同發起人。編曲跟 AI 討論，改詞、挑版本我自己來。 |
+| Where・寫哪裡 | 日南車站的月台和車站旁的日南稻站。 |
+| Why・為什麼寫 | 火車只停兩分鐘。我還想寫透早巡田水、暗暝還在工場做事的人。 |
+| What・寫了什麼 | [〈走傱日南〉](https://www.rinancommons.com/song/#train)寫奔波。[〈有閒來坐〉](https://www.rinancommons.com/song/#tea)換我提椅仔、泡茶。 |
+| When・何時試唱 | 2026 年 9 月 7 日試唱〈走傱日南〉，12 月 23 日試唱〈有閒來坐〉。 |
+| How・怎麼做 | 先寫副歌、數音節，查教育部辭典，用臺羅記讀音。到 Suno 把歌詞放進 Lyrics，編曲寫在 Styles。副歌要唱兩遍，我就把四句寫兩遍。從前一句開始回聽，改詞再試。選定錄音後，用 Python 整理漢字、臺羅和時間碼，網頁用 JavaScript 逐字亮起。 |
+
+我把「咱」挪到第五個字，讓大家一開口就唱到「走傱日南」。做第二首時，「沓沓」一直聽成「到到」，最後留下「咱慢慢坐」。
 
 ## 試查「有閒」
 
@@ -38,4 +49,4 @@
 - [國教院](https://tggl.naer.edu.tw/corpora) 按需查詢，顯示部分符合筆數及關聯詞。不轉載全文。沒收到回覆時不推估數字。
 - 以上筆數的計量方式不同，不加總成詞彙量。生成指令是依輸入詞整理的練習稿，並非平台生成的音檔。
 
-修改 room 內的 page 與 app.js 後，在上層執行 `python3 room/build.py` 重新打包。保留 scripts/dict.gz 和 LICENSE.md。舊版試唱功能仍可在[原工作臺](https://www.rinancommons.com/song/sing/index.html)開啟。
+修改 room 內的 page 與 app.js 後，在上層執行 `python3 room/build.py` 重新打包。保留 scripts/dict.gz 和 LICENSE.md。
