@@ -153,3 +153,18 @@ test('intent metrics use fixed identifiers, count opening not closing, and honor
   assert.deepEqual(home.ga.filter(([,n])=>String(n).startsWith('rinan_home_')).map(x=>x[1]),
     ['rinan_home_hero_visit','rinan_home_card_visit','rinan_home_exhibit']);
 });
+
+test('GA defaults prevent an automatic query-bearing view before bootstrap and before config', () => {
+  const {ga} = setup({analytics:true, marketing:false, path:'/activities/', search:'?qa=omit'});
+  const start = ga.findIndex(([op]) => op === 'js');
+  const defaults = ga.findIndex(([op, data]) => op === 'set' && data.send_page_view === false);
+  const config = ga.findIndex(([op]) => op === 'config');
+  assert.ok(defaults >= 0 && defaults < start && start < config);
+  for (const settings of [ga[defaults][1], ga[config][2]]) {
+    assert.equal(settings.send_page_view, false);
+    assert.equal(settings.page_location, 'https://www.rinancommons.com/activities/');
+    assert.equal(settings.allow_google_signals, false);
+    assert.equal(settings.allow_ad_personalization_signals, false);
+  }
+  assert.equal(ga.filter(([op, name]) => op === 'event' && name === 'page_view').length, 1);
+});
