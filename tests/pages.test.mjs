@@ -285,7 +285,7 @@ test('curatorial route follows the physical exhibition, with credited banners li
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   const anchors = ['online-gallery','underpass','outdoor-maps','people','history-panels','living-wall','chapter-to','chapter-motion','chapter-return','chapter-ground','motion-2026','credits'];
   assert.equal((html.match(/id="online-gallery"/g)||[]).length,1);
-  assert.match(html,/最後，換你在植生牆種下一株植物。<\/p><\/section><section id="online-gallery"/);
+  assert.match(html,/最後，換你在植生牆種下一株植物。<\/p><\/section><section aria-label="展覽參觀資訊"[\s\S]*?<h2>《往・返》參觀與導覽<\/h2>[\s\S]*?<\/section><section id="online-gallery"/);
   const offsets = anchors.map(id => html.indexOf('id="' + id + '"'));
   assert.ok(offsets.every((n,i) => n >= 0 && (!i || n > offsets[i-1])));
   for (const id of ['underpass','outdoor-maps','people','history-panels','living-wall']) assert.ok(html.includes('href="#'+id+'"'));
@@ -438,8 +438,9 @@ test('market starts at 16:30 and concert starts at 17:00 across official pages',
     assert.doesNotMatch(html, /10\/31（六）17:00–21:00|17:00–21:00｜五組演出・走傱市集/);
   }
   const visit = readFileSync(path.join(root, 'visit/index.html'), 'utf8');
-  assert.match(visit, /走傱日南 2026・歷年活動資訊/);
-  assert.match(visit, /10\.31（六）/);
+  assert.match(visit, /冬季週三系列活動免費參加/);
+  assert.match(visit, /活動行事曆與場次/);
+  assert.doesNotMatch(visit, /走傱日南 2026・歷年活動資訊/); // historical schedule remains on the event pages tested above
   assert.doesNotMatch(visit, /10\/31 晚間建議/);
   assert.doesNotMatch(visit, /10\/24 晚間|10\.24（六）/);
 });
