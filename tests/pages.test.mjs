@@ -805,3 +805,27 @@ test('song MV menu presents the eight chapters with all 41 timed frames and link
   assert.ok(examples.some(g=>g.includes(13)&&g.includes(33)));
   assert.ok(examples.flat().every(n=>shots[n-1]));
 });
+
+test('song notes preserve the complete Suno fields and the original repeated lyrics of both masters',()=>{
+  const html=readFileSync(path.join(root,'song/index.html'),'utf8');
+  const prompts=JSON.parse(html.match(/<script id="sunoData" type="application\/json">(.+?)<\/script>/)[1]);
+  const nav=html.split('<div class="songNav">')[1].split('</div>')[0];
+  for(const key of ['#making','#suno','#mv'])assert.ok(nav.includes('href="'+key+'"'));
+  assert.ok(html.includes('href="#suno-sit"'));
+  for(const field of ['title','styles','exclude','lyrics','all'])assert.ok(html.includes('data-copy-prompt="'+field+'"'));
+  const masterHashes={
+    train:'b40ff99892f02060b2cfae61df57dd145365333dd7df352644b62803d6258bf2',
+    sit:'1599f16cc175d74a42695b39899003e6e3a7450a96043cdbdc7d2fa3d0a8c2da'
+  };
+  for(const [key,count] of [['train',48],['sit',22]]){
+    const {title,styles,exclude,lyrics}=prompts[key];
+    assert.equal(createHash('sha256').update([title,styles,exclude,lyrics].join('\n')).digest('hex'),masterHashes[key]);
+    assert.equal(lyrics.split('\n').filter(s=>s&&!s.startsWith('[')).length,count);
+    assert.doesNotMatch(JSON.stringify(prompts[key]),/https?:|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i);
+  }
+  assert.deepEqual(prompts.train.controls,{style_influence:.85,weirdness:.25});
+  assert.deepEqual(prompts.sit.controls,{audio_influence:.88,style_influence:.83,variety:0,weirdness:.12});
+  assert.ok(prompts.sit.cover.includes('第一版 A'));
+  assert.equal(prompts.sit.lyrics.split('咱慢慢坐').length-1,2);
+  assert.equal(prompts.sit.lyrics.split('有閒閣來坐').length-1,2);
+});

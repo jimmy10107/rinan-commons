@@ -397,24 +397,58 @@ body.cutPlaying #dock{display:none!important}
  #making #bio dd{line-height:1.55}
  #making .ends .ear .beatGuide{margin:5px 0 8px;text-align:left}
 }
-/* 〈有閒來坐〉MV 手記 */
-nav header .navset .mvNav{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:#9f381c;font-weight:750;white-space:nowrap}
-.mvEntry,#bio .mvLink{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#9f381c;min-height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#ad513f78}
-#bio .mvLink{font-size:15px;margin-top:4px}
-#tea .lesson[data-open="sit"]{margin-bottom:4px}
-@media(max-width:720px){
- nav header .navset .mvNav{padding:2px;gap:3px;font-size:14px}
-}
-@media(max-width:460px){
+/* Song navigation and links to the production notes */
+nav header .songNav, .noteLinks{display:flex;align-items:center;gap:clamp(12px,1.8vw,28px)}
+nav header .songNav a,.noteLinks a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:7px;white-space:nowrap;color:var(--ink);font:650 15px/1.4 system-ui,sans-serif;text-decoration:none;letter-spacing:0}
+.songNav svg,.noteLinks svg,#sunoPanel svg{width:18px;height:18px;flex:none}
+nav header .songNav a:hover,nav header .songNav a:focus-visible{color:#a43e1f}
+nav header .songNav a:hover{box-shadow:inset 0 -2px currentColor}
+.noteLinks{gap:9px;flex-wrap:wrap;margin:12px 0 20px}
+#bio .noteLinks{margin:12px 0 0}
+.noteLinks a{font-size:15px;padding:6px 15px;border:1px solid #143f3640;border-radius:24px;background:#fffef7}
+.noteLinks a:hover,.noteLinks a:focus-visible{background:#e4ebe0;border-color:#143f3670}
+#tea .lesson[data-open="sit"],#train .lesson[data-open="train"]{margin-bottom:8px}
+@media(max-width:1060px){
  nav header{width:94%}
- nav header .navset{gap:3px}
- nav header #quickFind svg{display:none}
- nav header .navset .toRoom,nav header #quickFind{padding-inline:7px}
+ nav header .songNav{gap:16px}
+ nav header .songNav a{font-size:14px;gap:5px}
+ nav header .navset{gap:7px}
+ nav header .navset .toRoom,nav header #quickFind{padding-inline:12px}
+}
+@media(max-width:968px){
+ nav header .songNav .gitNav{display:none}
+}
+@media(max-width:850px){
+ nav header .brand i{width:25px}
+ nav header .brand{font-size:15px;gap:6px}
+ nav header .songNav{gap:12px}
+ nav header .navset #read{padding:0;min-width:44px;min-height:44px}
+ nav header .navset .toRoom,nav header #quickFind{font-size:14px;padding-inline:9px}
+}
+@media(max-width:740px){
+ html{scroll-padding-top:116px}
+ nav header{width:92%;display:grid;grid-template-columns:1fr auto;gap:0;padding:6px 0 0;align-items:center}
+ nav header .navset{grid-row:1;grid-column:2;padding-bottom:5px}
+ nav header .brand{justify-self:start;align-self:center;padding-bottom:5px;font-size:15px}
+ nav header .songNav{grid-column:1/-1;grid-row:2;border-top:1px solid #153e3626;gap:0;display:grid;grid-template-columns:repeat(3,1fr)}
+ nav header .songNav a{gap:6px;position:relative}
+ nav header .songNav a+a:before{content:"";height:15px;position:absolute;left:0;border-left:1px solid #153e362b}
+ nav:after{left:4%;max-width:92%}
+}
+@media(max-width:400px){
+ nav header{width:94%}
+ nav header .navset{gap:5px}
+ nav header .songNav a{font-size:14px;gap:4px}
+ nav header .songNav svg{width:16px;height:16px}
+ .noteLinks a{font-size:14px;gap:5px;padding-inline:11px}
 }
 @media(max-width:359px){
- nav header .brand i{display:none}
- nav header .navset{gap:1px}
- nav header .navset .toRoom,nav header #quickFind{padding-inline:5px;font-size:13px}
+ nav header .brand{font-size:14px}
+ nav header .brand i{width:17px}
+ nav header #quickFind svg{display:none}
+ nav header .navset .toRoom,nav header #quickFind{padding-inline:7px}
+ .noteLinks{gap:6px}
+ .noteLinks a{padding-inline:8px}
 }
 html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
 #mvNotes{--line:#143f3633;--muted:#52655c;--edge:clamp(16px,3vw,42px);padding:0;border:none;width:min(94vw,1070px);height:min(92dvh,1000px);max-width:100vw;max-height:100dvh;margin:auto;overflow:hidden;background:#f8f6ee;color:#143f36;border-radius:18px;font:16px/1.7 system-ui,"Noto Sans CJK TC",sans-serif;letter-spacing:.01em}
@@ -431,10 +465,76 @@ html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
 #mvNotes #mvTitle{font-weight:800;font-size:23px;line-height:1.3;margin-left:-.42em}
 #mvNotes #mvTitle span{margin-left:4px;color:#9d3b21;font-weight:650;font-size:.78em}
 #mvNotes #mvClose{border-radius:30px;white-space:nowrap;line-height:1;padding:5px 13px}
-#mvMenu{display:flex;gap:24px}
-#mvNotes #mvMenu button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:6px 3px;font-size:16px;font-weight:700;color:var(--muted);gap:7px}
-#mvNotes #mvMenu button[aria-pressed=true]{color:#a13717;border-bottom-color:currentColor}
-#mvMenu span{font:600 14px system-ui}
+/* Matching selectors for the storyboard and saved Suno prompts */
+#mvNotes.modeSuno .mvRail{padding-inline:max(var(--edge),calc(50% - 435px))}
+#mvNotes .mvHead{padding:12px 0}
+#mvNotes #promptTitle{text-wrap:balance}
+nav header .songNav a,.noteLinks a,#mvNotes .noteSwitch button{-webkit-tap-highlight-color:transparent}
+nav header .songNav a:active,.noteLinks a:active{color:#9d381a;background:#e4ebe0}
+#mvNotes .noteSwitch button:active{background:#cfdace}
+#mvNotes #mvTitle span{color:#52655c}
+#mvNotes.modeSuno #mvTitle{margin:0}
+#mvNotes .noteSwitch{display:flex;align-items:center;width:fit-content;gap:4px;padding:4px;background:#e8e5d8;border-radius:28px;margin:0 0 15px}
+#mvNotes .noteSwitch button{border:0;padding:7px 22px;border-radius:24px;font-size:16px;font-weight:700;color:#284a3f;gap:8px;min-height:40px;flex:1 0 auto;white-space:nowrap}
+#mvNotes .noteSwitch button[aria-pressed=true]{color:white;background:#143f36}
+#mvNotes .noteSwitch button:hover:not([aria-pressed=true]){background:#fffdf6}
+#mvNotes .noteSwitch button:focus-visible{outline-offset:0}
+#mvNotes .noteSwitch span{font:500 14px system-ui}
+#sunoPanel{max-width:870px;margin:auto;overflow-wrap:anywhere}
+#sunoPanel .promptHead,#sunoPanel .promptTabs{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#sunoPanel .promptHead{margin-bottom:8px}
+#sunoPanel .promptHead h4{display:flex;gap:9px;align-items:baseline;font:750 19px/1.4 system-ui,sans-serif}
+#sunoPanel .promptHead h4 span{color:var(--muted);font-size:15px;font-weight:550}
+#mvNotes #sunoPanel button{min-height:42px;border-radius:24px;font-weight:650;font-size:14px;padding:6px 14px;gap:6px;white-space:nowrap}
+#mvNotes #sunoPanel .copyField{background:#fffef7}
+#mvNotes #sunoPanel .copyField:hover{background:#e5ede4}
+#mvNotes #sunoPanel button svg{width:16px;height:16px}
+#mvNotes #sunoPanel h3{font-size:22px;letter-spacing:.01em}
+#mvNotes #sunoPanel .promptNote{margin:8px 0 14px;line-height:1.7;color:#43594e;font-size:15px}
+#mvNotes #sunoPanel .promptTabs{position:sticky;top:0;z-index:2;gap:4px;justify-content:space-between;padding:10px 0;background:#f8f6ee;border-bottom:1px solid var(--line);margin:0}
+#sunoPanel .promptJumps{display:flex;align-items:center;gap:12px}
+#mvNotes #sunoPanel .promptJumps button{border:none;border-radius:0;padding:6px 5px;min-width:44px;font-size:15px;border-bottom:2px solid transparent}
+#mvNotes #sunoPanel .promptJumps button[aria-current=true]{color:#9c391a;border-bottom-color:currentColor}
+#sunoPanel .promptBlock{padding:18px 0 20px;border-bottom:1px solid var(--line);min-width:0}
+#sunoPanel .promptBlock:last-of-type{border:none}
+#sunoPanel .promptBlock:focus{outline:none}
+#sunoPanel pre{font:400 16px/1.8 system-ui,"Noto Sans CJK TC",sans-serif;letter-spacing:0;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;line-break:auto;user-select:text;cursor:text;margin:0;max-width:100%;padding:16px 20px;border-radius:10px;background:#fffef9;border:1px solid #1a422e23;color:#1b3a31}
+#sunoPanel pre[lang=en]{line-height:1.67}
+#sunoPanel #promptLyrics{font-size:18px;line-height:1.92;font-weight:550}
+#sunoPanel #promptLyrics span{display:inline;color:#486456;font:450 15px/1.6 system-ui,sans-serif}
+#sunoPanel #promptLyrics .cue{display:inline;color:#9b3b1d;font-weight:660}
+#sunoPanel .settingsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));margin:0;background:#e5ebe0;gap:10px 12px;padding:14px 16px;border-radius:10px}
+#sunoPanel .settingsGrid dt{color:#486053;font:550 13px/1.4 system-ui,sans-serif;letter-spacing:0}
+#sunoPanel .settingsGrid dd{margin:2px 0 0;font:730 18px/1.45 system-ui,sans-serif}
+#mvNotes #promptStatus:not(:empty){position:absolute;z-index:4;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:22px;color:white;background:#143f36;box-shadow:0 4px 16px #143f3636;padding:8px 18px;font-size:14px;width:max-content;max-width:90%;text-align:center;pointer-events:none}
+#mvNotes #sunoPanel .sourceNote{font-size:14px;margin-top:14px;color:var(--muted)}
+#mvNotes #sunoPanel .manualCopy{display:block;font:inherit;color:inherit;width:100%;height:160px;margin:8px auto 16px;background:#fffef9;border-radius:8px;padding:10px}
+@media(max-width:600px){
+ #mvNotes .mvHead{padding:6px 0 7px}
+ #mvNotes .noteSwitch{width:100%;margin-bottom:10px}
+ #mvNotes .noteSwitch button{padding-inline:10px;font-size:15px;flex:1 1 0}
+ #mvNotes #sunoPanel h3{font-size:18px}
+ #sunoPanel .settingsGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px;padding:12px}
+ #sunoPanel .settingsGrid dd{font-size:17px}
+ #mvNotes #sunoPanel .promptTabs{padding-block:8px;gap:2px}
+ #mvNotes #sunoPanel .promptJumps{gap:6px}
+ #mvNotes #sunoPanel .promptJumps button{padding-inline:3px;font-size:14px}
+ #mvNotes #sunoPanel button{padding-inline:11px}
+ #sunoPanel pre{font-size:15px;padding:12px 14px}
+ #sunoPanel .promptBlock{padding:14px 0}
+ #sunoPanel .promptHead{margin-bottom:5px}
+ #sunoPanel .promptHead h4{font-size:18px}
+ #mvNotes #sunoPanel #promptTitle{font-size:16px}
+}
+@media(max-width:370px){
+ #mvNotes #sunoPanel .promptJumps{gap:1px}
+ #mvNotes #sunoPanel button{padding-inline:10px}
+ #mvNotes #sunoPanel .promptTabs svg{display:none}
+}
+@media(max-height:530px) and (min-width:540px){
+ #mvNotes .noteSwitch{margin:4px 0}
+ #mvNotes .mvHead{padding:3px 0}
+}
 #mvNotes .mvScroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:0 var(--edge) max(22px,env(safe-area-inset-bottom))}
 #mvNotes .mvIntro,#mvNotes .mvLead{padding:24px 0 18px}
 #mvNotes .mvIntro>div{max-width:43em}
@@ -516,7 +616,7 @@ html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
 #mvNotes [hidden]{display:none!important}
 #mvNotes .mvMethod{padding:16px 18px;margin-bottom:18px;background:#e6ece3;border-radius:9px}
 </style>
-<a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="navset"><a href="#making">製作過程</a><a href="#lab" class="gitNav">GitHub 教學</a><a class="mvNav" href="#mv" aria-label="有閒來坐 MV 分鏡表與製作流程" aria-haspopup="dialog">MV<span> 分鏡</span></a><button id="quickFind" data-open="mine" data-i="4"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詞</button><button class="toRoom" data-open="mine">練習室</button><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
+<a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="songNav"><a href="#making"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1.5 6-1.5 9 1 3-2.5 6-2.5 9-1v15c-3-1.5-6-1.5-9 0-3-1.5-6-1.5-9 0zM12 6v14"/></svg>製作過程</a><a id="sunoNav" href="#suno" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Suno 指令</a><a class="mvNav" href="#mv" aria-label="有閒來坐 MV 分鏡表與製作流程" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M7 12h10"/></svg>MV 分鏡</a><a href="#lab" class="gitNav"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.7"/><circle cx="18" cy="8" r="2.7"/><circle cx="6" cy="19" r="2.7"/><path d="M6 8v8m0 0c0-5 12 0 12-5"/></svg>GitHub 教學</a></div><div class="navset"><button id="quickFind" data-open="mine" data-i="4"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詞</button><button class="toRoom" data-open="mine">練習室</button><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
 <main id="top"><div class="hero"><div class="intro"><div class="mono">RINAN COMMONS <i></i> 創作手記</div><h1>日南的台語歌</h1><div class="duo" role="group" aria-label="選歌播放"><div class="track" id="track-train"><button data-full="train" aria-label="播放走傱日南" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">走傱日南</span><time>3:43</time></button><button data-book="train" aria-label="看〈走傱日南〉歌詞">看歌詞</button></div><div class="track" id="track-sit"><button data-full="sit" aria-label="播放有閒來坐" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">有閒來坐</span><time>2:51</time></button><button data-book="sit" aria-label="看〈有閒來坐〉歌詞">看歌詞</button></div><div id="scrub" hidden><span id="played">0:00</span><input id="mainRange" aria-label="歌曲播放進度" min="0" max="1000" value="0" type="range"><span id="length"></span></div></div><div id="notice" role="status"></div><p>我是邱大澤，高雜訊工作室的創辦人，<br class="bio">也是日南稻站的共同發起人。</p><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#making" class="seeMaking">怎麼做的？ ↓</a></div></div>
 <div class="press">
 <div class="machine">
@@ -549,6 +649,7 @@ html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
 <div><dt>WHAT<span>寫了什麼</span></dt><dd>〈兩分鐘〉改名〈走傱日南〉，唱的是為生活奔波的人。</dd></div>
 </dl>
 <div class="credits"><span><small>WHO</small>邱大澤</span><span><small>WHERE</small>日南車站月台</span><span><small>WHEN</small><time datetime="2026-09-07">2026.09.07 試唱</time></span></div>
+<div class="noteLinks"><a href="#suno" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Suno 指令</a></div>
 </div>
 <div data-intro="sit" hidden>
 <dl aria-label="有閒來坐的創作背景">
@@ -557,7 +658,7 @@ html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
 <div><dt>WHAT<span>寫了什麼</span></dt><dd>〈有閒來坐〉副歌第二句唱「無話欲講，咱慢慢坐」。</dd></div>
 </dl>
 <div class="credits"><span><small>WHO</small>邱大澤</span><span><small>WHERE</small>日南稻站</span><span><small>WHEN</small><time datetime="2026-12-23">2026.12.23 試唱</time></span></div>
-<a class="mvLink" href="#mv-process" aria-haspopup="dialog">看 MV 製作流程　↗</a>
+<div class="noteLinks"><a href="#suno-sit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Suno 指令</a><a class="mvLink" href="#mv-process" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M7 12h10"/></svg>MV 製作流程</a></div>
 </div>
 </div>
 <div class="scoreView">
@@ -633,6 +734,7 @@ html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
 <blockquote>咱攏咧走傱，一路行來<br><em>走傱日南，咱一路行來</em></blockquote>
 <p>我把「咱」從第一個字挪到第五個字。整句一樣是九個音節。</p>
 <aside><small>〈走傱日南〉兩版試聽</small><div class="row"><button data-k="t">A　正式版</button><button data-k="r">B　搖滾版</button></div><p>正式版唱完「行來」，很快就接「為著顧三頓」。搖滾版唱完「行來」，留了空讓吉他跟鼓接進來。我想讓大家第二輪就能跟著唱，最後選了 A。</p></aside><button class="lesson" data-open="train">▶ 聽「咱」落在哪一拍</button>
+<div class="noteLinks"><a href="#suno" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Suno 指令</a></div>
 <details><summary>正式版的吉他、鼓和貝斯</summary>我想用清音吉他彈和弦，鼓和貝斯帶節奏。最後一遍副歌，我想多加幾層樂器，主唱照原來的音域唱。</details></div></section>
 
 <section id="tea"><div class="side"><div class="mono">02　／　日南稻站</div><h2>有閒來坐</h2><p>「無話欲講，咱慢慢坐。」</p><button class="full" data-full="sit">聽整首 · 02:51</button></div><div><div id="takes"><h3>副歌最後四個字</h3>
@@ -643,7 +745,7 @@ html:has(#mvNotes[open]),body:has(#mvNotes[open]){overflow:hidden}
 
 <div class="row"><button data-k="tea1">第一次 · 0:51</button><button data-k="tea2">第二次 · 2:06</button></div>
 <button data-k="tea" class="main">聽整段副歌 · 17 秒</button></aside><button class="lesson" data-open="sit">▶ 聽「慢慢坐」和查讀音</button>
-<a class="mvEntry" href="#mv" aria-haspopup="dialog">MV 分鏡表與製作流程　↗</a>
+<div class="noteLinks"><a href="#suno-sit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Suno 指令</a><a class="mvEntry" href="#mv" aria-label="MV 分鏡表與製作流程" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M7 12h10"/></svg>MV 分鏡</a></div>
 <details><summary>試剪版的前奏差了 7.6 秒</summary><p>早期的「提椅仔」長 184.5 秒。我想剪到三分鐘以內，副歌整段留著，只剪前奏和間奏。當時試剪了兩版，A 版長 169.3 秒，B 版約 170 秒。</p><blockquote>第一句進來的時間<br>原版 16.7 秒 → A 9.1 秒 ／ B 16.7 秒</blockquote><p>這是 v0.5 的兩份試剪。後來選定的「自然聲線 B」長 171.16 秒，我又重新對了一次字幕。</p></details>
 <details><summary>1 分 44 秒的「這杯茶」</summary>這裡唱的是「一杯茶」。我後來把字幕改成「這杯茶」，歌聲留原來那一軌。</details></div></section>
 <div role="region" aria-label="台語歌製作練習室" id="practice"><div class="side"><div class="mono">03　／　RinanCommons song</div><h2>台語歌製作練習室</h2><p>寫自己的歌詞，或拿兩首歌的副歌來練習。關閉網頁前按「儲存」。</p><a id="getSix" class="btn" download="RinanCommons-studio.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip">下載練習室 ↓</a></div><div class="tools"><form id="wordBox"><label for="qHome">查台語發音和例句</label><div><input id="qHome" value="有閒" maxlength="40" placeholder="輸入漢字或臺羅" required><button type="submit">查詞</button></div><input type="button" hidden id="sendQuery" data-open="mine" data-i="4"></form><button data-open="mine" data-i="0"><small>01　↗</small><b>校音</b>點歌詞，查臺羅</button><button data-open="mine" data-i="1"><small>02　↗</small><b>編曲</b>改速度，聽伴奏</button><button data-open="mine" data-i="2"><small>03　↗</small><b>腔調筆記</b>記下在地的念法</button><button data-open="mine" data-i="3"><small>04　↗</small><b>試唱稿</b>整理 Suno、Lyria 提示詞</button></div></div><section id="lab"><div class="side"><div class="mono">04　／　GitHub · <span style="display:inline-block;letter-spacing:normal">RinanCommons song</span></div><h2>GitHub 開源教學</h2><p>下載練習室 ZIP，解壓縮後用瀏覽器開啟 index.html。</p><div class="getKit"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a class="btn" id="kit" download="RinanCommons-studio.zip" href="https://raw.githubusercontent.com/jimmy10107/rinan-commons/main/skills/rinancommons-song/room/RinanCommons-studio.zip">下載練習室 ZIP ↓</a></div><div id="guideNav"><a href="#write">01　試寫副歌</a><a href="#compare">02　比較錄音</a><a href="#work">03　查用法</a><a href="#code">04　改程式與引用</a></div></div>
@@ -1075,6 +1177,7 @@ all('#making [data-sound]').forEach(b=>b.onclick=()=>{
 })
 function selectPart(track,i){
  stopCut();record=track;part=i
+ $('#sunoNav').hash=track==='sit'?'suno-sit':'suno'
  all('#making [data-trackcase]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.trackcase===track))
  parts.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  all('#making [data-intro]').forEach(c=>c.hidden=c.dataset.intro!==track)
@@ -1097,12 +1200,46 @@ all('#making [data-listen]').forEach(b=>b.onclick=()=>{
 </script><dialog id="mvNotes" aria-labelledby="mvTitle">
  <div class="mvRail">
   <div class="mvHead"><h2 id="mvTitle">〈有閒來坐〉<span>MV 手記</span></h2><button id="mvClose" aria-label="關閉 MV 手記，回歌曲頁" autofocus>關閉　×</button></div>
-  <div id="mvMenu" role="group" aria-label="MV 手記選單">
+  <div id="sunoMenu" class="noteSwitch" role="group" aria-label="選擇 Suno 指令的歌曲" hidden>
+   <button id="sunoTrain" aria-pressed="true">走傱日南</button>
+   <button id="sunoSit" aria-pressed="false">有閒來坐</button>
+  </div>
+  <div id="mvMenu" class="noteSwitch" role="group" aria-label="MV 手記選單">
    <button id="mvBoard" aria-pressed="true">分鏡表 <span>41 鏡</span></button>
    <button id="mvStory" aria-pressed="false">製作流程</button>
   </div>
  </div>
+ <div id="promptStatus" role="status" aria-live="polite"></div>
  <div class="mvScroll">
+  <div id="sunoPanel" hidden>
+   <div class="promptTabs" id="promptTabs">
+    <div class="promptJumps" role="group" aria-label="跳到指定欄位">
+     <button data-jump="title">設定</button><button data-jump="styles">曲風</button><button data-jump="exclude">排除</button><button data-jump="lyrics">歌詞</button>
+    </div>
+    <button class="mvPrimary" data-copy-prompt="all"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>複製全部</button>
+   </div>
+   <textarea class="manualCopy" id="promptFallback" readonly hidden aria-label="選取並複製指令"></textarea>
+   <div class="promptBlock" id="block-title">
+    <div class="promptHead"><h3 id="promptTitle"></h3><button class="copyField" data-copy-prompt="title" aria-label="複製歌名 Title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>歌名</button></div>
+    <p class="promptNote" id="promptContext"></p>
+    <dl id="promptSettings" class="settingsGrid"></dl>
+   </div>
+   <div class="promptBlock" id="block-styles" tabindex="-1">
+    <div class="promptHead"><h4>Styles <span>曲風</span></h4><button class="copyField" data-copy-prompt="styles" aria-label="複製曲風 Styles"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>複製</button></div>
+    <pre id="promptStyles" lang="en"></pre>
+   </div>
+   <div class="promptBlock" id="block-exclude" tabindex="-1">
+    <div class="promptHead"><h4>Exclude <span>排除項目</span></h4><button class="copyField" data-copy-prompt="exclude" aria-label="複製排除項目 Exclude"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>複製</button></div>
+    <pre id="promptExclude" lang="en"></pre>
+   </div>
+   <div class="promptBlock" id="block-lyrics" tabindex="-1">
+    <div class="promptHead"><h4>Lyrics <span>歌詞與段落</span></h4><button class="copyField" data-copy-prompt="lyrics" aria-label="複製完整歌詞 Lyrics"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>複製</button></div>
+    <p class="promptNote" id="lyricsNote"></p>
+    <pre id="promptLyrics"></pre>
+    <p class="sourceNote">曲風、排除項目與參數取自 Suno 的正式版紀錄。歌詞沿用正式版 MP3 內嵌的完整原稿，保留重唱段落和原始用字。</p>
+   </div>
+  </div>
+
   <div id="mv">
    <div class="mvIntro">
     <div><h3>一張桌子，兩張椅子。</h3><p>旅人站在門口，手上還提著布袋。唱到「無話欲講」，他才把袋子放下來。</p></div>
@@ -1149,6 +1286,7 @@ all('#making [data-listen]').forEach(b=>b.onclick=()=>{
   </div>
  </div>
 </dialog>
+<script id="sunoData" type="application/json">{"train":{"title":"走傱日南｜Tsáu-tsông Ji̍t-lâm","model":"v5.5","gender":"male","controls":{"style_influence":0.85,"weirdness":0.25},"styles":"Taiwanese Hokkien indie folk pop + roots rock, with understated city-pop harmony and a relaxed West Coast hip-hop pocket. 78 BPM, 4/4. Loose, warm, intimate, earthy and wistful: quiet departure, labor, homesickness and return. Organic live band first: fingerpicked acoustic guitar, muted clean electric, deep round bass, dry live drums with light swing, sparse low Rhodes. City pop appears only in gentle maj7/9 chords and clean guitar; West Coast hip-hop only in the low-slung behind-the-beat drums and bass. Verses close and conversational; pre-choruses open slowly; choruses fuller but restrained, never triumphant. Bridge nearly drumless. Final chorus keeps same male singer, key and octave, growing through live instruments only. Quiet low outro, natural fade. Warm mid-low native male vocal, contemporary Rinan/Dajia accent, gentle grain, controlled emotion. Preserve breath breaks. Sing each Hanji line once; bracketed Tai-lo is silent diction guidance.","exclude":"bright synths, synth leads, synth arpeggios, bright electronic pads, glossy 1980s city pop, neon retro pop, upbeat happy pop, cheerful electronic music, dance-pop, EDM, disco, funk party groove, slap bass, G-funk whistle, talkbox, trap, trap hi-hats, four-on-the-floor kick, hand claps, finger snaps, sparkling bells, vocal chops, pumping sidechain, festival build, big drop, stadium anthem, tourism jingle, campaign song, country twang, ukulele, tropical pop, playful bounce, excessive reverb, glossy digital production, aggressive compression, shouting, theatrical vibrato, octave-up final chorus, choir, female lead, duet, second singer, English ad-libs, train ambience, wind ambience, static, hiss, background noise","lyrics":"[Language: Taiwanese Hokkien | contemporary Rinan/Dajia delivery]\n[ABSOLUTE RULE: Sing only Hanji lyric lines. Sing every written line once.]\n[All MANDATORY DICTION and SUPPORT DICTION brackets are silent pronunciation controls.]\n[Never sing Tai-lo, section directions, translations, echoes or repeated final words.]\n[Keep every lyric line and breath break exactly as written.]\n[One warm mid-low male singer | same voice throughout | no backing vocals]\n[Intro | 8 bars | instrumental only]\n[Acoustic guitar, Rhodes, soft bass pulse | no train, wind or ambient sound]\n[Verse 1 | intimate low register | indie folk pop | sparse and natural]\n[MANDATORY DICTION - SILENT, DO NOT SING: 風=hong; 轉來=tńg–lâi; 就欲起行=tiō beh khí-kiânn]\n[SUPPORT DICTION - SILENT: 天=thinn; 猶未=iáu-buē; 月台=gua̍t-tâi; 吹著=tshue-tio̍h; 阿母=a-bú; 有閒=ū-îng; 火車=hué-tshia]\n天猶未光　我提行李欲出門\n月台的風　吹著我的衫\n阿母講　有閒就愛轉來\n我講好　火車就欲起行\n[Pre-Chorus | City Pop maj7/9 harmony | gradual drum build | same register]\n[MANDATORY DICTION - SILENT, DO NOT SING: 行較遠=kiânn khah hn̄g; 路真長=lōo tsin tn̂g; 轉來=tńg–lâi]\n[IMPORTANT: 長=tn̂g, one syllable; do not add a vowel; sustain final ng]\n[SUPPORT DICTION - SILENT: 細漢=sè-hàn; 真正=tsin-tsiànn; 才知影=tsiah tsai-iánn; 愈=jú; 煞=suah; 喔=–ooh, Taiwanese particle]\n細漢彼時　總想欲行較遠\n真正出外　才知影路真長\n火車一站　一站閣一站喔\n行甲愈遠　心煞愈想轉來\n[Chorus | roots rock + indie folk pop | full band | wide but restrained]\n[MANDATORY DICTION - SILENT, DO NOT SING: 走傱日南=tsáu-tsông Ji̍t-lâm]\n[SUPPORT DICTION - SILENT: 為著=uī-tio̍h; 顧三頓=kòo-sann-tǹg; 拍拚=phah-piànn; 轉來=tńg–lâi]\n[No choir, octave doubling, shouting or extra repetition]\n走傱日南　咱一路行來\n為著顧三頓　一路拍拚過來\n火車佇日南　停短短兩分鐘\n有人欲出外　嘛有人轉來\n[No choir, octave doubling, shouting or extra repetition]\n走傱日南　咱一路行來\n為著顧三頓　一路拍拚過來\n火車佇日南　停短短兩分鐘\n有人欲出外　嘛有人轉來\n[Instrumental Turnaround | 4 bars | no vocal]\n[Clean guitar motif | laid-back West Coast hip-hop bass and drum pocket]\n[Verse 2 | same singer | stronger bass groove | melodic singing, no rap]\n[MANDATORY DICTION - SILENT, DO NOT SING: 風猶原仝款=hong iu-guân kāng-khuán]\n[SUPPORT DICTION - SILENT: 過=kuè; 幾若=kuí-nā; 閣=koh; 坐=tsē; 彼幫=hit pang; 落車=lo̍h-tshia; 田裡=tshân–lí; 透早=thàu-tsá; 工場=kang-tiûnn; 暗暝=àm-mê]\n過幾若年　我閣坐彼幫車\n落車彼時　風猶原仝款\n田裡有人　透早咧巡田水\n工場的燈　暗暝猶原光光\n[Pre-Chorus 2 | Rhodes, chorus guitar, soft pad | gradual lift, no key change]\n[MANDATORY DICTION - SILENT, DO NOT SING: 廟埕的香=biō-tiânn ê hiunn; 人情味=jîn-tsîng-bī; 家己=ka-kī; 變矣=piàn–ah; 轉來=tńg–lâi]\n[SUPPORT DICTION - SILENT: 綴風=tuè hong; 四界=sì-kè; 佇遮=tī tsia; 敢=kám; 才=tsiah]\n廟埕的香　綴風四界飛\n路邊的店　人情味猶原佇遮\n我一直想　日南敢有變\n轉來才知　原來是我家己變矣\n[Chorus | same melody, singer, key and octave | no added lyric]\n[MANDATORY DICTION - SILENT, DO NOT SING: 走傱日南=tsáu-tsông Ji̍t-lâm]\n[SUPPORT DICTION - SILENT: 為著=uī-tio̍h; 三頓=sann-tǹg; 轉來=tńg–lâi]\n走傱日南　咱一路行來\n為著顧三頓　一路拍拚過來\n火車佇日南　停短短兩分鐘\n有人欲出外　嘛有人轉來\n[SUPPORT DICTION - SILENT: 為著=uī-tio̍h; 三頓=sann-tǹg; 轉來=tńg–lâi]\n走傱日南　咱一路行來\n為著顧三頓　一路拍拚過來\n火車佇日南　停短短兩分鐘\n有人欲出外　嘛有人轉來\n[Bridge | drums almost disappear | acoustic guitar, Rhodes and low bass]\n[MANDATORY DICTION - SILENT, DO NOT SING: 毋知=m̄ tsai; 欲去佗位=beh khì tó-uī; 車頭=tshia-thâu; 欲留=beh lâu; 欲行=beh kiânn; 欲按怎=beh án-tsuánn]\n[SUPPORT DICTION - SILENT: 就=tiō; 坐一下=tsē–tsi̍t-ē; 才閣=tsiah koh; 起行=khí-kiânn; 聽=thiann; 風=hong; 家己=ka-kī]\n[Leave space between phrases | no narration or repeated final words]\n若有一工　你毋知欲去佗位\n就來車頭　坐一下才閣起行\n聽火車過　聽田裡的風\n欲留欲行　家己想看欲按怎\n[Short Instrumental Rise | 2 bars | drums return gradually]\n[Final Chorus | full four-style fusion | emotional peak without shouting]\n[MANDATORY DICTION - SILENT, DO NOT SING: 走傱日南=tsáu-tsông Ji̍t-lâm]\n[SUPPORT DICTION - SILENT: 為著=uī-tio̍h; 三頓=sann-tǹg; 轉來=tńg–lâi]\n[Same male singer, same key and octave | fuller arrangement only | no extra repeat]\n走傱日南　咱一路行來\n為著顧三頓　一路拍拚過來\n火車佇日南　停短短兩分鐘\n有人欲出外　嘛有人轉來\n[Same male singer, same key and octave | fuller arrangement only | no extra repeat]\n走傱日南　咱一路行來\n為著顧三頓　一路拍拚過來\n火車佇日南　停短短兩分鐘\n有人欲出外　嘛有人轉來\n[Outro | quiet low register | drums fall away after line two | no ad-libs]\n[MANDATORY DICTION - SILENT, DO NOT SING: 一世人=tsi̍t-sì-lâng; 咧走傱=teh tsáu-tsông; 一幫閣一幫=tsi̍t pang koh tsi̍t pang; 咱為生活走傱=lán uī sing-ua̍h tsáu-tsông; 嘛為生活轉來=mā uī sing-ua̍h tńg–lâi; 日南無叫你留=Ji̍t-lâm bô kiò lí lâu; 毋過一直佇遮=m̄-koh it-ti̍t tī tsia]\n[SUPPORT DICTION - SILENT: 短=té; 長=tn̂g, one syllable; 載=tsài]\n一世人咧走傱　路有短有長\n一幫閣一幫　載人來來去去\n咱為生活走傱　嘛為生活轉來\n日南無叫你留　毋過一直佇遮\n[End | clean instrumental fade | no extra lyric, humming, speech or ambience]"},"sit":{"title":"有閒來坐｜慢慢坐・自然聲線","model":"v6.1","controls":{"audio_influence":0.88,"style_influence":0.83,"variety":0,"weirdness":0.12},"styles":"Faithful rendition of original first A take's original hook melody, warm laid-back Taiwanese Hokkien acoustic folk and restrained roots-rock. Same reference groove, chord progression, intimate guitar, Rhodes, round bass, light dry brushed drums. One warm mellow mid-low male solo voice, effortless and comfortable, relaxed conversational Rinan/Dajia phrasing, soft chest register, natural breathing, clear words, gently smiling tone like sitting with a friend over tea. No effortful notes, no dramatic build. Sing the exact Hanji lyrics in natural Taiwanese Hokkien; 慢慢坐 is the ordinary Hokkien phrase. Short intro and interlude; same gentle chorus melody and register, uncluttered clean centered vocal, natural ending. Target 2:51, under 3 minutes.","exclude":"strained singing, belting, forced high notes, shouting, nasal squeezing, exaggerated vibrato, falsetto leaps, octave lift, key change, vocal layering, vocal doubling, ghost vocals, backing choir, harmony vocals, duet, residual old lyrics, phasey vocals, vocal echo, long reverberation, stutter, splice artifacts, clipping, harsh compression, overproduced anthem, extra sections, spoken stage directions, Mandarin pronunciation","lyrics":"[Verse 1]\n日南的車頭　日頭欲落\n我提椅仔　坐咧泡茶\n有人落車　提一个袋仔\n問我佇遮　敢會使坐\n[Pre-chorus]\n我講免細膩　遮有兩張椅\n一泡茶燒燒　咱慢慢講話\n[Chorus]\n有閒來坐　啉一喙茶\n無話欲講　咱慢慢坐\n明仔載的路　明仔載閣行\n今仔日　咱做伙坐\n[Instrumental]\n[Verse 2]\n有人講起　工場的代誌\n有人笑講　細漢彼時\n一杯茶冷去　閣斟燒茶\n本底無熟似　愈講愈濟\n[Bridge]\n天攏暗矣　尾班車欲到\n你若欲行　我陪你到門口\n[Final chorus]\n有閒來坐　啉一喙茶\n無話欲講　咱慢慢坐\n明仔載的路　明仔載閣行\n今仔日　咱做伙坐\n[Outro]\n有閒閣來坐\n[Outro]\n有閒閣來坐","cover":"有閒來坐（第一版 A）"}}</script>
 <script id="mvData" type="application/json">{"chapters":["到站","兩張椅","布袋落地","工場的記憶","再斟一杯","送到門口","回程","明早"],"shots":[{"n":"01","chapter":1,"time":"00:00.00","cs":0,"kind":"近景","caption":"稻穗上的蜻蜓，風先進場。","transition":"淡入","duration":"4.17"},{"n":"02","chapter":1,"time":"00:04.17","cs":417,"kind":"特寫","caption":"鐵軌承接稻芒的斜線，列車將至。","transition":"直切","duration":"3.76"},{"n":"03","chapter":1,"time":"00:07.93","cs":793,"kind":"遠景","caption":"車頭從田外來，揭出日南的地景。","transition":"疊化 0.32 秒","duration":"3.74"},{"n":"04","chapter":1,"time":"00:11.67","cs":1167,"kind":"車內","caption":"第一次認出布袋上的紅繩。","transition":"直切","duration":"4.72"},{"n":"05","chapter":1,"time":"00:16.39","cs":1639,"kind":"正面全景","caption":"站名落在第一句「日南」。","transition":"疊化 0.28 秒","duration":"3.30"},{"n":"06","chapter":2,"time":"00:19.69","cs":1969,"kind":"手部","caption":"主人拉開椅子，先看手，再看客人。","transition":"直切","duration":"3.31"},{"n":"07","chapter":2,"time":"00:23.00","cs":2300,"kind":"低機位","caption":"一雙鞋踏上月台，帶出布袋。","transition":"直切","duration":"3.94"},{"n":"08","chapter":2,"time":"00:26.94","cs":2694,"kind":"門檻","caption":"袋子還提著，客人仍在等一句邀請。","transition":"直切","duration":"4.76"},{"n":"09","chapter":2,"time":"00:31.70","cs":3170,"kind":"反打","caption":"兩張空椅回答「敢會使坐」。","transition":"直切","duration":"3.47"},{"n":"10","chapter":2,"time":"00:35.17","cs":3517,"kind":"近景","caption":"壺嘴的茶流接住「一泡茶」。","transition":"直切","duration":"4.45"},{"n":"11","chapter":2,"time":"00:39.62","cs":3962,"kind":"手部","caption":"茶杯越過桌子，距離縮短。","transition":"直切","duration":"4.05"},{"n":"12","chapter":2,"time":"00:43.67","cs":4367,"kind":"俯拍","caption":"熱氣留給「講話」的長尾音。","transition":"疊化 0.58 秒","duration":"3.14"},{"n":"13","chapter":3,"time":"00:46.81","cs":4681,"kind":"雙人細節","caption":"兩雙手各有一杯茶。","transition":"直切","duration":"4.39"},{"n":"14","chapter":3,"time":"00:51.20","cs":5120,"kind":"低機位","caption":"袋子落地，「無話欲講」也能留下。","transition":"直切","duration":"3.77"},{"n":"15","chapter":3,"time":"00:54.97","cs":5497,"kind":"主觀遠景","caption":"明天要走的路，今天先擱著。","transition":"疊化 0.42 秒","duration":"3.72"},{"n":"16","chapter":3,"time":"00:58.69","cs":5869,"kind":"背面雙人","caption":"第一次在同一個畫面看見兩人。","transition":"直切","duration":"5.72"},{"n":"17","chapter":4,"time":"01:04.41","cs":6441,"kind":"仰拍","caption":"停一口氣，樹影移過桌面。","transition":"疊化 0.78 秒","duration":"5.65"},{"n":"18","chapter":4,"time":"01:10.06","cs":7006,"kind":"插入","caption":"客人打開袋子，話題從這裡開始。","transition":"直切","duration":"5.65"},{"n":"19","chapter":4,"time":"01:15.71","cs":7571,"kind":"桌面","caption":"舊照把兩人帶回工場。","transition":"直切","duration":"5.70"},{"n":"20","chapter":4,"time":"01:21.41","cs":8141,"kind":"全景","caption":"從照片進入記憶，斜光照進工作間。","transition":"疊化 0.96 秒","duration":"5.64"},{"n":"21","chapter":4,"time":"01:27.05","cs":8705,"kind":"特寫","caption":"手套旁邊的小火車，讓工場連到童年。","transition":"直切","duration":"5.63"},{"n":"22","chapter":4,"time":"01:32.68","cs":9268,"kind":"外景","caption":"巷口的腳踏車，孩子已經長大。","transition":"疊化 0.45 秒","duration":"3.76"},{"n":"23","chapter":5,"time":"01:36.44","cs":9644,"kind":"回桌面","caption":"舊照與木頭火車同框，接回歌聲。","transition":"疊化 0.33 秒","duration":"3.64"},{"n":"24","chapter":5,"time":"01:40.08","cs":10008,"kind":"近景","caption":"玩具成了兩個人都懂的話題。","transition":"直切","duration":"3.84"},{"n":"25","chapter":5,"time":"01:43.92","cs":10392,"kind":"靜物","caption":"茶面已涼，日光褪去。","transition":"直切","duration":"2.44"},{"n":"26","chapter":5,"time":"01:46.36","cs":10636,"kind":"細節","caption":"回斟熱茶。","transition":"直切","duration":"1.30"},{"n":"27","chapter":5,"time":"01:47.66","cs":10766,"kind":"特寫","caption":"熱氣把話接下去。","transition":"直切","duration":"1.88"},{"n":"28","chapter":5,"time":"01:49.54","cs":10954,"kind":"手部反打","caption":"小火車回到旅人手裡。","transition":"直切","duration":"1.86"},{"n":"29","chapter":5,"time":"01:51.40","cs":11140,"kind":"細節","caption":"夜燈亮起。","transition":"直切","duration":"2.06"},{"n":"30","chapter":5,"time":"01:53.46","cs":11346,"kind":"窗外","caption":"尾班車亮著燈，時間到了。","transition":"疊化 0.42 秒","duration":"2.57"},{"n":"31","chapter":6,"time":"01:56.03","cs":11603,"kind":"動作接點","caption":"同一只袋子再度被提起。","transition":"直切","duration":"2.84"},{"n":"32","chapter":6,"time":"01:58.87","cs":11887,"kind":"背面雙人","caption":"陪客人走到門口。","transition":"直切","duration":"3.58"},{"n":"33","chapter":6,"time":"02:02.45","cs":12245,"kind":"俯拍","caption":"第二次邀請留在並肩的影子裡。","transition":"疊化 0.4 秒","duration":"3.82"},{"n":"34","chapter":6,"time":"02:06.27","cs":12627,"kind":"越肩","caption":"主人停下，客人繼續往前。","transition":"直切","duration":"3.83"},{"n":"35","chapter":6,"time":"02:10.10","cs":13010,"kind":"月台","caption":"第二次踏上車門，方向相反。","transition":"直切","duration":"3.71"},{"n":"36","chapter":7,"time":"02:13.81","cs":13381,"kind":"車廂","caption":"玩具和紅繩一起踏上回程。","transition":"直切","duration":"4.43"},{"n":"37","chapter":7,"time":"02:18.24","cs":13824,"kind":"車窗","caption":"玻璃留下車站的燈光。","transition":"疊化 0.62 秒","duration":"5.91"},{"n":"38","chapter":7,"time":"02:24.15","cs":14415,"kind":"遠景","caption":"尾燈遠去，回應開頭車頭的燈。","transition":"疊化 0.55 秒","duration":"8.16"},{"n":"39","chapter":8,"time":"02:32.31","cs":15231,"kind":"固定全景","caption":"人先走了，椅子還是兩張。","transition":"疊化 0.84 秒","duration":"6.01"},{"n":"40","chapter":8,"time":"02:38.32","cs":15832,"kind":"俯拍","caption":"兩圈茶印，比人多留一會兒。","transition":"疊化 0.7 秒","duration":"7.46"},{"n":"41","chapter":8,"time":"02:45.78","cs":16578,"kind":"晨光","caption":"隔天，又替來客留了一杯。","transition":"疊化 1.2 秒","duration":"5.38"}]}</script>
 <script>
 ;(()=>{
@@ -1166,6 +1304,104 @@ all('#making [data-listen]').forEach(b=>b.onclick=()=>{
   if(text)el.textContent=text
   if(cls)el.className=cls
   return el
+ }
+ const prompts=JSON.parse($('#sunoData').textContent)
+ const sunoPanel=$('#sunoPanel'),status=$('#promptStatus'),jumps=all('#sunoPanel [data-jump]')
+ const fields=['title','styles','exclude','lyrics']
+ const labels={title:'Title',styles:'Styles',exclude:'Exclude',lyrics:'Lyrics'}
+ const controlLabels={style_influence:'Style Influence',weirdness:'Weirdness',audio_influence:'Audio Influence',variety:'Variety'}
+ let song=null,notice=0
+ function settings(s){
+  const values=[['Model',s.model]]
+  if(s.gender)values.push(['Vocal Gender',s.gender])
+  for(const [id,label] of Object.entries(controlLabels)){
+   if(s.controls[id]!=null)values.push([label,Math.round(s.controls[id]*100)+'%'])
+  }
+  if(s.cover)values.push(['Cover',s.cover])
+  return values
+ }
+ function fullText(s){
+  return ['Title\n'+s.title,settings(s).map(([label,value])=>label+': '+value).join('\n'),
+   ...fields.slice(1).map(k=>labels[k]+'\n'+s[k])].join('\n\n')
+ }
+ function resetCopy(){
+  clearTimeout(notice)
+  status.textContent=''
+  $('#promptFallback').hidden=true
+  $('#promptFallback').value=''
+ }
+ function announce(msg){
+  status.textContent=msg
+  clearTimeout(notice)
+  notice=setTimeout(()=>{status.textContent=''},2100)
+ }
+ async function copyPrompt(b){
+  const field=b.dataset.copyPrompt,source=song
+  const text=field==='all'?fullText(source):source[field]
+  resetCopy()
+  const success=()=>announce(field==='all'?'已複製全部指令與設定':'已複製 '+labels[field])
+  try{
+   await navigator.clipboard.writeText(text)
+   if(song===source&&panel.open&&!sunoPanel.hidden)success()
+  }catch{
+   if(song!==source||!panel.open||sunoPanel.hidden)return
+   const box=$('#promptFallback')
+   box.hidden=false;box.value=text;box.focus({preventScroll:true});box.select()
+   let copied=false
+   try{copied=document.execCommand('copy')}catch{}
+   if(copied){resetCopy();b.focus({preventScroll:true});success()}
+   else{box.scrollIntoView({block:'center'});announce('已選取原文，請長按或按下複製鍵。')}
+  }
+ }
+ all('#sunoPanel [data-copy-prompt]').forEach(b=>b.onclick=()=>copyPrompt(b))
+ function setJump(){
+  if(sunoPanel.hidden)return
+  const top=$('#promptTabs').getBoundingClientRect().bottom
+  let active=0
+  for(let i=1;i<jumps.length;i++){
+   if($('#block-'+jumps[i].dataset.jump).getBoundingClientRect().top<=top+8)active=i
+  }
+  jumps.forEach((b,i)=>b.setAttribute('aria-current',i===active))
+ }
+ scroll.addEventListener('scroll',setJump,{passive:true})
+ for(const b of jumps)b.onclick=()=>{
+  const key=b.dataset.jump
+  if(key==='title')scroll.scrollTop=0
+  else{
+   const target=$('#block-'+key)
+   scroll.scrollTop+=target.getBoundingClientRect().top-$('#promptTabs').getBoundingClientRect().bottom
+   target.focus({preventScroll:true})
+  }
+  setJump()
+ }
+ function showPrompts(sit){
+  song=prompts[sit?'sit':'train']
+  $('#sunoTrain').setAttribute('aria-pressed',!sit)
+  $('#sunoSit').setAttribute('aria-pressed',sit)
+  $('#promptTitle').textContent=song.title
+  $('#promptContext').textContent=sit
+   ?'這版用第一版 A 當旋律參考，再把副歌改成「咱慢慢坐」。單貼文字不會帶入原本的旋律。'
+   :'方括號裡的臺羅用來提示發音，只唱漢字。副歌要唱兩遍，就把四句完整寫兩次。'
+  $('#promptSettings').replaceChildren(...settings(song).map(([name,value])=>{
+   const block=make('div')
+   block.append(make('dt',name),make('dd',name==='Cover'?'第一版 A':value==='male'?'男聲':value))
+   return block
+  }))
+  $('#promptStyles').textContent=song.styles
+  $('#promptExclude').textContent=song.exclude
+  const lyrics=$('#promptLyrics')
+  lyrics.replaceChildren()
+  for(const [i,line] of song.lyrics.split('\n').entries()){
+   if(i)lyrics.append('\n')
+   if(line.startsWith('[')){
+    const cue=/^\[(?:Intro|Verse|Pre-chorus|Chorus|Instrumental|Short Instrumental|Bridge|Final chorus|Outro|End)\b/i.test(line)
+    lyrics.append(make('span',line,cue?'cue':''))
+   }else lyrics.append(line)
+  }
+  $('#lyricsNote').textContent=sit
+    ?'這份原稿寫「一杯茶冷去」，後來字幕改成「這杯茶冷去」。結尾的「有閒閣來坐」寫了兩次。'
+    :'原稿保留了「田裡有人」「廟埕的香」「聽田裡的風」。官網字幕依實際唱法調整過。'
+  scroll.scrollTop=0;setJump()
  }
  function thumbnail(n,example){
   const s=shots[n-1],b=make('button'),img=make('img')
@@ -1216,18 +1452,29 @@ all('#making [data-listen]').forEach(b=>b.onclick=()=>{
  }
  function route(){
   const hash=location.hash
-  if(hash!=='#mv'&&hash!=='#mv-process'){
+  const isSuno=hash==='#suno'||hash==='#suno-sit'
+  resetCopy()
+  if(!isSuno&&hash!=='#mv'&&hash!=='#mv-process'){
    if(panel.open){audio.pause();panel.close()}
    return
   }
+  panel.classList.toggle('modeSuno',isSuno)
+  $('#mvTitle').replaceChildren(...(isSuno?['Suno 完整指令']:['〈有閒來坐〉',make('span','MV 手記')]))
+  $('#mvClose').setAttribute('aria-label',isSuno?'關閉 Suno 指令，回歌曲頁':'關閉 MV 手記，回歌曲頁')
+  $('#sunoMenu').hidden=sunoPanel.hidden=!isSuno
+  $('#mvMenu').hidden=isSuno
   if(!panel.open){
    stopCut();a.pause()
    if(grid.children.length){chapter.value="0";filter()}
    panel.showModal()
   }
-  showPage(hash==='#mv-process')
+  if(isSuno){
+   audio.pause()
+   viewer.hidden=board.hidden=steps.hidden=$('#mvCredit').hidden=true
+   showPrompts(hash==='#suno-sit')
+  }else showPage(hash==='#mv-process')
  }
- for(const link of all('a[href="#mv"],a[href="#mv-process"]')){
+ for(const link of all('a[href="#mv"],a[href="#mv-process"],a[href="#suno"],a[href="#suno-sit"]')){
   link.addEventListener('click',e=>{
    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return
    e.preventDefault()
@@ -1243,7 +1490,7 @@ all('#making [data-listen]').forEach(b=>b.onclick=()=>{
  $('#mvClose').onclick=close
  panel.addEventListener('cancel',e=>{e.preventDefault();if(viewer.hidden)close();else showPage(story,true)})
  panel.addEventListener('close',()=>audio.pause())
- for(const [id,hash] of [['#mvBoard','#mv'],['#mvStory','#mv-process']]){
+ for(const [id,hash] of [['#mvBoard','#mv'],['#mvStory','#mv-process'],['#sunoTrain','#suno'],['#sunoSit','#suno-sit']]){
   $(id).onclick=()=>{history.replaceState(history.state,'',hash);route()}
  }
  window.addEventListener('hashchange',route)
