@@ -301,23 +301,22 @@ test('curatorial route follows the physical exhibition, with credited banners li
   assert.doesNotMatch(html, /<iframe|#\/play|youtube-nocookie|開啟 PDF/);
 });
 
-test('site-wide quiz launcher ships the eight-question LIFF handoff', () => {
+test('expired quiz promotion is retired; historical LINE collectible files and worker are preserved', () => {
   const bundles = walk(path.join(root, '_next/static')).filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
   const workerApi = readFileSync(path.join(process.cwd(), 'stamp-service/api.mjs'), 'utf8');
   const quizSource = readFileSync(path.join(process.cwd(), 'app/exhibition/to-and-from/quiz.tsx'), 'utf8');
-  assert.match(bundles, /挑戰日南 8 題/);
-  assert.match(bundles, /你搭上車了嗎/);
-  assert.match(bundles, /view=souvenir/);
-  assert.match(bundles, /用 LINE 收藏電子活動章/);
+  const launcher=readFileSync(path.join(process.cwd(),'app/entry-media.tsx'),'utf8');
+  assert.match(launcher,/return null/);
+  for(const page of ['index.html','activities/index.html','faq/index.html','stories/index.html']) assert.doesNotMatch(readFileSync(path.join(root,page),'utf8'),/entry-quiz-card-main|開始挑戰日南 8 題/);
   const renderer=readFileSync(path.join(root,'quiz/souvenir.js'),'utf8');
   assert.doesNotMatch(renderer,/Math\.random|Date\.now|RC-XXXXXX/);
   assert.match(renderer,/Asia\/Taipei/);
   assert.match(readFileSync(path.join(root,'quiz/souvenir.html'),'utf8'), /開啟 LINE，查看我的電子活動章/);
   assert.match(readFileSync(path.join(root,'quiz/souvenir.js'),'utf8'), /紀念用｜非實體章兌換憑證/);
-  assert.match(bundles, /沒有紙本護照也能玩/);
-  assert.match(bundles, /rinan-quiz-stamp\.jimmy10107-tw\.workers\.dev/);
-  assert.match(bundles, /https:\/\/liff\.line\.me\/2011673526-BOtR0nd7/);
-  assert.match(bundles, /#proof=/);
+  assert.match(quizSource, /沒有紙本護照也能玩/);
+  assert.match(quizSource, /rinan-quiz-stamp\.jimmy10107-tw\.workers\.dev/);
+  assert.match(quizSource, /https:\/\/liff\.line\.me\/2011673526-BOtR0nd7/);
+  assert.match(quizSource, /#proof=/);
   assert.doesNotMatch(bundles, /預覽互動電子活動章/);
   assert.ok(!quizSource.includes('/quiz/souvenir.html'));
   assert.doesNotMatch(readFileSync(path.join(root,'quiz/souvenir.html'),'utf8'), /<script|interactive-stamp|showPreview/);
