@@ -724,3 +724,28 @@ test('NLSC local frame keeps a synthetic station landmark and its 12 m roof alig
   assert.ok(Math.abs(foot.x+47.69)<.1&&Math.abs(foot.z-11.11)<.1);
   assert.ok(Math.abs(foot.y-70.75)<.1&&Math.abs(roof.y-foot.y-12)<.01);
 });
+test('song practice has a working route to every tool and playable examples for both songs', () => {
+  const page = readFileSync(path.join(root,'song/index.html'),'utf8');
+  const section = page.split('<details id="making">')[1].split('</details>')[0];
+  assert.equal((section.match(/data-step="/g)||[]).length,6);
+  for (const [key,id,duration] of [['train','casetrain',223008],['sit','casesit',171192]]) {
+    const cases=section.split('data-songcase="'+key+'"').slice(1).map(x=>x.split('data-songcase=')[0]);
+    assert.equal(cases.length,6);
+    for (const [i,tab] of [0,4,1,1,3,1].entries()) {
+      const view=cases[i];
+      assert.ok(view.includes('data-index="'+i+'"'));
+      assert.ok(view.includes('data-open="'+id+'" data-i="'+tab+'"'));
+      if (i===1) assert.ok(view.includes('data-i="2"'));
+      const clips=[...view.matchAll(/data-sound="(\w+)" data-begin="(\d+)" data-stop="(\d+)"/g)];
+      assert.equal(clips.length,[4,2,2,2,2,4][i]);
+      for(const [,source,from,to] of clips){
+        assert.ok(source===key||key==='train'&&['t','r'].includes(source));
+        assert.ok(+to>+from&&+to<=duration);
+      }
+      if (i===5) assert.ok(view.includes('data-listen="'+key+'"'));
+    }
+  }
+  const app=readFileSync(new URL('../skills/rinancommons-song/room/app.js',import.meta.url),'utf8');
+  for (const control of ['pointLesson','writeVariant','showRhyme','compareNote']) assert.ok(app.includes(control));
+  assert.ok(section.includes('data-word="沓沓仔"')&&section.includes('data-word="tn̂g"'));
+});

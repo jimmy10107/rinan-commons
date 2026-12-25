@@ -213,6 +213,33 @@ nav button{transition:none}
 #natural,#style,#change{min-height:82px;resize:vertical;line-height:1.6;padding:10px 12px}
 #query::-webkit-search-cancel-button{cursor:pointer}
 @media(max-width:365px){.inside aside.mini{padding-inline:9px;gap:5px}.mini #stats{font-size:12px}.mini #edit{padding-inline:4px}}
+#rhyme,#coach{margin:10px 0 14px;background:#edf1e8;border-radius:12px;padding:12px;color:#113e36;scroll-margin-block:90px}
+#rhyme h3,#coach b{margin:0 0 6px;font:700 17px/1.4 system-ui;display:block}
+#rhyme p,#coach p{margin:5px 0;font:500 15px/1.55 system-ui;color:#435b50}
+#rhymeList{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:5px;max-height:235px;overflow:auto}
+#rhymeList button{padding:6px 1px;font-size:16px;display:grid;gap:1px;color:#174236}
+#rhymeList small{font-size:14px;line-height:1.3;color:inherit}
+#rhymeList em{font:600 17px Georgia,serif;overflow-wrap:anywhere}
+#rhymeList button[data-tag=A]{background:#164438;color:white}
+#rhymeList button[data-tag=B]{background:#f9e2bb;color:#713119}
+#coach button{font-size:15px;padding:8px;min-height:44px;margin:3px 5px 0 0}
+#coach .go{margin-inline-end:5px}
+#coach:empty{display:none}
+#coach output{display:block;font-weight:bold;margin-top:4px}
+.pointHere{outline:2px solid #b8461e;outline-offset:3px;border-radius:8px}
+@media(max-width:360px){#rhyme{padding:9px}#rhymeList{grid-template-columns:repeat(auto-fit,minmax(48px,1fr))}}
+#rhymeToggle{font:650 15px/1.5 system-ui;background:none;color:#164438;border:0;padding:0 4px;min-height:42px;text-decoration:underline;text-underline-offset:4px}
+#rhymeToggle[aria-expanded=true]{display:none}
+#findPair{display:flex;gap:8px;align-items:center;margin:6px 0}
+#findPair button{padding:6px 12px;min-height:44px;font-size:16px}
+#coach output{min-height:0;margin:4px 0 0;padding:6px 2px;white-space:normal}
+#coach #singText{margin:6px 0 0;background:#fffdf6;font-size:16px;line-height:1.6}
+#coach label{margin-top:8px}
+#coach .pointHere{outline:0}
+#rhymeList button:focus-visible{outline-offset:-4px}
+#rhymeList button:hover:not([data-tag=A]){color:#164438;background:#f9e2bb}
+#rhymeToggle{margin:-4px 0 6px}
+#coach button:not(.go):hover{color:#164438;background:#fcf6e8}
 </style><header><div><div class="logo"><svg viewBox="0 0 42 38" width="40" height="36" aria-hidden="true"><path stroke="currentColor" stroke-width="4.4" stroke-linecap="round" d="M4 16v7m7-13v17m7-23v30m7-25v19m7-15v12m7-9v5"/></svg>RinanCommons <i>song</i></div><div class="actions"><button id="loadBtn">開啟進度</button><input type=file id="restore" accept=".json" hidden><button id="keep">儲存進度</button></div></div></header>
 <main><div class="sleeve"><div class="title"><div class="kicker">高雜訊工作室　／　邱大澤</div><h1>台語歌製作練習室</h1><p>點歌詞查讀音，或換一個詞聽聽看。</p></div><svg class="print" aria-hidden="true" viewBox="0 0 630 185" xmlns="http://www.w3.org/2000/svg">
 <defs><pattern id="dot" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".9" cx="2" cy="2" fill="#163d39"/></pattern>
@@ -224,17 +251,17 @@ nav button{transition:none}
 無話欲講
 咱慢慢坐</textarea></div><output id="stats"></output><p class="note">每句一行。改詞後，請再聽一次改過的地方。</p><details class="help"><summary>怎麼接續上次的練習？</summary><p>儲存時會下載 JSON 進度檔。下次開啟這份檔案就能接著寫。</p></details></aside>
 <div style="min-width:0">
-<section><h2>這句怎麼唱？</h2><p>點歌詞裡的詞，聽辭典怎麼念。</p><div class="listenNow"><button class="go" id="songPlay" data-title="▶ 聽〈有閒來坐〉副歌">▶ 聽〈有閒來坐〉副歌</button><button id="scorePlay">▶ 聽伴奏</button></div><div class="checkGrid"><div id="tokens"></div><div class="inspector"><div id="pickActions"><span id="currentWord" aria-live="polite"></span><button id="listenWord" type="button" class="go" disabled>聽發音</button><button id="checkWord" type="button">查例句</button></div><details id="tune"><summary>手動改讀音</summary><div class="picked" id="picked"></div><div><output id="why"></output><label>採用讀音<input id="reading"></label><button id="apply" class="go">套用</button></div><p class="note">每個字配一個音節，用空格或連字號分開。</p></details></div></div><details><summary>查看整份歌詞與臺羅</summary><output id="aligned"></output></details><details><summary>寫下實唱筆記</summary><label>實唱筆記<textarea id="heard" rows="2" placeholder="例如「沓沓」聽起來像「到到」"></textarea></label></details><button class="go" id="textOut">下載漢字、臺羅與筆記</button></section>
-<section><h2>用一句話改編曲</h2><label>想怎麼改？<textarea id="natural" rows="2">慢一點，降低兩個半音，輕一點，換成木吉他</textarea></label><div class="row"><button id="parse" class="go">套用文字</button><button id="reset">還原設定</button></div><details><summary>支援哪些編曲用語？</summary><small>可組合「快一點」「慢一點」「升高 2 個半音」「大聲一點」「輕一點」「鋼琴」「木吉他」「小調」「明亮」「92 BPM」。每按一次會累加相對調整。</small></details>
+<section><h2>這句怎麼唱？</h2><p>點歌詞裡的詞，聽辭典怎麼念。</p><div class="listenNow"><button class="go" id="songPlay" data-title="▶ 聽〈有閒來坐〉副歌">▶ 聽〈有閒來坐〉副歌</button><button id="scorePlay">▶ 聽伴奏</button></div><button type="button" id="rhymeToggle" aria-controls="rhyme" aria-expanded="false">看韻腳與字數</button><div id="rhyme" hidden><h3>每句怎麼押韻？</h3><div id="rhymeList"></div><p>按韻母分組，略過聲調。點一下看原詞。</p></div><div class="checkGrid"><div id="tokens"></div><div class="inspector"><div id="pickActions"><span id="currentWord" aria-live="polite"></span><button id="listenWord" type="button" class="go" disabled>聽發音</button><button id="checkWord" type="button">查例句</button></div><details id="tune"><summary>手動改讀音</summary><div class="picked" id="picked"></div><div><output id="why"></output><label>採用讀音<input id="reading"></label><button id="apply" class="go">套用</button></div><p class="note">每個字配一個音節，用空格或連字號分開。</p></details></div></div><details><summary>查看整份歌詞與臺羅</summary><output id="aligned"></output></details><details><summary>寫下實唱筆記</summary><label>實唱筆記<textarea id="heard" rows="2" placeholder="例如「沓沓」聽起來像「到到」"></textarea></label></details><button class="go" id="textOut">下載漢字、臺羅與筆記</button></section>
+<section><h2>用一句話改編曲</h2><div id="coach"></div><label>想怎麼改？<textarea id="natural" rows="2">慢一點，降低兩個半音，輕一點，換成木吉他</textarea></label><div class="row"><button id="parse" class="go">套用文字</button><button id="reset">還原設定</button></div><details><summary>支援哪些編曲用語？</summary><small>可組合「快一點」「慢一點」「升高 2 個半音」「大聲一點」「輕一點」「鋼琴」「木吉他」「小調」「明亮」「92 BPM」。每按一次會累加相對調整。</small></details>
 <div class="cols"><label>速度 BPM<input type=number id="bpm" min=50 max=170 value=86></label><label>移調（半音）<input type=number id="shift" min=-12 max=12 value=0></label><label>音量增益 dB<input type=number id="db" min=-24 max=3 value=-6></label><label>示意音色<select id="voice"><option>鋼琴</option><option>木吉他</option></select></label></div>
-<label>和弦進行 · 每句一個和弦，循環使用<input id="chords" value="C G Am F"></label><small>支援 C、Dm、Em、F、G、Am。空格分開。移調後的和弦顯示在下方。</small><div class="scoreboard"><div id="meters"></div><output id="score"></output></div><div class="row"><button id="demo" class="go">聽現在的編曲</button><button id="old">聽上一次</button><button id="wav">下載 WAV</button></div><audio id="music" controls></audio><p id="level"></p><small>本機只合成樂器示意音，沒有歌聲。增益控制振幅，顯示的是取樣峰值和 RMS，沒有量測整首 LUFS。</small></section>
+<label>和弦進行 · 每句一個和弦，循環使用<input id="chords" value="C G Am F"></label><small>支援 C、Dm、Em、F、G、Am、Cmaj7、E♭、Dm7、Cm7、Gm7。空格分開。移調後的和弦顯示在下方。</small><div class="scoreboard"><div id="meters"></div><output id="score"></output></div><div class="row"><button id="demo" class="go">聽現在的編曲</button><button id="old">聽上一次</button><button id="wav">下載 WAV</button></div><audio id="music" controls></audio><p id="level"></p><small>本機只合成樂器示意音，沒有歌聲。增益控制振幅，顯示的是取樣峰值和 RMS，沒有量測整首 LUFS。</small></section>
 <section><h2>同一個字，各地怎麼念？</h2><p>先用「雞」和「火」找差異。表中是教育部辭典列的代表音，住在同一區的人也可能念得不同。</p><details open><summary>十個地區的代表音</summary><table><thead><tr><th>地區及腔別</th><th>雞</th><th>火</th></tr></thead><tbody id="geo"></tbody></table><p><a href="https://sutian.moe.edu.tw/zh-hant/su/12657/">雞的語音差異</a> · <a href="https://sutian.moe.edu.tw/zh-hant/su/1211/">火的語音差異</a></p></details>
 <h3>做一份地方讀音紀錄</h3><p>① 先查單字，再查歌裡的整個詞。② 請熟悉當地說法的人自然念一次，再照旋律唱一次。③ 把韻母、鼻化、入聲和句尾變調分開聽。④ 換另一人覆核，意見不同就各留一筆。</p>
 <div class="cols"><label>地區或聚落<input id="place" value="大甲・日南"></label><label>世代、場合<input id="scene" placeholder="例如長輩在家講話"></label><label>詞語<input id="word" placeholder="火車"></label><label>字典本調<input id="base"></label><label>當地念法<input id="local"></label><label>這首歌的唱法<input id="sung"></label></div><label>資料來源、時間與待查處<input id="ref" placeholder="辭典網址或匿名訪談編號"></label><div class="row"><button id="record" class="go">新增紀錄</button><button id="geoOut">下載地區表</button></div><output id="records">可填入任何聚落。請先取得錄音同意，這裡不用留真名。</output></section>
 <section><h2>整理 Suno 與 Lyria 的試唱指令</h2><p>先在編曲頁聽拍子，再選平台。字音筆記和實際要唱的詞分開存放。</p><label>平台<select id="service"><option>Suno</option><option>Google Flow Music · Lyria 4</option></select></label><label>編曲與人聲偏好<textarea id="style" rows="2">近距離獨唱，副歌不要疊唱，句尾留換氣空間</textarea></label><label>第二版只改哪一處？<textarea id="change" rows="2" placeholder="例如 0:51 到 0:54，把「沓沓」換成「慢慢」"></textarea></label><label>演唱文字<textarea id="singText" readonly rows="5"></textarea></label><label id="kind" for="plan"></label><textarea id="plan" rows=6 readonly></textarea><div class="row"><button id="copyLyrics">複製歌詞</button><button id="copyPlan">複製編曲要求</button><button id="sendText">下載指令</button><a id="launch" target="_blank" rel="noopener">前往平台 ↗</a></div><p class="note">Suno 使用 Custom，Lyrics 貼歌詞、Styles 貼編曲要求。Flow Music 建立歌曲時貼兩段，續改前先聽生成版本的秒數。工具只整理文字，請自行核對授權、額度與公開設定。</p></section>
 <section><h2>查台語發音和例句</h2>
 <form id="finder"><label for="query">台語漢字或臺羅</label><div class="qbar"><input id="query" type="search" placeholder="輸入漢字或臺羅" aria-label="查台語漢字或臺羅" maxlength="40" value="有閒" enterkeyhint="search" required><button class="go">查詞</button></div>
-<div id="quickTerms"></div><details class="moreLookup"><summary>查詢選項</summary><label class="opt"><input type="checkbox" id="remote"> 同步查國教院（送出查詢詞）</label></details></form>
+<div id="findPair" hidden></div><div id="quickTerms"></div><details class="moreLookup"><summary>查詢選項</summary><label class="opt"><input type="checkbox" id="remote"> 同步查國教院（送出查詢詞）</label></details></form>
 <div id="answers" aria-live="polite"></div>
 <details><summary>資料版本、授權和原始連結</summary>
 <p>詞音、各地說法與例句取自教育部<a href="https://sutian.moe.edu.tw/zh-hant/piantsip/pankhuan-singbing/">《臺灣台語常用詞辭典》</a>，CC BY-ND 3.0 TW。試聽連至教育部原音檔，查例句音檔只傳詞目編號。</p><p>教育部《臺灣閩南語常用詞辭典》經 ChhoeTaigi 收錄的版本，保留原詞條欄位，依 <a href="https://creativecommons.org/licenses/by-nd/3.0/tw/">CC BY-ND 3.0 TW</a>。另查 ChhoeTaigi 的 iTaigi 華台對照典（CC0）。</p>

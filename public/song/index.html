@@ -301,6 +301,76 @@ body.large .hero .intro p{font-size:21px}
  #making .try-it button[data-k]{flex-basis:100%}
 }
 @media(max-width:365px){#making summary{padding:14px}#making .route-path{font-size:14px;word-spacing:-1.5px}}
+#making .workflow{padding:22px 3.3% 8px;color:#153d36;font:500 17px/1.65 system-ui;letter-spacing:0}
+#making [hidden]{display:none!important}
+#making button{min-height:46px;height:auto;letter-spacing:0;box-shadow:none;line-height:1.45;border:0;font:inherit;font-weight:700;color:inherit;background:none;border-radius:9px;padding:6px 10px;cursor:pointer;white-space:normal}
+#making button:focus-visible{outline-offset:2px}
+#making .chooseTrack{display:flex;gap:5px;width:fit-content;padding:4px;border-radius:28px;background:#e8e5d8;margin:0 auto 20px}
+#making .chooseTrack button{border-radius:24px;min-height:40px;padding:6px 30px}
+#making .chooseTrack [aria-pressed=true],#making .try button:first-child{background:#143f36;color:#fff}
+.stepRow{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding-bottom:20px}
+#making .stepRow button{border:1px solid #d4d4c5;padding:6px 0;display:flex;align-items:center;justify-content:center;gap:9px;background:#fffef7}
+#making .stepRow span{font:700 14px ui-monospace,monospace;color:#9c4127}
+#making .stepRow [aria-pressed=true],#making .hearSet [aria-pressed=true]{background:#ae3818;color:white;border-color:#ae3818}
+#making button[aria-pressed=true] span{color:inherit}
+.scene{display:grid;grid-template-columns:1fr 1fr;gap:16px 5%;align-items:center;padding:24px 0 22px;border-block:1px solid #dcd8c8}
+#making .storyText{grid-row:span 2;align-self:start}
+#making .tools{color:#994321;font:650 15px/1.6 ui-monospace,system-ui;letter-spacing:.03em}
+#making .scene h3{font:700 clamp(22px,2vw,28px)/1.5 "Noto Serif TC","Songti TC",serif;letter-spacing:0;margin:5px 0 10px}
+#making .scene p{margin:0;font:inherit;line-height:1.78;text-align:left;text-wrap:pretty}
+#making .ear p{font-size:15px;text-align:center;color:#515e52;margin-top:9px}
+.hearSet{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ends .hearSet,.levels .hearSet{grid-template-columns:repeat(4,minmax(0,1fr))}
+#making .hearSet button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:17px;padding:12px 2px;color:#153d36;background:#e4ebe0;border:1px solid #c5d3c4;min-width:0}
+#making .hearSet b{font-weight:720}
+#making .hearSet b:before{content:'▶';font-size:11px;margin-right:6px}
+#making .hearSet [aria-pressed=true] b:before{content:'Ⅱ'}
+#making .hearSet span{font-size:16px;font-weight:550;font-variant-numeric:tabular-nums}
+#making .ends .hearSet span{font:650 20px/1.4 Georgia,serif}
+#making .ends .hearSet button:nth-child(3):not([aria-pressed=true]){background:#f5e4cb;border-color:#ead2b1;color:#764424}
+#making .levels .hearSet i{height:54px;width:32px;background:linear-gradient(to top,#236755 var(--h),#cdd9c9 var(--h));border-radius:4px}
+#making .levels .hearSet [aria-pressed=true] i{background:linear-gradient(to top,#fff4d9 var(--h),#c36247 var(--h))}
+#making .try{display:flex;flex-wrap:wrap;gap:8px}
+#making .try button{flex:1 1 auto;border:1px solid #a3afa1;font-size:16px}
+#making .move{display:flex;justify-content:space-between;gap:5px;align-items:center;padding-top:4px}
+#making .move button{font-size:16px;padding:4px}
+#making #bioBtn{font-size:15px;color:#4e5e54}
+#making #nextStep{color:#99391e}
+#making #bio{padding-bottom:12px}
+#making #tell:not(:empty){display:block;padding:6px 0;font-size:15px}
+@media(hover:hover){#making .workflow button:hover{box-shadow:inset 0 0 0 2px #ba522d}#making .move button:hover{text-decoration:underline;box-shadow:none}}
+@media(max-width:870px){
+ #making .workflow{padding:16px 16px 6px;font-size:16px}
+ .scene{display:flex;flex-direction:column;gap:12px;align-items:stretch;padding:14px 0}
+ #making .storyText{align-self:stretch}
+ #making .chooseTrack{margin:0 auto 12px}
+ #making .scene h3{font-size:21px;margin:2px 0 5px}
+ #making .stepRow{padding-bottom:12px}
+ #making .stepRow button{gap:5px}
+ #making .hearSet button{padding:9px 0;font-size:16px}
+ #making .scene p{line-height:1.65}
+ #making .ear p{margin-top:6px;font-size:14px}
+ #making .try button{padding:8px 6px}
+}
+@media(max-width:600px){
+ #making summary{padding-block:13px}
+ #making .route-path{display:none}
+ #making .stepRow{grid-template-columns:repeat(3,1fr)}
+ #making .chooseTrack{width:100%}
+ #making .chooseTrack button{flex:1;padding:5px}
+ #making .stepRow button{min-height:44px}
+ #making .hearSet{gap:4px}
+ #making .hearSet b:before{margin-right:3px;font-size:10px}
+ #making .levels .hearSet b,#making .ends .hearSet b{font-size:15px}
+ #making .levels .hearSet i{height:38px;width:25px}
+}
+@media(max-width:365px){#making .workflow{padding-inline:10px}#making .try button,#making .move button,#making #bioBtn{font-size:14px}#making .stepRow span{font-size:12px}}
+.large #making .workflow,.large #making .scene button{font-size:20px}
+#making .storyText{margin:0;padding:0;width:auto}
+#making .storyText p{padding:0;text-indent:0}
+#making .scene h3{text-wrap:balance}
+@media(max-width:870px){#making .storyText{grid-row:auto}#making .workflow .try button{min-height:46px}}
+body.cutPlaying #dock{display:none!important}
 </style>
 <a class="jump" href="#lab">跳到開源教學</a><nav><header><a class="brand" href="#top"><i></i>高雜訊工作室</a><div class="navset"><a href="#making">製作過程</a><a href="#lab" class="gitNav">GitHub 教學</a><button id="quickFind" data-open="mine" data-i="4"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詞</button><button class="toRoom" data-open="mine">練習室</button><button id="read" aria-pressed="false" aria-label="放大內文">字＋</button></div></header></nav>
 <main id="top"><div class="hero"><div class="intro"><div class="mono">RINAN COMMONS <i></i> 創作手記</div><h1>日南的台語歌</h1><div class="duo" role="group" aria-label="選歌播放"><div class="track" id="track-train"><button data-full="train" aria-label="播放走傱日南" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">走傱日南</span><time>3:43</time></button><button data-book="train" aria-label="看〈走傱日南〉歌詞">看歌詞</button></div><div class="track" id="track-sit"><button data-full="sit" aria-label="播放有閒來坐" aria-pressed="false"><span class="iconPlay" aria-hidden="true"></span><span class="trackName">有閒來坐</span><time>2:51</time></button><button data-book="sit" aria-label="看〈有閒來坐〉歌詞">看歌詞</button></div><div id="scrub" hidden><span id="played">0:00</span><input id="mainRange" aria-label="歌曲播放進度" min="0" max="1000" value="0" type="range"><span id="length"></span></div></div><div id="notice" role="status"></div><p>我是邱大澤，高雜訊工作室的創辦人，<br class="bio">也是日南稻站的共同發起人。</p><div class="gitTop"><a class="btn gitOpen" target="_blank" rel="noopener" href="https://github.com/jimmy10107/rinan-commons/tree/main/skills/rinancommons-song"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8M18 8q0 5-6 5t-6 3"/></svg>GitHub 開源專案 ↗</a><a href="#making" class="seeMaking">怎麼做的？ ↓</a></div></div>
@@ -318,28 +388,61 @@ body.large .hero .intro p{font-size:21px}
 </div>
 </div>
 <details id="making">
-<summary><span class="route-title"><span class="route-id">5W1H　／　製作手記</span><strong>我怎麼做這兩首歌？</strong><span class="route-path">寫詞校音 → Suno 試唱 → 改詞 → <span style="white-space:nowrap">對字幕</span></span></span><svg class="print" aria-hidden="true" viewBox="0 0 630 185" xmlns="http://www.w3.org/2000/svg">
+<summary><span class="route-title"><span class="route-id">HOW　／　製作手記</span><strong>我怎麼做這兩首歌？</strong><span class="route-path">選一首歌，聽我在哪裡改了什麼。</span></span><svg class="print" aria-hidden="true" viewBox="0 0 630 185" xmlns="http://www.w3.org/2000/svg">
 <defs><pattern id="dot" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".9" cx="2" cy="2" fill="#163d39"/></pattern>
 <pattern id="cut" width="4" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><path d="M0 0V6" stroke="#f6f2e7" stroke-width="1.4"/></pattern></defs>
 <circle cx="409" cy="144" r="137" fill="#163d39"/><circle cx="409" cy="144" r="55" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.53"/><circle cx="409" cy="144" r="58" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.66"/><circle cx="409" cy="144" r="61" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.73"/><circle cx="409" cy="144" r="64" fill="none" stroke="#91b8a5" stroke-width="1" opacity="0.43"/><circle cx="409" cy="144" r="67" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.64"/><circle cx="409" cy="144" r="70" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.62"/><circle cx="409" cy="144" r="73" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.60"/><circle cx="409" cy="144" r="76" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.35"/><circle cx="409" cy="144" r="79" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.31"/><circle cx="409" cy="144" r="82" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.47"/><circle cx="409" cy="144" r="85" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.64"/><circle cx="409" cy="144" r="88" fill="none" stroke="#91b8a5" stroke-width="1" opacity="0.41"/><circle cx="409" cy="144" r="91" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.53"/><circle cx="409" cy="144" r="94" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.44"/><circle cx="409" cy="144" r="97" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.68"/><circle cx="409" cy="144" r="100" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.73"/><circle cx="409" cy="144" r="103" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.48"/><circle cx="409" cy="144" r="106" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.75"/><circle cx="409" cy="144" r="109" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.33"/><circle cx="409" cy="144" r="112" fill="none" stroke="#91b8a5" stroke-width="1" opacity="0.67"/><circle cx="409" cy="144" r="115" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.69"/><circle cx="409" cy="144" r="118" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.37"/><circle cx="409" cy="144" r="121" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.62"/><circle cx="409" cy="144" r="124" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.55"/><circle cx="409" cy="144" r="127" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.73"/><circle cx="409" cy="144" r="130" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.39"/><circle cx="409" cy="144" r="133" fill="none" stroke="#91b8a5" stroke-width="0.55" opacity="0.54"/><circle cx="409" cy="144" r="136" fill="none" stroke="#91b8a5" stroke-width="1" opacity="0.70"/><circle cx="409" cy="144" r="54" fill="#df502d"/><circle cx="409" cy="144" r="48" fill="none" stroke="#f6f2e7" opacity=".7"/><circle cx="409" cy="144" r="8" fill="#f6f2e7"/><path d="M220 57q9.1 -2 14 4q4 -7 14 -6" fill="none" stroke="#163d39" stroke-width="1.8"/><path d="M191 68q6.5 -2 10 4q4 -7 10 -6" fill="none" stroke="#163d39" stroke-width="1.8"/><path d="M559 47q5.8500000000000005 -2 9 4q4 -7 9 -6" fill="none" stroke="#163d39" stroke-width="1.8"/><path d="M570 39q4.55 -2 7 4q4 -7 7 -6" fill="none" stroke="#163d39" stroke-width="1.8"/><path d="M240 39q5.8500000000000005 -2 9 4q4 -7 9 -6" fill="none" stroke="#163d39" stroke-width="1.8"/><path d="M86 95h68m-42 -5h59m-44 -5h16" stroke="#163d39" opacity=".52"/><path d="M128 72h68m-42 -5h59m-44 -5h16" stroke="#163d39" opacity=".52"/><path d="M562 84h68m-42 -5h59m-44 -5h16" stroke="#163d39" opacity=".52"/><path d="M0 190 L0.0 165.6 L3.4 162.8 L6.8 160.5 L10.2 162.6 L13.6 159.3 L17.0 160.0 L20.4 155.2 L23.8 156.4 L27.2 155.1 L30.6 154.1 L34.0 149.1 L37.4 150.1 L40.8 148.4 L44.2 150.8 L47.6 148.8 L51.0 150.8 L54.4 148.1 L57.8 149.3 L61.2 149.3 L64.6 146.4 L68.0 147.2 L71.4 146.7 L74.8 142.9 L78.2 140.1 L81.6 137.7 L85.0 137.6 L88.4 133.2 L91.8 132.7 L95.2 130.4 L98.6 128.3 L102.0 124.5 L105.4 127.3 L108.8 129.1 L112.2 127.4 L115.6 128.1 L119.0 131.1 L122.4 130.5 L125.8 130.0 L129.2 129.6 L132.6 133.3 L136.0 132.4 L139.4 131.3 L142.8 128.9 L146.2 128.7 L149.6 127.5 L153.0 124.2 L156.4 121.7 L159.8 123.7 L163.2 121.8 L166.6 116.7 L170.0 117.3 L173.4 117.9 L176.8 117.0 L180.2 118.5 L183.6 119.6 L187.0 118.4 L190.4 117.8 L193.8 117.2 L197.2 117.6 L200.6 117.4 L204.0 117.4 L207.4 116.8 L210.8 118.4 L214.2 116.1 L217.6 116.2 L221.0 115.7 L224.4 114.2 L227.8 110.2 L231.2 112.7 L234.6 108.4 L238.0 110.1 L241.4 112.5 L244.8 113.8 L248.2 114.9 L251.6 115.7 L255.0 117.8 L258.4 122.1 L261.8 122.7 L265.2 125.9 L268.6 127.0 L272.0 128.7 L275.4 129.7 L278.8 131.9 L282.2 131.4 L285.6 131.6 L289.0 132.4 L292.4 133.2 L295.8 133.6 L299.2 133.8 L302.6 136.4 L306.0 136.0 L309.4 135.3 L312.8 137.1 L316.2 138.0 L319.6 140.1 L323.0 140.1 L326.4 144.4 L329.8 145.1 L333.2 145.9 L336.6 149.2 L340.0 148.3 L343.4 150.0 L346.8 152.1 L350.2 151.3 L353.6 152.3 L357.0 152.0 L360.4 155.2 L363.8 154.9 L367.2 153.8 L370.6 154.7 L374.0 156.4 L377.4 157.1 L380.8 158.1 L384.2 157.8 L387.6 160.3 L391.0 161.8 L394.4 163.1 L397.8 162.8 L401.2 163.8 L404.6 165.0 L408.0 166.1 L411.4 165.6 L414.8 163.4 L418.2 164.2 L421.6 166.8 L425.0 165.8 L428.4 164.1 L431.8 164.9 L435.2 162.4 L438.6 162.4 L442.0 163.1 L445.4 162.3 L448.8 158.1 L452.2 158.4 L455.6 158.6 L459.0 155.9 L462.4 156.0 L465.8 150.9 L469.2 152.6 L472.6 150.8 L476.0 146.1 L479.4 146.4 L482.8 145.6 L486.2 141.8 L489.6 141.8 L493.0 140.9 L496.4 139.0 L499.8 135.8 L503.2 132.6 L506.6 132.9 L510.0 129.8 L513.4 130.4 L516.8 128.5 L520.2 128.0 L523.6 128.0 L527.0 128.3 L530.4 128.1 L533.8 125.0 L537.2 122.6 L540.6 124.8 L544.0 122.4 L547.4 121.7 L550.8 119.7 L554.2 114.2 L557.6 114.7 L561.0 110.6 L564.4 108.5 L567.8 106.2 L571.2 104.8 L574.6 101.3 L578.0 100.0 L581.4 98.4 L584.8 97.1 L588.2 96.9 L591.6 97.9 L595.0 95.7 L598.4 94.6 L601.8 94.6 L605.2 93.3 L608.6 95.6 L612.0 94.1 L615.4 92.4 L618.8 93.8 L622.2 95.1 L625.6 96.3 L629.0 96.6 L632.4 97.9 L635.8 99.6 L639.2 98.0 L642.6 100.4V190Z" fill="url(#dot)"/><path d="M0 190 L0.0 185.7 L3.4 186.2 L6.8 184.5 L10.2 185.5 L13.6 184.9 L17.0 184.3 L20.4 181.2 L23.8 181.2 L27.2 178.5 L30.6 179.7 L34.0 179.1 L37.4 177.2 L40.8 176.3 L44.2 177.5 L47.6 177.0 L51.0 176.7 L54.4 174.2 L57.8 173.5 L61.2 173.0 L64.6 172.3 L68.0 171.0 L71.4 170.1 L74.8 170.2 L78.2 168.5 L81.6 169.0 L85.0 165.5 L88.4 163.3 L91.8 164.9 L95.2 160.1 L98.6 159.8 L102.0 160.1 L105.4 156.2 L108.8 156.7 L112.2 153.7 L115.6 149.8 L119.0 150.0 L122.4 148.1 L125.8 144.4 L129.2 140.8 L132.6 138.5 L136.0 139.3 L139.4 139.0 L142.8 137.4 L146.2 137.3 L149.6 136.8 L153.0 133.9 L156.4 133.3 L159.8 135.3 L163.2 134.6 L166.6 132.3 L170.0 131.1 L173.4 129.6 L176.8 130.2 L180.2 131.5 L183.6 128.0 L187.0 127.8 L190.4 125.9 L193.8 127.4 L197.2 124.6 L200.6 126.4 L204.0 125.0 L207.4 125.6 L210.8 125.8 L214.2 126.9 L217.6 130.2 L221.0 131.3 L224.4 131.4 L227.8 130.2 L231.2 131.0 L234.6 132.6 L238.0 135.5 L241.4 136.6 L244.8 134.5 L248.2 136.9 L251.6 136.7 L255.0 137.8 L258.4 137.6 L261.8 140.5 L265.2 141.5 L268.6 143.0 L272.0 141.9 L275.4 141.3 L278.8 141.6 L282.2 139.0 L285.6 141.5 L289.0 140.6 L292.4 137.9 L295.8 138.1 L299.2 137.9 L302.6 138.9 L306.0 137.8 L309.4 137.9 L312.8 142.6 L316.2 144.4 L319.6 146.0 L323.0 146.5 L326.4 148.3 L329.8 149.9 L333.2 154.1 L336.6 154.0 L340.0 157.8 L343.4 154.9 L346.8 154.5 L350.2 156.5 L353.6 155.6 L357.0 156.0 L360.4 155.3 L363.8 155.9 L367.2 157.4 L370.6 156.2 L374.0 157.2 L377.4 160.1 L380.8 160.2 L384.2 162.0 L387.6 163.9 L391.0 165.1 L394.4 167.9 L397.8 170.3 L401.2 168.9 L404.6 172.5 L408.0 174.1 L411.4 175.2 L414.8 173.8 L418.2 171.6 L421.6 172.5 L425.0 173.1 L428.4 172.8 L431.8 171.6 L435.2 168.4 L438.6 169.0 L442.0 168.9 L445.4 167.6 L448.8 168.6 L452.2 166.9 L455.6 168.1 L459.0 163.5 L462.4 166.0 L465.8 162.6 L469.2 163.5 L472.6 161.3 L476.0 161.5 L479.4 161.3 L482.8 161.6 L486.2 156.9 L489.6 157.2 L493.0 154.9 L496.4 156.4 L499.8 152.9 L503.2 152.0 L506.6 153.3 L510.0 149.2 L513.4 151.7 L516.8 148.5 L520.2 150.6 L523.6 146.2 L527.0 145.4 L530.4 146.1 L533.8 144.6 L537.2 145.2 L540.6 143.0 L544.0 142.3 L547.4 140.3 L550.8 139.8 L554.2 138.6 L557.6 139.6 L561.0 140.5 L564.4 138.3 L567.8 136.7 L571.2 136.4 L574.6 136.9 L578.0 136.5 L581.4 132.9 L584.8 134.6 L588.2 132.7 L591.6 134.7 L595.0 133.4 L598.4 132.4 L601.8 132.2 L605.2 132.0 L608.6 128.8 L612.0 129.3 L615.4 127.3 L618.8 126.8 L622.2 129.0 L625.6 126.7 L629.0 124.3 L632.4 123.8 L635.8 123.4 L639.2 121.1 L642.6 123.2V190Z" fill="#163d39"/><path d="M0 190 L0.0 185.7 L3.4 186.2 L6.8 184.5 L10.2 185.5 L13.6 184.9 L17.0 184.3 L20.4 181.2 L23.8 181.2 L27.2 178.5 L30.6 179.7 L34.0 179.1 L37.4 177.2 L40.8 176.3 L44.2 177.5 L47.6 177.0 L51.0 176.7 L54.4 174.2 L57.8 173.5 L61.2 173.0 L64.6 172.3 L68.0 171.0 L71.4 170.1 L74.8 170.2 L78.2 168.5 L81.6 169.0 L85.0 165.5 L88.4 163.3 L91.8 164.9 L95.2 160.1 L98.6 159.8 L102.0 160.1 L105.4 156.2 L108.8 156.7 L112.2 153.7 L115.6 149.8 L119.0 150.0 L122.4 148.1 L125.8 144.4 L129.2 140.8 L132.6 138.5 L136.0 139.3 L139.4 139.0 L142.8 137.4 L146.2 137.3 L149.6 136.8 L153.0 133.9 L156.4 133.3 L159.8 135.3 L163.2 134.6 L166.6 132.3 L170.0 131.1 L173.4 129.6 L176.8 130.2 L180.2 131.5 L183.6 128.0 L187.0 127.8 L190.4 125.9 L193.8 127.4 L197.2 124.6 L200.6 126.4 L204.0 125.0 L207.4 125.6 L210.8 125.8 L214.2 126.9 L217.6 130.2 L221.0 131.3 L224.4 131.4 L227.8 130.2 L231.2 131.0 L234.6 132.6 L238.0 135.5 L241.4 136.6 L244.8 134.5 L248.2 136.9 L251.6 136.7 L255.0 137.8 L258.4 137.6 L261.8 140.5 L265.2 141.5 L268.6 143.0 L272.0 141.9 L275.4 141.3 L278.8 141.6 L282.2 139.0 L285.6 141.5 L289.0 140.6 L292.4 137.9 L295.8 138.1 L299.2 137.9 L302.6 138.9 L306.0 137.8 L309.4 137.9 L312.8 142.6 L316.2 144.4 L319.6 146.0 L323.0 146.5 L326.4 148.3 L329.8 149.9 L333.2 154.1 L336.6 154.0 L340.0 157.8 L343.4 154.9 L346.8 154.5 L350.2 156.5 L353.6 155.6 L357.0 156.0 L360.4 155.3 L363.8 155.9 L367.2 157.4 L370.6 156.2 L374.0 157.2 L377.4 160.1 L380.8 160.2 L384.2 162.0 L387.6 163.9 L391.0 165.1 L394.4 167.9 L397.8 170.3 L401.2 168.9 L404.6 172.5 L408.0 174.1 L411.4 175.2 L414.8 173.8 L418.2 171.6 L421.6 172.5 L425.0 173.1 L428.4 172.8 L431.8 171.6 L435.2 168.4 L438.6 169.0 L442.0 168.9 L445.4 167.6 L448.8 168.6 L452.2 166.9 L455.6 168.1 L459.0 163.5 L462.4 166.0 L465.8 162.6 L469.2 163.5 L472.6 161.3 L476.0 161.5 L479.4 161.3 L482.8 161.6 L486.2 156.9 L489.6 157.2 L493.0 154.9 L496.4 156.4 L499.8 152.9 L503.2 152.0 L506.6 153.3 L510.0 149.2 L513.4 151.7 L516.8 148.5 L520.2 150.6 L523.6 146.2 L527.0 145.4 L530.4 146.1 L533.8 144.6 L537.2 145.2 L540.6 143.0 L544.0 142.3 L547.4 140.3 L550.8 139.8 L554.2 138.6 L557.6 139.6 L561.0 140.5 L564.4 138.3 L567.8 136.7 L571.2 136.4 L574.6 136.9 L578.0 136.5 L581.4 132.9 L584.8 134.6 L588.2 132.7 L591.6 134.7 L595.0 133.4 L598.4 132.4 L601.8 132.2 L605.2 132.0 L608.6 128.8 L612.0 129.3 L615.4 127.3 L618.8 126.8 L622.2 129.0 L625.6 126.7 L629.0 124.3 L632.4 123.8 L635.8 123.4 L639.2 121.1 L642.6 123.2V190Z" fill="url(#cut)"/><path d="M0 187Q163 134 380 174T640 142V187" fill="#f6f2e7"/><path d="M260 185Q410 149 630 158V186" fill="#163d39"/><path d="M30 185Q170 142 391 184" stroke="#163d39" stroke-width="1.3" fill="none"/><path d="M62 185Q170 144 391 184" stroke="#163d39" stroke-width="1.3" fill="none"/><path d="M94 185Q170 146 391 184" stroke="#163d39" stroke-width="1.3" fill="none"/><path d="M126 185Q170 148 391 184" stroke="#163d39" stroke-width="1.3" fill="none"/><path d="M158 185Q170 150 391 184" stroke="#163d39" stroke-width="1.3" fill="none"/><path d="M190 185Q170 152 391 184" stroke="#163d39" stroke-width="1.3" fill="none"/><path d="M155 97v74m-8 -65h18m-15 -4v4m11 -4v4" stroke="#163d39" stroke-width="2.2"/><path d="M278 97v74m-8 -65h18m-15 -4v4m11 -4v4" stroke="#163d39" stroke-width="2.2"/><path d="M514 97v74m-8 -65h18m-15 -4v4m11 -4v4" stroke="#163d39" stroke-width="2.2"/><path d="M615 97v74m-8 -65h18m-15 -4v4m11 -4v4" stroke="#163d39" stroke-width="2.2"/><path d="M80 103Q139 107 155 105Q215 118 278 105Q398 124 514 105Q568 115 615 105L640 107" fill="none" stroke="#163d39"/><g transform="translate(196,134)"><rect width="107" height="27" rx="4" fill="#f6f2e7" stroke="#163d39" stroke-width="1.8"/><path d="M1 17h105v8H1" fill="#df502d"/><path d="M5 2h97M3 27h100" stroke="#163d39" stroke-width="2.4"/><rect x="5.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="17.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="30.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="42.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="55.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="67.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="80.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="92.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><path d="M16 4h11v21h-11z" fill="#f6f2e7" stroke="#163d39"/><rect x="18" y="6" width="7" height="8" fill="#163d39"/><path d="M81 4h11v21h-11z" fill="#f6f2e7" stroke="#163d39"/><rect x="83" y="6" width="7" height="8" fill="#163d39"/></g><g transform="translate(305,134)"><rect width="107" height="27" rx="4" fill="#f6f2e7" stroke="#163d39" stroke-width="1.8"/><path d="M1 17h105v8H1" fill="#df502d"/><path d="M5 2h97M3 27h100" stroke="#163d39" stroke-width="2.4"/><rect x="5.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="17.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="30.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="42.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="55.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="67.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="80.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="92.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><path d="M16 4h11v21h-11z" fill="#f6f2e7" stroke="#163d39"/><rect x="18" y="6" width="7" height="8" fill="#163d39"/><path d="M81 4h11v21h-11z" fill="#f6f2e7" stroke="#163d39"/><rect x="83" y="6" width="7" height="8" fill="#163d39"/></g><g transform="translate(414,134)"><rect width="107" height="27" rx="4" fill="#f6f2e7" stroke="#163d39" stroke-width="1.8"/><path d="M1 17h105v8H1" fill="#df502d"/><path d="M5 2h97M3 27h100" stroke="#163d39" stroke-width="2.4"/><rect x="5.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="17.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="30.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="42.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="55.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="67.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="80.0" y="5" width="9" height="9" rx="1" fill="#163d39"/><rect x="92.5" y="5" width="9" height="9" rx="1" fill="#163d39"/><path d="M16 4h11v21h-11z" fill="#f6f2e7" stroke="#163d39"/><rect x="18" y="6" width="7" height="8" fill="#163d39"/><path d="M81 4h11v21h-11z" fill="#f6f2e7" stroke="#163d39"/><rect x="83" y="6" width="7" height="8" fill="#163d39"/></g><path d="M523 134h24q9 0 16 22v5h-40z" fill="#f6f2e7" stroke="#163d39" stroke-width="2"/><path d="M539 137h11l6 10h-17z" fill="#163d39"/><path d="M524 151h36l2 7h-38z" fill="#df502d"/><path d="M181 164h401" stroke="#163d39" stroke-width="4"/></svg><span class="open-sign" aria-hidden="true"></span></summary>
-<div class="story-grid">
-<dl>
+
+<div class="workflow">
+<div class="chooseTrack" role="group" aria-label="選歌看製作過程"><button data-trackcase="train" aria-pressed="true">走傱日南</button><button data-trackcase="sit" aria-pressed="false">有閒來坐</button></div>
+<div class="stepRow" role="group" aria-label="製作步驟"><button type="button" data-step="0" aria-pressed="true"><span>01</span>押韻</button><button type="button" data-step="1" aria-pressed="false"><span>02</span>校音</button><button type="button" data-step="2" aria-pressed="false"><span>03</span>編曲</button><button type="button" data-step="3" aria-pressed="false"><span>04</span>音高</button><button type="button" data-step="4" aria-pressed="false"><span>05</span>試唱</button><button type="button" data-step="5" aria-pressed="false"><span>06</span>響度</button></div>
+<div class="scenes"><div class="scene ends" data-songcase="train" data-index="0">
+ <div class="storyText"><span class="tools">歌詞稿 × 臺羅</span><h3>歌名換了，要多唱幾個字？</h3><p>「咱」挪到第五個字，前四個字剛好唱完歌名。整句還是九個音節。第三句停在「兩分鐘」，第四句才又唱回 lâi。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="41330" data-stop="44362" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，行來 lâi"><b>行來</b><span>lâi</span></button><button data-sound="train" data-begin="44362" data-stop="47713" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，過來 lâi"><b>過來</b><span>lâi</span></button><button data-sound="train" data-begin="47713" data-stop="50984" aria-pressed="false" aria-label="播放〈走傱日南〉第3段，兩分鐘 tsing"><b>兩分鐘</b><span>tsing</span></button><button data-sound="train" data-begin="50984" data-stop="54894" aria-pressed="false" aria-label="播放〈走傱日南〉第4段，轉來 lâi"><b>轉來</b><span>lâi</span></button></div><p>點一句聽韻腳　·　A A B A</p></div>
+ <div class="try"><button data-open="casetrain" data-i="0" data-aim="rhyme" >看四句韻腳 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="train" data-index="1" hidden>
+ <div class="storyText"><span class="tools">教育部台語辭典 × 臺羅</span><h3>「長」怎麼拉長音？</h3><p>「路真長」的「長」念 tn̂g。我讓 ng 延下去。遇到「日南」就反過來，「日」的 t 短收，把時間留給「南」。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="30798" data-stop="34149" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，路真長 tn̂g"><b>路真長</b><span>tn̂g</span></button><button data-sound="train" data-begin="47713" data-stop="50984" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，火車佇日南 Ji̍t-lâm"><b>火車佇日南</b><span>Ji̍t-lâm</span></button></div><p>早期試唱譜　日 0.45 拍／南 1.38 拍</p></div>
+ <div class="try"><button data-open="casetrain" data-i="4" data-aim="" data-word="tn̂g">查「長」的讀音 <span aria-hidden="true">→</span></button><button data-open="casetrain" data-i="2" data-aim="word" >記日南腔 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="train" data-index="2" hidden>
+ <div class="storyText"><span class="tools">Suno · Styles</span><h3>「行來」唱完，誰接下一拍？</h3><p>主歌用木吉他，副歌加清音吉他、鼓和貝斯。B 讓樂器接話，A 馬上唱「為著顧三頓」。我想讓大家跟唱，選了 A。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="t" data-begin="0" data-stop="13900" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，A　正式版 接著唱"><b>A　正式版</b><span>接著唱</span></button><button data-sound="r" data-begin="0" data-stop="26800" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，B　搖滾版 聽鼓和吉他"><b>B　搖滾版</b><span>聽鼓和吉他</span></button></div><p>試著換木吉他，聽和弦怎麼接。</p></div>
+ <div class="try"><button data-open="casetrain" data-i="1" data-aim="chords" >換音色、試和弦 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="train" data-index="3" hidden>
+ <div class="storyText"><span class="tools">Suno × 移調試聽</span><h3>最後一輪，要唱高八度嗎？</h3><p>我想保留原本的音域，最後一輪靠樂器加厚。先聽頭尾兩輪，再把練習伴奏降兩個半音，自己跟著唱。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="41330" data-stop="54894" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，第一輪 0:41"><b>第一輪</b><span>0:41</span></button><button data-sound="train" data-begin="166520" data-stop="180750" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，最後一輪 2:46"><b>最後一輪</b><span>2:46</span></button></div><p>伴奏示範　C4 262 Hz → B♭3 233 Hz</p></div>
+ <div class="try"><button data-open="casetrain" data-i="1" data-aim="shift" >試降兩個半音 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="train" data-index="4" hidden>
+ <div class="storyText"><span class="tools">Suno · Lyrics / Styles</span><h3>怎麼讓副歌唱兩遍？</h3><p>副歌要唱兩輪，我就在 Lyrics 把四句寫兩遍。前奏曾經同時寫要火車聲、又要安靜，後來把火車聲刪掉了。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="0" data-stop="14441" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，前奏 0:00"><b>前奏</b><span>0:00</span></button><button data-sound="train" data-begin="41330" data-stop="68900" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，連聽兩輪 0:41"><b>連聽兩輪</b><span>0:41</span></button></div><p>歌詞貼到 Lyrics，樂器寫在 Styles。</p></div>
+ <div class="try"><button data-open="casetrain" data-i="3" data-aim="repeat" >排兩輪試唱稿 <span aria-hidden="true">→</span></button></div></div><div class="scene levels" data-songcase="train" data-index="5" hidden>
+ <div class="storyText"><span class="tools">FFmpeg · EBU R128</span><h3>主歌進副歌，大聲了多少？</h3><p>主歌到第一輪副歌多了 5 LU。再聽最後一句，聲音怎麼收回來？定稿後，我用 Python 整理時間碼，讓網頁逐字亮起。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="train" data-begin="14400" data-stop="27700" aria-pressed="false" aria-label="播放〈走傱日南〉第1段，主歌 −17.2"><i style="--h:43%"></i><b>主歌</b><span>−17.2</span></button><button data-sound="train" data-begin="27700" data-stop="41300" aria-pressed="false" aria-label="播放〈走傱日南〉第2段，副歌前 −14.0"><i style="--h:57%"></i><b>副歌前</b><span>−14.0</span></button><button data-sound="train" data-begin="41300" data-stop="54850" aria-pressed="false" aria-label="播放〈走傱日南〉第3段，副歌 −12.2"><i style="--h:65%"></i><b>副歌</b><span>−12.2</span></button><button data-sound="train" data-begin="180500" data-stop="207500" aria-pressed="false" aria-label="播放〈走傱日南〉第4段，尾聲 −15.6"><i style="--h:50%"></i><b>尾聲</b><span>−15.6</span></button></div><p>點一段聽　·　分段響度 LUFS</p></div>
+ <div class="try"><button data-open="casetrain" data-i="1" data-aim="db" >試調伴奏音量 <span aria-hidden="true">→</span></button><button data-listen="train" data-row="8">看同步歌詞 ↗</button></div></div><div class="scene ends" data-songcase="sit" data-index="0" hidden>
+ <div class="storyText"><span class="tools">歌詞稿 × 臺羅</span><h3>「茶」和「坐」押韻嗎？</h3><p>「茶」念 tê，「坐」念 tsē。聲調不同，尾音都是 e。第三句唱到「行」換了韻，最後又回到「坐」。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="47228" data-stop="51050" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，茶 tê"><b>茶</b><span>tê</span></button><button data-sound="sit" data-begin="51050" data-stop="54800" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，坐 tsē"><b>坐</b><span>tsē</span></button><button data-sound="sit" data-begin="54932" data-stop="58650" aria-pressed="false" aria-label="播放〈有閒來坐〉第3段，行 kiânn"><b>行</b><span>kiânn</span></button><button data-sound="sit" data-begin="58699" data-stop="62550" aria-pressed="false" aria-label="播放〈有閒來坐〉第4段，坐 tsē"><b>坐</b><span>tsē</span></button></div><p>點一句聽韻腳　·　A A B A</p></div>
+ <div class="try"><button data-open="casesit" data-i="0" data-aim="rhyme" >看四句韻腳 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="sit" data-index="1" hidden>
+ <div class="storyText"><span class="tools">教育部台語辭典 × Suno</span><h3>怎麼聽都像「到到」</h3><p>我寫的是「沓沓」，唱出來像「到到」。辭典收的是「沓沓仔」，多一個 á。先聽前兩個音，再聽我改唱的「慢慢坐」。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="51050" data-stop="54800" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，第一次 0:51"><b>第一次</b><span>0:51</span></button><button data-sound="sit" data-begin="126240" data-stop="129970" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，第二次 2:06"><b>第二次</b><span>2:06</span></button></div><p>兩段都是正式版。</p></div>
+ <div class="try"><button data-open="casesit" data-i="4" data-aim="" data-word="沓沓仔">聽「沓沓仔」 <span aria-hidden="true">→</span></button><button data-open="casesit" data-i="2" data-aim="word" >記在地念法 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="sit" data-index="2" hidden>
+ <div class="storyText"><span class="tools">和弦分析 × 編曲練習</span><h3>「啉一喙茶」怎麼配和弦？</h3><p>兩次副歌的開頭，聽得出在哪裡換和弦嗎？我把估出來的四個和弦排好，練習時先一句彈一個。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="48398" data-stop="55935" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，第一次 0:48"><b>第一次</b><span>0:48</span></button><button data-sound="sit" data-begin="123561" data-stop="131056" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，第二次 2:03"><b>第二次</b><span>2:03</span></button></div><p>錄音估算　E♭ → Dm7 → Cm7 → Gm7</p></div>
+ <div class="try"><button data-open="casesit" data-i="1" data-aim="chords" >試彈這四個和弦 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="sit" data-index="3" hidden>
+ <div class="storyText"><span class="tools">編曲練習 · 移調</span><h3>同一句「慢慢坐」，哪個高度好唱？</h3><p>「坐」拖長時，先跟著原唱哼。覺得太高，就把伴奏降低兩個半音，速度先別動。再聽一次句尾。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="51050" data-stop="54800" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，無話欲講 第一遍"><b>無話欲講</b><span>第一遍</span></button><button data-sound="sit" data-begin="126240" data-stop="129970" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，咱慢慢坐 第二遍"><b>咱慢慢坐</b><span>第二遍</span></button></div><p>伴奏示範　E♭4 311 Hz → D♭4 277 Hz</p></div>
+ <div class="try"><button data-open="casesit" data-i="1" data-aim="shift" >試降兩個半音 <span aria-hidden="true">→</span></button></div></div><div class="scene compare" data-songcase="sit" data-index="4" hidden>
+ <div class="storyText"><span class="tools">Suno · Lyrics / Styles</span><h3>改兩個字，旋律也跟著變了</h3><p>我還真的打過「咱到到坐」。改用臺羅再唱，連旋律都變了。這回試著只換「沓沓」和「慢慢」，從上一句開始聽。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="47228" data-stop="54800" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，啉一喙茶 0:47"><b>啉一喙茶</b><span>0:47</span></button><button data-sound="sit" data-begin="122280" data-stop="129970" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，接慢慢坐 2:02"><b>接慢慢坐</b><span>2:02</span></button></div><p>正式版　·　練習稿可改第二句</p></div>
+ <div class="try"><button data-open="casesit" data-i="3" data-aim="swap" >試改第二句 <span aria-hidden="true">→</span></button></div></div><div class="scene levels" data-songcase="sit" data-index="5" hidden>
+ <div class="storyText"><span class="tools">FFmpeg · EBU R128</span><h3>第二遍有比較大聲嗎？</h3><p>第二遍副歌只多了 0.4 LU。再聽尾聲的「有閒閣來坐」。試剪時前奏少了 7.6 秒，換回正式版，字幕也要重新對。</p></div>
+ <div class="ear"><div class="hearSet"><button data-sound="sit" data-begin="16640" data-stop="30600" aria-pressed="false" aria-label="播放〈有閒來坐〉第1段，主歌 −16.1"><i style="--h:48%"></i><b>主歌</b><span>−16.1</span></button><button data-sound="sit" data-begin="47228" data-stop="62550" aria-pressed="false" aria-label="播放〈有閒來坐〉第2段，副歌一 −14.1"><i style="--h:57%"></i><b>副歌一</b><span>−14.1</span></button><button data-sound="sit" data-begin="122280" data-stop="138140" aria-pressed="false" aria-label="播放〈有閒來坐〉第3段，副歌二 −13.7"><i style="--h:59%"></i><b>副歌二</b><span>−13.7</span></button><button data-sound="sit" data-begin="152314" data-stop="169420" aria-pressed="false" aria-label="播放〈有閒來坐〉第4段，尾聲 −22.9"><i style="--h:18%"></i><b>尾聲</b><span>−22.9</span></button></div><p>點一段聽　·　分段響度 LUFS</p></div>
+ <div class="try"><button data-open="casesit" data-i="1" data-aim="db" >試調伴奏音量 <span aria-hidden="true">→</span></button><button data-listen="sit" data-row="6">看同步歌詞 ↗</button></div></div></div>
+<div class="move"><button id="bioBtn" aria-expanded="false" aria-controls="bio">創作背景 · 5W1H ＋</button><button id="nextStep">下一步　校音 →</button></div>
+<div id="bio" hidden><dl>
 <div><dt>WHO<span>誰做的</span></dt><dd>我是邱大澤。編曲跟 AI 討論，改詞、挑版本我自己來。</dd></div>
 <div><dt>WHERE<span>寫哪裡</span></dt><dd>日南車站的月台，還有車站旁的日南稻站。</dd></div>
 <div><dt>WHY<span>為什麼寫</span></dt><dd>火車只停兩分鐘。我還想寫透早巡田水、暗暝還在工場做事的人。</dd></div>
 <div><dt>WHAT<span>寫了什麼</span></dt><dd>〈走傱日南〉寫四處奔波的人。到了〈有閒來坐〉，換我提椅仔、泡茶。</dd></div>
 <div><dt>WHEN<span>何時試唱</span></dt><dd>2026 年 9 月 7 日試唱〈走傱日南〉，12 月 23 日試唱〈有閒來坐〉。</dd></div>
-</dl>
-<div class="method"><h2><span>HOW</span> 我用的工具和做法</h2>
-<ol>
-<li><b>寫副歌，先數音節</b><p>「咱」挪到第五個字，整句還是九個音節。副歌要唱兩遍，我就把四句寫兩遍。</p></li>
-<li><b>查教育部台語辭典</b><p>用臺羅記下「路真長」的「長」。唱 <span lang="nan-Latn">tn̂g</span>，拖長了還是一個音節。</p></li>
-<li><b>用 Suno 試唱，回頭改詞</b><p>歌詞放 Lyrics，編曲寫在 Styles。我從「啉一喙茶」往下聽。「沓沓」聽成「到到」，最後改唱「慢慢坐」。</p></li>
-<li><b>選定錄音，再對字幕</b><p>我用 Python 整理漢字、臺羅和時間碼，網頁用 JavaScript 跟著歌聲逐字亮起。</p></li>
-</ol></div>
-</div>
-<div class="try-it"><button data-k="t" type="button">聽「咱」落在哪一拍</button><button data-open="mine" data-i="4" data-word="tn̂g" type="button">查「長」tn̂g</button><a href="#tea">看「沓沓」怎麼改 ↓</a></div>
-</details>
+<div><dt>HOW<span>怎麼做</span></dt><dd>我用臺羅核對讀音，在 Suno 試唱。選好錄音，再用 Python 整理時間碼、JavaScript 顯示逐字歌詞。</dd></div></dl></div>
+<span id="tell" role="status"></span>
+</div></details>
 <div class="tracks" id="tracks"><a href="#train"><b class="num">01</b><div><strong>走傱日南</strong><span>「咱」要唱在哪一拍？</span></div>↘</a><a href="#tea"><b class="num">02</b><div><strong>有閒來坐</strong><span>「沓沓」怎麼變成「慢慢」？</span></div>↘</a></div>
 <section id="train"><div class="side"><div class="mono">01　／　日南稻站主題曲</div><h2>走傱日南</h2><p>「火車佇日南，停短短兩分鐘。」</p><button class="full" data-full="train">聽整首 · 03:43</button></div><div>
 <h3>副歌原本唱「咱攏咧走傱」</h3><p>這首歌原本叫〈兩分鐘〉，講的是火車在日南停多久。第二段我寫了透早巡田水的人，還有工場的燈，暗暝猶原光光。後來我把歌名改成〈走傱日南〉，副歌也跟著改。</p>
@@ -550,7 +653,7 @@ async function asset(url){
  return res
 }
 async function prepare(){
- const html=(await Promise.all(['./practice-1.txt?v=side1','./practice-2.txt?v=side1'].map(async url=>(await asset(url)).text()))).join('')
+ const html=(await Promise.all(['./practice-1.txt?v=notes6','./practice-2.txt?v=notes6'].map(async url=>(await asset(url)).text()))).join('')
  await new Promise((yes,no)=>{
  panel.onload=()=>panel.contentWindow.switchSong?yes():no(Error('載入失敗'))
  panel.srcdoc=html;desk.append(panel)
@@ -572,8 +675,8 @@ all('[data-open]').forEach(el=>el.onclick=async()=>{
  $('#fileOpen').onclick=()=>w.document.getElementById('restore').click()
  $('#fileSave').onclick=()=>w.document.getElementById('keep').click()
  w.songLines=Object.entries(books).map(([k,rs])=>[names[k],rs.map(([start,end,h,t])=>[start,h,t,end])])
- w.switchSong(id,ex,el.dataset.i,el.dataset.word)
- if(ex)w.document.getElementById('songPlay').click()
+ w.switchSong(id,ex,el.dataset.i,el.dataset.word,el.dataset.aim)
+ if(ex&&!el.hasAttribute('data-i'))w.document.getElementById('songPlay').click()
  }catch(e){if(seq===job){waiting.textContent='無法載入練習室。請確認網路後再試。';let retry=document.createElement('button');retry.textContent='重新載入';retry.onclick=()=>el.click();waiting.append(retry)}}
 })
 $('#back').onclick=()=>desk.close()
@@ -655,4 +758,79 @@ function revealMaking(){
 all('[href="#making"]').forEach(link=>link.addEventListener('click',()=>{$('#making').open=true}))
 addEventListener('hashchange',revealMaking)
 revealMaking()
+const route=$('#making'),preview=new Audio()
+let record='train',part=0,currentCut=null,cutoff=0,segmentRAF=0
+const parts=all('#making [data-step]')
+for(const id of ['train','sit']){
+ const rows=books[id].slice(id==='train'?8:6,id==='train'?12:10)
+ const k='case'+id
+ samples[k]={h:rows.map(r=>r[2]).join('\n'),t:rows.flatMap(r=>r[3].toLowerCase().split(/[-　 ]+/)),source:id,start:rows[0][0],end:rows[3][1]}
+ names[k]=names[id]+' · 副歌'
+}
+function stopCut(){
+ cancelAnimationFrame(segmentRAF)
+ currentCut?.setAttribute('aria-pressed','false')
+ currentCut=null
+ preview.pause()
+ document.body.classList.remove('cutPlaying')
+ $('#tell').textContent=''
+}
+function segmentTick(){
+ if(!currentCut)return
+ if(preview.currentTime>=cutoff){stopCut();return}
+ segmentRAF=requestAnimationFrame(segmentTick)
+}
+a.addEventListener('play',stopCut)
+preview.onended=stopCut
+preview.ontimeupdate=()=>{if(currentCut&&preview.currentTime>=cutoff)stopCut()}
+route.addEventListener('toggle',()=>{if(!route.open)stopCut()})
+document.addEventListener('click',e=>{if(currentCut&&e.target.closest('[data-open],[data-book],[data-full],[data-k],#expand,#vinyl'))stopCut()},true)
+all('#making [data-sound]').forEach(b=>b.onclick=()=>{
+ const same=currentCut===b
+ stopCut()
+ if(same)return
+ a.pause()
+ const {sound,begin,stop}=b.dataset
+ const url=src[sound]||data[sound][0]
+ document.body.classList.add('cutPlaying')
+ currentCut=b;cutoff=+stop/1000
+ b.setAttribute('aria-pressed','true')
+ if(preview.src!==url)preview.src=url
+ const jump=()=>{if(currentCut===b)preview.currentTime=+begin/1000}
+ preview.onloadedmetadata=jump
+ if(preview.readyState>=1)jump()
+ preview.play().then(()=>{
+  if(currentCut!==b)return
+  cancelAnimationFrame(segmentRAF);segmentTick()
+ }).catch(err=>{
+  if(currentCut!==b||err.name==='AbortError')return
+  stopCut();$('#tell').textContent='音檔載入失敗，請再點一次。'
+ })
+})
+function selectPart(track,i){
+ stopCut();record=track;part=i
+ all('#making [data-trackcase]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.trackcase===track))
+ parts.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ all('#making .scene').forEach(c=>c.hidden=c.dataset.songcase!==track||+c.dataset.index!==i)
+ $('#nextStep').textContent=i===5?'換聽〈'+names[track==='train'?'sit':'train']+'〉 →':'下一步　'+parts[i+1].lastChild.textContent+' →'
+}
+parts.forEach((b,i)=>b.onclick=()=>selectPart(record,i))
+all('[data-trackcase]').forEach(b=>b.onclick=()=>selectPart(b.dataset.trackcase,part))
+$('#nextStep').onclick=()=>{
+ if(part===5)selectPart(record==='train'?'sit':'train',0)
+ else selectPart(record,part+1)
+ const row=$('.chooseTrack')
+ if(row.getBoundingClientRect().top<75)row.scrollIntoView({block:'start',behavior:'instant'})
+ parts[part].focus({preventScroll:true})
+}
+$('#bioBtn').onclick=()=>{
+ const b=$('#bioBtn'),bio=$('#bio')
+ bio.hidden=!bio.hidden;b.setAttribute('aria-expanded',!bio.hidden)
+ b.textContent='創作背景 · 5W1H '+(bio.hidden?'＋':'－')
+ if(!bio.hidden)b.scrollIntoView({block:'start',behavior:'instant'})
+}
+all('#making [data-listen]').forEach(b=>b.onclick=()=>{
+ stopCut();start(b.dataset.listen,false);jump(+b.dataset.row)
+})
+
 </script></html>

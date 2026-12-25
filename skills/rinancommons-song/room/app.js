@@ -94,6 +94,7 @@ function read(){
  }
  row.t=row.u.map(u=>u.tl).join(' ');rows.push(row)
  }
+ if(!$('rhyme').hidden)showRhyme()
  $('aligned').textContent=rows.map(r=>r.h+'\n'+r.t).join('\n\n')
  $('stats').textContent=rows.length+' 句 · '+units.length+' 字\n'+units.filter(x=>x.tl==='?').length+' 個待查讀音'
  const summary=$('stats').textContent.split(String.fromCharCode(10));$('stats').textContent=summary[0];let badge=document.createElement('em');badge.hidden=!units.some(x=>x.tl==='?');badge.textContent=summary[1];$('stats').append(badge);if(first)showToken(focus||first);else{inspect(null);$('picked').textContent='—';$('reading').value='';$('why').textContent='請先輸入台語漢字。'}
@@ -102,12 +103,12 @@ function read(){
 $('apply').onclick=()=>{let a=syll(v('reading').normalize('NFC'));if(!sel||a.length!==sel.n||a.some(s=>!/^\p{Script=Latin}[\p{Script=Latin}\p{M}]*$/u.test(s)))return msg('請按字數填寫臺羅，以空格或連字號隔開。');rememberCorrection(false);changes[sel.key]=a.join(' ');window.chosen=sel.key;read();msg('已更新讀音')}
 $('textOut').onclick=()=>save('tailo.txt',$('aligned').textContent+'\n'+v('heard'))
 $('lyrics').oninput=editLyrics
-const scale=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],tri={C:[0,4,7],Dm:[2,5,9],Em:[4,7,11],F:[5,9,12],G:[7,11,14],Am:[9,12,16]},hz=m=>440*2**((m-69)/12)
+const scale=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],tri={C:[0,4,7],Dm:[2,5,9],Em:[4,7,11],F:[5,9,12],G:[7,11,14],Am:[9,12,16],Cmaj7:[0,4,7,11],'E♭':[3,7,10],Dm7:[2,5,9,12],Cm7:[0,3,7,10],Gm7:[7,10,14,17]},hz=m=>440*2**((m-69)/12)
 function update(){
- const bpm=+v('bpm'),shift=+v('shift'),db=+v('db'),ch=line(v('chords')),voice=v('voice')
- let err=!units.length?'先寫一句歌詞。':!['bpm','shift','db'].every(id=>v(id)&&$(id).checkValidity())?'請檢查速度、移調和音量的範圍。':ch.some(x=>!Object.hasOwn(tri,x))?'和弦請用 C Dm Em F G Am，空格分開。':''
+ const bpm=+v('bpm'),shift=+v('shift'),db=+v('db'),ch=line(v('chords').replace(/Eb/g,'E♭')),voice=v('voice')
+ let err=!units.length?'先寫一句歌詞。':!['bpm','shift','db'].every(id=>v(id)&&$(id).checkValidity())?'請檢查速度、移調和音量的範圍。':ch.some(x=>!Object.hasOwn(tri,x))?'請用下方列出的和弦，空格分開。':''
  $('meters').replaceChildren();if(err){settings=null;$('score').textContent=err;$('plan').value='';$('singText').value=v('lyrics');return}
- const notes=[];let beats=0,prog=ch.map(c=>scale[(tri[c][0]+shift+12)%12]+(c.endsWith('m')?'m':''))
+ const notes=[];let beats=0,prog=ch.map(c=>scale[(tri[c][0]+shift+12)%12]+c.replace(/^[A-G]♭?/,''))
  let desc=rows.map((r,i)=>{
  const c=ch[i%ch.length],d=r.u.length>7?.5:1,len=Math.ceil(r.u.length*d/4)*4
  let tones=r.u.map((u,j)=>{let m=60+shift+tri[c][[0,1,2,1,0,2,1,0][j%8]],t=(beats+j*d)*60/bpm
@@ -121,7 +122,7 @@ function update(){
 
  settings=obj;$('score').textContent=summary+'\n逐字配音符，暫按一字一音節。\n\n'+desc.join('\n\n')
  notes.slice(0,60).forEach(n=>{let i=document.createElement('i');i.style.height=(n.m-42)*1.35+'px';i.title=hz(n.m).toFixed(1)+' Hz';$('meters').append(i)})
- $('singText').value=v('lyrics');let sun=v('service')==='Suno';$('kind').textContent=sun?'Styles · 編曲要求':'Flow Music · 生成要求'
+ writeVariant();displayNote();let sun=v('service')==='Suno';$('kind').textContent=sun?'Styles · 編曲要求':'Flow Music · 生成要求'
  $('plan').value='臺灣台語獨唱（Taiwanese Hokkien），依照歌詞逐句唱。'+summary+'。'+v('style')+(v('change')?'\n第二版修改要求：'+v('change'):'')
  $('launch').href=sun?'https://suno.com/create':'https://www.flowmusic.app/'
 }
@@ -165,7 +166,7 @@ function list(){ $('records').textContent=records.map(r=>r.join(' · ')).join('\
 $('record').onclick=()=>{if(!v('place')||!v('word')||!v('ref')||!v('local'))return msg('請填地區、詞語、當地念法及來源。');records.push(fields.map(v));list()}
 $('geoOut').onclick=()=>save('region.tsv','\uFEFF地區\t場合\t詞語\t本調\t地方音\t唱法\t來源\n'+records.map(r=>r.map(s=>s.replace(/[\t\r\n]/g,' ').replace(/^([=+@-])/,"'$1")).join('\t')).join('\n'))
 for(let [id,k] of [['copyLyrics','singText'],['copyPlan','plan']])$(id).onclick=async()=>{try{await navigator.clipboard.writeText(v(k));msg('已複製')}catch{$(k).select();msg('請複製選取的文字。')}}
-$('sendText').onclick=()=>save('prompt.txt',v('service')+'\n'+v('plan')+'\n\n歌詞\n'+v('singText')+'\n\n讀音查核用，勿當歌詞\n'+$('aligned').textContent)
+$('sendText').onclick=()=>save('prompt.txt',v('service')+'\n'+v('plan')+'\n\n歌詞\n'+v('singText')+'\n\n原稿讀音查核用，勿當歌詞\n'+$('aligned').textContent)
 for(let [title,why,url] of [
  ['教育部臺灣台語常用詞辭典','查本調、文白讀、例句、部分地區音差。先查整個詞。','https://sutian.moe.edu.tw/'],
  ['國教院台語語料庫','找一句話裡常接什麼詞，核對用法和地名。查得到的文本不一定能再散布。','https://tggl.naer.edu.tw/'],
@@ -183,7 +184,7 @@ $('restore').onchange=async()=>{
  let f=$('restore').files[0];if(!f||f.size>2000000)throw Error()
  const ticket=projectRevision;let o=JSON.parse(await f.text());if(ticket!==projectRevision)return
  if(o.version!==1||!keys.every(k=>typeof o.fields[k]==='string'&&o.fields[k].length<=10000)||o.fields.lyrics.length>2000||!Object.values(o.changes).every(t=>typeof t==='string'&&/^[\p{Script=Latin}\p{M} -]+$/u.test(t))||!o.records.every(a=>Array.isArray(a)&&a.length===7&&a.every(x=>typeof x==='string')))throw Error()
- clearUndo();projectRevision++;window.chosen=-1;keys.forEach(k=>$(k).value=o.fields[k]);changes=o.changes;records=o.records;list();read();msg('已讀取歌詞與設定。')
+ clearUndo();projectRevision++;window.chosen=-1;variant='';pointLesson('');keys.forEach(k=>$(k).value=o.fields[k]);changes=o.changes;records=o.records;list();read();msg('已讀取歌詞與設定。')
  }catch{msg('無法讀取，請選擇本工具匯出的 JSON。')}
 }
 const icons=[
@@ -494,6 +495,115 @@ async function voiceAnswer(q,seq,box){
 }
 const songAudio=new Audio()
 function silence(){all('audio').forEach(el=>el.pause());songAudio.pause()}
+// Group final syllables by their written Tâi-lô rime, ignoring tone marks.
+function rime(t){
+ const p=plain(t)
+ return p==='?'?'':p.replace(/^(?:tsh|ts|ph|th|kh|ng|[pbmtnlkgjsh])(?=[aeiou])/,'')
+}
+$("rhymeToggle").onclick=()=>{$("rhyme").hidden=false;$("rhymeToggle").setAttribute("aria-expanded","true");showRhyme()}
+function showRhyme(){
+ const list=$('rhymeList'),groups=new Map()
+ list.replaceChildren()
+ for(const row of rows){
+  const u=row.u.at(-1),end=rime(u.tl)
+  if(end&&!groups.has(end))groups.set(end,String.fromCharCode(65+groups.size%26)+(groups.size>=26?Math.floor(groups.size/26)+1:''))
+  const tag=groups.get(end)||'?'
+  const b=btn(list,'',()=>{
+   const last=row.a+row.u.length-1
+   const seg=segments.find(s=>s.key<=last&&s.key+s.n>last)
+   if(seg){showToken(seg);revealSelection();$('tokens').scrollIntoView({block:'center',behavior:'instant'})}
+  })
+  b.dataset.tag=tag
+  for(const [el,s] of [['small',tag+' · '+row.u.length+' 字'],['b',u.h],['em',u.tl]]){
+   const node=document.createElement(el);node.textContent=s;b.append(node)
+  }
+ }
+}
+let excerpt=null,variant='',exercise=''
+function writeVariant(){
+ let lines=v('lyrics').split('\n')
+ if(variant==='repeat')lines=lines.concat(lines)
+ if(variant==='swap'&&lines[1])lines[1]=lines[1].replace('慢慢坐','沓沓坐')
+ $('singText').value=lines.join('\n')
+}
+const copyPlace=$('copyLyrics').parentNode,lyricsLabel=$('singText').closest('label')
+function pointLesson(step){
+ $('kind').before(lyricsLabel)
+ copyPlace.prepend($('copyLyrics'))
+ exercise=step||''
+ all('.pointHere').forEach(e=>e.classList.remove('pointHere'))
+ const pad=$('coach')
+ pad.replaceChildren()
+ $('rhyme').hidden=step!=='rhyme'
+ $("rhymeToggle").setAttribute('aria-expanded',step==='rhyme')
+ const pair=$("findPair");pair.hidden=true;pair.replaceChildren()
+ if(excerpt?.source==='sit'&&tab===4){pair.hidden=false;for(const q of ['沓沓仔','慢慢'])btn(pair,q,()=>{$('query').value=q;searchTerms(false)})}
+ if(!step)return
+ if(step==='rhyme'){showRhyme();return}
+ const cur=all('section')[tab]
+ if(step==='word'){
+  if(!$('word').value)$('word').value=excerpt?.source==='train'?'日南':'沓沓'
+  $('word').classList.add('pointHere')
+  return
+ }
+ if(!['chords','shift','db','repeat','swap'].includes(step))return
+ cur.querySelector('h2').after(pad)
+ const train=excerpt?.source==='train'
+ const title=document.createElement('b'),tip=document.createElement('p')
+ pad.append(title,tip)
+ if(tab===3){
+  const twice=step==='repeat'
+  title.textContent=twice?'副歌唱幾次？':'第二句怎麼唱？'
+  tip.textContent='只改演唱文字，原稿會保留。'
+  const choose=on=>{
+   variant=on?step:''
+   writeVariant()
+   for(const [i,b] of [...pad.querySelectorAll(':scope > button:not(#copyLyrics)')].entries()){
+    b.classList.toggle('go',!!i===on);b.setAttribute('aria-pressed',!!i===on)
+   }
+   $('singText').scrollTop=on&&twice?$('singText').scrollHeight:0
+  }
+  btn(pad,twice?'一輪':'原稿',()=>choose(false))
+  const alt=btn(pad,twice?'兩輪':'改唱沓沓坐',()=>{
+   if(!twice&&!v('lyrics').split('\n')[1]?.includes('慢慢坐'))return msg('第二句已改過，請直接編輯歌詞。')
+   choose(true)
+  })
+  if(!twice&&!v('lyrics').split('\n')[1]?.includes('慢慢坐'))alt.disabled=true
+  choose(twice)
+  pad.append(lyricsLabel,$('copyLyrics'))
+  return
+ }
+ const pitch=step==='shift',gain=step==='db'
+ title.textContent=pitch?'伴奏音高 · 降兩個半音':gain?'伴奏音量 · 降 3 dB':'聽和弦換音色'
+ tip.textContent=pitch?'同樣的速度，跟著哼一次。':gain?'聽音量變化，音高不動。下方顯示峰值與 RMS。':train?'試彈 Cmaj7、G、Am、F。這是練習譜。':'用錄音推估的四個和弦，各配一句試彈。'
+ const meter=document.createElement('output'),id=pitch?'shift':gain?'db':'voice'
+ const set=(key,value)=>{$(key).value=value;update()}
+ const demo=(key,value)=>{
+  set(key,value)
+  if(!settings)return msg('請檢查編曲設定。')
+  $('demo').click()
+ }
+ if(pitch||gain){
+  const base=pitch?0:-6,next=pitch?-2:-9
+  btn(pad,pitch?'▶ 原調':'▶ −6 dB',()=>demo(id,base))
+  btn(pad,pitch?'▶ 降兩半音':'▶ −9 dB',()=>demo(id,next)).className='go'
+ }else{
+  btn(pad,'▶ 木吉他',()=>demo('voice','木吉他')).className='go'
+  btn(pad,'▶ 鋼琴',()=>demo('voice','鋼琴'))
+ }
+ const stop=btn(pad,'停止',()=>{$('music').pause()})
+ stop.className='coachStop'
+ meter.id='compareNote';meter.setAttribute('aria-live','polite');pad.append(meter)
+ $(step).closest('label').classList.add('pointHere')
+ displayNote()
+}
+function displayNote(){
+ const meter=$('compareNote')
+ if(!meter)return
+ const m=settings?.notes[0]?.m
+ meter.textContent=!m?'請檢查編曲設定。':exercise==='shift'?'第一音　'+scale[m%12]+(Math.floor(m/12)-1)+' · '+hz(m).toFixed(1)+' Hz':exercise==='db'?'目前增益　'+settings.db+' dB':v('chords')+'　·　'+v('voice')
+}
+
 const projects=new Map()
 let active='mine',lastPlay=null,stopAt=0
 function snapshot(){return {fields:keys.map(k=>$(k).value),changes,records,tab,previous,query:$('query').value}}
@@ -515,6 +625,11 @@ songAudio.ontimeupdate=()=>{if(stopAt&&songAudio.currentTime*1000>=stopAt){songA
 songAudio.onpause=()=>{if(lastPlay&&songAudio.paused&&!songAudio.ended)lastPlay.textContent='▶ 繼續'}
 $('music').onplay=()=>{songAudio.pause();resetPlayer()}
 $('songPlay').onclick=()=>{
+ if(excerpt){
+  const url=excerpt.source==='train'?'../motion2026/theme-song/theme.mp3':'tea-full.mp3'
+  setPlay($('songPlay'),new URL(url,site).href,excerpt.start,excerpt.end)
+  return
+ }
  const start=active==='mine'?46928:0
  setPlay($('songPlay'),new URL(active==='mine'?'tea-full.mp3':active+'.wav',site).href,start,start?54800:0)
 }
@@ -525,24 +640,40 @@ $('scorePlay').onclick=()=>{
 $('music').addEventListener('play',()=>$('scorePlay').textContent='Ⅱ 暫停伴奏')
 $('music').addEventListener('pause',()=>$('scorePlay').textContent='▶ 聽伴奏')
 window.quiet=()=>{silence();resetPlayer();cache.clear()}
-window.switchSong=(id,ex,i,q)=>{
+window.switchSong=(id,ex,i,q,step)=>{
+ excerpt=ex?.source?ex:null
+ variant='';pointLesson('')
+
  if(active!==id){
   clearUndo();projectRevision++;projects.set(active,snapshot())
   const fresh=!projects.has(id),o=projects.get(id)||projects.get('blank')
   active=id;keys.forEach((k,j)=>$(k).value=o.fields[j])
   changes=fresh?{}:o.changes;records=fresh?[]:o.records;window.chosen=-1
   $('query').value=o.query;$('answers').replaceChildren();revision++
-  list();read();previous=o.previous
+  settings=null;list();read();previous=o.previous
   if(fresh&&ex){
+   if(excerpt){
+    const train=excerpt.source==='train'
+    $('chords').value=train?'Cmaj7 G Am F':'E♭ Dm7 Cm7 Gm7'
+    $('voice').value=train?'木吉他':'鋼琴'
+    $('bpm').value=train?71:127
+    $('style').value=train?'主歌留木吉他，副歌再加鼓和貝斯。':'獨唱，句尾留換氣空間。'
+   }
    $('lyrics').value=ex.h;$('lyrics').oninput()
    for(let el of all('.chip')){el.click();changes[sel.key]=ex.t.slice(sel.key,sel.key+sel.n).join(' ')}
-   window.chosen=-1;read()
+   window.chosen=-1;read();previous=null
   }
  }
- const b=$('songPlay');b.textContent=b.dataset.title=active==='mine'?'▶ 聽〈有閒來坐〉副歌':'▶ 播放這句原唱'
+ writeVariant()
+ const b=$('songPlay');b.textContent=b.dataset.title=excerpt?'▶ 聽四句原唱':active==='mine'?'▶ 聽〈有閒來坐〉副歌':'▶ 播放這句原唱'
  openTab(i===undefined?0:+i,false)
  if(innerWidth<=820)collapse(true)
- requestAnimationFrame(navTop)
+ pointLesson(step)
+ requestAnimationFrame(()=>{
+  if(active!==id)return
+  navTop()
+  if(step==='word')$('word').closest('label').scrollIntoView({block:'center',behavior:'instant'})
+ })
  if(q||i==='4'){if(q)$('query').value=q;searchTerms(false)}
 }
 window.listenAt=(title,ms,button)=>{
