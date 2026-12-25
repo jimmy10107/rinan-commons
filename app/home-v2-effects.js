@@ -23,11 +23,6 @@ export function setupHomeExperience(root, sitePath) {
   const time=Number(p.hour)*60+Number(p.minute),regular=['Mon','Wed'].includes(p.weekday),open=regular&&time>=840&&time<1320;
   $('open-label').textContent=open?'目前為固定開放時段':regular&&time<840?'今日 14:00 起固定開放':'目前非固定開放時段，請先預約';
   $('open-dot').classList.toggle('is-open',open);
-  if(Number(p.year)*10000+Number(p.month)*100+Number(p.day)>20261224){
-   $('notice-title').textContent='走傱護照兌換活動已截止';
-   $('notice-subtitle').textContent='現場換章與徽章兌換已於 12/24 截止。';
-   $('event-title').textContent='走傱護照兌換活動（已截止）';root.querySelector('.current-ticket .event-type').textContent='活動公告';
-  }
  }
  updateOpening();const timer=setInterval(updateOpening,60000);
  const stageData={
@@ -62,7 +57,7 @@ export function setupHomeExperience(root, sitePath) {
  }
  stageButtons.forEach(b=>on(b,'click',()=>selectStage(b.dataset.stage)));
  const details=$('event-details'),expand=$('event-expand');
- on(expand,'click',()=>{const open=details.hidden;details.hidden=!open;expand.setAttribute('aria-expanded',String(open));expand.textContent=open?'收起活動內容':'查看活動內容';});
+ if(expand&&details) on(expand,'click',()=>{const open=details.hidden;details.hidden=!open;expand.setAttribute('aria-expanded',String(open));expand.textContent=open?'收起活動內容':'查看活動內容';});
  // Local nine-village data is copied from the public official map, not invented or fetched dynamically.
  const mapViewport=$('map-viewport'),villageFilter=$('village-filter'),categoryButtons=[...root.querySelectorAll('.map-filters [data-category]')];
  let mapData=null,selectedVillage='',selectedCategory='',selectedId='rinan-commons',paths=[],markerLayer=null,project=null,svg=null;

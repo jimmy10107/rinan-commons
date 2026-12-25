@@ -368,5 +368,14 @@
   "song/steps/send.jpg": "f73e5983d364cf71c1e1e3bfae220ffb08faa13f17ce36d52e2bfcbd554e4056",
   "song/steps/story.jpg": "44927901810bdc5e8b97e34a809d14df5379117f7cde1a3eba662885ff0e9ad0",
   "song/steps/tap.jpg": "6c9d5fc00281e26a8a0ca5ce04e79e27a019d2b3814a3b80d2b60bcf1d7447dc",
-  "song/steps/verse.jpg": "485bfff733c5aa6c55f6d6ab118aba811a3129aacc165413f9be28b91044a0c1"
+  "song/steps/verse.jpg": "485bfff733c5aa6c55f6d6ab118aba811a3129aacc165413f9be28b91044a0c1",
+  "events/winter-2026/timetable.webp": "b5db0c2430c966d9ca9455de387a04862d72c65a985b7d7b5f8a2ea5cc37f597",
+  "events/winter-2026/human-library-2.webp": "38a2001d265691d47694b2b8f497dee975feeed9626099e360f2b839c39cdbe7",
+  "events/winter-2026/ai.webp": "11342e9958c96a94775fcc574aadc8a31563a76835e96013c28b542fd0c67604",
+  "events/winter-2026/cards.webp": "514671a86e63f454932ac31da96ce6615d505d2f1392af33e7091922796269c4",
+  "events/winter-2026/career.webp": "390104b790f19cdd078bcbbca4ee955077711337ef1db7af58b964f51fe5dcaa",
+  "events/winter-2026/human-library.webp": "cbe9d1e0de239ff86e93eac3fe2a1424a1c0b213b81fe802c5b51e7b51b6a706",
+  "events/winter-2026/cover.webp": "f5d8b49c18ac6d446baca328e02b346246022f16360830ba2535e3e97a113d23",
+  "events/winter-2026/christmas.webp": "7cec70d285696396976b79595f9ad4c899aba256054286202030ad76e879279d",
+  "events/winter-2026/hotpot.webp": "a61416f9e352d97f2d6807230d50d3365b11c02f2ce7e3d3c200f78346898426"
 }

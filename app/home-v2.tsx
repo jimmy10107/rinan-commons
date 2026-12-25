@@ -4,6 +4,7 @@ import { publicFacts } from './public-facts';
 import { sitePath } from './site-path';
 import { setupHomeExperience } from './home-v2-effects';
 import './home-v2.css';
+import './discovery.css';
 
 export function HomeExperience({stories}: {stories: ReactNode}) {
   const root = useRef<HTMLDivElement>(null);
@@ -12,10 +13,8 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
     return setupHomeExperience(root.current, sitePath);
   }, []);
   return <div ref={root} className="home-experience">
-<aside className="redemption-banner" aria-label="走傱護照兌換公告" id="content">
-  <div className="banner-inner"><strong id="notice-title" aria-live="polite">現場換章與徽章兌換 <time dateTime="2026-12-24">12/24（四）截止</time></strong><div className="banner-sub"><span id="notice-subtitle">請依稻站服務時段攜帶護照辦理。</span><a href={sitePath("/passport/#reward")}>查看兌換規則</a></div></div>
- </aside>
- <section className="hero wrapper" aria-labelledby="hero-title">
+
+ <section id="content" className="hero wrapper" aria-labelledby="hero-title">
   <div className="hero-copy">
    <p className="eyebrow">臺中・海線・日南 <span>RINAN COMMONS</span></p>
    <h1 id="hero-title">在往返之間，<br /><em>認識日南。</em></h1>
@@ -34,7 +33,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
    <div className="section-heading"><h2 id="explore-title">今天，想去哪裡？</h2><p>找到你想認識的日南</p></div>
    <div className="explore-grid">
     <a className="explore-card" href="#nine-map"><div className="explore-photo"><img src={sitePath("/images/stories/rinan-aerial-640.webp")} alt="日南田野與聚落的空拍紀錄" width={640} height={800} loading="lazy" /></div><div className="card-copy"><span>地方探索</span><h3>從九里，看日南</h3><p>地圖、聚落與風土故事</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
-    <a className="explore-card" href="#events"><div className="explore-photo"><img src={sitePath("/images/commons-interior-800.webp")} alt="日南稻站的室內文化空間" width={800} height={600} loading="lazy" /></div><div className="card-copy"><span>活動與交流</span><h3>近期稻站活動</h3><p>看看接下來的活動與公告</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
+    <a className="explore-card" href={sitePath("/activities/")}><div className="explore-photo"><img src={sitePath("/images/commons-interior-800.webp")} alt="日南稻站的室內文化空間" width={800} height={600} loading="lazy" /></div><div className="card-copy"><span>活動與交流</span><h3>近期稻站活動</h3><p>看看接下來的活動與公告</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
     <a className="explore-card" href="#visit" data-rinan-control="home-quick-visit"><div className="explore-photo"><img src={sitePath("/images/rinan-station-front.jpg")} alt="日南車站木造站房" width={800} height={533} loading="lazy" /></div><div className="card-copy"><span>海線小旅行</span><h3>搭火車，來日南</h3><p>開放時間、地址與交通</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
    </div>
  </section>
@@ -51,13 +50,13 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
   </div>
  </section>
  <section id="events" className="events wrapper" aria-labelledby="events-title">
-  <div className="section-heading"><h2 id="events-title">活動與回顧</h2><p>在稻站相遇</p></div>
+  <div className="section-heading"><h2 id="events-title">冬季週三活動</h2><a className="text-link" href={sitePath("/activities/")}>完整行事曆與場次 →</a></div>
   <div className="events-grid ticket-grid">
-   <article className="event-ticket current-ticket"><div className="ticket-date"><span>2026・12 月</span><strong>24</strong><span>週四・截止</span></div><div className="ticket-content"><span className="event-type">近期公告</span><h3 id="event-title">走傱護照兌換截止</h3><p>現場換章、徽章兌換及線上活動章資訊，請依官網最新規則辦理。</p><a className="text-link ticket-action" href={sitePath("/passport/#reward")}>查看兌換資訊</a></div></article>
-   <article className="event-ticket past-ticket"><div className="ticket-date" aria-label="2026/11/21–23"><span>2026・11 月</span><strong>21–23</strong><span>活動回顧</span></div><div className="ticket-content"><span className="event-type">活動紀錄</span><h3>走傱系到交流</h3><p>從紀錄片、人生走傱到地方活動實戰，回看三場交流。</p><button className="text-link ticket-action" id="event-expand" type="button" aria-expanded="false" aria-controls="event-details">查看活動內容</button><a className="text-link home-event-recap" href={sitePath("/passport/#events")}>查看三場活動回顧</a></div></article>
-   <div className="event-details" id="event-details" hidden><img src={sitePath("/passport-preview/assets/rinan-exchange-series-2026-11.jpg")} alt="2026 年 11 月 21 至 23 日走傱系到交流三場活動海報" width={1080} height={1350} loading="lazy" /><div><h3>走傱系到交流｜活動回顧</h3><ul><li>11/21　《走傱的日南人》紀錄片交流會</li><li>11/22　從台東到日南人生走傱分享</li><li>11/23　從 AI 應用到走傱日南地方活動實戰</li></ul><a className="text-link" href={sitePath("/passport/#events")}>前往完整活動紀錄</a></div></div>
+   <article className="event-ticket current-ticket"><div className="ticket-date"><span>2027・1 月</span><strong>06</strong><span>週三 19:00</span></div><div className="ticket-content"><span className="event-type">免費參加</span><h3>職涯分享</h3><p>聽不同工作的人聊工作經驗，對未來有疑問可以直接問。19:00–21:30。</p><a className="text-link ticket-action" href={sitePath("/activities/career-sharing")}>查看場次 →</a></div></article>
+   <article className="event-ticket"><div className="ticket-date"><span>2027・1 月</span><strong>13</strong><span>週三 19:00</span></div><div className="ticket-content"><span className="event-type">免費參加</span><h3>AI 講座</h3><p>從實際例子聊起，怎麼把 AI 工具用在工作和生活裡。19:00–21:30。</p><a className="text-link ticket-action" href={sitePath("/activities/ai-talk")}>查看場次 →</a></div></article>
   </div>
-  <div className="event-official"><span>最新場次與報名請見官方公告</span><a href="https://www.facebook.com/rinan.commons/" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/rinan.commons/" target="_blank" rel="noopener noreferrer">Instagram</a><a href={sitePath("/motion2026/")}>2026 年度活動紀錄</a></div>
+  <p>2026 年 12 月至 2027 年 2 月冬季系列全場免費；12/30 跨年籌備暫停一次。報名方式依官網及官方社群公告。</p>
+  <div className="event-official"><a href={sitePath("/activities/#schedule")}>1/27 真人圖書館・2/3 職涯探索卡牌・2/17 火鍋聚會・2/24 真人圖書館 2：查看場次</a><a href={sitePath("/motion2026/")}>年度活動紀錄</a></div>
  </section>
  <section className="map-section wrapper" id="nine-map" aria-labelledby="map-title">
   <div className="section-heading"><h2 id="map-title">從九里，看日南</h2></div>
@@ -78,13 +77,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
   <div className="section-heading"><h2 id="stories-title">慢慢讀日南</h2><a className="text-link" href={sitePath("/stories/")}>前往地方筆記</a></div>
   <div className="home-journal-grid">{stories}</div>
  </section>
- <section className="passport-section" id="passport" aria-labelledby="passport-title">
-  <div className="wrapper passport-inner">
-   <div className="passport-copy"><p className="eyebrow">帶著護照，走進日南</p><h2 id="passport-title">走傱護照</h2><p>四類印章，15 格。每一枚章，都是一次與日南相遇的方式。</p><div className="passport-detail"><span>美食 3 格</span><span>選物 3 格</span><span>據點 6 格</span><span>活動 3 格</span></div><div className="passport-actions"><a className="btn primary" id="passport-open" href={sitePath("/passport/")}>翻開護照</a></div></div>
-   <div className="passport-visual" id="passport-visual"><a id="passport-cover-button" className="passport-cover-button" href={sitePath("/passport/")} aria-label="翻開走傱護照"><span className="passport-book"><img src={sitePath("/passport-preview/assets/passport-cover.webp")} alt="走傱護照原始封面" width={700} height={1000} loading="lazy" /></span><span className="cover-hint">翻開走傱護照</span></a></div>
-
-  </div>
- </section>
+ <section className="about wrapper" aria-labelledby="plan-title"><div className="about-text"><p className="eyebrow">到訪之前</p><h2 id="plan-title">從車站，<br/>走進日南。</h2></div><div className="about-copy"><p>找交通、附近景點、親子到訪資訊或地方研究？從下面選擇你需要的內容。</p><div className="rc-home-links"><a href={sitePath("/guide/")}>日南半日小旅行與單車路線</a><a href={sitePath("/faq/")}>常見問題：費用、借場地、展覽</a><a href={sitePath("/research/")}>日南九里地方研究</a><a href={sitePath("/rental/")}>借書與借場地</a></div></div></section>
  <section className="visit" id="visit" aria-labelledby="visit-title"><div className="wrapper visit-inner"><div><p className="eyebrow">下一站，日南。</p><h2 id="visit-title">來坐一下。</h2><p>日南稻站｜地方文化據點</p></div><div><p><strong>固定開放</strong><br />週一、週三 14:00–22:00<br />其他時段採預約制</p><p><strong>地址</strong><br />437 臺中市大甲區孟春里中山路二段 6 號</p><a className="btn light" href={sitePath("/visit/")} data-rinan-control="home-plan-visit">安排到訪與交通</a><p className="station-note">臺鐵日南車站為相鄰的另一處場所。</p></div></div></section>
 </div>;
 }

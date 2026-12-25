@@ -143,7 +143,7 @@ test('passport preview stays private while the production passport is indexable 
     assert.match(html, /御豆坊（美華數位影像中心）/);
     assert.match(html, /facebook\.com\/yusoy88\//);
     assert.match(html, /maps\.app\.goo\.gl\/qYGsVgte1gPwcu3L9/);
-    assert.match(html, /實際集章認定仍需要以紙本為主/);
+    if(html === passport) assert.match(html, /活動與徽章兌換已截止/); else assert.match(html, /實際集章認定仍需要以紙本為主/);
     assert.match(html, /善群有機農莊｜Yüanli/);
     assert.match(html, /苗栗縣苑裡鎮上舘里10鄰上館198號/);
     assert.match(html, /100063544105817/);
@@ -161,13 +161,14 @@ test('passport preview stays private while the production passport is indexable 
   assert.match(styles, /\.overview-frame img \{ aspect-ratio: 4 \/ 5; \}/);
   // Public image assets may be reused; navigation must never lead into the private preview.
   assert.doesNotMatch(home, /href="[^"]*passport-preview(?:\/|")/);
-  assert.match(home, /href="\/rinan-commons\/passport\/"[^>]*>走傱護照<\/a>/);
+  assert.doesNotMatch(home, />走傱護照<\/a>/);
+  assert.match(home, /href="\/rinan-commons\/activities\/"/);
   assert.match(sitemap, /https:\/\/www\.rinancommons\.com\/passport<\/loc>/);
 });
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
   const lessons = JSON.parse(readFileSync(new URL('../app/brand-guide/films.json', import.meta.url), 'utf8'));
-  assert.equal(htmlFiles.length, 25 + lessons.length + 6 + 114 * 3);
+  assert.equal(htmlFiles.length, 25 + lessons.length + 6 + 11 + 114 * 3);
   for (const { id } of lessons) assert.ok(htmlFiles.includes(path.join(root, 'brand-guide/lesson', id, 'index.html')));
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
@@ -230,12 +231,9 @@ test('approved homepage and about review stays linked and keeps planned services
   assert.match(home, /href="\/rinan-commons\/explore\/"/);
   assert.match(home, /class="btn primary map-explore-cta"[^>]*href="\/rinan-commons\/explore\/"[^>]*><span>開啟完整九里地圖<\/span>/);
   // The revised homepage keeps the official recap destination and adds progressive disclosure.
-  assert.match(home, /class="redemption-banner"/);
-  assert.match(home, /12\/24（四）截止/);
   assert.match(home, /id="map-viewport"/);
-  assert.match(home, /id="passport-open"/);
-  assert.match(home, /id="passport-open" href="\/rinan-commons\/passport\/"/);
-  assert.match(home, /id="passport-cover-button"[^>]*href="\/rinan-commons\/passport\/"/);
+  assert.doesNotMatch(home, /redemption-banner|id="passport-open"|id="passport-cover-button"/);
+  assert.match(home, /冬季週三活動/);
   assert.doesNotMatch(home, /id="(?:passport-interaction|stamp-reset|home-motion-toggle|story-grid)"|試蓋章格/);
   assert.match(home, /href="\/rinan-commons\/stories\/"[^>]*>前往地方筆記<\/a>/);
   const homeEffects = readFileSync(new URL('../app/home-v2-effects.js', import.meta.url), 'utf8');
@@ -243,10 +241,6 @@ test('approved homepage and about review stays linked and keeps planned services
   assert.match(homeEffects, /video\.play\(\)/);
   assert.match(homeEffects, /prefers-reduced-motion: reduce/);
   assert.ok(existsSync(path.join(root, 'exhibit/underpass-silent.mp4')));
-  assert.match(home, /class="text-link home-event-recap" href="\/rinan-commons\/passport\/#events"/);
-  assert.match(home, /2026\/11\/21–23/);
-  assert.match(home, /走傱系到交流/);
-  assert.match(home, /查看三場活動回顧/);
   assert.match(home, /437 臺中市大甲區孟春里中山路二段 6 號/);
   assert.match(home, /commons-exterior-1200\.webp/);
   assert.match(home, /日南稻站外側/);
@@ -360,15 +354,15 @@ test('published market is discoverable and retains the corrected vendor informat
   assert.match(preview, /name="robots" content="noindex, nofollow"/);
 });
 
-test('passport leads both navigation systems and the annual event lives under the exhibition route', () => {
+test('activities lead both navigation systems and the annual event lives under the exhibition route', () => {
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
   const desktop = home.match(/<nav class="site-navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   const mobile = home.match(/<nav aria-label="手機網站導覽">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(desktop && mobile);
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/bike/', '/rinan-commons/bike/taichung/', '/rinan-commons/visit/'];
+  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/bike/', '/rinan-commons/bike/taichung/', '/rinan-commons/visit/', '/rinan-commons/guide/', '/rinan-commons/research/', '/rinan-commons/faq/'];
   const expectedLinks = [
-    '/rinan-commons/passport/', ...discoveryRoutes,
+    '/rinan-commons/activities/', ...discoveryRoutes,
     '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/',
     '/rinan-commons/rental/', '/rinan-commons/books/index.html', '/rinan-commons/booking/', '/rinan-commons/',
   ];
@@ -396,17 +390,13 @@ test('passport leads both navigation systems and the annual event lives under th
     assert.doesNotMatch(attributes, /\bopen(?:=|\s|$)/);
   }
   assert.doesNotMatch(desktop, /href="\/rinan-commons\/motion2026\/"/);
-  for (const label of ['查看三場活動回顧', 'class="text-link home-event-recap"']) {
-    const start = home.indexOf(label);
-    assert.ok(start > -1, label);
-    assert.match(home.slice(Math.max(0, start - 240), start + 240), /\/rinan-commons\/passport\/#events/);
-  }
+  assert.match(home, /href="\/rinan-commons\/activities\/"/);
 });
 
 test('people stories lead the home journal and the full journal, with covers', () => {
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
   const journal = readFileSync(path.join(root, 'stories/index.html'), 'utf8');
-  const homeStories = home.slice(home.indexOf('class="home-journal-grid"'), home.indexOf('class="passport-section"'));
+  const homeStories = home.slice(home.indexOf('class="home-journal-grid"'), home.indexOf('aria-labelledby="plan-title"'));
   const journalStories = journal.slice(journal.indexOf('class="journal-results"'), journal.indexOf('class="empty-results"'));
   assert.equal((homeStories.match(/class="home-journal-card"/g)||[]).length, 3);
   for (const title of ['走傱的日南人 1','走傱的日南人 2','走傱的日南人 3']) {
@@ -772,3 +762,4 @@ test('song practice shares the MOE Rinan recording and tracks both four-line cho
     }
   }
 });
+

@@ -19,6 +19,8 @@ const routes = [
   ['/motion2026','motion2026/index.html'], ['/motion2026/market','motion2026/market/index.html'],
   ['/brand-guide','brand-guide/index.html'], ['/passport','passport/index.html'],
   ['/books/index.html','books/index.html'], ['/song','song/index.html'],
+  ['/activities','activities/index.html'], ['/faq','faq/index.html'], ['/guide','guide/index.html'], ['/research','research/index.html'],
+  ...['christmas','career-sharing','ai-talk','human-library','career-cards','hotpot','human-library-2'].map(slug=>['/activities/'+slug,'activities/'+slug+'/index.html']),
   ['/bike','bike/index.html'], ['/bike/taichung','bike/taichung/index.html'],
 ];
 test('public pages have one canonical URL, a description, and parseable JSON-LD; indexed canonical routes appear in sitemap', () => {
@@ -58,4 +60,24 @@ test('private and transient pages stay noindex and carry no new public schema',(
     } else assert.match(html,/name="robots" content="noindex, nofollow"/,file);
     assert.equal(schema(html).length,0,file);
   }
+});
+
+test('winter series and public FAQ remain crawlable without JavaScript', () => {
+  const event = read('activities/index.html');
+  const home = read('index.html');
+  for (const name of ['聖誕同樂會','職涯分享','AI 講座','真人圖書館','職涯探索卡牌','火鍋聚會','真人圖書館 2','跨年籌備']) assert.ok(event.includes(name),name);
+  assert.doesNotMatch(home,/redemption-banner|id="passport-open"/);
+  assert.match(read('passport/index.html'),/活動與徽章兌換已截止/);
+  const faq = schema(read('faq/index.html')).find(node => node['@type'] === 'FAQPage');
+  assert.equal(faq.mainEntity.length,8);
+  const events=['christmas','career-sharing','ai-talk','human-library','career-cards','hotpot','human-library-2'];
+  for (const slug of events) {
+    const html=read('activities/'+slug+'/index.html');
+    const data=schema(html).find(node=>node['@type']==='Event');
+    assert.ok(data.startDate.endsWith('+08:00')); assert.equal(data.isAccessibleForFree,true);
+    assert.equal(data.location.address.streetAddress,'孟春里中山路二段 6 號');
+  }
+  assert.match(read('guide/index.html'),/鐵砧山選手爬坡線/);
+  assert.match(read('bike/index.html'),/太白田園環線/);
+  assert.match(read('research/index.html'),/私人研究版/);
 });

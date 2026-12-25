@@ -29,7 +29,7 @@ export default function ExhibitionPage() {
         <p>日南車站是旅程的起點，也是許多人每天回家的地方。《往・返》從車站往外看：一條鐵路如何連起田裡的收成、工廠的上下班，還有離鄉與落腳的人？</p>
         <p>展覽以「往、走傱、返、生根」串起這些日常。從地下道的照片與戶外地圖辨認地方，聽三位日南人說自己的故事，再從展板回看地方的來路。最後，換你在植生牆種下一株植物。</p>
       </section>
-      <Gallery/>
+      <section aria-label="展覽參觀資訊" className={s.band}><h2>《往・返》參觀與導覽</h2><p>展覽位於日南車站地下道及日南稻站，包含攝影、九里地圖、三位在地人物紀錄片與地方文史展板。稻站固定開放為週一、週三 14:00–22:00；實體展期、參觀費用與團體導覽時間尚未有統一對外公告，請於到訪前聯絡稻站確認。線上策展可從下方閱讀。</p><p><a href={sitePath("/visit/")}>到訪交通與開放資訊</a> ・ <a href="mailto:rinancommons@gmail.com">洽詢團體導覽</a> ・ <a href={sitePath("/research/")}>日南九里研究導讀</a></p></section><Gallery/>
       <nav aria-label="依現場順序看展" className={s.waypoints}>
           <a href="#underpass">地下道照片</a><a href="#outdoor-maps">戶外地圖</a><a href="#people">人物與紀錄片</a><a href="#history-panels">地方文史展板</a><a href="#living-wall">植生牆與互動</a>
       </nav>

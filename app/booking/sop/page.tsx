@@ -57,7 +57,7 @@ export default function BookingGuidePage() {
 
       <section aria-labelledby="sop-rules-h">
         <h2 id="sop-rules-h">要記得的事</h2>
-        <EasyRules />
+        <p>室內平常 30–45 人，加租椅子最多約 100 人，戶外約 60 人。每日 9:00–22:00 可借，最少 1 小時；使用日前 2–120 天申請，收到確認信才算借到。費用依活動內容個別回覆。</p><EasyRules />
       </section>
 
       <section aria-labelledby="sop-faq-h">
@@ -72,3 +72,4 @@ export default function BookingGuidePage() {
     <SiteFooter note="在往返之間，認識日南。" />
   </main>;
 }
+

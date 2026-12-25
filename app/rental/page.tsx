@@ -38,7 +38,7 @@ export default function RentalPage() {
         <p className="rental-icon" aria-hidden="true">🏠</p>
         <p className="rental-kicker">SPACES / 場地預約</p>
         <h2 id="rental-booking-title">借場地</h2>
-        <p className="rental-lead">室內、戶外的空間，可以借來辦講座、上課、讀書會或聚會。{publicFacts.costs}</p>
+        <p className="rental-lead">室內、戶外的空間，可以借來辦講座、上課、讀書會或聚會。{publicFacts.costs}</p><p><strong>室內平常 30–45 人</strong>；加租椅子最多約 100 人，戶外約 60 人。每天 9:00–22:00 可申請，最少 1 小時，使用日前 2–120 天線上申請。金額依活動內容個別確認；未公告固定價格區間。</p>
         <ol className="rental-steps">
           <li>先看場地行事曆，挑一段還沒有人借的時間。</li>
           <li>跟著五個步驟線上申請，寫下活動名稱和聯絡方式。</li>

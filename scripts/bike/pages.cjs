@@ -13,7 +13,7 @@ for (const name of [...fs.readdirSync(root, { recursive: true }), '../cycling/in
   const file = path.join(root, name)
   const source = fs.readFileSync(file, 'utf8')
   const output = source
-    .replace(/(["'`])\/(?=(?:bike|cycling|images|explore|visit|about|stories|passport|exhibition|plants|rental|copyright|favicon\.svg)(?:[/?#"'\x60]|$))/g, '$1' + prefix + '/')
+    .replace(/(["'`])\/(?=(?:bike|cycling|images|explore|visit|about|stories|passport|activities|guide|faq|research|exhibition|plants|rental|copyright|favicon\.svg)(?:[/?#"'\x60]|$))/g, '$1' + prefix + '/')
     .replaceAll('href="/"', 'href="' + prefix + '/"')
     .replace('content="0; url=/bike"', 'content="0; url=' + prefix + '/bike/"')
   if (source !== output) fs.writeFileSync(file, output)

@@ -171,7 +171,7 @@ export function MapExplorer({ primary = false }: { primary?: boolean }) {
         <div>
           <span className="kicker">RINAN / NINE VILLAGES</span>
           <Heading>從稻站出發，走進日南九里。</Heading>
-          <p>把本站的故事、護照據點與活動場域放回地圖。點選一個地方，繼續閱讀它的故事、查看活動，或開啟導航前往。</p>
+          <p>把本站的故事、地方據點與活動場域放回地圖。點選一個地方，繼續閱讀它的故事、查看活動，或開啟導航前往。</p>
         </div>
         <div className="map-explorer-actions">
           <a className="underlined-link" href={mapHref(selection)} target="_blank" rel="noopener noreferrer">另開大地圖 ↗</a>
@@ -215,3 +215,4 @@ export function MapExplorer({ primary = false }: { primary?: boolean }) {
     </div>
   );
 }
+
