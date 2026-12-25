@@ -7,6 +7,13 @@
     '/books/', '/passport/', '/copyright/', '/motion2026/', '/motion2026/market/',
     '/walk/2026/', '/exhibition/to-and-from/', '/library/', '/rinan-game/', '/rinan-talk/',
   ]);
+  // Public discovery pages are GA-only. Do not expand first-party or marketing access.
+  const discovery = new Set([
+    '/activities/', '/activities/christmas/', '/activities/career-sharing/', '/activities/ai-talk/',
+    '/activities/human-library/', '/activities/career-cards/', '/activities/hotpot/', '/activities/human-library-2/',
+    '/faq/', '/guide/', '/research/', '/rental/', '/booking/sop/',
+  ]);
+  const landingOnly = new Set(['/bike/', '/bike/taichung/', '/song/']);
   const story = /^\/stories\/[a-z0-9-]{1,80}\/$/;
   const key = 'rinan-analytics-consent-v1';
   const scriptUrl = document.currentScript?.src || location.origin + '/analytics/track.js';
@@ -40,6 +47,9 @@
   }
   function allowed(path) {
     return publicPages.has(path) || story.test(path) || /^\/brand-guide\/lesson\/(?:0[1-9]|1[0-9]|2[0-4])\/$/.test(path);
+  }
+  function gaAllowed(path) {
+    return allowed(path) || discovery.has(path) || landingOnly.has(path);
   }
   function privacySignal() {
     return navigator.globalPrivacyControl === true || ['1', 'yes'].includes(navigator.doNotTrack);
@@ -99,7 +109,7 @@
     try {
       const url = new URL(document.referrer);
       if (!['http:', 'https:'].includes(url.protocol)) return '';
-      return owner.includes(url.hostname) && allowed(pathFor(url.pathname))
+      return owner.includes(url.hostname) && gaAllowed(pathFor(url.pathname))
         ? url.origin + pathFor(url.pathname) : url.origin + '/';
     } catch { return ''; }
   }
@@ -117,7 +127,7 @@
     return out;
   }
   function metaAllowed(path) {
-    if (!pixelId || !choice?.marketing || path === '/library/' || location.hash) return false;
+    if (!allowed(path) || !pixelId || !choice?.marketing || path === '/library/' || location.hash) return false;
     for (const [name, value] of new URLSearchParams(location.search)) {
       const valid = name === 'fbclid'
         ? /^[a-z0-9_-]{10,200}$/i.test(value)
@@ -398,8 +408,10 @@
     finally { if (ownConfigState !== 'ready') { ownConfigState = 'disabled'; ownEarly = []; } }
   }
   function send(name, params = {}) {
-    if (name !== 'page_view' && name !== 'rinan_page_engagement') firstPartySend(name, params);
-    if (!gaStarted || !choice?.analytics || !gaPage || !allowed(pathFor(location.pathname))) return;
+    if (name !== 'page_view' && name !== 'rinan_page_engagement' && !params.rinan_intent
+      && !(name === 'rinan_navigation' && !allowed(params.rinan_target))) firstPartySend(name, params);
+    if (!gaStarted || !choice?.analytics || privacySignal() || !gaPage || !gaAllowed(pathFor(location.pathname))) return;
+    if (landingOnly.has(gaPage) && name !== 'page_view') return;
     const now = Date.now();
     window.gtag('event', name, {
       send_to: gaId, page_location: location.origin + gaPage,
@@ -425,7 +437,7 @@
   function page() {
     const path = pathFor(location.pathname);
     ownNavigate(path);
-    if (!allowed(path)) {
+    if (!gaAllowed(path)) {
       flush();
       gaPage = metaPage = previousPage = '';
       if (metaStarted) window.fbq('consent', 'revoke');
@@ -434,8 +446,8 @@
       if (privacyNotice) privacyNotice.hidden = true;
       return;
     }
-    installPreferences(path);
-    if (gaId && choice?.analytics && gaPage !== path) {
+    if (!landingOnly.has(path)) installPreferences(path);
+    if (gaId && choice?.analytics && !privacySignal() && gaPage !== path) {
       flush();
       previousPage = gaPage;
       lastTime = null;
@@ -518,17 +530,54 @@
     return 'control_' + (hash >>> 0).toString(36);
   }
 
+  // Only known IDs can become named GA events. Never derive a name from text, a URL or a free-form value.
+  const intentEvents = new Map([
+    ['home-hero-about','rinan_home_about'], ['home-hero-exhibition','rinan_home_exhibit'],
+    ['home-hero-visit','rinan_home_hero_visit'], ['home-explore-visit','rinan_home_card_visit'],
+    ['home-plan-visit','rinan_home_plan_visit'], ['home-activities','rinan_home_activities'],
+    ['home-faq','rinan_home_faq'], ['home-guide','rinan_home_guide'],
+    ['home-research','rinan_home_research'], ['home-rental','rinan_home_rental'],
+    ['winter-next','rinan_winter_next'], ['winter-month','rinan_winter_calendar'],
+    ['winter-ics','rinan_winter_ics'], ['winter-list','rinan_winter_list'],
+    ['home-winter-list','rinan_winter_list'], ['winter-recap','rinan_winter_recap'],
+    ['winter-archive','rinan_winter_archive'], ['winter-visit','rinan_winter_visit'],
+    ['winter-instagram','rinan_winter_instagram'], ['winter-facebook','rinan_winter_facebook'],
+    ['visit-directions','rinan_visit_map'], ['visit-train','rinan_visit_train'],
+    ['guide-directions','rinan_guide_map'], ['guide-bike','rinan_guide_bike'],
+    ['guide-bike-city','rinan_guide_bike_city'], ['research-geolab','rinan_research_geolab'],
+    ['faq-next','rinan_faq_next'], ['rental-shelf','rinan_rental_shelf'],
+    ['rental-library','rinan_rental_library'], ['rental-booking','rinan_rental_booking'],
+    ['rental-calendar','rinan_rental_calendar'], ['rental-sop','rinan_rental_sop'],
+  ]);
+  for (const path of discovery) {
+    const slug = path.split('/')[2];
+    if (!slug) continue;
+    if (!path.startsWith('/activities/')) continue;
+    intentEvents.set('winter-art-' + slug, 'rinan_winter_detail');
+    intentEvents.set('winter-detail-' + slug, 'rinan_winter_detail');
+    intentEvents.set('winter-date-' + slug, 'rinan_winter_date');
+    intentEvents.set('winter-row-' + slug, 'rinan_winter_open');
+  }
+  function recordIntent(control, surface) {
+    if (!choice?.analytics || !gaStarted || gaPage !== surface || (surface !== '/' && surface !== '/visit/' && !discovery.has(surface))) return;
+    const id = control?.dataset.rinanControl;
+    const name = intentEvents.get(id);
+    // The listener runs in capture, before the native <details> toggles.
+    if (!name || (name === 'rinan_winter_open' && (control.localName !== 'summary' || control.parentElement?.open))) return;
+    send(name, { rinan_item: id, rinan_surface: surface, rinan_intent: 1 });
+  }
+
   function clickedControl(event) {
     const elements = eventElements(event);
     if (protectedEvent(elements)) return;
     const control = eventControl(elements, controlSelector);
     const surface = pathFor(location.pathname);
-    if (!control || !allowed(surface)) return;
+    if (!control || !gaAllowed(surface)) return;
     return [controlId(control), surface];
   }
 
   function recordControl(id, surface) {
-    if (!/^[a-z0-9_-]{1,64}$/i.test(id || '') || !allowed(surface)) return;
+    if (!/^[a-z0-9_-]{1,64}$/i.test(id || '') || !gaAllowed(surface)) return;
     ownActivity();
     send('rinan_control_click', { rinan_item: id, rinan_target: surface });
     if (metaStarted && metaAllowed(pathFor(location.pathname)) && metaAllowed(surface)) {
@@ -685,6 +734,18 @@
     return settings;
   }
 
+  // Static public landing pages have no app-level consent controls. Use the existing
+  // opt-in only, skip deep links and never register click, change or form listeners.
+  if (landingOnly.has(pathFor(location.pathname))) {
+    if (location.search || location.hash || !choice?.analytics || privacySignal()) return;
+    page();
+    const revokeIfNeeded = () => {
+      if (!readChoice()?.analytics) window['ga-disable-' + gaId] = true;
+    };
+    addEventListener('storage', revokeIfNeeded);
+    addEventListener('pageshow', revokeIfNeeded);
+    return;
+  }
   window.RinanAnalytics = Object.freeze({ track, page, recordControl, recordControlChange });
   listenForChanges(recordControlChange);
   function handleVisibility() { if (document.hidden) flush(); else foreground(); }
@@ -757,7 +818,10 @@
     const elements = eventElements(event);
     if (protectedEvent(elements)) return;
     const control = clickedControl(event);
-    if (control) recordControl(...control);
+    if (control) {
+      recordControl(...control);
+      recordIntent(eventControl(elements, controlSelector), control[1]);
+    }
     const mark = eventControl(elements, '[data-rinan-action]');
     if (mark) track(mark.dataset.rinanAction, mark.dataset.rinanItem);
     const anchor = eventControl(elements, 'a[href]');
@@ -765,10 +829,15 @@
     let url;
     try { url = new URL(anchor.href); } catch { return; }
     const path = pathFor(url.pathname);
+    // Measure intent before leaving a public page. The booking application itself stays excluded.
+    if (url.origin === location.origin && path === '/booking/' && !url.search
+      && (url.hash === '' || url.hash === '#calendar') && gaPage && gaPage !== '/library/') {
+      send('rinan_booking_entry', { rinan_intent: 1 });
+    }
     if (anchor.hasAttribute('download') || /\.(pdf|glb|gltf|zip)$/i.test(url.pathname)) {
       send('rinan_download', { rinan_item: url.pathname.split('.').at(-1)?.toLowerCase().match(/^[a-z0-9]{1,8}$/)?.[0] || 'file' });
     } else if (owner.includes(url.hostname)) {
-      const destination = publicSurface(path);
+      const destination = gaAllowed(path) && path !== '/library/' ? path : '';
       if (destination && destination !== pathFor(location.pathname)) send('rinan_navigation', { rinan_target: destination });
       else if (path === pathFor(location.pathname) && /^#(?:reward|rules|events|places|top|quiz)$/.test(url.hash)) {
         send('rinan_section', { rinan_item: url.hash.slice(1) });
