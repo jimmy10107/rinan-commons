@@ -30,8 +30,8 @@ export default function RentalPage() {
           <li>讀完把書帶回稻站，交給工作人員點收。</li>
         </ol>
         <div className="rental-actions">
-          <a className="rental-primary" href={sitePath('/books/index.html')}>逛稻站書架 <span aria-hidden="true">→</span></a>
-          <a className="rental-secondary" href={sitePath('/library/')}>借書・我的借閱</a>
+          <a className="rental-primary" data-rinan-control="rental-shelf" href={sitePath('/books/index.html')}>逛稻站書架 <span aria-hidden="true">→</span></a>
+          <a className="rental-secondary" data-rinan-control="rental-library" href={sitePath('/library/')}>借書・我的借閱</a>
         </div>
       </article>
       <article className="rental-card" aria-labelledby="rental-booking-title">
@@ -45,9 +45,9 @@ export default function RentalPage() {
           <li>稻站確認後寄 Email 給你，收到確認信才算借到。</li>
         </ol>
         <div className="rental-actions">
-          <Link className="rental-primary" href="/booking/">開始借場地 <span aria-hidden="true">→</span></Link>
-          <Link className="rental-secondary" href="/booking/#calendar">看場地行事曆</Link>
-          <Link className="rental-secondary" href="/booking/sop/">借場地說明</Link>
+          <Link className="rental-primary" data-rinan-control="rental-booking" href="/booking/">開始借場地 <span aria-hidden="true">→</span></Link>
+          <Link className="rental-secondary" data-rinan-control="rental-calendar" href="/booking/#calendar">看場地行事曆</Link>
+          <Link className="rental-secondary" data-rinan-control="rental-sop" href="/booking/sop/">借場地說明</Link>
         </div>
       </article>
     </section>
