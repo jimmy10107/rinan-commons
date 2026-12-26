@@ -78,6 +78,7 @@ test('winter series and public FAQ remain crawlable without JavaScript', () => {
     assert.equal(data.location.address.streetAddress,'孟春里中山路二段 6 號');
   }
   assert.match(read('guide/index.html'),/鐵砧山選手爬坡線/);
+  assert.equal(read('guide/index.html').match(/<svg class="rc-route-sketch"/g).length,10);
   assert.match(read('bike/index.html'),/太白田園環線/);
   assert.ok(!fs.existsSync(new URL('research/index.html',out)));
   assert.doesNotMatch(read('sitemap.xml'),/\/research|\/bike\/taichung/);
