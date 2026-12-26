@@ -11,7 +11,6 @@ const discoveryLinks = [
   ['about','認識稻站','舊營房的故事與空間','/about/'],
   ['stories','地方筆記','日南的人物與地方故事','/stories/'],
   ['bike','騎進日南','10 條日南路線、看風雨與約人','/bike/'],
-  ['cityBike','騎進臺中','104 條全市路線、地圖與騎乘規劃','/bike/taichung/'],
   ['visit','交通資訊','到站路線與開放時間','/visit/'],
   ['guide','日南小旅行','半日走讀、單車與親子資訊','/guide/'],
   ['research','日南九里研究','Rinan GeoLab 研究導讀','/research/'],
