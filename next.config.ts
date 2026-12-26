@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
         async redirects() {
           return [
             {source:"/bike/classic.html",destination:"/bike",permanent:false},
+            // 暫時下架：騎進臺中（開關在 scripts/bike/build.cjs）與日南九里研究（app/_research）。恢復時一併移除。
+            {source:"/bike/:page(taichung|tools|field)",destination:"/bike",permanent:false},
+            {source:"/bike/:ride(tc-[a-z0-9-]+)/:stage(ready|done)?",destination:"/bike",permanent:false},
+            {source:"/research",destination:"/explore",permanent:false},
             {
               // 場地預約已從測試路徑 /booking/test 正式上架到 /booking；
               // 舊信件裡的審核連結（/booking/test/review?t=…）會一併轉過去，查詢參數保留。

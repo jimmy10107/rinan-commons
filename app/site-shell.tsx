@@ -13,7 +13,6 @@ const discoveryLinks = [
   ['bike','騎進日南','10 條日南路線、看風雨與約人','/bike/'],
   ['visit','交通資訊','到站路線與開放時間','/visit/'],
   ['guide','日南小旅行','半日走讀、單車與親子資訊','/guide/'],
-  ['research','日南九里研究','Rinan GeoLab 研究導讀','/research/'],
   ['faq','常見問題','參觀、交通、場租、展覽','/faq/'],
 ] as const;
 const rentalServices = [
@@ -63,7 +62,7 @@ export function SiteHeader({ active }: { active: SiteSection }) {
   </header></>;
 }
 export function SiteFooter({ note }: { note: string }) {
-  return <footer className="commons-footer"><div className="footer-top"><a href={sitePath('/')}><strong>日南稻站</strong><span>RINAN COMMONS</span></a><p>{note}</p><a href="#top" className="to-top">回到頁首 ↑</a></div><div className="footer-bottom"><p>{site.address}<br />{site.opening}<br /><a href={"mailto:"+publicFacts.email}>{publicFacts.email}</a></p><nav aria-label="頁尾導覽"><a href={sitePath('/activities/')}>活動行事曆</a><a href={sitePath('/faq/')}>常見問題</a><a href={sitePath('/guide/')}>日南小旅行</a><a href={sitePath('/research/')}>地方研究</a><a href={sitePath('/about/')}>關於稻站</a><a href={sitePath('/explore/')}>九里互動地圖</a><a href={sitePath('/plants/')}>日南植物形態室</a><a href={sitePath('/visit/')}>到訪交通</a><a href={sitePath('/rental/')}>租借服務</a><a href={sitePath('/exhibition/to-and-from/')}>往返策展</a></nav></div><CopyrightLine /></footer>;
+  return <footer className="commons-footer"><div className="footer-top"><a href={sitePath('/')}><strong>日南稻站</strong><span>RINAN COMMONS</span></a><p>{note}</p><a href="#top" className="to-top">回到頁首 ↑</a></div><div className="footer-bottom"><p>{site.address}<br />{site.opening}<br /><a href={"mailto:"+publicFacts.email}>{publicFacts.email}</a></p><nav aria-label="頁尾導覽"><a href={sitePath('/activities/')}>活動行事曆</a><a href={sitePath('/faq/')}>常見問題</a><a href={sitePath('/guide/')}>日南小旅行</a><a href={sitePath('/about/')}>關於稻站</a><a href={sitePath('/explore/')}>九里互動地圖</a><a href={sitePath('/plants/')}>日南植物形態室</a><a href={sitePath('/visit/')}>到訪交通</a><a href={sitePath('/rental/')}>租借服務</a><a href={sitePath('/exhibition/to-and-from/')}>往返策展</a></nav></div><CopyrightLine /></footer>;
 }
 export function CopyrightLine() {
   return <small className="copyright-line"><span>© 2026 <Link href="/">日南稻站 Rinan Commons</Link><span aria-hidden="true">｜</span><Link href="/copyright/">版權聲明</Link><span aria-hidden="true">｜</span><span className="copyright-rights">保留所有權利</span></span><br /><span>好土文化製造所有限公司｜統一編號 60520613</span></small>;

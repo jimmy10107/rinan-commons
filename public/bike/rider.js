@@ -62,7 +62,7 @@ function home(){
  <label><input type="checkbox" id="quiet">不走幹道，也不跟汽車同路</label></div>
  <div id="selection" aria-live="polite"></div><h2 id="count"></h2><p>還沒現場查過，會不會跟汽車走同一條路仍需確認。</p>
  <div class="grid" id="local"></div><details id="uncertain" hidden><summary></summary><div class="grid"></div></details>
- <a class="regionNext" href="/bike/taichung">到騎進臺中，探索 104 條路線 ↗</a>`
+ ${catalog.some(r=>!r.local)?'<a class="regionNext" href="/bike/taichung">到騎進臺中，探索 104 條路線 ↗</a>':''}`
  $('#limit').value=limit;$('#speed').value=speed
  function render(){
  speed=+$('#speed').value;limit=+$('#limit').value;save('bikeSpeed',speed);save('bikeTime',limit)
@@ -87,7 +87,7 @@ function remember(slug,city){
 }
 function styleArea(city){
  document.body.className=city?'state-city':'state-local'
- document.querySelectorAll('.regions a')[city?1:0].setAttribute('aria-current','location')
+ document.querySelectorAll('.regions a')[city?1:0]?.setAttribute('aria-current','location')
  $('nav a').href=city?cityHome:'/bike'
  $('nav a:nth-child(2)').href='/bike/invite?area='+(city?'city':'local')+(selected?'&route='+selected:'')
  const room=$('nav a:nth-child(4)');if(room)room.href=$('nav a:nth-child(2)').href.replace('/invite','/team')
@@ -145,7 +145,7 @@ function mine(){
 async function init(){
  catalog=await json('catalog')
  const aux=['mine','invite','lab'].includes(key)
- const city=key==='taichung'||key.startsWith('tc-')||(aux&&(route(query.get('route'))?.local===false||query.get('area')==='city'||(!query.has('area')&&!query.has('route')&&route(selected)?.local===false)))
+ const city=catalog.some(r=>!r.local)&&(key==='taichung'||key.startsWith('tc-')||(aux&&(route(query.get('route'))?.local===false||query.get('area')==='city'||(!query.has('area')&&!query.has('route')&&route(selected)?.local===false))))
  const recent=read(scopeKey(city),selected)
  selected=route(recent)?.local===!city?recent:''
  styleArea(city)

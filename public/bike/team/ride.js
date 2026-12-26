@@ -287,6 +287,7 @@ async function init(){
  }
  const city=initial?initial.startsWith('tc-'):query.get('area')==='city'
  for(const local of [!city,city]){
+  if(!list.some(r=>r.local===local))continue
   const group=document.createElement('optgroup');group.label=local?'騎進日南':'騎進臺中'
   for(const r of list.filter(r=>r.local===local))group.append(new Option(r.name,r.slug))
   $('route').append(group)

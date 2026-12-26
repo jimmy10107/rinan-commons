@@ -19,9 +19,9 @@ const routes = [
   ['/motion2026','motion2026/index.html'], ['/motion2026/market','motion2026/market/index.html'],
   ['/brand-guide','brand-guide/index.html'], ['/passport','passport/index.html'],
   ['/books/index.html','books/index.html'], ['/song','song/index.html'],
-  ['/activities','activities/index.html'], ['/faq','faq/index.html'], ['/guide','guide/index.html'], ['/research','research/index.html'],
+  ['/activities','activities/index.html'], ['/faq','faq/index.html'], ['/guide','guide/index.html'],
   ...['christmas','career-sharing','ai-talk','human-library','career-cards','hotpot','human-library-2'].map(slug=>['/activities/'+slug,'activities/'+slug+'/index.html']),
-  ['/bike','bike/index.html'], ['/bike/taichung','bike/taichung/index.html'],
+  ['/bike','bike/index.html'],
 ];
 test('public pages have one canonical URL, a description, and parseable JSON-LD; indexed canonical routes appear in sitemap', () => {
   const sitemap = read('sitemap.xml');
@@ -79,5 +79,6 @@ test('winter series and public FAQ remain crawlable without JavaScript', () => {
   }
   assert.match(read('guide/index.html'),/鐵砧山選手爬坡線/);
   assert.match(read('bike/index.html'),/太白田園環線/);
-  assert.match(read('research/index.html'),/私人研究版/);
+  assert.ok(!fs.existsSync(new URL('research/index.html',out)));
+  assert.doesNotMatch(read('sitemap.xml'),/\/research|\/bike\/taichung/);
 });

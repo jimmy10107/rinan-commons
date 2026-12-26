@@ -25,6 +25,8 @@ write('terrain.json',JSON.stringify(grid))
 }
 const slugs='taibai xingfu songbo xiqi huoyan tieshan climb east west canal'.split(' ')
 const notes=['從舊大安溪橋繞進太白田野，經東明國小回站。平交道前請停看聽。','經日南國小到幸福公園，轉入田間小路前留意路寬和通行標示。','沿大安溪往松柏漁港看海，回程經工業區，留意轉彎的大車。','從西岐國小出發，沿船頭埔海堤到漁港。雨後注意濕滑。','經藺草文化館到火炎山遊樂區入口，請勿騎入保留區或步道。','從日南跨橋騎向鐵砧山腳，會經台 1 線，過橋前先確認通行方式。','從成功路上坡到遊客中心，下坡彎道注意行人和來車。','沿北堤東路看河岸，經東明國小回站，交會處留意車流。','從北堤入口向西折返，先確認堤防入口能不能通行。','從龍泉社區沿水圳到西岐，過窄橋請留意農機。']
+// 騎進臺中暫時下架；改成 true 並移除 next.config.ts 的對應轉址即可恢復。
+const TAICHUNG=false
 const summaries=[],cityTraces={}
 for(const q of routes){
  const [id,name,area,start,end,meters,lines,stops]=q,i=slugs.length&&(/^R/.test(id)?Number(id.slice(1))-1:-1)
@@ -51,11 +53,12 @@ for(const q of routes){
    cityTraces[slug]=lines.map(l=>l.filter((p,j)=>j%Math.ceil(l.length/110)===0||j===l.length-1).map(([x,y])=>[x,y]))
  }
  summaries.push(info)
- write('paths/'+slug+'.json',JSON.stringify({q:safe,alerts}))
+ if(info.local||TAICHUNG)write('paths/'+slug+'.json',JSON.stringify({q:safe,alerts}))
 }
 if(Object.keys(cityTraces).length!==104||summaries.length!==114)throw Error('Unexpected route catalog, review scope before publishing')
-write('city-traces.json',JSON.stringify(cityTraces))
-write('catalog.json',JSON.stringify(summaries))
+const published=summaries.filter(r=>r.local||TAICHUNG)
+if(TAICHUNG)write('city-traces.json',JSON.stringify(cityTraces))
+write('catalog.json',JSON.stringify(published))
 // Render share previews without requiring a browser, fonts or a remote image service.
 function thumb(info){
  const w=800,h=420,stride=w*3+1,raw=Buffer.alloc(stride*h)
@@ -68,7 +71,8 @@ function thumb(info){
  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',Buffer.concat([num(w),num(h),Buffer.from([8,2,0,0,0])])),chunk('IDAT',z.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))])
 }
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-const shell=fs.readFileSync(path.resolve(process.cwd(),'scripts/bike/shell.html'),'utf8')
+let shell=fs.readFileSync(path.resolve(process.cwd(),'scripts/bike/shell.html'),'utf8')
+if(!TAICHUNG)shell=shell.replace(/<div class="regions"[\s\S]*?<\/div>/,'').replace('　<a href="/bike/tools/">臺中騎乘工具</a>','')
 function page(key,title,info){
  const city=key==='taichung'||info?.local===false
  const desc=key==='taichung'?'從地圖找臺中 104 條自行車路線，依地區、里程與可用時間挑選，查沿途設施和風雨，或自己規劃走法。':info?info.note+'　'+(info.meters/1000).toFixed(1)+' 公里。':'從日南出發，挑一條騎得完的路。看地圖、查風雨、約朋友。'
@@ -81,11 +85,11 @@ function page(key,title,info){
  write(key?key+'/index.html':'index.html',shell.replace('<!--heading-->',esc(title.split('｜')[0])).replace('<!--meta-->',meta+((!key||key==='taichung')?'<script defer src="/analytics/track.js"></script>':'')).replace('<!--summary-->',esc(desc)).replace('<!--route-fallback-->',fallback).replace('<!--area-->',city?'state-city':'state-local'))
 }
 page('','騎進日南｜日南稻站')
-page('taichung','騎進臺中｜104 條自行車路線・日南稻站')
+if(TAICHUNG)page('taichung','騎進臺中｜104 條自行車路線・日南稻站')
 for(let [k,t] of Object.entries({invite:'約人',mine:'我的騎乘',lab:'單車研究室'}))page(k,t+'｜騎進日南')
-for(const info of summaries){
+for(const info of published){
  write('thumb/'+info.slug+'.png',thumb(info))
  for(const [suffix,t] of [['',''],['/ready','出發前・'],['/done','騎完說一句・']])page(info.slug+suffix,t+info.name+(info.local?'｜騎進日南':'｜騎進臺中'),info)
 }
 write('services.json',fs.readFileSync(path.resolve(process.cwd(),'scripts/bike/services.json')))
-require('./tools/index.cjs')({core,routes,write,summaries,grid,feeds})
+if(TAICHUNG)require('./tools/index.cjs')({core,routes,write,summaries,grid,feeds})

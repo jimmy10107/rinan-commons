@@ -168,7 +168,7 @@ test('passport preview stays private while the production passport is indexable 
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
   const lessons = JSON.parse(readFileSync(new URL('../app/brand-guide/films.json', import.meta.url), 'utf8'));
-  assert.equal(htmlFiles.length, 25 + lessons.length + 6 + 11 + 114 * 3);
+  assert.equal(htmlFiles.length, 23 + lessons.length + 6 + 11 + 10 * 3);
   for (const { id } of lessons) assert.ok(htmlFiles.includes(path.join(root, 'brand-guide/lesson', id, 'index.html')));
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
@@ -359,7 +359,7 @@ test('activities lead both navigation systems and the annual event lives under t
   const mobile = home.match(/<nav aria-label="手機網站導覽">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(desktop && mobile);
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/bike/', '/rinan-commons/bike/taichung/', '/rinan-commons/visit/', '/rinan-commons/guide/', '/rinan-commons/research/', '/rinan-commons/faq/'];
+  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/bike/', '/rinan-commons/visit/', '/rinan-commons/guide/', '/rinan-commons/faq/'];
   const expectedLinks = [
     '/rinan-commons/activities/', ...discoveryRoutes,
     '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/',
@@ -579,26 +579,23 @@ test('bike keeps classic and the ten-route legacy explorer reachable', () => {
   assert.ok(legacy.includes('rel="canonical" href="https://www.rinancommons.com/bike"'));
   const home = read('index.html');
   assert.ok(read('classic.html').includes('content="0; url=/rinan-commons/bike/"'));
-  for (const link of ['legacy.html','tools/','r05/','taichung']) {
+  for (const link of ['legacy.html','r05/']) {
     assert.ok(home.includes('href="/rinan-commons/bike/'+link+'"'), link);
   }
-  for (const tag of ['/bike/map.js','/bike/map.css','/bike/tools/app.js','/bike/field']) {
-    assert.ok(read('tools/index.html').includes('/rinan-commons'+tag),tag);
-  }
-  assert.ok(read('field/index.html').includes('/rinan-commons/bike/tools'));
-  for (const name of ['tools/app.js', 'city.js', 'city-map.js', 'ready.js', 'rider.js']) {
+  for (const name of ['city.js', 'city-map.js', 'ready.js', 'rider.js']) {
     assert.doesNotMatch(read(name), /["'`]\/bike\//, name);
   }
 });
 
-test('both cycling regions export every route, ride stage and matching track', () => {
+test('Rinan cycling exports every route and stage while Taichung stays unpublished', () => {
   const dir = path.join(root,'bike');
   const read = name => readFileSync(path.join(dir,name),'utf8');
   const routes = JSON.parse(read('catalog.json'));
   assert.equal(routes.filter(r=>r.local).length,10);
-  assert.equal(routes.filter(r=>!r.local).length,104);
-  assert.equal(new Set(routes.map(r=>r.slug)).size,114);
-  const expected = ['index.html','taichung/index.html','lab/index.html','mine/index.html','invite/index.html','team/index.html'];
+  assert.equal(routes.filter(r=>!r.local).length,0);
+  assert.doesNotMatch(read('index.html'),/taichung|騎進臺中|臺中騎乘工具/);
+  assert.equal(new Set(routes.map(r=>r.slug)).size,10);
+  const expected = ['index.html','lab/index.html','mine/index.html','invite/index.html','team/index.html'];
   for (const {slug,id,name,local} of routes) {
     const {q} = JSON.parse(read('paths/'+slug+'.json'));
     assert.deepEqual(q.slice(0,2), [id,name]);
@@ -629,7 +626,7 @@ test('unfinished village tour stays off the map and old links return to Explore'
 test('team room loads catalog and route data within the Pages deployment', () => {
   const room = readFileSync(path.join(root,'bike/team/ride.js'),'utf8');
   for (const file of ['catalog.json','paths/']) assert.ok(room.includes('/rinan-commons/bike/'+file));
-  for (const name of ['index.html','taichung/index.html']) {
+  for (const name of ['index.html']) {
     assert.ok(readFileSync(path.join(root,'bike',name),'utf8').includes('href="/rinan-commons/bike/team"'));
   }
 });
