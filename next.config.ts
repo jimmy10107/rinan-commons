@@ -33,6 +33,9 @@ const nextConfig: NextConfig = {
             // 暫時下架：騎進臺中（開關在 scripts/bike/build.cjs）與日南九里研究（app/_research）。恢復時一併移除。
             {source:"/bike/:page(taichung|tools|field)",destination:"/bike",permanent:false},
             {source:"/bike/:ride(tc-[a-z0-9-]+)/:stage(ready|done)?",destination:"/bike",permanent:false},
+            // 暫時下架：火炎山模擬騎乘（開關在 public/bike/rider.js）。
+            {source:"/bike/r05",destination:"/bike",permanent:false},
+            {source:"/bike/r05/index.html",destination:"/bike",permanent:false},
             {source:"/research",destination:"/explore",permanent:false},
             {
               // 場地預約已從測試路徑 /booking/test 正式上架到 /booking；

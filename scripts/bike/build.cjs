@@ -73,6 +73,8 @@ function thumb(info){
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let shell=fs.readFileSync(path.resolve(process.cwd(),'scripts/bike/shell.html'),'utf8')
 if(!TAICHUNG)shell=shell.replace(/<div class="regions"[\s\S]*?<\/div>/,'').replace('　<a href="/bike/tools/">臺中騎乘工具</a>','')
+// 火炎山模擬騎乘暫時下架，恢復時刪除下一行。
+shell=shell.replace('　<a href="/bike/r05/">火炎山模擬騎乘</a>','')
 function page(key,title,info){
  const city=key==='taichung'||info?.local===false
  const desc=key==='taichung'?'從地圖找臺中 104 條自行車路線，依地區、里程與可用時間挑選，查沿途設施和風雨，或自己規劃走法。':info?info.note+'　'+(info.meters/1000).toFixed(1)+' 公里。':'從日南出發，挑一條騎得完的路。看地圖、查風雨、約朋友。'

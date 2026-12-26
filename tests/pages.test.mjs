@@ -579,7 +579,7 @@ test('bike keeps classic and the ten-route legacy explorer reachable', () => {
   assert.ok(legacy.includes('rel="canonical" href="https://www.rinancommons.com/bike"'));
   const home = read('index.html');
   assert.ok(read('classic.html').includes('content="0; url=/rinan-commons/bike/"'));
-  for (const link of ['legacy.html','r05/']) {
+  for (const link of ['legacy.html']) {
     assert.ok(home.includes('href="/rinan-commons/bike/'+link+'"'), link);
   }
   for (const name of ['city.js', 'city-map.js', 'ready.js', 'rider.js']) {
@@ -631,18 +631,16 @@ test('team room loads catalog and route data within the Pages deployment', () =>
   }
 });
 
-test('Rinan home offers direct access to the Mt. Huoyan simulation before the filters', () => {
+test('Mt. Huoyan simulation is unlinked from the cycling pages while its source is kept', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
-  const home = read('rider.js').split('function home(){')[1].split('class="picker"')[0];
-  assert.ok(home.includes('class="ride-preview" href="/rinan-commons/bike/r05/?from=rinan"'));
-  assert.ok(home.includes('src="/rinan-commons/bike/huoyan.svg"'));
+  assert.match(read('rider.js'), /const HUOYAN_RIDE=false/);
+  for (const name of ['index.html','huoyan/index.html']) assert.doesNotMatch(read(name), /bike\/r05|模擬騎乘/);
   assert.ok(read('huoyan.svg').includes('<svg'));
   assert.ok(read('r05/index.html').includes("id==='exit'?'/rinan-commons/bike/'"));
 });
 
 test('R05 exports the GPU scene, route corridor and self-hosted map assets', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
-  assert.ok(read('index.html').includes('/rinan-commons/bike/r05/'));
   const ride=read('r05/index.html');
   for(const tag of ['<base href="/rinan-commons/bike/r05/">','src="ride.js"','id="map"','id="exit"','id="passport"','非導航']) assert.ok(ride.includes(tag),tag);
   for(const asset of ['r05/three.webgpu.min.js','r05/three.core.min.js','r05/team.js','r05/LICENSE.txt','map.js','map.css',...Array.from({length:9},(_,i)=>'v41/roads-0'+i+'.bin')]) assert.ok(statSync(path.join(root,'bike',asset)).size>0,asset);

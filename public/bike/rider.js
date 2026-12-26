@@ -10,6 +10,8 @@ const [key='',step='']=location.pathname.replace(/\/index\.html$/,'').split('/bi
 const query=new URLSearchParams(location.search),store=read('rinan-ride-02',{}),fav=new Set(read('bikeFav',store.fav||[])),compare=new Set(read('bikeCompare',[])),reports=read('bikeNotes',[])
 let catalog,timer,speed=read('bikeSpeed',16)===12?12:16,limit=read('bikeTime',120),selected=read('bikeLast','')
 const cityHome='/bike/taichung'
+// 火炎山模擬騎乘暫時下架；恢復時改成 true，並還原 build.cjs 的頁尾連結與 next.config.ts 的轉址。
+const HUOYAN_RIDE=false
 const returnCity=r=>{
  const restored=new URLSearchParams(read('cityFilter','')||'')
  if(restored.has('focus'))restored.set('focus',r.slug)
@@ -51,11 +53,11 @@ document.addEventListener('click',e=>{
  if('close'in d)$('dialog').close()
 })
 function home(){
- main.innerHTML=`<a class="ride-preview" href="/bike/r05/?from=rinan">
+ main.innerHTML=(HUOYAN_RIDE?`<a class="ride-preview" href="/bike/r05/?from=rinan">
  <img src="/bike/huoyan.svg" width="520" height="180" alt="">
  <span class="ride-copy"><span>R05　／　3D 騎乘體驗</span><strong>火炎山模擬騎乘</strong><span>日南車站 → 火炎山西麓・9.98 km</span></span>
  <span class="ride-go">進入體驗 <span aria-hidden="true">→</span></span>
- </a>
+ </a>`:'')+`
  <h1>今天想騎多久？</h1><p>從日南附近的 10 條路線開始挑。時間包含騎車和休息，到起點的車程另外算。</p>
  <div class="picker"><label>時間<select id="limit">${[30,45,60,90,120,180,240,9999].map(v=>'<option value="'+v+'">'+(v===9999?'不限':v+' 分')+'</option>').join('')}</select></label>
  <label>速度<select id="speed"><option value="12">慢慢騎 12 km/h</option><option value="16">一般 16 km/h</option></select></label>
@@ -102,7 +104,7 @@ async function detail(r){
  ${r.local?'':`<div class="route-info">${r.parts.length>1?'全線共 '+r.parts.length+' 段，軌跡不一定相連。':''}${r.differs?'登錄與圖上里程差異較大。':''}圖上合計 ${(r.measured/1000).toFixed(2)} 公里，時間按登錄里程估算。</div>`}
  <p>${esc(r.note)}${r.id==='R05'?' 單程 10 公里，環線 17.3 公里。':''}</p>
  <div class="split"><div><div id="atlas"></div>
- ${r.id==='R05'?'<a class="btn" href="/bike/r05">從日南車站模擬騎到火炎山西麓</a>':''}
+ ${HUOYAN_RIDE&&r.id==='R05'?'<a class="btn" href="/bike/r05">從日南車站模擬騎到火炎山西麓</a>':''}
  <div class="row">${chip(r)}${add(r)}<a href="/bike/${r.slug}/done">騎完說一句</a></div></div>
  <div>${r.local?'':`<div class="card cityActions"><h3>規劃這趟騎乘</h3><div class="row"><a href="${cityTools(r,'plan')}">自訂途經點</a><a href="${cityTools(r)}">沿途與定位</a><a href="${cityTools(r,7)}">事故與延誤</a><a href="${cityTools(r,0)}">分段地圖</a></div></div>`}
  <div class="card"><strong class="warn">${blocked(r)?'你曾回報封路，請改選其他路線':'還沒現場查過'}</strong>
@@ -161,7 +163,7 @@ async function init(){
  tray()
  if(!key){
  if(location.hash==='#nine')return location.replace('/explore/')
- if(location.hash==='#r05')return location.replace('/bike/r05/?from=rinan')
+ if(HUOYAN_RIDE&&location.hash==='#r05')return location.replace('/bike/r05/?from=rinan')
  return home()
 }
  if(key==='mine')return mine()
