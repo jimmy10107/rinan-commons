@@ -19,9 +19,8 @@ const routes = [
   ['/motion2026','motion2026/index.html'], ['/motion2026/market','motion2026/market/index.html'],
   ['/brand-guide','brand-guide/index.html'], ['/passport','passport/index.html'],
   ['/books/index.html','books/index.html'], ['/song','song/index.html'],
-  ['/activities','activities/index.html'], ['/faq','faq/index.html'], ['/guide','guide/index.html'],
+  ['/activities','activities/index.html'], ['/faq','faq/index.html'],
   ...['christmas','career-sharing','ai-talk','human-library','career-cards','hotpot','human-library-2'].map(slug=>['/activities/'+slug,'activities/'+slug+'/index.html']),
-  ['/bike','bike/index.html'],
 ];
 test('public pages have one canonical URL, a description, and parseable JSON-LD; indexed canonical routes appear in sitemap', () => {
   const sitemap = read('sitemap.xml');
@@ -52,7 +51,7 @@ test('public answers are readable without JavaScript and agree with entity schem
   for(const fact of ['14 天','日南九里','60520613','場地使用費依活動內容個別確認','親子與學生']) assert.ok(about.includes(fact),fact);
 });
 test('private and transient pages stay noindex and carry no new public schema',()=>{
-  for(const file of ['booking/admin/index.html','booking/review/index.html','library/index.html','library/admin/index.html','library/review/index.html','motion2026/market-preview/index.html','bike/mine/index.html','bike/invite/index.html','bike/team/index.html']){
+  for(const file of ['booking/admin/index.html','booking/review/index.html','library/index.html','library/admin/index.html','library/review/index.html','motion2026/market-preview/index.html']){
     const html=read(file);
     if(file==='library/review/index.html' && html.includes('id="__next_error__"')) {
       // This design review returns 404 when not on a Vercel preview.
@@ -77,9 +76,6 @@ test('winter series and public FAQ remain crawlable without JavaScript', () => {
     assert.ok(data.startDate.endsWith('+08:00')); assert.equal(data.isAccessibleForFree,true);
     assert.equal(data.location.address.streetAddress,'孟春里中山路二段 6 號');
   }
-  assert.match(read('guide/index.html'),/鐵砧山選手爬坡線/);
-  assert.equal(read('guide/index.html').match(/<svg class="rc-route-sketch"/g).length,10);
-  assert.match(read('bike/index.html'),/太白田園環線/);
   assert.ok(!fs.existsSync(new URL('research/index.html',out)));
-  assert.doesNotMatch(read('sitemap.xml'),/\/research|\/bike\/taichung/);
+  assert.doesNotMatch(read('sitemap.xml'),/\/research|\/bike|\/guide/);
 });

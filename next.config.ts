@@ -29,6 +29,11 @@ const nextConfig: NextConfig = {
         },
         async redirects() {
           return [
+            // 暫時下架：騎進日南（/bike、/cycling）與日南小旅行（app/_guide）。恢復時移除下面三行；
+            // GitHub Pages 匯出由 scripts/bike/pages.cjs 的 PUBLISHED 控制。
+            {source:"/bike/:path*",destination:"/explore",permanent:false},
+            {source:"/cycling/:path*",destination:"/explore",permanent:false},
+            {source:"/guide",destination:"/visit",permanent:false},
             {source:"/bike/classic.html",destination:"/bike",permanent:false},
             // 暫時下架：騎進臺中（開關在 scripts/bike/build.cjs）與日南九里研究（app/_research）。恢復時一併移除。
             {source:"/bike/:page(taichung|tools|field)",destination:"/bike",permanent:false},

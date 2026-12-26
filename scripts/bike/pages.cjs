@@ -18,3 +18,7 @@ for (const name of [...fs.readdirSync(root, { recursive: true }), '../cycling/in
     .replace('content="0; url=/bike"', 'content="0; url=' + prefix + '/bike/"')
   if (source !== output) fs.writeFileSync(file, output)
 }
+
+// 騎進日南暫時下架：匯出後移除頁面，原始檔保留。恢復時改成 true。
+const PUBLISHED = false
+if (!PUBLISHED) for (const name of ['bike', 'cycling']) fs.rmSync(path.resolve('out', name), { recursive: true, force: true })

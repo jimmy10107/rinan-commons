@@ -21,7 +21,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
    <div className="explore-grid">
     <a className="explore-card" href="#nine-map"><div className="explore-photo"><img src={sitePath("/images/stories/rinan-aerial-640.webp")} alt="日南田野與聚落的空拍紀錄" width={640} height={800} loading="lazy" /></div><div className="card-copy"><span>地方探索</span><h3>從九里，看日南</h3><p>地圖、聚落與風土故事</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
     <a className="explore-card" data-rinan-control="home-activities" href={sitePath("/activities/")}><div className="explore-photo"><img src={sitePath("/images/commons-interior-800.webp")} alt="日南稻站的室內文化空間" width={800} height={600} loading="lazy" /></div><div className="card-copy"><span>活動與交流</span><h3>近期稻站活動</h3><p>看看接下來的活動與公告</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
-    <a className="explore-card" href="#visit" data-rinan-control="home-explore-visit"><div className="explore-photo"><img src={sitePath("/images/rinan-station-front.jpg")} alt="日南車站木造站房" width={800} height={533} loading="lazy" /></div><div className="card-copy"><span>海線小旅行</span><h3>搭火車，來日南</h3><p>開放時間、地址與交通</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
+    <a className="explore-card" href="#visit" data-rinan-control="home-explore-visit"><div className="explore-photo"><img src={sitePath("/images/rinan-station-front.jpg")} alt="日南車站木造站房" width={800} height={533} loading="lazy" /></div><div className="card-copy"><span>到站交通</span><h3>搭火車，來日南</h3><p>開放時間、地址與交通</p><span className="card-arrow" aria-hidden="true">›</span></div></a>
    </div>
  </section>
  <section id="home-exhibition" className="exhibit-section">
@@ -56,7 +56,7 @@ export function HomeExperience({stories}: {stories: ReactNode}) {
   <div className="section-heading"><h2 id="stories-title">慢慢讀日南</h2><a className="text-link" href={sitePath("/stories/")}>前往地方筆記</a></div>
   <div className="home-journal-grid">{stories}</div>
  </section>
- <section className="about wrapper" aria-labelledby="plan-title"><div className="about-text"><p className="eyebrow">到訪之前</p><h2 id="plan-title">從車站，<br/>走進日南。</h2></div><div className="about-copy"><p>找交通、附近景點或親子到訪資訊？從下面選擇你需要的內容。</p><div className="rc-home-links"><a data-rinan-control="home-guide" href={sitePath("/guide/")}>日南半日小旅行與單車路線</a><a data-rinan-control="home-faq" href={sitePath("/faq/")}>常見問題：費用、借場地、展覽</a><a data-rinan-control="home-rental" href={sitePath("/rental/")}>借書與借場地</a></div></div></section>
+ <section className="about wrapper" aria-labelledby="plan-title"><div className="about-text"><p className="eyebrow">到訪之前</p><h2 id="plan-title">從車站，<br/>走進日南。</h2></div><div className="about-copy"><p>想了解費用、展覽、借書或借場地？從下面選擇你需要的內容。</p><div className="rc-home-links"><a data-rinan-control="home-faq" href={sitePath("/faq/")}>常見問題：費用、借場地、展覽</a><a data-rinan-control="home-rental" href={sitePath("/rental/")}>借書與借場地</a></div></div></section>
  <section className="visit" id="visit" aria-labelledby="visit-title"><div className="wrapper visit-inner"><div><p className="eyebrow">下一站，日南。</p><h2 id="visit-title">來坐一下。</h2><p>日南稻站｜地方文化據點</p></div><div><p><strong>固定開放</strong><br />週一、週三 14:00–22:00<br />其他時段採預約制</p><p><strong>地址</strong><br />437 臺中市大甲區孟春里中山路二段 6 號</p><a className="btn light" href={sitePath("/visit/")} data-rinan-control="home-plan-visit">安排到訪與交通</a><p className="station-note">臺鐵日南車站為相鄰的另一處場所。</p></div></div></section>
 </div>;
 }

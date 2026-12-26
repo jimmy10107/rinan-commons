@@ -7,6 +7,9 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 const root = fileURLToPath(new URL('../out/', import.meta.url));
 function walk(dir) { return readdirSync(dir).flatMap(name => { const f=path.join(dir,name); return statSync(f).isDirectory()?walk(f):[f]; }); }
+// 騎進日南暫時下架（scripts/bike/pages.cjs 的 PUBLISHED）；恢復後這些檢查會自動重新執行。
+const cyclingPublished = existsSync(path.join(root, 'bike'));
+const cyclingTest = cyclingPublished ? test : test.skip;
 const gameRoot = path.join(root, 'rinan-game');
 const htmlFiles = walk(root).filter(f=>f.endsWith('.html') && f !== path.join(gameRoot, 'index.html') && !f.endsWith('404.html') && !f.includes('_not-found') && !f.includes(`${path.sep}maps${path.sep}`) && !f.includes(`${path.sep}books${path.sep}`) && !f.includes(`${path.sep}library${path.sep}`) && !f.includes(`${path.sep}reading${path.sep}`) && !f.includes(`${path.sep}passport-preview${path.sep}`) && !f.includes(`${path.sep}404${path.sep}`) && !f.includes(`${path.sep}rinan-talk${path.sep}`) && f !== path.join(root, 'motion2026/theme-song/index.html') && f !== path.join(root, 'song/index.html') && f !== path.join(root,'song/sing/index.html') && f !== path.join(root, 'cycling/index.html') && !['legacy.html','classic.html','r05/index.html','tools/index.html','field/index.html'].some(name=>f===path.join(root,'bike',name)));
 test('the standalone Rinan game exports with its textures', () => {
@@ -168,7 +171,8 @@ test('passport preview stays private while the production passport is indexable 
 
 test('all public and preview routes export headings, main content and indexable metadata', () => {
   const lessons = JSON.parse(readFileSync(new URL('../app/brand-guide/films.json', import.meta.url), 'utf8'));
-  assert.equal(htmlFiles.length, 23 + lessons.length + 6 + 11 + 10 * 3);
+  // 日南小旅行 1 頁、騎進日南 5 + 10 × 3 頁暫時下架
+  assert.equal(htmlFiles.length, 34 + lessons.length + (cyclingPublished ? 5 + 10 * 3 : 0));
   for (const { id } of lessons) assert.ok(htmlFiles.includes(path.join(root, 'brand-guide/lesson', id, 'index.html')));
   for (const file of htmlFiles) {
     const html=readFileSync(file,'utf8');
@@ -359,7 +363,7 @@ test('activities lead both navigation systems and the annual event lives under t
   const mobile = home.match(/<nav aria-label="手機網站導覽">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(desktop && mobile);
   const links = nav => [...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/bike/', '/rinan-commons/visit/', '/rinan-commons/guide/', '/rinan-commons/faq/'];
+  const discoveryRoutes = ['/rinan-commons/about/', '/rinan-commons/stories/', '/rinan-commons/visit/', '/rinan-commons/faq/'];
   const expectedLinks = [
     '/rinan-commons/activities/', ...discoveryRoutes,
     '/rinan-commons/exhibition/to-and-from/', '/rinan-commons/explore/', '/rinan-commons/plants/',
@@ -548,7 +552,14 @@ test('booking carousel offers full-size photo viewing without selecting a venue'
 });
 
 
-test('cycling standalone explorer exports ten candidate GIS routes and offline terrain', () => {
+test('the travel guide and Rinan cycling stay unpublished, unlinked and unmentioned', () => {
+  if (cyclingPublished) return;
+  for (const name of ['guide', 'bike', 'cycling']) assert.ok(!existsSync(path.join(root, name)), name);
+  for (const file of htmlFiles) assert.doesNotMatch(readFileSync(file, 'utf8'), /(?:rinan-commons|rinancommons\.com)\/(?:guide|bike|cycling)(?:[/"#?]|$)|騎進日南|日南小旅行|地方小旅行|單車路線|自行車路線/, file);
+  assert.doesNotMatch(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /\/(?:guide|bike|cycling)</);
+});
+
+cyclingTest('cycling standalone explorer exports ten candidate GIS routes and offline terrain', () => {
   const dir = path.join(root, 'cycling');
   const html = readFileSync(path.join(dir, 'index.html'), 'utf8');
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
@@ -571,7 +582,7 @@ test('cycling standalone explorer exports ten candidate GIS routes and offline t
   assert.ok(data.facility_points.length>0);
 });
 
-test('bike keeps classic and the ten-route legacy explorer reachable', () => {
+cyclingTest('bike keeps classic and the ten-route legacy explorer reachable', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
   const legacy = read('legacy.html');
   assert.equal(legacy, readFileSync(path.join(root, 'cycling/index.html'), 'utf8'));
@@ -587,7 +598,7 @@ test('bike keeps classic and the ten-route legacy explorer reachable', () => {
   }
 });
 
-test('Rinan cycling exports every route and stage while Taichung stays unpublished', () => {
+cyclingTest('Rinan cycling exports every route and stage while Taichung stays unpublished', () => {
   const dir = path.join(root,'bike');
   const read = name => readFileSync(path.join(dir,name),'utf8');
   const routes = JSON.parse(read('catalog.json'));
@@ -614,7 +625,7 @@ test('Rinan cycling exports every route and stage while Taichung stays unpublish
   assert.deepEqual(actual.sort(),expected.sort());
 });
 
-test('unfinished village tour stays off the map and old links return to Explore', () => {
+cyclingTest('unfinished village tour stays off the map and old links return to Explore', () => {
   const explore = readFileSync(path.join(root,'explore/index.html'),'utf8');
   const ride = readFileSync(path.join(root,'bike/r05/index.html'),'utf8');
   assert.doesNotMatch(explore + ride, /九里地景漫遊|九里漫遊|nine=1|id="nine"/);
@@ -623,7 +634,7 @@ test('unfinished village tour stays off the map and old links return to Explore'
   assert.ok(!readFileSync(path.join(root,'bike/r05/ride.js'),'utf8').includes('nine.js'));
 });
 
-test('team room loads catalog and route data within the Pages deployment', () => {
+cyclingTest('team room loads catalog and route data within the Pages deployment', () => {
   const room = readFileSync(path.join(root,'bike/team/ride.js'),'utf8');
   for (const file of ['catalog.json','paths/']) assert.ok(room.includes('/rinan-commons/bike/'+file));
   for (const name of ['index.html']) {
@@ -631,7 +642,7 @@ test('team room loads catalog and route data within the Pages deployment', () =>
   }
 });
 
-test('Mt. Huoyan simulation is unlinked from the cycling pages while its source is kept', () => {
+cyclingTest('Mt. Huoyan simulation is unlinked from the cycling pages while its source is kept', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
   assert.match(read('rider.js'), /const HUOYAN_RIDE=false/);
   for (const name of ['index.html','huoyan/index.html']) assert.doesNotMatch(read(name), /bike\/r05|模擬騎乘/);
@@ -639,7 +650,7 @@ test('Mt. Huoyan simulation is unlinked from the cycling pages while its source 
   assert.ok(read('r05/index.html').includes("id==='exit'?'/rinan-commons/bike/'"));
 });
 
-test('R05 exports the GPU scene, route corridor and self-hosted map assets', () => {
+cyclingTest('R05 exports the GPU scene, route corridor and self-hosted map assets', () => {
   const read = name => readFileSync(path.join(root, 'bike', name), 'utf8');
   const ride=read('r05/index.html');
   for(const tag of ['<base href="/rinan-commons/bike/r05/">','src="ride.js"','id="map"','id="exit"','id="passport"','非導航']) assert.ok(ride.includes(tag),tag);
@@ -658,7 +669,7 @@ test('R05 exports the GPU scene, route corridor and self-hosted map assets', () 
   assert.equal(gunzipSync(readFileSync(path.join(root,'bike/r05/field.bin'))).length,401*401*3);
 });
 
-test('mobile cycling ride cockpit shares map, narration and controls without duplicate IDs', () => {
+cyclingTest('mobile cycling ride cockpit shares map, narration and controls without duplicate IDs', () => {
   const dir = path.join(root, 'cycling');
   const html = readFileSync(path.join(dir,'index.html'),'utf8');
   for (const id of ['map','ridePlayer','story','mobileRideDock','rideFocus','rideExit','rideTrack'])
@@ -673,7 +684,7 @@ test('mobile cycling ride cockpit shares map, narration and controls without dup
   assert.match(js, /Math\.exp\(-dt\/\.18\)/);
 });
 
-test('nine-village terrain and independent building footprint layer retain GIS coverage',()=>{
+cyclingTest('nine-village terrain and independent building footprint layer retain GIS coverage',()=>{
   const read=n=>readFileSync(path.join(root,'bike/r05',n));
   const db=JSON.parse(gunzipSync(read('villages.bin')));
   assert.equal(db.vill.length,9);
@@ -694,7 +705,7 @@ test('nine-village terrain and independent building footprint layer retain GIS c
   assert.ok(Math.abs(db.vill.reduce((s,v)=>s+v.area,0)-37.873252)<.00001);
   for(const js of ['nine.js','lens.js'])assert.ok(read(js).length>1000);
 });
-test('NLSC local frame keeps a synthetic station landmark and its 12 m roof aligned',async()=>{
+cyclingTest('NLSC local frame keeps a synthetic station landmark and its 12 m roof aligned',async()=>{
   const base=path.join(root,'bike/r05');
   for(const f of ['district-worker.js','tiles.js','nlsc.js'])assert.ok(statSync(path.join(base,f)).size>0);
   const T=await import(path.join(base,'three.webgpu.min.js'));
