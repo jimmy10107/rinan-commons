@@ -567,8 +567,9 @@
     if (!choice?.analytics || !gaStarted || gaPage !== surface || (surface !== '/' && surface !== '/visit/' && !discovery.has(surface))) return;
     const id = control?.dataset.rinanControl;
     const name = intentEvents.get(id);
-    // The listener runs in capture, before the native <details> toggles.
-    if (!name || (name === 'rinan_winter_open' && (control.localName !== 'summary' || control.parentElement?.open))) return;
+    // The listener runs in capture, before <details> toggles or a row button becomes pressed.
+    if (!name || (name === 'rinan_winter_open' && !(control.localName === 'summary' && !control.parentElement?.open)
+      && !(control.localName === 'button' && control.getAttribute?.('aria-pressed') === 'false'))) return;
     send(name, { rinan_item: id, rinan_surface: surface, rinan_intent: 1 });
   }
 
