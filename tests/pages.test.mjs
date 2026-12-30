@@ -466,6 +466,7 @@ test('standalone reading room ships all 197 books and appears immediately before
   for (const title of ['受傷的孩子和壞掉的大人', '廢墟少年', '被討厭的勇氣 二部曲完結篇', '判決的艱難', '心的強大，才是真正的強大', '都是溫柔的孩子', '暗夜倖存者', '你不伸手，他會在這裡躺多久？', '遍體鱗傷長大的孩子，會自己恢復正常嗎？']) assert.ok(shelf.includes(title), title);
   for (const title of ['男孩、鼴鼠、狐狸與馬', '大數據預測行銷', '文案是…我不知道．你不知道的東西', '如何在LINE、FB寫出爆款文案', '行銷4.0', '破解行銷原點']) assert.ok(shelf.includes(title), title);
   assert.equal((shelf.match(/12\/16・老王種下/g) || []).length, 29);
+  assert.equal((shelf.match(/12\/30・老王種下/g) || []).length, 35);
   assert.match(shelf, /11\/30・金子種下/);
   assert.ok(shelf.includes('攀向沒有頂點的山'));
   assert.ok(shelf.includes('12/2・大澤種下</span></div><h3>流浪者之歌</h3>'));

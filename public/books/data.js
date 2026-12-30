@@ -200,6 +200,6 @@ const BASE=[
 ].map(([number,title,sub,author,pub,cat,face,shelf,sum,date,isbn])=>({
   number, title, sub, author, pub, cat, face, shelf, sum, isbn,
   planted: date ?? (number<=71?'11/10':number<=116?'11/12':number<=125?'11/16':'11/19'),
-  planter: number>=117&&number<=125?'孫珮琦':number===132?'金子':number>=134&&number<=162?'老王':'大澤',
+  planter: number>=117&&number<=125?'孫珮琦':number===132?'金子':number>=134&&number<=197?'老王':'大澤',
 }));
 

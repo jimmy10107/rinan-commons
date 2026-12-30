@@ -6,7 +6,7 @@ import { shelfHarness, catalogFixture, report } from './books-catalog-fixture.mj
 test('the D1 snapshot owns titles, counts and circulation; local data only enriches metadata', () => {
   const h = shelfHarness(), payload = catalogFixture();
   assert.equal(h.metadata.length, 197);
-  assert.equal(h.context.filterBooks(h.metadata, "老王", "", "all").length, 29);
+  assert.equal(h.context.filterBooks(h.metadata, "老王", "", "all").length, 64);
   h.load(payload);
   const books = h.context.catalogBooks(), first = books.find(book => book.id === 'book-001');
   assert.equal(first.title, '刻意練習・後端同步');
