@@ -105,8 +105,8 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
     assert.equal(latest[0].available, 0);
     assert.equal(latest[0].status, '限館內閱讀');
     const shelf = await (await api('/api/shelf-status')).json();
-    assert.equal(shelf.filter(book => book.status === '限館內閱讀').length, 14);
-    for (const id of ['book-159','book-160','book-161','book-162']) {
+    assert.equal(shelf.filter(book => book.status === '限館內閱讀').length, 17);
+    for (const id of ['book-159','book-160','book-161','book-162','book-193','book-194','book-197']) {
       assert.equal(shelf.find(b => b.id === id)?.status, '限館內閱讀');
     }
     assert.ok(shelf.every(book => Object.keys(book).sort().join(',') === 'id,status'));
@@ -122,7 +122,7 @@ test('borrowing and authorization against a local Workers D1 binding', async t =
       db.prepare('INSERT INTO library_line_links VALUES (?,?)').bind(id,id),
     ]);
     assert.equal((await api('/api/borrow','test-a',{ids:['book-001','book-117']})).status,409);
-    for (const id of ['book-159','book-160','book-161','book-162']) assert.equal((await api('/api/borrow','test-a',{ids:[id]})).status,409);
+    for (const id of ['book-159','book-160','book-161','book-162','book-193','book-194','book-197']) assert.equal((await api('/api/borrow','test-a',{ids:[id]})).status,409);
     const results = await Promise.all(users.map(async user => {
       const response = await api('/api/borrow', user, { ids: ['book-001'] });
       return { status: response.status, ok: response.ok, body: await response.json() };

@@ -26,7 +26,7 @@ export function readShelfCatalog() {
 
 // Initial policy only. Never override a later decision by staff.
 export function roomPolicySql(book) {
-  if (!['book-159','book-160','book-161','book-162'].includes(book.id)) return '';
+  if (!['book-159','book-160','book-161','book-162','book-193','book-194','book-197'].includes(book.id)) return '';
   const id = sqlString(book.id);
   return `INSERT INTO library_policy_log(book_id,room_only,staff)
 SELECT ${id},1,'catalog-20261216' WHERE NOT EXISTS (SELECT 1 FROM library_policy_log WHERE book_id=${id});`;

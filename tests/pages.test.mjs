@@ -449,15 +449,15 @@ test('market starts at 16:30 and concert starts at 17:00 across official pages',
   assert.doesNotMatch(visit, /10\/24 晚間|10\.24（六）/);
 });
 
-test('standalone reading room ships all 162 books and appears immediately before home in the main navigation', () => {
+test('standalone reading room ships all 197 books and appears immediately before home in the main navigation', () => {
   const shelf = readFileSync(path.join(root, 'books/index.html'), 'utf8');
-  assert.equal((shelf.match(/class="book"/g) || []).length, 162);
+  assert.equal((shelf.match(/class="book"/g) || []).length, 197);
   assert.equal((shelf.match(/class="pending"/g) || []).length, 0);
   assert.doesNotMatch(shelf, /資料待確認|作者待補|出版社待補|待補作者與簡介/);
   for (const text of ['楊智凱、溫佑君', '胡毓豪', '齊藤勇', '蒼璧出版', '三悅文化', '奇幻深遠']) assert.ok(shelf.includes(text), text);
   assert.match(shelf, /<title>稻站書架｜/);
   assert.match(shelf, /name="robots" content="index, follow"/);
-  assert.equal((shelf.match(/class="book-cover /g) || []).length, 162);
+  assert.equal((shelf.match(/class="book-cover /g) || []).length, 197);
   assert.doesNotMatch(shelf, /第一面|第二面|第三面|第四面|書架面向|全部層位/);
   assert.match(shelf, /11\/10・大澤種下/);
   assert.match(shelf, /11\/12・大澤種下/);
@@ -469,7 +469,7 @@ test('standalone reading room ships all 162 books and appears immediately before
   assert.match(shelf, /11\/30・金子種下/);
   assert.ok(shelf.includes('攀向沒有頂點的山'));
   assert.ok(shelf.includes('12/2・大澤種下</span></div><h3>流浪者之歌</h3>'));
-  for (let n = 1; n <= 162; n++) assert.ok(existsSync(path.join(root, 'books/assets/covers', String(n).padStart(3, '0') + '.webp')));
+  for (let n = 1; n <= 197; n++) assert.ok(existsSync(path.join(root, 'books/assets/covers', String(n).padStart(3, '0') + '.webp')));
   const home = readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(home, /<div class="nav-group"><a[^>]*href="\/rinan-commons\/rental\/">租借服務[\s\S]*?href="\/rinan-commons\/books\/index\.html"><strong>借書<\/strong><small>稻站書架/);
   assert.match(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /https:\/\/www\.rinancommons\.com\/books\/index\.html/);

@@ -1,0 +1,321 @@
+{
+  "verifiedAt": "2026-12-30",
+  "planted": "12/30",
+  "books": [
+    {
+      "id": 163,
+      "title": "把你的名字曬一曬",
+      "author": "張西",
+      "publisher": "三采",
+      "isbn": "9789863426103",
+      "bibliography": "https://www.eslite.com/product/1001119732503626",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/upload/product/o/2681304386007/ec1110850.jpg"
+    },
+    {
+      "id": 164,
+      "title": "慢情書",
+      "author": "林達陽",
+      "publisher": "三采",
+      "isbn": "9789863426905",
+      "bibliography": "https://www.eslite.com/product/1001119732539005",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/Upload/Product/201609/o/636090931646639372.jpg"
+    },
+    {
+      "id": 165,
+      "title": "敵人的櫻花",
+      "author": "王定國",
+      "publisher": "印刻",
+      "isbn": "9789863870531",
+      "bibliography": "https://www.eslite.com/product/1001223352445091",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/Upload/Product/201508/o/635762697261731250.jpg"
+    },
+    {
+      "id": 166,
+      "title": "女二",
+      "author": "鄧九雲",
+      "publisher": "三采",
+      "isbn": "9789863428046",
+      "bibliography": "https://www.eslite.com/product/1001119732682333768000",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/upload/product/o/2682333768000/20230221055004046326.jpg"
+    },
+    {
+      "id": 167,
+      "title": "女子漢",
+      "author": "楊隸亞",
+      "publisher": "九歌",
+      "isbn": "9789864501106",
+      "bibliography": "https://www.eslite.com/product/1001116562566052",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/upload/product/o/2681417007004/ec1244762.jpg"
+    },
+    {
+      "id": 168,
+      "title": "少女忽必烈",
+      "author": "陳又津",
+      "publisher": "印刻",
+      "isbn": "9789865823740",
+      "bibliography": "https://www.eslite.com/product/1001223352321941",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/Upload/Product/201404/o/635340114871657500.jpg"
+    },
+    {
+      "id": 169,
+      "title": "傷心咖啡店之歌",
+      "author": "朱少麟",
+      "publisher": "九歌",
+      "isbn": "9789574449644",
+      "bibliography": "https://www.eslite.com/product/1001116562367106",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/957/957444964.jpg"
+    },
+    {
+      "id": 170,
+      "title": "燕子",
+      "author": "朱少麟",
+      "publisher": "九歌",
+      "isbn": "9789574442522",
+      "bibliography": "https://findbook.com.tw/9789574442522",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/957/957444252.jpg"
+    },
+    {
+      "id": 171,
+      "title": "無眠",
+      "author": "李屏瑤",
+      "publisher": "逗點文創結社",
+      "isbn": "9789869439909",
+      "bibliography": "https://findbook.com.tw/9789869439909",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986943990.jpg"
+    },
+    {
+      "id": 172,
+      "title": "來自石器時代的女孩",
+      "author": "莎賓娜．庫格勒；劉齊生 譯",
+      "publisher": "野人文化",
+      "isbn": "9789868153301",
+      "bibliography": "https://findbook.com.tw/9789868153301",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986815330.jpg"
+    },
+    {
+      "id": 173,
+      "title": "Wabi-Sabi",
+      "author": "李歐納．科仁；蔡美淑 譯",
+      "publisher": "行人",
+      "isbn": "9789868711235",
+      "bibliography": "https://www.eslite.com/product/1001127112050209",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/Upload/Product/201107/o/634469203554279470.jpg"
+    },
+    {
+      "id": 174,
+      "title": "蛤蟆先生去看心理師",
+      "author": "羅伯．狄保德；張美惠 譯",
+      "publisher": "三采",
+      "isbn": "9789576587399",
+      "bibliography": "https://www.eslite.com/product/1001119732682122365007",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/upload/product/o/2682122365007/20220128052358776008.jpg"
+    },
+    {
+      "id": 175,
+      "title": "登山，才看得見最美的台灣",
+      "author": "崔祖錫",
+      "publisher": "高寶書版",
+      "isbn": "9789861857336",
+      "bibliography": "https://www.eslite.com/product/1001123032161844",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/upload/product/o/2680705594004/ec594642.jpg"
+    },
+    {
+      "id": 176,
+      "title": "山知道",
+      "author": "楊世泰；戴翊庭 攝影",
+      "publisher": "時報出版",
+      "isbn": "9789571361949",
+      "bibliography": "https://www.eslite.com/product/10072302132682673003007",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/957/957136194.jpg"
+    },
+    {
+      "id": 177,
+      "title": "為自己選對一幅唐卡",
+      "author": "蔣詠．辛傑；林瑞冠、賴隆彥 譯",
+      "publisher": "橡實文化",
+      "isbn": "9789866362866",
+      "bibliography": "https://findbook.com.tw/9789866362866",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986636286.jpg"
+    },
+    {
+      "id": 178,
+      "title": "360°發現高更",
+      "author": "鄭治桂、黃茜芳、曾璐",
+      "publisher": "原點",
+      "isbn": "9789866408311",
+      "bibliography": "https://findbook.com.tw/9789866408311",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986640831.jpg"
+    },
+    {
+      "id": 179,
+      "title": "好LOGO的設計眉角",
+      "author": "ウジトモコ；吳嘉芳 譯",
+      "publisher": "旗標",
+      "isbn": "9789863122524",
+      "bibliography": "https://findbook.com.tw/9789863122524",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986312252.jpg"
+    },
+    {
+      "id": 180,
+      "title": "做個平面設計師",
+      "author": "史蒂芬．海勒、泰瑞莎．佛南迪茲；羅雅萱 等譯",
+      "publisher": "原點",
+      "isbn": "9789866408229",
+      "bibliography": "https://findbook.com.tw/9789866408229",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986640822.jpg"
+    },
+    {
+      "id": 181,
+      "title": "印花樂",
+      "author": "印花樂藝術設計工作室",
+      "publisher": "自由之丘",
+      "isbn": "9789869060530",
+      "bibliography": "https://findbook.com.tw/9789869060530",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986906053.jpg"
+    },
+    {
+      "id": 182,
+      "title": "小眼睛",
+      "author": "陶晶瑩",
+      "publisher": "時報出版",
+      "isbn": "9789571342184",
+      "bibliography": "https://findbook.com.tw/9789571342184",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/957/957134218.jpg"
+    },
+    {
+      "id": 183,
+      "title": "幕永不落下",
+      "author": "李家同",
+      "publisher": "九歌",
+      "isbn": "9789574444489",
+      "bibliography": "https://findbook.com.tw/9789574444489",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/957/957444448.jpg"
+    },
+    {
+      "id": 184,
+      "title": "耳朵借我",
+      "author": "馬世芳",
+      "publisher": "新經典文化",
+      "isbn": "9789865824211",
+      "bibliography": "https://www.eslite.com/product/1001253972329469",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/Upload/Product/201405/o/635368663841683750.jpg"
+    },
+    {
+      "id": 185,
+      "title": "時代革命電影訪談錄",
+      "author": "《時代革命》團隊",
+      "publisher": "春山出版",
+      "isbn": "9786269563913",
+      "bibliography": "https://www.eslite.com/product/1001309482682129115001",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/upload/product/o/2682129115001/20220128052404240022.jpg"
+    },
+    {
+      "id": 186,
+      "title": "神之鄉（上）",
+      "author": "左萱",
+      "publisher": "蓋亞文化",
+      "isbn": "9789863191759",
+      "bibliography": "https://findbook.com.tw/9789863191759",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986319175.jpg"
+    },
+    {
+      "id": 187,
+      "title": "神之鄉（下）",
+      "author": "左萱",
+      "publisher": "蓋亞文化",
+      "isbn": "9789863192237",
+      "bibliography": "https://findbook.com.tw/9789863192237",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986319223.jpg"
+    },
+    {
+      "id": 188,
+      "title": "地味手帖 NO.01",
+      "author": "地味手帖編輯部",
+      "publisher": "裏路文化",
+      "isbn": "9789869898010",
+      "bibliography": "https://findbook.com.tw/9789869898010",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986989801.jpg"
+    },
+    {
+      "id": 189,
+      "title": "地味手帖 NO.15",
+      "author": "地味手帖編輯部",
+      "publisher": "裏路文化",
+      "isbn": "9786269647514",
+      "bibliography": "https://findbook.com.tw/9786269647514",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/626/626964751.jpg"
+    },
+    {
+      "id": 190,
+      "title": "社區設計",
+      "author": "山崎亮；莊雅琇 譯",
+      "publisher": "臉譜",
+      "isbn": "9789862354278",
+      "bibliography": "https://findbook.com.tw/9789862354278",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986235427.jpg"
+    },
+    {
+      "id": 191,
+      "title": "沒什麼事是喝一碗奶茶不能解決的…",
+      "author": "梁瑜",
+      "publisher": "大塊文化",
+      "isbn": "9789862137901",
+      "bibliography": "https://www.eslite.com/product/1001129722587484",
+      "cover": "https://s2.eslite.com/unsafe/fit-in/x900/s.eslite.com/Upload/Product/201704/o/636288921440080000.jpg"
+    },
+    {
+      "id": 192,
+      "title": "親愛的家鄉，你好嗎？",
+      "author": "民進黨婦女發展部 主編",
+      "publisher": "",
+      "isbn": "",
+      "bibliography": "https://www.dpp.org.tw/media/contents/9519",
+      "cover": "館藏小冊樣式"
+    },
+    {
+      "id": 193,
+      "title": "看見的時代",
+      "author": "簡永彬",
+      "publisher": "夏綠原國際",
+      "isbn": "9789868641297",
+      "bibliography": "https://findbook.com.tw/9789868641297",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986864129.jpg"
+    },
+    {
+      "id": 194,
+      "title": "Taiwan Photography Annual 2020",
+      "author": "臺灣攝影學會",
+      "publisher": "臺灣攝影學會",
+      "isbn": "",
+      "bibliography": "",
+      "cover": "館藏小冊樣式"
+    },
+    {
+      "id": 195,
+      "title": "微笑台灣 2026 冬季號",
+      "author": "天下雜誌",
+      "publisher": "天下雜誌",
+      "isbn": "",
+      "bibliography": "https://smiletaiwan.cw.com.tw/article/9695",
+      "cover": "https://cdn-smiletaiwan.cw.com.tw/article/202612/article-6b234a348f034.jpg"
+    },
+    {
+      "id": 196,
+      "title": "老人的森林",
+      "author": "Awa 劉于仙 文；Nikar 朱苡稐 圖",
+      "publisher": "你說說工作室",
+      "isbn": "9789869969222",
+      "bibliography": "https://www.sanmin.com.tw/product/index/014127261",
+      "cover": "https://cdnec.sanmin.com.tw/product_images/986/986996922.jpg"
+    },
+    {
+      "id": 197,
+      "title": "A Magazine Curated By Alessandro Michele",
+      "author": "Alessandro Michele 客座總編",
+      "publisher": "A Publisher",
+      "isbn": "",
+      "bibliography": "https://amagazinecuratedby.com/collection/alessandro-michele/",
+      "cover": "館藏小冊樣式"
+    }
+  ]
+}
