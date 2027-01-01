@@ -1,18 +1,10 @@
 'use client';
-// Gmail 信件中的「審核這筆預約」連結會開到這裡：用伺服器簽發的 token；MFA 啟用後亦需已驗證管理員 session。
+// Gmail 信件中的「審核這筆預約」連結會開到這裡：用伺服器簽發的 token 審核，不需登入。
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { callFunction, loadSession, refreshSession, saveSession, STATUS_LABEL, type Booking } from '../lib/api';
+import { callFunction, STATUS_LABEL, type Booking } from '../lib/api';
 import { rangeLabel, timestampLabel } from '../lib/time';
 import { StatusBadge, SubmitButton } from '../ui';
-
-async function reviewCall<T>(body:Record<string,unknown>):Promise<T> {
-  let s=loadSession();
-  if (s && s.expires_at-Date.now()<60000) {
-    try {s=await refreshSession(s);saveSession(s);} catch {s=null;saveSession(null);}
-  }
-  return callFunction<T>(body,s?.access_token);
-}
 
 export function ReviewApp() {
   const [token, setToken] = useState('');
@@ -27,7 +19,7 @@ export function ReviewApp() {
     const t = new URLSearchParams(window.location.search).get('t') ?? '';
     setToken(t);
     if (!t) { setError('這個網址缺少審核金鑰，請從 Gmail 通知信重新開啟，或改用管理後台。'); setLoading(false); return; }
-    reviewCall<{ booking: Booking }>({ type: 'review_get', token: t })
+    callFunction<{ booking: Booking }>({ type: 'review_get', token: t })
       .then(r => setBooking(r.booking))
       .catch(e => setError(e instanceof Error ? e.message : '讀取失敗'))
       .finally(() => setLoading(false));
@@ -37,7 +29,7 @@ export function ReviewApp() {
     if (action === 'reject' && !confirmReject) { setConfirmReject(true); return; }
     setState('loading'); setError('');
     try {
-      const r = await reviewCall<{ booking: Booking }>({ type: 'review_decide', token, action, note });
+      const r = await callFunction<{ booking: Booking }>({ type: 'review_decide', token, action, note });
       setState('done');
       window.setTimeout(() => { setBooking(r.booking); setState('idle'); }, 650);
     } catch (e) { setState('idle'); setError(e instanceof Error ? e.message : '操作失敗'); }

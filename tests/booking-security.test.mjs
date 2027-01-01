@@ -92,11 +92,15 @@ test('OTP throttling and malformed cancellation fail closed',async()=>{
  globalThis.fetch=async()=>{throw Error('must not call database');};
  assert.equal((await post({type:'otp_cancel',code:'9999',capability:'invalid'})).status,400);
 });
-test('signed review token alone is rejected after admin MFA is enrolled',async()=>{
- globalThis.fetch=async(url)=>{assert.match(url,/booking_srv_mfa_required$/);return Response.json(true);};
+test('signed review token works without MFA; forged token is rejected before any database call',async()=>{
+ const calls=[];
+ globalThis.fetch=async(url)=>{calls.push(String(url));return Response.json(fixture);};
  const token=await edge.makeToken(id);
- assert.equal((await post({type:'review_get',token})).status,403);
- assert.equal((await post({type:'review_decide',token,action:'approve'})).status,403);
+ assert.equal((await post({type:'review_get',token})).status,200);
+ assert.equal((await post({type:'review_decide',token,action:'approve'})).status,200);
+ assert.match(calls[0],/booking_srv_request$/);assert.match(calls[1],/booking_srv_decide$/);assert.equal(calls.length,2);
+ assert.equal((await post({type:'review_get',token:token.slice(0,-3)+'abc'})).status,400);
+ assert.equal(calls.length,2);
 });
 test('lookup UI uses OTP endpoints not legacy contact/status RPCs',()=>{
  const ui=readFileSync(new URL('../app/booking/booking-app.tsx',import.meta.url),'utf8');

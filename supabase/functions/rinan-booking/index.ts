@@ -309,18 +309,6 @@ async function otpCancel(body: Record<string,unknown>) {
   const booking=await rpc<Booking>("booking_srv_otp_cancel",{p_capability_hash:await otpDigest("session:"+cap),p_code:code,p_reason:bounded(body.reason,300)});
   return json({ok:true,booking});
 }
-// Once a real administrator has enrolled, email review links require an authenticated AAL2
-// session as well as the original signed review token. The token is never sufficient alone.
-async function reviewMfaAllowed(req: Request) {
-  const required=await rpc<boolean>("booking_srv_mfa_required",{});
-  if (!required) return true;
-  const authorization=req.headers.get("authorization")??"";
-  if (!authorization.startsWith("Bearer ")) return false;
-  const res=await fetch(SUPABASE_URL+"/rest/v1/rpc/booking_admin_mfa_state",{method:"POST",headers:{apikey:SERVICE_KEY,Authorization:authorization,"Content-Type":"application/json"},body:"{}"});
-  if (!res.ok) return false;
-  const data=await res.json().catch(()=>null);
-  return data?.is_admin===true && data?.aal==="aal2";
-}
 
 // ── iCal 訂閱 ────────────────────────────────────────────────────────────
 function icsText(s: string) {
@@ -373,14 +361,12 @@ Deno.serve(async req => {
       case "otp_cancel": return await otpCancel(body);
       case "review_get": {
         const id = await readToken(body.token);
-        if (!(await reviewMfaAllowed(req))) return json({ok:false,error:"請先到管理後台登入並完成雙因素驗證，再重新開啟審核連結。"},403);
         const booking = await rpc<Booking | null>("booking_srv_request", { p_id: id });
         if (!booking) return json({ ok: false, error: "找不到這筆預約，可能已被刪除。" }, 404);
         return json({ ok: true, booking });
       }
       case "review_decide": {
         const id = await readToken(body.token);
-        if (!(await reviewMfaAllowed(req))) return json({ok:false,error:"請先到管理後台登入並完成雙因素驗證，再重新開啟審核連結。"},403);
         if (body.action !== "approve" && body.action !== "reject") return json({ ok: false, error: "不支援的操作。" }, 400);
         const note = typeof body.note === "string" ? body.note.slice(0, 1000) : "";
         const booking = await rpc<Booking>("booking_srv_decide", { p_id: id, p_action: body.action, p_note: note });
