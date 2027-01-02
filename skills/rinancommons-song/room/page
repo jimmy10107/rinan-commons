@@ -260,6 +260,53 @@ nav button{transition:none}
 }
 #tokens .chip,#rhymeList button{transition:none}
 #tokens.following .chip .written{line-height:inherit}
+#mixer h3{margin:22px 0 8px;font-size:18px}
+.demoNote{background:#fbeedb;border:1px solid #eccf9f;border-radius:10px;padding:11px 15px;font-size:15px;line-height:1.7}
+.demoNote b{display:block;color:#98340f}
+.transport,#versions,#tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.transport{margin-top:14px;position:sticky;top:66px;z-index:4;background:#fffef9;padding:8px 0}
+#mixer button{white-space:nowrap}#mixer select{width:auto;padding:8px 30px 8px 10px;min-height:44px;font-size:15px}
+#demo{min-width:104px}#demo[aria-pressed=true]{background:#ac3616;border-color:#ac3616}
+#versions button[aria-label]{min-width:46px;font-weight:800}
+#diff{font-size:15px;min-height:1.7em;margin:6px 0 0;color:#41584e}
+#bars{display:grid;gap:4px}
+#bars button{display:block;min-width:0;padding:8px 6px;text-align:center;border-radius:8px;border:2px solid #c6cbbf}
+#bars b{display:block;font:800 21px/1.3 Arial,sans-serif}#bars small{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#bars button[aria-expanded=true]{background:#faeade;color:#98340f;border-color:#b73e20}
+#bars button.now{box-shadow:inset 0 -5px 0 #d6502e}
+#chordError{color:#a32f12;font-size:15px;margin:4px 0}
+#tracks{display:grid;gap:6px;margin-top:6px}
+.track{border:1px solid var(--hair);border-radius:10px;overflow:hidden;background:#fbfaf3}
+.track.on{border-color:#b73e20;box-shadow:0 0 0 1px #b73e20}
+.strip{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;position:relative}
+#mixer .trackName{min-width:62px;font-weight:800;padding:8px 10px}
+.keys,.choices,.level{display:flex;gap:5px;align-items:center}
+#mixer .mini-key{padding:6px 9px;min-height:44px;font-size:14px}
+#mixer .mini-key[aria-pressed=true]{background:#b73e20;border-color:#b73e20;color:#fff}
+.level{flex:1;min-width:170px}.level input{flex:1;min-width:80px;padding:0;height:44px;accent-color:#b73e20;background:none;border:0;margin:0}
+.level output{all:unset;width:62px;font:600 13px var(--mono);text-align:right}
+.vu{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#2d7a62;transform-origin:left;transform:scaleX(var(--v,0))}
+.lane{position:relative;height:60px;background:var(--ink)}
+.lane svg{display:block;width:100%;height:100%;fill:#f6b27f}.track[data-track=hum] .lane svg{fill:#ffdf95}.track[data-track=bass] .lane svg{fill:#9fd3bf}.track[data-track=drum] .lane svg{fill:#f2efe2}
+.lane path{stroke:#ffffff1f;vector-effect:non-scaling-stroke}.lane .barline{stroke:#ffffff85}
+.track.off .lane svg{opacity:.28}
+.head{position:absolute;top:0;bottom:0;width:2px;background:#ff6c43;opacity:0;pointer-events:none}
+.panel,.brief{border:1px solid var(--hair);border-radius:12px;padding:4px 16px 16px;margin-top:14px;background:#fbfaf3}
+#chordPanel{margin-top:4px;padding-top:12px}.hint{margin:0 0 6px;font-size:14px;color:#41584e}#mixer .typed{font-size:14px;margin:8px 0}
+.panel p{margin:0 0 8px;font-size:14px;color:#41584e}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px 8px}
+#mixer .knob{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;font-size:13px;padding:4px 2px;text-align:center}
+.knob b{font-weight:650;line-height:1.35}
+.dial{--p:0;position:relative;width:60px;height:60px;border-radius:50%;cursor:ns-resize;touch-action:none;background:radial-gradient(#fffef9 0 57%,transparent 58%),conic-gradient(from 225deg,#d5d8cb calc(var(--a)*270deg),#c7451e 0 calc(var(--b)*270deg),#d5d8cb 0 270deg,transparent 0)}
+.dial:before{content:'';position:absolute;inset:10px;border-radius:50%;background:var(--ink);box-shadow:0 2px 5px #0004}
+.dial:after{content:'';position:absolute;left:28px;top:12px;width:4px;height:17px;border-radius:2px;background:#ffdf95;transform-origin:2px 18px;transform:rotate(calc(var(--p)*270deg - 135deg))}
+.dial.held:before{background:#245d50}
+#mixer .knob input{width:74px;text-align:center;padding:5px 2px;font:600 15px var(--mono);min-height:38px;margin:0}
+.pickRow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:9px}.pickRow span{flex-basis:100%;font-size:14px;font-weight:650}
+#mixer .pickRow button{padding:6px 11px;min-width:46px}
+#styles{font:14px/1.65 var(--mono)}#styleCount{font-size:13px;align-self:center}#spec{white-space:pre-wrap;font:13px/1.55 var(--mono);max-height:280px;overflow:auto}
+#mixer>details{margin-top:14px}#reset{margin-top:14px}
+@media(max-width:820px){.transport{top:58px;gap:6px}#mixer .transport button{padding:8px 11px;font-size:14px}.knobs{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.panel,.brief{padding-inline:11px}#bars b{font-size:18px}.strip{padding:7px}}
 </style><header><div><div class="logo"><svg viewBox="0 0 42 38" width="40" height="36" aria-hidden="true"><path stroke="currentColor" stroke-width="4.4" stroke-linecap="round" d="M4 16v7m7-13v17m7-23v30m7-25v19m7-15v12m7-9v5"/></svg>RinanCommons <i>song</i></div><div class="actions"><button id="loadBtn">開啟進度</button><input type=file id="restore" accept=".json" hidden><button id="keep">儲存進度</button></div></div></header>
 <main><div class="sleeve"><div class="title"><div class="kicker">高雜訊工作室　／　邱大澤</div><h1>台語歌製作練習室</h1><p>點歌詞查讀音，或換一個詞聽聽看。</p></div><svg class="print" aria-hidden="true" viewBox="0 0 630 185" xmlns="http://www.w3.org/2000/svg">
 <defs><pattern id="dot" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".9" cx="2" cy="2" fill="#163d39"/></pattern>
@@ -272,9 +319,17 @@ nav button{transition:none}
 咱慢慢坐</textarea></div><output id="stats"></output><p class="note">每句一行。改詞後，請再聽一次改過的地方。</p><details class="help"><summary>怎麼接續上次的練習？</summary><p>儲存時會下載 JSON 進度檔。下次開啟這份檔案就能接著寫。</p></details></aside>
 <div style="min-width:0">
 <section><h2>這句怎麼唱？</h2><p>播放跟著唱，點詞查讀音。</p><div class="listenNow"><button class="go" id="songPlay" data-title="▶ 聽〈有閒來坐〉副歌">▶ 聽〈有閒來坐〉副歌</button><button id="scorePlay">▶ 聽伴奏</button></div><button type="button" id="rhymeToggle" aria-controls="rhyme" aria-expanded="false">看韻腳與字數</button><div id="rhyme" hidden><h3>每句怎麼押韻？</h3><div id="rhymeList"></div><p>按韻母分組，略過聲調。點一下看原詞。</p></div><div class="checkGrid"><div id="tokens"></div><div class="inspector"><div id="pickActions"><span id="currentWord" aria-live="polite"></span><button id="listenWord" type="button" class="go" disabled>聽發音</button><button id="checkWord" type="button">查例句</button></div><details id="tune"><summary>手動改讀音</summary><div class="picked" id="picked"></div><div><output id="why"></output><label>採用讀音<input id="reading"></label><button id="apply" class="go">套用</button></div><p class="note">每個字配一個音節，用空格或連字號分開。</p></details></div></div><details><summary>查看整份歌詞與臺羅</summary><output id="aligned"></output></details><details><summary>寫下實唱筆記</summary><label>實唱筆記<textarea id="heard" rows="2" placeholder="例如「沓沓」聽起來像「到到」"></textarea></label></details><button class="go" id="textOut">下載漢字、臺羅與筆記</button></section>
-<section><h2>用一句話改編曲</h2><div id="coach"></div><label>想怎麼改？<textarea id="natural" rows="2">慢一點，降低兩個半音，輕一點，換成木吉他</textarea></label><div class="row"><button id="parse" class="go">套用文字</button><button id="reset">還原設定</button></div><details><summary>支援哪些編曲用語？</summary><small>可組合「快一點」「慢一點」「升高 2 個半音」「大聲一點」「輕一點」「鋼琴」「木吉他」「只哼旋律」「小調」「明亮」「92 BPM」。每按一次會累加相對調整。</small></details>
-<div class="cols"><label>速度 BPM<input type=number id="bpm" min=50 max=170 value=86></label><label>移調（半音）<input type=number id="shift" min=-12 max=12 value=0></label><label>音量增益 dB<input type=number id="db" min=-24 max=3 value=-6></label><label>示意音色<select id="voice"><option>鋼琴</option><option>木吉他</option><option>只哼旋律</option></select></label></div>
-<label>和弦進行 · 每句一個和弦，循環使用<input id="chords" value="C G Am F"></label><small>支援 C、D、Dm、Em、F、G、A、Am、Bm、Cmaj7、E♭、Dm7、Cm7、Gm7。空格分開。移調後的和弦顯示在下方。</small><div class="scoreboard"><div id="meters"></div><output id="score"></output></div><div class="row"><button id="demo" class="go">聽現在的編曲</button><button id="old">聽上一次</button><button id="wav">下載 WAV</button></div><audio id="music" controls></audio><p id="level"></p><small>哼唱和樂器都是本機合成，不是原唱。增益控制振幅，顯示的是取樣峰值和 RMS，沒有量測整首 LUFS。</small></section>
+<section id="mixer"><h2>轉轉看，編曲差在哪</h2><p class="demoNote"><b>互動示範，非原曲編曲</b>旋律照副歌哼唱，和弦、貝斯和鼓由瀏覽器合成。這一頁用來聽懂編曲差異，原曲請按「對照原唱」。</p><div id="coach"></div>
+<div class="transport"><button id="demo" class="go" aria-pressed="false">▶ 播放</button><div id="versions" role="group" aria-label="比較兩個版本"></div><button id="real" data-title="▶ 對照原唱" hidden>▶ 對照原唱</button></div><div id="tools"><button id="loop" aria-pressed="true">循環</button></div>
+<p id="diff" aria-live="polite"></p>
+<h3>每句的和弦</h3><p class="hint">點一句換和弦，邊播邊換也可以。</p><div id="bars"></div><div class="panel" id="chordPanel" hidden><div id="chordPick"></div></div><label class="typed">直接輸入，每句一個，空格分開<input id="chords" value="C G Am F"></label><p id="chordError" role="status"></p>
+<div id="tracks"><select id="voice" aria-label="和弦樂器"><option>鋼琴</option><option>木吉他</option><option>清音電吉他</option><option>弦樂墊音</option></select></div>
+<div class="panel"><h3 id="rackName"></h3><p>點上面的音軌名稱切換。旋鈕可以上下拖，也可以直接打數字。</p><div id="rack" class="knobs"></div></div>
+<div class="panel"><h3>整首的設定</h3><div id="globals" class="knobs"></div></div>
+<input type=number id="bpm" min=50 max=170 value=86><input type=number id="shift" min=-12 max=12 value=0><input type=number id="db" min=-24 max=3 value=-6><input type="hidden" id="mix">
+<details><summary>用一句話改</summary><label>想怎麼改？<textarea id="natural" rows="2">慢一點，貝斯小聲，鼓拿掉，換成木吉他</textarea></label><div class="row"><button id="parse" class="go">套用文字</button></div><small>可以寫「快一點」「升高 2 個半音」「92 BPM」「小調」「明亮」「鋼琴」，或指定音軌，例如「貝斯大聲」「鼓拿掉」「和弦加破音」「旋律加殘響」「只哼旋律」。每按一次會累加。</small></details>
+<div class="brief"><h3>把這版編曲交給 AI</h3><p>上面每轉一次，這裡就跟著改。短版貼進 Suno 的 Styles；完整參數適合貼給能讀長文的 AI。Suno 會參考文字，不會照每個數值執行。</p><label>Styles 短版<textarea id="styles" rows="5" readonly></textarea></label><div class="row"><button id="copyStyles" class="go">複製 Styles</button><button id="copySpec">複製完整參數</button><button id="wav">下載 WAV</button><span id="styleCount"></span></div><details><summary>看完整參數</summary><pre id="spec"></pre></details><p id="level" role="status"></p></div>
+<details><summary>看每個字的音高</summary><div class="scoreboard"><div id="meters"></div><output id="score"></output></div></details><button id="reset">全部還原</button></section>
 <section><h2>同一個字，各地怎麼念？</h2><p>先用「雞」和「火」找差異。表中是教育部辭典列的代表音，住在同一區的人也可能念得不同。</p><details open><summary>十個地區的代表音</summary><table><thead><tr><th>地區及腔別</th><th>雞</th><th>火</th></tr></thead><tbody id="geo"></tbody></table><p>資料來源：教育部《臺灣台語常用詞辭典》「雞」「火」詞條。</p></details>
 <h3>做一份地方讀音紀錄</h3><p>① 先查單字，再查歌裡的整個詞。② 請熟悉當地說法的人自然念一次，再照旋律唱一次。③ 把韻母、鼻化、入聲和句尾變調分開聽。④ 換另一人覆核，意見不同就各留一筆。</p>
 <div class="cols"><label>地區或聚落<input id="place" value="大甲・日南"></label><label>世代、場合<input id="scene" placeholder="例如長輩在家講話"></label><label>詞語<input id="word" placeholder="火車"></label><label>字典本調<input id="base"></label><label>當地念法<input id="local"></label><label>這首歌的唱法<input id="sung"></label></div><label>資料來源、時間與待查處<input id="ref" placeholder="辭典網址或匿名訪談編號"></label><div class="row"><button id="record" class="go">新增紀錄</button><button id="geoOut">下載地區表</button></div><output id="records">可填入任何聚落。請先取得錄音同意，這裡不用留真名。</output></section>
