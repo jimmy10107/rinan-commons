@@ -109,28 +109,51 @@ function read(){
 $('apply').onclick=()=>{let a=syll(v('reading').normalize('NFC'));if(!sel||a.length!==sel.n||a.some(s=>!/^\p{Script=Latin}[\p{Script=Latin}\p{M}]*$/u.test(s)))return msg('請按字數填寫臺羅，以空格或連字號隔開。');rememberCorrection(false);changes[sel.key]=a.join(' ');window.chosen=sel.key;read();msg('已更新讀音')}
 $('textOut').onclick=()=>save('tailo.txt',$('aligned').textContent+'\n'+v('heard'))
 $('lyrics').oninput=editLyrics
-const scale=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],tri={C:[0,4,7],Dm:[2,5,9],Em:[4,7,11],F:[5,9,12],G:[7,11,14],Am:[9,12,16],Cmaj7:[0,4,7,11],'E♭':[3,7,10],Dm7:[2,5,9,12],Cm7:[0,3,7,10],Gm7:[7,10,14,17]},hz=m=>440*2**((m-69)/12)
+// 〈走傱日南〉正式版第一輪副歌（0:41.33）的人聲旋律。每字記 [音高, 滑音位置, 滑到的音]，進拍見 chorusTimes，負值是提早進的弱起。
+const songBeat=71/60000,songBar=4,chorusTune=[[[66,.6,59],[59],[59],[59,.4,62],[62],[57],[59],[59,.3,62],[62]],
+ [[62],[64,.4,66],[66,.5,62],[62],[62],[62],[64],[66],[64],[64,.5,62],[62]],
+ [[62],[62,.7,59],[59],[62,.55,59],[59,.4,62],[59,.45,62],[62],[62,.6,59],[59],[62],[62,.7,59]],
+ [[57],[57],[66],[64],[64,.55,59],[57,.5,54],[54],[54],[64],[62]]]
+const chorusTimes=[[41330,41930,42130,42350,42750,42970,43170,43380,43810],[44362,44590,44810,45140,45490,45930,46170,46390,46600,46820,47150],[47713,47950,48190,48430,48750,49150,49550,49790,49950,50190,50660],[50984,51220,51540,51860,52100,52580,53060,53300,53620,53940]].map((ts,i)=>ts.map(t=>(t-41330)*songBeat-i*songBar))
+// 改過字數的句子沿用同一條旋律線：多的字分掉原本的音，少的字就併過去。
+function chorusNote(row,j,n){
+ const tune=chorusTune[row%4],at=chorusTimes[row%4],size=tune.length
+ if(n===size)return {beat:at[j],g:tune[j]}
+ const p=j*size/n,i=Math.floor(p),next=at[i+1]??songBar+(chorusTimes[(row+1)%4][0]||0)
+ return {beat:at[i]+(next-at[i])*(p-i),g:p>i?[tune[i].at(-1)]:tune[i]}
+}
+const onChorus=()=>active==='casetrain'
+const scale=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],tri={C:[0,4,7],Dm:[2,5,9],Em:[4,7,11],F:[5,9,12],G:[7,11,14],Am:[9,12,16],Cmaj7:[0,4,7,11],'E♭':[3,7,10],Dm7:[2,5,9,12],Cm7:[0,3,7,10],Gm7:[7,10,14,17],D:[2,6,9],Bm:[11,14,18],A:[9,13,16]},hz=m=>440*2**((m-69)/12)
 function update(){
  const bpm=+v('bpm'),shift=+v('shift'),db=+v('db'),ch=line(v('chords').replace(/Eb/g,'E♭')),voice=v('voice')
  let err=!units.length?'先寫一句歌詞。':!['bpm','shift','db'].every(id=>v(id)&&$(id).checkValidity())?'請檢查速度、移調和音量的範圍。':ch.some(x=>!Object.hasOwn(tri,x))?'請用下方列出的和弦，空格分開。':''
  $('meters').replaceChildren();if(err){settings=null;$('score').textContent=err;$('plan').value='';$('singText').value=v('lyrics');return}
- const notes=[];let beats=0,prog=ch.map(c=>scale[(tri[c][0]+shift+12)%12]+c.replace(/^[A-G]♭?/,''))
+ const notes=[],song=onChorus();let beats=0,prog=ch.map(c=>scale[(tri[c][0]+shift+12)%12]+c.replace(/^[A-G]♭?/,''))
  let desc=rows.map((r,i)=>{
- const c=ch[i%ch.length],d=r.u.length>7?.5:1,len=Math.ceil(r.u.length*d/4)*4
+ const c=ch[i%ch.length],d=r.u.length>7?.5:1,len=song?songBar:Math.ceil(r.u.length*d/4)*4
+ if(song){
+  const tones=r.u.map((u,j)=>{
+   const {beat,g}=chorusNote(i,j,r.u.length),m=g[0]+shift
+   notes.push({t:Math.max(0,beats+beat)*60/bpm,m,c,j,g:g.length>1?[g[1],g[2]+shift]:null})
+   return g.filter((x,k)=>k!==1).map(x=>scale[(x+shift)%12]+(Math.floor((x+shift)/12)-1)).join('→')
+  })
+  beats+=len
+  return r.h+'　'+r.u.length+' 字 · '+prog[i%ch.length]+'\n'+tones.join(' ')
+ }
  let tones=r.u.map((u,j)=>{let m=60+shift+tri[c][[0,1,2,1,0,2,1,0][j%8]],t=(beats+j*d)*60/bpm
  notes.push({t,d:d*60/bpm,m,c,j});return scale[m%12]+(Math.floor(m/12)-1)})
  beats+=len
  return r.h+'　'+r.u.length+' 字位 · '+len+' 拍 · '+prog[i%ch.length]+'\n'+tones.join(' ')+(d<1?'　每拍兩字，可試著拆句':'')
  })
+ if(song)notes.forEach((n,i)=>{n.d=(notes[i+1]?.t??beats*60/bpm)-n.t})
  let summary=bpm+' BPM，4/4 拍，'+voice+'，'+prog.join(' → ')+'，移調 '+shift+' 半音，增益 '+db+' dB'
- let obj={notes,summary,voice,shift,db,dur:beats*60/bpm,bpm,text:lyricText()}
+ let obj={notes,summary,voice,song,chords:song?rows.map((_,i)=>ch[i%ch.length]):null,shift,db,dur:beats*60/bpm,bpm,text:lyricText()}
  if(settings&&(settings.summary!==summary||settings.notes.length!==notes.length))previous=settings
 
- settings=obj;$('score').textContent=summary+'\n逐字配音符，暫按一字一音節。\n\n'+desc.join('\n\n')
+ settings=obj;$('score').textContent=summary+(song?'\n照正式版 0:41 副歌哼唱，一句一個和弦。\n\n':'\n逐字配音符，暫按一字一音節。\n\n')+desc.join('\n\n')
  notes.slice(0,60).forEach(n=>{let i=document.createElement('i');i.style.height=(n.m-42)*1.35+'px';i.title=hz(n.m).toFixed(1)+' Hz';$('meters').append(i)})
  writeVariant();displayNote();let sun=v('service')==='Suno';$('kind').textContent=sun?'Styles · 編曲要求':'Flow Music · 生成要求'
  $('plan').value='臺灣台語獨唱（Taiwanese Hokkien），依照歌詞逐句唱。'+summary+'。'+v('style')+(v('change')?'\n第二版修改要求：'+v('change'):'')
- $('launch').href=sun?'https://suno.com/create':'https://www.flowmusic.app/'
 }
 for(let s of ['bpm','shift','voice','db','chords','style','service','change'])$(s).oninput=update
 $('parse').onclick=()=>{
@@ -139,11 +162,37 @@ $('parse').onclick=()=>{
  change('bpm',b?+b[1]:/慢/.test(s)?+v('bpm')-8:/快/.test(s)?+v('bpm')+8:null)
  if(m)change('shift',+v('shift')+(/低|降/.test(m[1])?-1:1)*({'一':1,'兩':2,'二':2,'三':3,'四':4,'五':5}[m[2]]||+m[2]))
  change('db',/輕|小聲/.test(s)?+v('db')-3:/大聲/.test(s)?+v('db')+3:null)
- change('voice',s.includes('吉他')?'木吉他':s.includes('鋼琴')?'鋼琴':null)
- change('chords',s.includes('小調')?'Am F C G':s.includes('明亮')?'C G Am F':null)
+ change('voice',/哼/.test(s)?'只哼旋律':s.includes('吉他')?'木吉他':s.includes('鋼琴')?'鋼琴':null)
+ change('chords',s.includes('小調')?(onChorus()?'Bm G D A':'Am F C G'):s.includes('明亮')?(onChorus()?'D A Bm G':'C G Am F'):null)
  update();msg(a.length?'已套用 '+a.join('、'):'沒有辨認到設定，請參考下方用語。')
 }
-$('reset').onclick=()=>{['bpm','shift','db','voice','chords'].forEach((id,i)=>$(id).value=[86,0,-6,'鋼琴','C G Am F'][i]);update()}
+$('reset').onclick=()=>{['bpm','shift','db','voice','chords'].forEach((id,i)=>$(id).value=(onChorus()?[71,0,-6,'木吉他','D Bm G A']:[86,0,-6,'鋼琴','C G Am F'])[i]);update()}
+// 哼唱：一條連續的聲帶波形過鼻腔共鳴，字與字之間滑音，長音才加抖音。
+function hum(x,o,rate,gain){
+ const size=x.length,pitch=new Float32Array(size),loud=new Float32Array(size)
+ o.notes.forEach((n,k)=>{
+  const a=Math.round(n.t*rate),b=Math.min(size,Math.round((n.t+n.d)*rate)),last=!o.notes[k+1]||o.notes[k+1].j===0
+  const hold=Math.min(b,a+Math.round((last?Math.max(.3,n.d-.12):n.d)*rate)),turn=n.g?a+(b-a)*n.g[0]:Infinity
+  for(let i=a;i<b;i++){
+   pitch[i]=i<turn?n.m:n.g[1]
+   loud[i]=i>=hold?0:n.j&&i-a<.035*rate?.5:1
+  }
+ })
+ for(let i=1;i<size;i++)if(!pitch[i])pitch[i]=pitch[i-1]
+ const body=f=>1/(1+((f-270)/130)**2)+.34/(1+((f-950)/220)**2)+.12/(1+((f-2300)/380)**2)
+ const glide=1-Math.exp(-1/(.028*rate)),swell=1-Math.exp(-1/(.022*rate)),parts=12,amps=new Float32Array(parts+1)
+ let m=pitch[0],level=0,phase=0,steady=0,seed=7,breath=0
+ for(let i=0;i<size;i++){
+  m+=(pitch[i]-m)*glide;level+=(loud[i]-level)*swell
+  steady=Math.abs(pitch[i]-m)<.15&&loud[i]?steady+1/rate:0
+  const f=hz(m+.22*Math.min(1,Math.max(0,steady-.22)*4)*Math.sin(2*Math.PI*5.3*i/rate))
+  phase=(phase+2*Math.PI*f/rate)%(2*Math.PI)
+  if(i%64===0)for(let h=1;h<=parts;h++)amps[h]=h*f<5000?body(h*f)/h**.7:0
+  let s=0;for(let h=1;h<=parts;h++)s+=amps[h]*Math.sin(h*phase)
+  seed=(seed*16807)%2147483647;breath+=(seed/2147483647-.5-breath)*.2
+  x[i]+=gain*level*(.34*s+.035*breath)
+ }
+}
 function render(o){
  if(!o||o.dur>360)throw Error('請檢查編曲欄位，長度須在 6 分鐘內。')
  let rate=22050,x=new Float32Array(Math.ceil(o.dur*rate)),gain=10**(o.db/20),g=o.voice==='木吉他'
@@ -153,7 +202,16 @@ function render(o){
  let w=j*freq,e=Math.min(1,j/130,(len-1-j)/420)*Math.exp(-(g?5:2.5)*j/rate)
  x[start+j]+=gain*amp*e*(Math.sin(w)+(g?.38:.16)*Math.sin(2*w)+.09*Math.sin(3*w))
  }}
- for(let n of o.notes){tone(n.t,n.d*.93,n.m,.31);if(!n.j)tri[n.c].forEach((f,i)=>tone(n.t+i*(g?.026:0),3.7*60/o.bpm,48+o.shift+f,.092))}
+ if(o.song||o.voice==='只哼旋律'){
+  hum(x,o,rate,gain)
+  if(o.song&&o.voice!=='只哼旋律')o.chords.forEach((c,i)=>{
+   for(let k=0;k<4;k++){
+    const at=(i*4+k)*60/o.bpm
+    if(k%2===0)tone(at,1.9*60/o.bpm,36+o.shift+tri[c][0],.2)
+    tri[c].forEach((f,j)=>tone(at+j*(g?.02:0),60/o.bpm,48+o.shift+f,k?.1:.14))
+   }
+  })
+ }else for(let n of o.notes){tone(n.t,n.d*.93,n.m,.31);if(!n.j)tri[n.c].forEach((f,i)=>tone(n.t+i*(g?.026:0),3.7*60/o.bpm,48+o.shift+f,.092))}
  let b=new ArrayBuffer(44+x.length*2),d=new DataView(b),a=new Uint8Array(b)
  for(let [k,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])a.set(enc(s),k)
  for(let [k,v] of [[4,b.byteLength-8],[16,16],[24,rate],[28,rate*2],[40,x.length*2]])d.setUint32(k,v,true)
@@ -207,22 +265,20 @@ const icons=[
 function icon(i){return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'}
 all('nav button').forEach((b,i)=>b.innerHTML=icon(i)+'<span>'+names[i]+'</span>')
 all('section h2').forEach((h,i)=>h.insertAdjacentHTML('afterbegin','<small>0'+(i+1)+'</small>'))
-for(let [id,i] of [['loadBtn',6],['keep',7],['edit',8],['wav',7],['textOut',7],['geoOut',7],['sourceOut',7],['sendText',7]])$(id).insertAdjacentHTML('afterbegin',icon(i))
+for(let [id,i] of [['loadBtn',6],['keep',7],['wav',7],['textOut',7],['geoOut',7],['sourceOut',7],['sendText',7]])$(id).insertAdjacentHTML('afterbegin',icon(i))
 $('loadBtn').onclick=()=>$('restore').click()
 function numberLines(){
  $('nums').textContent=$('lyrics').value.split('\n').map((_,i)=>String(i+1).padStart(2,'0')).join('\n')
  $('nums').style.transform='translateY(-'+$('lyrics').scrollTop+'px)'
 }
 $('lyrics').onscroll=numberLines
-function collapse(on){
- document.querySelector('aside').classList.toggle('mini',on)
- $('edit').innerHTML=icon(8)+(on||innerWidth>820?'編輯':'收起')
- $('edit').setAttribute('aria-expanded',String(!on))
-}
-$('edit').onclick=()=>{
- if(innerWidth>820){$('lyrics').focus();return}
- let on=document.querySelector('aside').classList.contains('mini');collapse(!on);if(on)$('lyrics').focus()
-}
+function collapse(on){document.querySelector('aside').classList.toggle('mini',on)}
+// 手機版收合時，點歌詞標題展開，點別處收回。
+document.querySelector('aside').addEventListener('click',e=>{
+ if(!e.currentTarget.classList.contains('mini'))return
+ collapse(false);$('lyrics').focus()
+})
+document.addEventListener('pointerdown',e=>{if(innerWidth<=820&&!e.target.closest('aside'))collapse(true)})
 if(innerWidth<=820)collapse(true)
 matchMedia('(max-width:820px)').addEventListener('change',e=>collapse(e.matches&&document.activeElement!==$('lyrics')))
 const cards=all('#links a');cards.forEach((a,i)=>{
@@ -693,8 +749,8 @@ function pointLesson(step){
   return
  }
  const pitch=step==='shift',gain=step==='db'
- title.textContent=pitch?'伴奏音高 · 降兩個半音':gain?'伴奏音量 · 降 3 dB':'聽和弦換音色'
- tip.textContent=pitch?'同樣的速度，跟著哼一次。':gain?'聽音量變化，音高不動。下方顯示峰值與 RMS。':train?'試彈 Cmaj7、G、Am、F。這是練習譜。':'用錄音推估的四個和弦，各配一句試彈。'
+ title.textContent=pitch?'伴奏音高 · 降兩個半音':gain?'伴奏音量 · 降 3 dB':train?'哼一次副歌':'聽和弦換音色'
+ tip.textContent=pitch?'同樣的速度，跟著哼一次。':gain?'聽音量變化，音高不動。下方顯示峰值與 RMS。':train?'照正式版 0:41 的旋律哼，一句一個和弦。':'用錄音推估的四個和弦，各配一句試彈。'
  const meter=document.createElement('output'),id=pitch?'shift':gain?'db':'voice'
  const set=(key,value)=>{$(key).value=value;update()}
  const demo=(key,value)=>{
@@ -707,10 +763,15 @@ function pointLesson(step){
   btn(pad,pitch?'▶ 原調':'▶ −6 dB',()=>demo(id,base))
   btn(pad,pitch?'▶ 降兩半音':'▶ −9 dB',()=>demo(id,next)).className='go'
  }else{
-  btn(pad,'▶ 木吉他',()=>demo('voice','木吉他')).className='go'
-  btn(pad,'▶ 鋼琴',()=>demo('voice','鋼琴'))
+  btn(pad,train?'▶ 哼唱配木吉他':'▶ 木吉他',()=>demo('voice','木吉他')).className='go'
+  btn(pad,train?'▶ 哼唱配鋼琴':'▶ 鋼琴',()=>demo('voice','鋼琴'))
+  if(train){
+   btn(pad,'▶ 只哼旋律',()=>demo('voice','只哼旋律'))
+   const real=btn(pad,'▶ 對照原唱',()=>setPlay(real,new URL('../motion2026/theme-song/theme.mp3',site).href,excerpt.start-80,excerpt.end))
+   real.dataset.title=real.textContent
+  }
  }
- const stop=btn(pad,'停止',()=>{$('music').pause()})
+ const stop=btn(pad,'停止',()=>{$('music').pause();songAudio.pause();resetPlayer()})
  stop.className='coachStop'
  meter.id='compareNote';meter.setAttribute('aria-live','polite');pad.append(meter)
  $(step).closest('label').classList.add('pointHere')
@@ -774,7 +835,7 @@ window.switchSong=(id,ex,i,q,step)=>{
   if(fresh&&ex){
    if(excerpt){
     const train=excerpt.source==='train'
-    $('chords').value=train?'Cmaj7 G Am F':'E♭ Dm7 Cm7 Gm7'
+    $('chords').value=train?'D Bm G A':'E♭ Dm7 Cm7 Gm7'
     $('voice').value=train?'木吉他':'鋼琴'
     $('bpm').value=train?71:127
     $('style').value=train?'主歌留木吉他，副歌再加鼓和貝斯。':'獨唱，句尾留換氣空間。'
