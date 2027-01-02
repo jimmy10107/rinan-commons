@@ -45,6 +45,8 @@ test('song practice exports the current editor and routes older bookmarks to it'
   const lexicon = gunzipSync(read('scripts/dict.gz')).toString().replaceAll('<','\\u003c');
   assert.equal(desk,read('room/page').toString().replace('/*APP*/',()=>read('room/app.js').toString().replace('DICT',()=>lexicon).replace('START','0')));
   for(const control of ['listenWord','chords','geo','plan','query','undoChange']) assert.ok(desk.includes(control),control);
+  assert.ok(desk.includes('互動示範，非原曲編曲'));
+  for(const control of ['versions','tracks','rack','globals','styles','spec']) assert.ok(desk.includes('id="'+control+'"'),control);
   assert.ok(read('room/RinanCommons-studio.zip').subarray(0,4).equals(Buffer.from([80,75,3,4])));
   for (const page of ['README.md','room/README.md']) assert.doesNotMatch(read(page).toString(),/song-v3[.]zip|[/]song[/]sing[/]/);
 });
